@@ -3,6 +3,7 @@ import { themeFor } from "@lib/util/category-theme"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
+import MobileHero from "./mobile-hero"
 import HeroStage, { BundleTileData, DealTileData, Slide } from "./hero-stage"
 
 const toItem = (p: HttpTypes.StoreProduct) => ({
@@ -96,5 +97,19 @@ export default function Hero({
   const seen = new Set<string>()
   const unique = pool.filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)))
 
-  return <HeroStage slides={slides} deal={pickDeal(unique)} bundle={pickBundle(bundles)} />
+  const deal = pickDeal(unique)
+  const bun = pickBundle(bundles)
+  return (
+    <>
+      <MobileHero
+        slides={slides}
+        deal={deal}
+        bundle={bun}
+        categories={categories.map((c) => ({ handle: c.handle, name: c.name, thumbnail: c.products.find((p) => p.thumbnail)?.thumbnail }))}
+      />
+      <div className="hidden small:block">
+        <HeroStage slides={slides} deal={deal} bundle={bun} />
+      </div>
+    </>
+  )
 }

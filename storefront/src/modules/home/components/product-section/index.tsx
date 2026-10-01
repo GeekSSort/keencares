@@ -1,6 +1,7 @@
 import { HttpTypes } from "@medusajs/types"
 import Carousel from "@modules/common/components/carousel"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { SectionHead } from "@modules/mobile/list"
 import ProductPreview from "@modules/products/components/product-preview"
 
 export default function ProductSection({
@@ -46,42 +47,57 @@ export default function ProductSection({
     </div>
   )
 
-  if (layout === "carousel") {
-    return (
-      <section id={id} className={dark ? "kc-light bg-blk-ink py-16 small:py-24" : "py-16 small:py-24"}>
-        <div className="content-container">
-          <Carousel label={title} tone={tone} header={header}>
-            {products.map((p) => (
-              <li
-                key={p.id}
-                className={`flex snap-start shrink-0 w-[62%] xsmall:w-[40%] small:w-[calc((100%-3*1.5rem)/4)] medium:w-[calc((100%-4*1.5rem)/5)] ${
-                  dark ? "rounded-[30px] bg-white p-2.5 pb-4" : ""
-                }`}
-              >
-                <ProductPreview product={p} />
-              </li>
-            ))}
-          </Carousel>
-        </div>
-      </section>
-    )
-  }
+  const phone = (
+    <div className="small:hidden">
+      <SectionHead title={title} href={href} />
+      <ul className="-mx-4 px-4 xsmall:-mx-6 xsmall:px-6 scroll-px-4 xsmall:scroll-px-6 flex gap-3 overflow-x-auto no-scrollbar snap-x">
+        {products.map((p) => (
+          <li key={p.id} className="flex w-[44%] shrink-0 snap-start xsmall:w-[38%]">
+            <ProductPreview product={p} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+  const deskWrap = (inner: React.ReactNode) => (
+    <div className={`hidden small:block py-24 ${dark ? "kc-light bg-blk-ink" : ""}`}>
+      <div className="content-container">{inner}</div>
+    </div>
+  )
 
   // Desktop shows 5 per row: only show complete rows to avoid ragged grids
   const shown = products.length > 5 ? products.slice(0, Math.floor(products.length / 5) * 5) : products
 
   return (
-    <section id={id} className={`scroll-mt-40 ${dark ? "kc-light bg-blk-ink py-16 small:py-24" : "py-16 small:py-24"}`}>
-      <div className="content-container">
-        <div className="mb-7 small:mb-9">{header}</div>
-        <ul className="-mx-4 px-4 xsmall:-mx-6 xsmall:px-6 flex gap-4 overflow-x-auto no-scrollbar snap-x scroll-px-4 xsmall:scroll-px-6 small:mx-0 small:px-0 small:grid small:grid-cols-4 medium:grid-cols-5 small:gap-6 small:overflow-visible">
-          {shown.map((p) => (
-            <li key={p.id} className="flex snap-start shrink-0 w-[46%] small:w-auto">
-              <ProductPreview product={p} />
-            </li>
-          ))}
-        </ul>
-      </div>
+    <section id={id} className="scroll-mt-40">
+      <div className="content-container py-7 small:hidden">{phone}</div>
+      {layout === "carousel"
+        ? deskWrap(
+            <Carousel label={title} tone={tone} header={header}>
+              {products.map((p) => (
+                <li
+                  key={p.id}
+                  className={`flex snap-start shrink-0 w-[62%] xsmall:w-[40%] small:w-[calc((100%-3*1.5rem)/4)] medium:w-[calc((100%-4*1.5rem)/5)] ${
+                    dark ? "rounded-[30px] bg-white p-2.5 pb-4" : ""
+                  }`}
+                >
+                  <ProductPreview product={p} />
+                </li>
+              ))}
+            </Carousel>
+          )
+        : deskWrap(
+            <>
+              <div className="mb-9">{header}</div>
+              <ul className="grid grid-cols-4 medium:grid-cols-5 gap-6">
+                {shown.map((p) => (
+                  <li key={p.id} className="flex">
+                    <ProductPreview product={p} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
     </section>
   )
 }

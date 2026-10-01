@@ -22,7 +22,7 @@ export default function NeedShelf({ categories }: { categories: NeedCategory[] }
         panel: (
           <ul className="kc-shelf grid grid-cols-2 small:grid-cols-3 medium:grid-cols-4 gap-3 small:gap-4">
             {c.products.slice(0, 8).map((p) => (
-              <li key={p.id} className="flex rounded-[30px] bg-white p-2.5 pb-4">
+              <li key={p.id} className="flex small:rounded-[30px] small:bg-white small:p-2.5 small:pb-4">
                 <ProductPreview product={p} />
               </li>
             ))}

@@ -38,11 +38,11 @@ export default function BundleCard({ bundle, currency = "bdt", compact = false }
   }
 
   return (
-    <div ref={ref} className={`group relative flex h-full flex-col overflow-hidden rounded-[32px] border-2 border-blk-ink ${t.bg} ${t.fg} p-5 small:p-6 shadow-[6px_6px_0_rgb(var(--kc-shadow))] transition-transform duration-500 hover:-translate-y-1`}>
+    <div ref={ref} className={`group relative flex h-full flex-col overflow-hidden rounded-[24px] small:rounded-[32px] border-2 border-blk-ink ${t.bg} ${t.fg} p-4 small:p-6 small:shadow-[6px_6px_0_rgb(var(--kc-shadow))] transition-transform duration-500 hover:-translate-y-1`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           {bundle.badge && <span className={`mb-2 inline-block -rotate-2 rounded-full px-3 py-0.5 text-[12px] font-black uppercase tracking-wide ${t.chip}`}>{bundle.badge}</span>}
-          <h3 className={`kc-shout leading-[0.95] ${compact ? "text-[30px]" : "text-[36px] small:text-[44px]"}`}>{bundle.title}</h3>
+          <h3 className={`kc-shout leading-[0.95] ${compact ? "text-[30px]" : "text-[28px] small:text-[44px]"}`}>{bundle.title}</h3>
           {bundle.description && <p className="mt-1.5 text-[15px] font-medium opacity-85 line-clamp-2">{bundle.description}</p>}
         </div>
         <span className="flex h-16 w-16 shrink-0 rotate-6 flex-col items-center justify-center rounded-full border-2 border-blk-ink bg-white text-blk-ink transition-transform duration-500 group-hover:rotate-[-6deg] group-hover:scale-110">
@@ -79,12 +79,12 @@ export default function BundleCard({ bundle, currency = "bdt", compact = false }
       <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-5">
         <div>
           <p className="text-[15px] font-bold line-through opacity-60">{money(bundle.original_total)}</p>
-          <p className="kc-shout text-[40px] leading-none">{money(bundle.bundle_total)}</p>
+          <p className="kc-shout text-[32px] small:text-[40px] leading-none">{money(bundle.bundle_total)}</p>
         </div>
         <button
           onClick={add}
           disabled={state === "adding" || !bundle.available}
-          className="inline-flex h-[52px] items-center justify-center gap-2 rounded-full border-2 border-blk-ink bg-white px-6 py-3.5 text-[16px] font-black text-blk-ink shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-60"
+          className="inline-flex h-[52px] items-center justify-center gap-2 rounded-full border-2 border-blk-ink bg-white px-6 py-3.5 text-[16px] font-black text-blk-ink small:shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-60"
         >
           {!bundle.available ? "Out of stock" : state === "adding" ? "Adding…" : state === "done" ? <><Icon name="check" size={18} className="shrink-0" />Bundle added</> : "Add bundle"}
         </button>

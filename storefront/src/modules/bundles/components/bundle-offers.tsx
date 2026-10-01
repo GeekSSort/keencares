@@ -9,7 +9,7 @@ export default async function BundleOffers({ productId, countryCode }: { product
   return (
     <section aria-labelledby="bundles-title">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <h2 id="bundles-title" className="kc-shout text-[40px] small:text-[56px] leading-none">Bundle &amp; save</h2>
+        <h2 id="bundles-title" className="kc-shout text-[24px] small:text-[56px] leading-none">Bundle &amp; save</h2>
         <LocalizedClientLink href="/bundles" className="text-[15px] font-bold underline underline-offset-4 hover:text-blk-green">All bundles →</LocalizedClientLink>
       </div>
       <div className={`grid gap-6 ${bundles.length > 1 ? "medium:grid-cols-2" : ""}`}>

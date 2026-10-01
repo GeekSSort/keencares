@@ -28,17 +28,17 @@ export default function Shelf({ tabs }: { tabs: Tab[] }) {
   return (
     // The whole section repaints in the chosen category's colour
     <section
-      className="border-y-2 border-blk-ink py-16 small:py-24 transition-colors duration-500 ease-out"
+      className="small:border-y-2 border-blk-ink py-7 small:py-24 transition-colors duration-500 ease-out"
       style={{ background: t.bg, color: t.fg }}
     >
       <div className="content-container">
-        <h2 className="kc-shout text-[52px] small:text-[88px]">Shop by need</h2>
+        <h2 className="text-[21px] font-extrabold leading-tight small:kc-shout small:text-[88px] small:font-normal">Shop by need</h2>
 
         <div
           role="tablist"
           aria-label="Categories"
           onKeyDown={onKeyDown}
-          className="-mx-4 px-4 xsmall:-mx-6 xsmall:px-6 mt-6 flex gap-2 overflow-x-auto no-scrollbar small:mx-0 small:px-0 small:flex-wrap"
+          className="-mx-4 px-4 xsmall:-mx-6 xsmall:px-6 mt-3 small:mt-6 flex gap-2 overflow-x-auto no-scrollbar small:mx-0 small:px-0 small:flex-wrap"
         >
           {tabs.map((tab, i) => {
             const on = i === active
@@ -66,15 +66,15 @@ export default function Shelf({ tabs }: { tabs: Tab[] }) {
           })}
         </div>
 
-        <div id="need-panel" role="tabpanel" aria-labelledby={`need-tab-${current.handle}`} className="mt-10">
-          <div key={current.handle} className="mb-8 flex flex-col gap-4 small:flex-row small:items-end small:justify-between motion-safe:animate-kc-fade-up">
+        <div id="need-panel" role="tabpanel" aria-labelledby={`need-tab-${current.handle}`} className="mt-5 small:mt-10">
+          <div key={current.handle} className="mb-4 small:mb-8 flex flex-col gap-4 small:flex-row small:items-end small:justify-between motion-safe:animate-kc-fade-up">
             <div>
-              <p className="kc-shout text-[44px] small:text-[64px]">{current.name}</p>
+              <p className="kc-shout text-[24px] small:text-[64px]">{current.name}</p>
               {current.description && <p className="mt-2 max-w-prose text-[16px] font-medium opacity-80">{current.description}</p>}
             </div>
             <LocalizedClientLink
               href={`/categories/${current.handle}`}
-              className="inline-flex h-12 w-fit shrink-0 items-center gap-2 rounded-full bg-blk-ink px-6 text-[15px] font-bold text-white transition-transform hover:-translate-y-0.5"
+              className="inline-flex h-11 small:h-12 w-fit shrink-0 items-center gap-2 rounded-full bg-blk-ink px-6 text-[15px] font-bold text-white transition-transform hover:-translate-y-0.5"
             >
               Shop all {current.name} <span aria-hidden>→</span>
             </LocalizedClientLink>
