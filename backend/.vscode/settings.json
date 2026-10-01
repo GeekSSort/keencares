@@ -1,2 +1,4 @@
 {
+  "jest.jestCommandLine": "TEST_TYPE=integration:http NODE_OPTIONS=--experimental-vm-modules npx jest --runInBand --forceExit",
+  "jest.runMode": "on-demand"
 }
