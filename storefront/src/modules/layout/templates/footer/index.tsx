@@ -47,7 +47,7 @@ export default async function Footer() {
                 href={c.href}
                 target={c.href.startsWith("http") ? "_blank" : undefined}
                 rel={c.href.startsWith("http") ? "noreferrer" : undefined}
-                className="group flex h-full items-start gap-3 rounded-[24px] border-2 border-blk-ink bg-white p-4 text-blk-ink shadow-[4px_4px_0_#10201A] transition-transform duration-300 hover:-translate-y-1"
+                className="group flex h-full items-start gap-3 rounded-[24px] border-2 border-blk-ink bg-white p-4 text-blk-ink shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-transform duration-300 hover:-translate-y-1"
               >
                 <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink ${c.bg} transition-transform duration-300 group-hover:-rotate-12`}>
                   <Icon name={c.icon} size={20} />
@@ -145,7 +145,7 @@ export default async function Footer() {
       <p aria-hidden className="kc-shout mt-10 select-none whitespace-nowrap text-center text-[22vw] leading-[0.78] text-blk-lime">
         keencares
       </p>
-      <div className="bg-blk-ink">
+      <div className="kc-light bg-blk-ink">
         <div className="content-container flex flex-col gap-2 py-5 text-[13px] text-white/70 medium:flex-row medium:items-center medium:justify-between">
           <span>© {new Date().getFullYear()} KeenCares. All rights reserved.{licences.length ? ` · ${licences.join(" · ")}` : ""}</span>
           <span className="flex flex-wrap gap-x-4 gap-y-1">

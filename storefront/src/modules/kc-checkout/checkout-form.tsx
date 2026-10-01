@@ -222,7 +222,7 @@ export default function CheckoutForm({
             const p = PAY[id]
             const on = provider === id
             return (
-              <label key={id} className={`group relative flex cursor-pointer items-center gap-4 rounded-3xl border-2 p-4 transition-all duration-300 ${on ? "border-blk-ink bg-white shadow-[5px_5px_0_#10201A] -translate-y-0.5" : "border-blk-ink/20 bg-white hover:border-blk-ink/60"}`} data-testid="radio-button">
+              <label key={id} className={`group relative flex cursor-pointer items-center gap-4 rounded-3xl border-2 p-4 transition-all duration-300 ${on ? "border-blk-ink bg-white shadow-[5px_5px_0_rgb(var(--kc-shadow))] -translate-y-0.5" : "border-blk-ink/20 bg-white hover:border-blk-ink/60"}`} data-testid="radio-button">
                 <input type="radio" name="provider" value={id} checked={on} onChange={() => setProvider(id)} className="peer sr-only" />
                 <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-blk-ink text-[22px] ${p.colour} transition-transform duration-300 ${on ? "-rotate-6 scale-110" : ""}`} aria-hidden><Icon name={p.icon} size={22} /></span>
                 <span className="min-w-0 flex-1">
@@ -250,7 +250,7 @@ export default function CheckoutForm({
         <button
           type="submit"
           disabled={pending || leaving}
-          className="relative flex h-16 w-full items-center justify-center gap-3 overflow-hidden rounded-full border-2 border-blk-ink bg-blk-green text-[19px] font-black text-white shadow-[5px_5px_0_#10201A] transition-all hover:-translate-y-0.5 hover:bg-blk-ink active:translate-y-0.5 active:shadow-none disabled:cursor-wait"
+          className="relative flex h-16 w-full items-center justify-center gap-3 overflow-hidden rounded-full border-2 border-blk-ink bg-blk-green text-[19px] font-black text-white shadow-[5px_5px_0_rgb(var(--kc-shadow))] transition-all hover:-translate-y-0.5 hover:bg-blk-ink active:translate-y-0.5 active:shadow-none disabled:cursor-wait"
           data-testid="submit-order-button"
         >
           {pending || leaving ? (

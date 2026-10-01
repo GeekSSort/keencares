@@ -18,7 +18,7 @@ export default function TrackForm() {
   return (
     <div className="grid gap-8 medium:grid-cols-[420px_1fr]">
       <form
-        className="self-start rounded-[28px] border-2 border-blk-ink bg-white p-6 shadow-[6px_6px_0_#10201A]"
+        className="self-start rounded-[28px] border-2 border-blk-ink bg-white p-6 shadow-[6px_6px_0_rgb(var(--kc-shadow))]"
         onSubmit={(e) => {
           e.preventDefault()
           start(async () => {

@@ -101,7 +101,7 @@ export default function MediaGallery({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={it.video.thumb} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80 transition-transform duration-700 group-hover/play:scale-105" />
                   )}
-                  <span className="relative flex h-20 w-20 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime shadow-[4px_4px_0_#10201A] transition-transform duration-300 group-hover/play:scale-110 motion-safe:animate-[kc-pulse-ring_2s_ease-out_infinite]">
+                  <span className="relative flex h-20 w-20 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-transform duration-300 group-hover/play:scale-110 motion-safe:animate-[kc-pulse-ring_2s_ease-out_infinite]">
                     <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden><path d="M8 5v14l11-7z" fill="#10201A" /></svg>
                   </span>
                   {it.video.title && (
@@ -128,7 +128,7 @@ export default function MediaGallery({
                 key={d}
                 onClick={() => go(active + (d === "next" ? 1 : -1))}
                 aria-label={d === "next" ? "Next photo" : "Previous photo"}
-                className={`absolute top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-blk-ink opacity-0 shadow-[3px_3px_0_#10201A] transition-all duration-300 hover:scale-110 group-hover/stage:opacity-100 small:flex ${d === "next" ? "right-4" : "left-4"}`}
+                className={`absolute top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-blk-ink opacity-0 shadow-[3px_3px_0_rgb(var(--kc-shadow))] transition-all duration-300 hover:scale-110 group-hover/stage:opacity-100 small:flex ${d === "next" ? "right-4" : "left-4"}`}
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden className={d === "prev" ? "rotate-180" : ""}><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
               </button>
@@ -151,7 +151,7 @@ export default function MediaGallery({
                 onClick={() => go(i)}
                 aria-label={it.type === "video" ? `Show video ${it.video.title || ""}` : `Show photo ${i + 1}`}
                 aria-current={i === active}
-                className={`relative h-20 w-20 overflow-hidden rounded-2xl border-2 transition-all duration-300 ${i === active ? "-rotate-3 scale-105 border-blk-ink shadow-[3px_3px_0_#10201A]" : "border-transparent hover:-translate-y-0.5 hover:border-blk-ink/40"}`}
+                className={`relative h-20 w-20 overflow-hidden rounded-2xl border-2 transition-all duration-300 ${i === active ? "-rotate-3 scale-105 border-blk-ink shadow-[3px_3px_0_rgb(var(--kc-shadow))]" : "border-transparent hover:-translate-y-0.5 hover:border-blk-ink/40"}`}
                 style={{ background: tint }}
               >
                 {it.type === "image" ? (

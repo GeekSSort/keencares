@@ -96,7 +96,7 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <button onClick={buyAgain} disabled={again === "busy"} className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-ink bg-blk-lime px-6 font-black shadow-[3px_3px_0_#10201A] transition-transform hover:-translate-y-0.5 disabled:opacity-60">
+        <button onClick={buyAgain} disabled={again === "busy"} className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-ink bg-blk-lime px-6 font-black shadow-[3px_3px_0_rgb(var(--kc-shadow))] transition-transform hover:-translate-y-0.5 disabled:opacity-60">
           {again === "busy" ? "Adding…" : again === "done" ? <><Icon name="check" size={18} className="shrink-0" />Added to bag</> : <><Icon name="repeat" size={18} className="shrink-0" />Buy again</>}
         </button>
         <a href={`/${countryCode}/order/${order.id}/invoice`} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-ink bg-white px-6 font-bold"><Icon name="receipt" size={18} className="shrink-0" />Invoice</a>

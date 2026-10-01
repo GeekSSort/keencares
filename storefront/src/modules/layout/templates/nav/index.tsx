@@ -1,5 +1,7 @@
 import { Suspense } from "react"
 
+import BrandLogo from "@modules/layout/components/theme/brand-logo"
+import ThemeToggle from "@modules/layout/components/theme/theme-toggle"
 import { listCategories } from "@lib/data/categories"
 import { listProducts } from "@lib/data/products"
 import { themeFor } from "@lib/util/category-theme"
@@ -66,21 +68,19 @@ export default async function Nav() {
               <MobileSearch />
             </div>
             <LocalizedClientLink href="/" className="hidden small:block" data-testid="nav-store-link" aria-label="KeenCares home">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/keencares-logo.svg" alt="KeenCares" className="h-12 w-auto" />
+              <BrandLogo className="h-12 w-auto" />
             </LocalizedClientLink>
           </div>
 
           {/* phones: logo in the middle; desktop: big search */}
           <LocalizedClientLink href="/" className="small:hidden justify-self-center" aria-label="KeenCares home">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/keencares-logo.svg" alt="KeenCares" className="h-9 w-auto" />
+            <BrandLogo className="h-9 w-auto" />
           </LocalizedClientLink>
           <div className="hidden small:block w-full">
             <SearchBox />
           </div>
 
-          <div className="flex items-center justify-end gap-x-5 text-blk-ink">
+          <div className="flex items-center justify-end gap-x-3 small:gap-x-5 text-blk-ink">
             <LocalizedClientLink
               href="/bundles"
               className="hidden small:inline-flex -rotate-2 items-center rounded-full bg-blk-lime px-3 py-1 text-[14px] font-black transition-transform hover:rotate-2 hover:scale-105"
@@ -93,6 +93,7 @@ export default async function Nav() {
             >
               Blog
             </LocalizedClientLink>
+            <ThemeToggle />
             <LocalizedClientLink
               className="hidden small:flex items-center gap-x-2 text-[15px] font-semibold hover:text-blk-green"
               href="/account"

@@ -7,7 +7,7 @@ export default function BrandMarquee({ brands }: { brands: { title: string; hand
   const loop = [...base, ...base]
 
   return (
-    <section aria-label="Brands we carry" className="group overflow-hidden border-y-2 border-blk-ink bg-blk-ink">
+    <section aria-label="Brands we carry" className="kc-light group overflow-hidden border-y-2 border-blk-ink bg-blk-ink">
       <ul className="flex w-max items-center py-4 motion-safe:animate-kc-marquee group-hover:[animation-play-state:paused]">
         {loop.map((b, i) => (
           <li key={`${b.handle}-${i}`} aria-hidden={i >= base.length} className="flex items-center">

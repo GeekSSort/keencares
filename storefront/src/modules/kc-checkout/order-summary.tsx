@@ -31,7 +31,7 @@ export default function OrderSummary({ cart }: { cart: HttpTypes.StoreCart }) {
           <div className="overflow-hidden"><div className="pt-4">{body}</div></div>
         </div>
       </div>
-      <aside className="hidden self-start rounded-[28px] border-2 border-blk-ink bg-white p-6 shadow-[6px_6px_0_#10201A] small:sticky small:top-24 small:block">
+      <aside className="hidden self-start rounded-[28px] border-2 border-blk-ink bg-white p-6 shadow-[6px_6px_0_rgb(var(--kc-shadow))] small:sticky small:top-24 small:block">
         <p className="kc-shout mb-3 text-[34px]">Your order</p>
         {body}
       </aside>

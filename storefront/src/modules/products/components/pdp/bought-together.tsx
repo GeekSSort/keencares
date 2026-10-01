@@ -94,7 +94,7 @@ export default function BoughtTogether({
           })}
         </ul>
 
-        <div className="w-full rounded-3xl border-2 border-blk-ink bg-white p-5 shadow-[5px_5px_0_#10201A] medium:w-[300px] medium:shrink-0">
+        <div className="w-full rounded-3xl border-2 border-blk-ink bg-white p-5 shadow-[5px_5px_0_rgb(var(--kc-shadow))] medium:w-[300px] medium:shrink-0">
           <p className="text-[14px] font-bold text-blk-ink/60">Total for {chosen.length} item{chosen.length === 1 ? "" : "s"}</p>
           <p key={total} className="kc-shout text-[44px] leading-tight motion-safe:animate-kc-pop">{money(total)}</p>
           <button

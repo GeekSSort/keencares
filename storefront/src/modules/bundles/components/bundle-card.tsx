@@ -38,7 +38,7 @@ export default function BundleCard({ bundle, currency = "bdt", compact = false }
   }
 
   return (
-    <div ref={ref} className={`group relative flex h-full flex-col overflow-hidden rounded-[32px] border-2 border-blk-ink ${t.bg} ${t.fg} p-5 small:p-6 shadow-[6px_6px_0_#10201A] transition-transform duration-500 hover:-translate-y-1`}>
+    <div ref={ref} className={`group relative flex h-full flex-col overflow-hidden rounded-[32px] border-2 border-blk-ink ${t.bg} ${t.fg} p-5 small:p-6 shadow-[6px_6px_0_rgb(var(--kc-shadow))] transition-transform duration-500 hover:-translate-y-1`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           {bundle.badge && <span className={`mb-2 inline-block -rotate-2 rounded-full px-3 py-0.5 text-[12px] font-black uppercase tracking-wide ${t.chip}`}>{bundle.badge}</span>}
@@ -84,7 +84,7 @@ export default function BundleCard({ bundle, currency = "bdt", compact = false }
         <button
           onClick={add}
           disabled={state === "adding" || !bundle.available}
-          className="inline-flex h-[52px] items-center justify-center gap-2 rounded-full border-2 border-blk-ink bg-white px-6 py-3.5 text-[16px] font-black text-blk-ink shadow-[4px_4px_0_#10201A] transition-all hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-60"
+          className="inline-flex h-[52px] items-center justify-center gap-2 rounded-full border-2 border-blk-ink bg-white px-6 py-3.5 text-[16px] font-black text-blk-ink shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-60"
         >
           {!bundle.available ? "Out of stock" : state === "adding" ? "Adding…" : state === "done" ? <><Icon name="check" size={18} className="shrink-0" />Bundle added</> : "Add bundle"}
         </button>

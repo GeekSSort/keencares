@@ -42,7 +42,7 @@ export default function Reviews({ productId, productTitle, initial }: { productI
     <div className="grid gap-8 medium:grid-cols-[340px_1fr]">
       {/* ---- summary ---- */}
       <aside className="self-start medium:sticky medium:top-[220px]">
-        <div className="rounded-[28px] border-2 border-blk-ink bg-blk-sun p-6 shadow-[5px_5px_0_#10201A]">
+        <div className="rounded-[28px] border-2 border-blk-ink bg-blk-sun p-6 shadow-[5px_5px_0_rgb(var(--kc-shadow))]">
           <div className="flex items-end gap-3">
             <span className="kc-shout text-[84px] leading-[0.8]">{summary.count ? summary.average.toFixed(1) : "–"}</span>
             <div className="pb-1">
@@ -233,7 +233,7 @@ function Lightbox({ photos, index, onClose, onIndex }: { photos: ReviewPhoto[]; 
     return () => { document.removeEventListener("keydown", k); document.body.style.overflow = "" }
   }, [index, photos.length, onClose, onIndex])
   return (
-    <div role="dialog" aria-modal="true" aria-label="Customer photo" className="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-4 bg-blk-ink/90 p-4 backdrop-blur-sm" onClick={onClose}>
+    <div role="dialog" aria-modal="true" aria-label="Customer photo" className="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-4 bg-[#0A110D]/90 p-4 backdrop-blur-sm" onClick={onClose}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img key={p.url} src={p.url} alt={`Photo from ${p.name}`} className="max-h-[75vh] max-w-full rounded-[24px] border-2 border-white object-contain motion-safe:animate-kc-pop" onClick={(e) => e.stopPropagation()} />
       <p className="rounded-full bg-white px-4 py-1.5 text-[14px] font-bold">{p.rating}★ · {p.name} · {index + 1}/{photos.length}</p>

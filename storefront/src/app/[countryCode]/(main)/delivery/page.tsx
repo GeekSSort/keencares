@@ -98,7 +98,7 @@ export default async function DeliveryPage(props: { params: Promise<{ countryCod
           { where: "Inside Dhaka City", fee: D.insideFee, days: D.insideDays, bg: "bg-blk-lime" },
           { where: "Outside Dhaka", fee: D.outsideFee, days: D.outsideDays, bg: "bg-blk-sky" },
         ].map((z) => (
-          <div key={z.where} className={`rounded-[24px] border-2 border-blk-ink p-5 shadow-[4px_4px_0_#10201A] ${z.bg}`}>
+          <div key={z.where} className={`rounded-[24px] border-2 border-blk-ink p-5 shadow-[4px_4px_0_rgb(var(--kc-shadow))] ${z.bg}`}>
             <p className="text-[13px] font-black uppercase tracking-[0.12em]">{z.where}</p>
             <p className="kc-shout mt-1 text-[64px] leading-none">৳{z.fee}</p>
             <p className="text-[16px] font-bold">{daysLabel(z.days)} · cash on delivery</p>

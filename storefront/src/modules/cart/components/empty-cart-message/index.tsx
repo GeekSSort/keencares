@@ -6,7 +6,7 @@ const EmptyCartMessage = () => (
     <div className="relative">
       <span className="absolute -left-10 -top-4 h-14 w-14 rounded-full bg-blk-rose" />
       <span className="absolute -right-8 bottom-0 h-10 w-10 rounded-full bg-blk-sky" />
-      <span className="relative flex h-36 w-36 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime shadow-[6px_6px_0_#10201A]"><BagIcon size={64} /></span>
+      <span className="relative flex h-36 w-36 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime shadow-[6px_6px_0_rgb(var(--kc-shadow))]"><BagIcon size={64} /></span>
     </div>
     <h2 className="kc-shout mt-8 text-[48px] small:text-[64px]">Nothing here yet</h2>
     <p className="mt-2 max-w-md text-[17px] text-blk-ink/70">Your bag is empty. Find original supplements, skincare and baby care — delivered with cash on delivery.</p>

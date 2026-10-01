@@ -87,7 +87,7 @@ export default function TabBar({ categories, bagCount }: { categories: Cat[]; ba
       {mounted && sheet &&
         createPortal(
           <div className="fixed inset-0 z-[55] small:hidden" role="dialog" aria-modal="true" aria-label="Categories">
-            <div className="absolute inset-0 bg-blk-ink/50 motion-safe:animate-[kc-fade-up_.2s_ease-out]" onClick={() => setSheet(false)} />
+            <div className="absolute inset-0 bg-[#0A110D]/50 motion-safe:animate-[kc-fade-up_.2s_ease-out]" onClick={() => setSheet(false)} />
             <div className="absolute inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] max-h-[75dvh] overflow-y-auto rounded-t-[28px] border-t-2 border-blk-ink bg-white p-5 motion-safe:animate-[kc-sheet-up_.4s_cubic-bezier(.2,.9,.25,1)]">
               <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-blk-ink/20" aria-hidden />
               <p className="kc-shout mb-4 text-[34px] leading-none">Shop by category</p>

@@ -245,7 +245,7 @@ export default function HeroStage({ slides, deal, bundle }: { slides: Slide[]; d
 /* ------------------------------------------------------------------ */
 
 const tile =
-  "group relative flex min-h-[260px] flex-col overflow-hidden rounded-[32px] border-2 border-blk-ink p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-[6px_6px_0_#10201A] small:min-h-0 small:p-6"
+  "group relative flex min-h-[260px] flex-col overflow-hidden rounded-[32px] border-2 border-blk-ink p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-[6px_6px_0_rgb(var(--kc-shadow))] small:min-h-0 small:p-6"
 
 function DealTile({ deal }: { deal: DealTileData }) {
   return (
@@ -288,7 +288,7 @@ function DealTile({ deal }: { deal: DealTileData }) {
 
 function BundleTile({ bundle }: { bundle: BundleTileData }) {
   return (
-    <LocalizedClientLink href="/bundles" className={`${tile} bg-blk-ink text-white`}>
+    <LocalizedClientLink href="/bundles" className={`${tile} kc-light bg-blk-ink text-white`}>
       <span aria-hidden className="absolute -bottom-16 -right-16 h-48 w-48 rounded-full bg-blk-green/60 transition-transform duration-700 group-hover:scale-125" />
       <h2 className="kc-shout relative text-[56px] leading-[0.9] text-blk-lime small:text-[64px]">
         Save {bundle.percent}%
@@ -334,7 +334,7 @@ function CodTile() {
 
 function TrackTile() {
   return (
-    <LocalizedClientLink href="/track" className={`${tile} bg-blk-ink text-white`}>
+    <LocalizedClientLink href="/track" className={`${tile} kc-light bg-blk-ink text-white`}>
       <h2 className="kc-shout text-[56px] leading-[0.9] text-blk-lime">Track your order</h2>
       <p className="mt-auto pt-4 text-[15px] font-semibold text-white/80">Phone number + order number. →</p>
     </LocalizedClientLink>

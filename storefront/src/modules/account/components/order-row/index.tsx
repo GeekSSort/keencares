@@ -21,7 +21,7 @@ export default function OrderRow({ order, index = 0 }: { order: HttpTypes.StoreO
   return (
     <LocalizedClientLink
       href={`/account/orders/details/${order.id}`}
-      className="group flex items-center gap-4 rounded-[24px] border-2 border-blk-ink bg-white p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[4px_4px_0_#10201A] motion-safe:animate-kc-fade-up"
+      className="group flex items-center gap-4 rounded-[24px] border-2 border-blk-ink bg-white p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[4px_4px_0_rgb(var(--kc-shadow))] motion-safe:animate-kc-fade-up"
       style={{ animationDelay: `${index * 60}ms` }}
       data-testid="order-wrapper"
       data-value={order.id}

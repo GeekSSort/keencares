@@ -48,7 +48,7 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
 
       <div className="content-container -mt-8 grid gap-6 small:grid-cols-[1.4fr_1fr]">
         <div className="grid gap-6 self-start">
-          <div className="relative rounded-[28px] border-2 border-blk-ink bg-white p-6 shadow-[6px_6px_0_#10201A]">
+          <div className="relative rounded-[28px] border-2 border-blk-ink bg-white p-6 shadow-[6px_6px_0_rgb(var(--kc-shadow))]">
             <p className="text-[17px] font-black">Where&apos;s my order?</p>
             <ol className="mt-5 grid grid-cols-4 gap-2">
               {steps.map((s, i) => (
@@ -104,7 +104,7 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
             <p className="text-blk-ink/70">{PAY_LABEL[provider] || provider}</p>
           </div>
           <div className="grid gap-3">
-            <LocalizedClientLink href="/track" className="flex h-14 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime text-[17px] font-black shadow-[4px_4px_0_#10201A] transition-transform hover:-translate-y-0.5">Track this order</LocalizedClientLink>
+            <LocalizedClientLink href="/track" className="flex h-14 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime text-[17px] font-black shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-transform hover:-translate-y-0.5">Track this order</LocalizedClientLink>
             <LocalizedClientLink href="/store" className="flex h-14 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-[17px] font-bold">Continue shopping</LocalizedClientLink>
             <a href={`/${order.shipping_address?.country_code || "bd"}/order/${order.id}/invoice`} target="_blank" rel="noreferrer" className="flex h-12 items-center justify-center gap-2 rounded-full border-2 border-blk-ink/20 text-[15px] font-bold hover:border-blk-ink"><Icon name="receipt" size={18} className="shrink-0" />Invoice (print / save as PDF)</a>
             <a href={`https://wa.me/?text=${share}`} target="_blank" rel="noreferrer" className="flex h-12 items-center justify-center gap-2 rounded-full text-[15px] font-bold text-blk-ink/70 hover:text-blk-green">Share KeenCares on WhatsApp</a>

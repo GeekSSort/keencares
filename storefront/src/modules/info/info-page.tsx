@@ -63,7 +63,7 @@ export default function InfoPage({
                   <LocalizedClientLink
                     href={p.href}
                     aria-current={on ? "page" : undefined}
-                    className={`flex h-11 items-center gap-2 rounded-full border-2 px-4 text-[14px] font-bold transition-all duration-300 small:rounded-2xl ${on ? "border-blk-ink bg-blk-lime shadow-[3px_3px_0_#10201A]" : "border-transparent bg-blk-paper hover:border-blk-ink/30 small:bg-transparent"}`}
+                    className={`flex h-11 items-center gap-2 rounded-full border-2 px-4 text-[14px] font-bold transition-all duration-300 small:rounded-2xl ${on ? "border-blk-ink bg-blk-lime shadow-[3px_3px_0_rgb(var(--kc-shadow))]" : "border-transparent bg-blk-paper hover:border-blk-ink/30 small:bg-transparent"}`}
                   >
                     <Icon name={p.icon} size={18} className="shrink-0" />
                     {p.label}

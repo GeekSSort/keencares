@@ -31,7 +31,7 @@ export default function RecentlyViewed({ current }: { current: Seen }) {
       <ul className="mt-5 flex gap-3 overflow-x-auto pb-2 [scrollbar-width:thin]">
         {items.map((p, i) => (
           <li key={p.id} className="shrink-0 motion-safe:animate-kc-fade-up" style={{ animationDelay: `${i * 60}ms` }}>
-            <LocalizedClientLink href={`/products/${p.handle}`} className="group flex w-[260px] items-center gap-3 rounded-3xl border-2 border-blk-ink bg-white p-2.5 pr-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-[4px_4px_0_#10201A]">
+            <LocalizedClientLink href={`/products/${p.handle}`} className="group flex w-[260px] items-center gap-3 rounded-3xl border-2 border-blk-ink bg-white p-2.5 pr-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-[4px_4px_0_rgb(var(--kc-shadow))]">
               {p.thumbnail && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={p.thumbnail} alt="" className="h-16 w-16 shrink-0 rounded-2xl bg-kc-mint object-contain p-1.5 transition-transform duration-300 group-hover:-rotate-3" />

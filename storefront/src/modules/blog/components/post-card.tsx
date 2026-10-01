@@ -21,7 +21,7 @@ export default function PostCard({ post, size = "md" }: { post: BlogPost; size?:
       className={`group h-full ${big ? "grid grid-cols-1 small:grid-cols-12 small:items-center gap-6 small:gap-10" : "block"}`}
       lang={post.lang}
     >
-      <div className={`relative aspect-[16/10] overflow-hidden rounded-[28px] border-2 border-blk-ink bg-blk-paper transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-[6px_6px_0_#10201A] ${big ? "small:col-span-7" : ""}`}>
+      <div className={`relative aspect-[16/10] overflow-hidden rounded-[28px] border-2 border-blk-ink bg-blk-paper transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-[6px_6px_0_rgb(var(--kc-shadow))] ${big ? "small:col-span-7" : ""}`}>
         {post.cover_image ? (
           <Image
             src={post.cover_image}

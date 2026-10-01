@@ -36,11 +36,11 @@ const CartTemplate = ({ cart }: { cart: HttpTypes.StoreCart | null; customer: Ht
             </div>
 
             <aside className="self-start small:sticky small:top-[160px]">
-              <div className="rounded-[28px] border-2 border-blk-ink bg-white p-6 shadow-[6px_6px_0_#10201A]">
+              <div className="rounded-[28px] border-2 border-blk-ink bg-white p-6 shadow-[6px_6px_0_rgb(var(--kc-shadow))]">
                 <p className="kc-shout text-[34px]">Summary</p>
                 <div className="mt-3"><Totals cart={cart} /></div>
                 <div className="mt-5"><PromoCode cart={cart} /></div>
-                <LocalizedClientLink href="/checkout" className="mt-6 flex h-14 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-green text-[18px] font-black text-white shadow-[4px_4px_0_#10201A] transition-all hover:-translate-y-0.5 hover:bg-blk-ink" data-testid="checkout-button">
+                <LocalizedClientLink href="/checkout" className="mt-6 flex h-14 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-green text-[18px] font-black text-white shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all hover:-translate-y-0.5 hover:bg-blk-ink" data-testid="checkout-button">
                   Checkout →
                 </LocalizedClientLink>
                 <ul className="mt-5 grid grid-cols-3 gap-2 text-center text-[12px] font-bold leading-tight">

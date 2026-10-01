@@ -85,7 +85,7 @@ export function SearchBox({ autoFocus = false, onDone }: { autoFocus?: boolean; 
     <form role="search" onSubmit={submit} className="relative w-full" onBlur={(e) => {
       if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false)
     }}>
-      <label className="group flex h-12 items-center gap-2.5 rounded-full border-2 border-blk-ink bg-white px-5 transition-shadow focus-within:shadow-[4px_4px_0_#10201A]">
+      <label className="group flex h-12 items-center gap-2.5 rounded-full border-2 border-blk-ink bg-white px-5 transition-shadow focus-within:shadow-[4px_4px_0_rgb(var(--kc-shadow))]">
         <SearchGlyph className="shrink-0 text-blk-ink" />
         <span className="sr-only">Search products</span>
         <input
@@ -107,7 +107,7 @@ export function SearchBox({ autoFocus = false, onDone }: { autoFocus?: boolean; 
       </label>
 
       {showPanel && (
-        <div className="absolute left-0 right-0 top-[calc(100%+10px)] z-[70] overflow-hidden rounded-3xl border-2 border-blk-ink bg-white shadow-[6px_6px_0_#10201A] motion-safe:animate-kc-fade-up [animation-duration:0.25s]">
+        <div className="absolute left-0 right-0 top-[calc(100%+10px)] z-[70] overflow-hidden rounded-3xl border-2 border-blk-ink bg-white shadow-[6px_6px_0_rgb(var(--kc-shadow))] motion-safe:animate-kc-fade-up [animation-duration:0.25s]">
           {hits.length ? (
             <ul id={listId} role="listbox" className="max-h-[60vh] overflow-y-auto p-2">
               {hits.map((h, i) => (

@@ -82,7 +82,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
       {mounted && open &&
         createPortal(
           <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label="Your bag" data-testid="nav-cart-dropdown">
-            <div className="absolute inset-0 bg-blk-ink/50 motion-safe:animate-[kc-fade-up_.25s_ease-out]" onClick={() => setOpen(false)} />
+            <div className="absolute inset-0 bg-[#0A110D]/50 motion-safe:animate-[kc-fade-up_.25s_ease-out]" onClick={() => setOpen(false)} />
             <aside
               ref={sheet}
               className="absolute inset-x-0 bottom-0 flex max-h-[90dvh] flex-col overflow-hidden rounded-t-[28px] border-t-2 border-blk-ink bg-white shadow-2xl transition-transform duration-200 motion-safe:animate-[kc-sheet-up_.45s_cubic-bezier(.2,.9,.25,1)] small:inset-x-auto small:inset-y-0 small:right-0 small:max-h-none small:w-full small:max-w-[440px] small:rounded-none small:border-l-2 small:border-t-0 small:motion-safe:animate-[kc-slide-in-right_.45s_cubic-bezier(.2,.9,.25,1)]"
@@ -124,7 +124,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
                     <p className="text-[13px] text-blk-ink/60">Delivery is calculated at checkout.</p>
                     <div className="mt-3 grid grid-cols-[1fr_1.4fr] gap-2">
                       <LocalizedClientLink href="/cart" className="flex h-[52px] items-center justify-center rounded-full border-2 border-blk-ink bg-white py-3.5 text-[15px] font-bold" data-testid="go-to-cart-button">View bag</LocalizedClientLink>
-                      <LocalizedClientLink href="/checkout" className="flex h-[52px] items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime py-3.5 text-[16px] font-black shadow-[3px_3px_0_#10201A] transition-transform hover:-translate-y-0.5" data-testid="checkout-button">
+                      <LocalizedClientLink href="/checkout" className="flex h-[52px] items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime py-3.5 text-[16px] font-black shadow-[3px_3px_0_rgb(var(--kc-shadow))] transition-transform hover:-translate-y-0.5" data-testid="checkout-button">
                         Checkout →
                       </LocalizedClientLink>
                     </div>

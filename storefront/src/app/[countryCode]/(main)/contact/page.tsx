@@ -36,7 +36,7 @@ export default async function ContactPage(props: { params: Promise<{ countryCode
                 href={c.href}
                 target={c.href.startsWith("http") ? "_blank" : undefined}
                 rel={c.href.startsWith("http") ? "noreferrer" : undefined}
-                className="group flex h-full items-start gap-3 rounded-[24px] border-2 border-blk-ink bg-white p-4 shadow-[4px_4px_0_#10201A] transition-transform duration-300 hover:-translate-y-1 active:translate-y-0.5"
+                className="group flex h-full items-start gap-3 rounded-[24px] border-2 border-blk-ink bg-white p-4 shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-transform duration-300 hover:-translate-y-1 active:translate-y-0.5"
               >
                 <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink transition-transform duration-300 group-hover:-rotate-12 ${c.bg}`}>
                   <Icon name={c.icon} size={22} />

@@ -34,7 +34,7 @@ export default function VideoReels({ videos, poster }: { videos: ParsedVideo[]; 
             <li key={i} className="snap-start shrink-0">
               <button
                 onClick={() => setOpen(i)}
-                className={`group relative block aspect-[9/16] w-[200px] small:w-[230px] overflow-hidden rounded-[28px] border-2 border-blk-ink ${colours[i % colours.length]} text-left shadow-[5px_5px_0_#10201A] transition-all duration-500 hover:-translate-y-1.5 hover:-rotate-1 motion-safe:animate-kc-fade-up`}
+                className={`group relative block aspect-[9/16] w-[200px] small:w-[230px] overflow-hidden rounded-[28px] border-2 border-blk-ink ${colours[i % colours.length]} text-left shadow-[5px_5px_0_rgb(var(--kc-shadow))] transition-all duration-500 hover:-translate-y-1.5 hover:-rotate-1 motion-safe:animate-kc-fade-up`}
                 style={{ animationDelay: `${i * 90}ms` }}
                 aria-label={`Play video: ${vid.title || `video ${i + 1}`}`}
               >
@@ -60,7 +60,7 @@ export default function VideoReels({ videos, poster }: { videos: ParsedVideo[]; 
       </div>
 
       {v && (
-        <div role="dialog" aria-modal="true" aria-label={v.title || "Video"} className="fixed inset-0 z-[80] flex items-center justify-center bg-blk-ink/90 p-4 backdrop-blur-sm motion-safe:animate-[kc-fade-up_.3s_ease-out]" onClick={() => setOpen(null)}>
+        <div role="dialog" aria-modal="true" aria-label={v.title || "Video"} className="fixed inset-0 z-[80] flex items-center justify-center bg-[#0A110D]/90 p-4 backdrop-blur-sm motion-safe:animate-[kc-fade-up_.3s_ease-out]" onClick={() => setOpen(null)}>
           <div className={`relative w-full ${v.vertical ? "max-w-[400px] aspect-[9/16]" : "max-w-[960px] aspect-video"} overflow-hidden rounded-[28px] border-2 border-white bg-black motion-safe:animate-kc-pop`} onClick={(e) => e.stopPropagation()}>
             {v.kind === "file" ? (
               <video src={v.embed} controls autoPlay playsInline className="h-full w-full object-contain" />

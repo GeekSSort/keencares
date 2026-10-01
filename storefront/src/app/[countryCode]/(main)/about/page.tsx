@@ -70,7 +70,7 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
             <p className="mt-1 text-[16px]">{SITE.address} · {SITE.hours}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <a href={SITE.mapUrl} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-white px-5 text-[15px] font-bold shadow-[3px_3px_0_#10201A] transition-transform hover:-translate-y-0.5">Open map</a>
+            <a href={SITE.mapUrl} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-white px-5 text-[15px] font-bold shadow-[3px_3px_0_rgb(var(--kc-shadow))] transition-transform hover:-translate-y-0.5">Open map</a>
             <LocalizedClientLink href="/contact" className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-blk-ink px-5 text-[15px] font-bold text-white transition-transform hover:-translate-y-0.5">Contact us</LocalizedClientLink>
           </div>
         </section>

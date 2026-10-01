@@ -82,7 +82,7 @@ export default function ReviewForm({ productId, productTitle, onClose }: { produ
   const input = "h-12 w-full rounded-2xl border-2 border-blk-ink bg-white px-4 text-[16px] outline-none transition-shadow focus:shadow-[0_0_0_4px_rgba(0,146,69,0.25)]"
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="rv-title" className="fixed inset-0 z-[80] flex items-end justify-center bg-blk-ink/70 backdrop-blur-sm small:items-center small:p-6" onClick={onClose}>
+    <div role="dialog" aria-modal="true" aria-labelledby="rv-title" className="fixed inset-0 z-[80] flex items-end justify-center bg-[#0A110D]/70 backdrop-blur-sm small:items-center small:p-6" onClick={onClose}>
       <div className="max-h-[92vh] w-full max-w-[560px] overflow-y-auto rounded-t-[32px] border-2 border-blk-ink bg-white p-6 small:rounded-[32px] motion-safe:animate-[kc-sheet_.45s_cubic-bezier(.2,.9,.25,1.1)]" onClick={(e) => e.stopPropagation()}>
         {state === "published" || state === "pending" ? (
           <div className="py-8 text-center">
@@ -161,7 +161,7 @@ export default function ReviewForm({ productId, productTitle, onClose }: { produ
             </div>
 
             {error && <p role="alert" className="rounded-2xl bg-red-50 px-4 py-2 text-[14px] font-semibold text-red-700 motion-safe:animate-kc-wiggle">{error}</p>}
-            <button disabled={state === "sending"} className="h-14 rounded-full border-2 border-blk-ink bg-blk-green text-[17px] font-black text-white shadow-[4px_4px_0_#10201A] transition-all hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-60">
+            <button disabled={state === "sending"} className="h-14 rounded-full border-2 border-blk-ink bg-blk-green text-[17px] font-black text-white shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-60">
               {state === "sending" ? (files.length ? "Uploading photos…" : "Posting…") : "Post review"}
             </button>
           </form>

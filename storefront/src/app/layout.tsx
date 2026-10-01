@@ -1,6 +1,7 @@
 import { getBaseURL } from "@lib/util/env"
 import { Metadata, Viewport } from "next"
 import Pwa from "@modules/layout/components/app-shell/pwa"
+import { THEME_SCRIPT } from "@modules/layout/components/theme/theme-script"
 // Self-hosted fonts (no Google request): Anek Bangla for the big headlines
 // (Bangla + Latin, variable width), Hind Siliguri for body text.
 import "@fontsource-variable/anek-bangla/wdth.css"
@@ -38,7 +39,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout(props: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-mode="light" data-scroll-behavior="smooth">
+    // suppressHydrationWarning: THEME_SCRIPT may add class="dark" before React hydrates
+    <html lang="en" data-mode="light" data-scroll-behavior="smooth" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="font-sans text-blk-ink bg-white antialiased">
         <main className="relative">{props.children}</main>
         <Pwa />

@@ -24,7 +24,7 @@ export default function DeliveryBox({ price }: { price?: number }) {
   ]
   return (
     <div className="overflow-hidden rounded-3xl border-2 border-blk-ink bg-white">
-      <div className="flex items-center justify-between bg-blk-ink px-5 py-3 text-white">
+      <div className="kc-light flex items-center justify-between bg-blk-ink px-5 py-3 text-white">
         <p className="inline-flex items-center gap-2 text-[15px] font-bold"><Icon name="truck" size={18} className="shrink-0" />Delivery</p>
         {FREE_OVER > 0 && (
           <p className={`text-[13px] font-bold ${free ? "text-blk-lime" : "text-white/80"}`}>

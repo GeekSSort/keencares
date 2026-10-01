@@ -42,7 +42,7 @@ export default async function ProductPreview({
         title={product.title}
       >
         <div
-          className="relative aspect-square shrink-0 overflow-hidden rounded-[26px] border-2 border-transparent transition-all duration-300 group-hover:-translate-y-1 group-hover:border-blk-ink group-hover:shadow-[5px_5px_0_#10201A]"
+          className="relative aspect-square shrink-0 overflow-hidden rounded-[26px] border-2 border-transparent transition-all duration-300 group-hover:-translate-y-1 group-hover:border-blk-ink group-hover:shadow-[5px_5px_0_rgb(var(--kc-shadow))]"
           style={{ background: theme.tint }}
         >
           {image ? (

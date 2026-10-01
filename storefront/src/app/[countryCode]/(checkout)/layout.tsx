@@ -1,4 +1,5 @@
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import BrandLogo from "@modules/layout/components/theme/brand-logo"
 import { Icon } from "@modules/common/icons/kc-icons"
 
 const STEPS = ["Bag", "Details & payment", "Done"]
@@ -14,8 +15,7 @@ export default function CheckoutLayout({ children }: { children: React.ReactNode
             <span className="small:hidden">Bag</span>
           </LocalizedClientLink>
           <LocalizedClientLink href="/" data-testid="store-link" aria-label="KeenCares home">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/keencares-logo.svg" alt="KeenCares" className="h-9 w-auto small:h-11" />
+            <BrandLogo className="h-9 w-auto small:h-11" />
           </LocalizedClientLink>
           <div className="flex flex-1 basis-0 items-center justify-end gap-1.5 text-[13px] font-bold text-blk-ink/70">
             <Icon name="lock" size={16} className="shrink-0" /><span className="hidden small:inline">Secure checkout</span>

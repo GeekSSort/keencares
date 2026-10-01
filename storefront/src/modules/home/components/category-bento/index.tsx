@@ -31,7 +31,7 @@ export default function CategoryBento({ categories }: { categories: BentoCategor
               <li key={c.handle} className={`${SPANS[i] || ""} ${i === 0 ? "col-span-2 row-span-2" : ""}`}>
                 <LocalizedClientLink
                   href={`/categories/${c.handle}`}
-                  className="group relative flex h-full flex-col justify-between overflow-hidden rounded-[28px] border-2 border-blk-ink p-5 small:p-6 transition-transform duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:rotate-[-0.6deg] hover:shadow-[6px_6px_0_#10201A]"
+                  className="group relative flex h-full flex-col justify-between overflow-hidden rounded-[28px] border-2 border-blk-ink p-5 small:p-6 transition-transform duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:rotate-[-0.6deg] hover:shadow-[6px_6px_0_rgb(var(--kc-shadow))]"
                   style={{ background: t.bg, color: t.fg }}
                 >
                   <div className="relative z-10">

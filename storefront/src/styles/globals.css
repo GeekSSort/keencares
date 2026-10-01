@@ -260,11 +260,71 @@ body { overscroll-behavior-y: none; }
 .kc-prose-info a { color: #009245; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .kc-prose-info strong { color: #10201A; }
 
+
+/* ------------------------------------------------------------------
+   Theme. ink / white / paper / shadow are variables so one class on
+   <html> flips the whole shop. Tailwind's blk-ink, blk-paper and white
+   read them (tailwind.config.js).
+   Dark is a deep green-black, not pure black, so it still feels KeenCares.
+   ------------------------------------------------------------------ */
+:root {
+  --kc-ink: 16 32 26; /* #10201A */
+  --kc-white: 255 255 255;
+  --kc-paper: 243 246 241; /* #F3F6F1 */
+  --kc-shadow: 16 32 26;
+  --kc-muted: 91 107 98;
+  color-scheme: light;
+}
+.dark {
+  --kc-ink: 228 238 231; /* #E4EEE7 */
+  --kc-white: 17 26 21; /* #111A15 surfaces */
+  --kc-paper: 25 37 31; /* #19251F */
+  --kc-shadow: 0 0 0;
+  --kc-muted: 152 171 160;
+  color-scheme: dark;
+}
+.dark body {
+  background-color: rgb(10 17 13); /* page sits a step below surfaces */
+}
+
+/* Colour blocks keep their light-mode inks in both themes: dark text on
+   lime/sun/rose/sky, white text on green/cobalt/violet — and anything
+   nested inside (cards in the green footer) stays a light island. */
+.kc-light,
+.dark :is(.bg-blk-lime, .bg-blk-sun, .bg-blk-rose, .bg-blk-sky, .bg-blk-tangerine,
+  .bg-blk-green, .bg-blk-cobalt, .bg-blk-violet, .bg-blk-plum,
+  .bg-\[\#25D366\], .bg-\[\#E2136E\], .bg-\[\#F6921E\], .bg-\[\#8C3494\]) {
+  --kc-ink: 16 32 26;
+  --kc-white: 255 255 255;
+  --kc-paper: 243 246 241;
+  --kc-shadow: 16 32 26;
+  color-scheme: light;
+}
+
+/* Text that inherits its colour (no text-* class) reads correctly on blocks.
+   Kept at element-level specificity: beats preflight's "a, button { color: inherit }"
+   (it comes later) but loses to any text-* utility. */
+:where(.dark) :is(div, span, p, a, button, li, section, aside, footer, label):where(.bg-blk-lime, .bg-blk-sun, .bg-blk-rose, .bg-blk-sky, .bg-blk-tangerine, .kc-light) {
+  color: #10201a;
+}
+:where(.dark) :is(div, span, p, a, button, li, section, aside, footer, label):where(.bg-blk-green, .bg-blk-cobalt, .bg-blk-violet, .bg-blk-plum, .kc-light.bg-blk-ink) {
+  color: #fff;
+}
+
+/* Product photos are shot on white and blended with multiply, so their
+   wells stay light in dark mode (tinted wells set their colour inline). */
+.dark :has(> img.mix-blend-multiply) {
+  background-color: #fff;
+}
+
 /* Browser surfaces carry the brand too: selection, caret, scrollbars, numerals. */
 ::selection {
   background: #d4f53c;
   color: #10201a;
 }
+.dark ::-webkit-scrollbar-track { background: rgb(10 17 13); }
+.dark ::-webkit-scrollbar-thumb { background: #3b5246; border-color: rgb(10 17 13); }
+.dark html, html.dark { scrollbar-color: #3b5246 rgb(10 17 13); }
 input,
 textarea {
   caret-color: #009245;

@@ -101,6 +101,11 @@ Without keys, SMS and e-mail are **logged**, not sent. Look for `[sms:dev]`, `[e
 ## Design system (storefront)
 - **Look:** "colour-blocked & bold". Brand green `#009245` is primary.
 - **Colour tokens** (`tailwind.config.js` `blk.*`): ink `#10201A`, lime `#D4F53C`, rose `#FF7EB0`, sky `#8FD3FF`, sun `#FFC93C`, cobalt, tangerine, violet, paper `#F3F6F1`. Category colours come from `lib/util/category-theme.ts`.
+- **Dark mode:** `class="dark"` on `<html>`, set before paint by `THEME_SCRIPT` (saved choice in `localStorage["kc-theme"]`, else the device). Toggle: `modules/layout/components/theme/theme-toggle.tsx`; logo swaps via `BrandLogo`.
+  - `blk-ink`, `blk-paper`, `white`, `kc-ink/forest/muted/mist` and the hard shadow (`rgb(var(--kc-shadow))`) are CSS variables in `globals.css` ("Theme"), so most UI flips with no `dark:` classes.
+  - Colour blocks (lime, sun, rose, sky, green, cobalt…) keep light-mode inks inside them. A dark band that must stay dark (marquee, "Trending" section, bundle tile) gets `kc-light`.
+  - Product photo wells stay white (multiply-blended images). Scrims use a fixed `bg-[#0A110D]/50`, never `bg-blk-ink/…`.
+  - Write new hard shadows as `shadow-[4px_4px_0_rgb(var(--kc-shadow))]`, never a hex.
 - **Type:** headlines use `.kc-shout` (Anek Bangla, condensed, heavy). Body is Hind Siliguri. Use `.kc-bn` for Bangla display text. Fonts are self-hosted via fontsource; no Google Fonts requests.
 - **Components:** `border-2 border-blk-ink`, big radii (`rounded-[28px]`, pills), hard offset shadows `shadow-[4px_4px_0_#10201A]`.
 - **Animation:** user-facing UI should be animated (`animate-kc-pop`, `kc-fade-up`, `kc-wiggle`, sheet / slide keyframes in `globals.css`), always behind `motion-safe:` or a reduced-motion fallback.

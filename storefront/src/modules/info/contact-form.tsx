@@ -24,7 +24,7 @@ export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: str
 
   if (done) {
     return (
-      <div className="rounded-[28px] border-2 border-blk-ink bg-blk-lime p-6 text-center shadow-[6px_6px_0_#10201A] motion-safe:animate-kc-pop small:p-10" role="status">
+      <div className="rounded-[28px] border-2 border-blk-ink bg-blk-lime p-6 text-center shadow-[6px_6px_0_rgb(var(--kc-shadow))] motion-safe:animate-kc-pop small:p-10" role="status">
         <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-blk-ink bg-white">
           <Icon name="send" size={30} />
         </span>
@@ -43,7 +43,7 @@ export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: str
 
   return (
     <form
-      className="grid gap-4 rounded-[28px] border-2 border-blk-ink bg-white p-5 shadow-[6px_6px_0_#10201A] small:p-7"
+      className="grid gap-4 rounded-[28px] border-2 border-blk-ink bg-white p-5 shadow-[6px_6px_0_rgb(var(--kc-shadow))] small:p-7"
       onSubmit={(e) => {
         e.preventDefault()
         const f = new FormData(e.currentTarget)
@@ -75,7 +75,7 @@ export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: str
           {TOPICS.map((t) => (
             <label key={t.id} className="cursor-pointer">
               <input type="radio" name="topic" value={t.id} checked={topic === t.id} onChange={() => setTopic(t.id)} className="peer sr-only" />
-              <span className="flex h-11 items-center gap-1.5 rounded-full border-2 border-blk-ink/20 px-4 text-[14px] font-bold transition-all peer-checked:border-blk-ink peer-checked:bg-blk-lime peer-checked:shadow-[2px_2px_0_#10201A] peer-focus-visible:ring-4 peer-focus-visible:ring-blk-green/30 active:scale-95">
+              <span className="flex h-11 items-center gap-1.5 rounded-full border-2 border-blk-ink/20 px-4 text-[14px] font-bold transition-all peer-checked:border-blk-ink peer-checked:bg-blk-lime peer-checked:shadow-[2px_2px_0_rgb(var(--kc-shadow))] peer-focus-visible:ring-4 peer-focus-visible:ring-blk-green/30 active:scale-95">
                 <Icon name={t.icon} size={16} />
                 {t.label}
               </span>
@@ -105,7 +105,7 @@ export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: str
       <button
         type="submit"
         disabled={pending}
-        className="h-14 rounded-full border-2 border-blk-ink bg-blk-green text-[17px] font-black text-white shadow-[4px_4px_0_#10201A] transition-all hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-60"
+        className="h-14 rounded-full border-2 border-blk-ink bg-blk-green text-[17px] font-black text-white shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-60"
       >
         {pending ? "Sending…" : "Send message →"}
       </button>

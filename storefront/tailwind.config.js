@@ -34,18 +34,20 @@ module.exports = {
           violet: "#7C4DFF",
           plum: "#5B1A4F",
           sun: "#FFC93C",
-          ink: "#10201A",
-          paper: "#F3F6F1",
+          // ink / paper / white flip in dark mode (see globals.css "Theme")
+          ink: "rgb(var(--kc-ink) / <alpha-value>)",
+          paper: "rgb(var(--kc-paper) / <alpha-value>)",
         },
+        white: "rgb(var(--kc-white) / <alpha-value>)",
         kc: {
           green: "#009245", // logo green: primary actions
           "green-dark": "#007A3A", // hover
-          forest: "#0E3B2A", // headings, dark sections
-          ink: "#1B2B23", // body text
-          muted: "#5B6B62", // secondary text
+          forest: "rgb(var(--kc-ink) / <alpha-value>)", // headings (follows theme)
+          ink: "rgb(var(--kc-ink) / <alpha-value>)", // body text (follows theme)
+          muted: "rgb(var(--kc-muted) / <alpha-value>)", // secondary text (follows theme)
           mint: "#EAF5EE", // product photo wash
           "mint-deep": "#D3EBDC",
-          mist: "#F5F8F6", // alternate section background
+          mist: "rgb(var(--kc-paper) / <alpha-value>)", // alternate section background
           line: "#DCE6E0", // borders
           sun: "#F5D547", // discount tabs only
         },

@@ -168,7 +168,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
           <button
             onClick={() => add("buy")}
             disabled={!canBuy || !!adding}
-            className="-mt-2 h-14 rounded-full border-2 border-blk-ink bg-blk-lime text-[17px] font-black text-blk-ink shadow-[4px_4px_0_#10201A] transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-50"
+            className="-mt-2 h-14 rounded-full border-2 border-blk-ink bg-blk-lime text-[17px] font-black text-blk-ink shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-50"
           >
             {adding === "buy" ? "Taking you to checkout…" : `Buy now${current ? ` — ${formatTotal(current.calculated_price_number * qty, current.currency_code)}` : ""}`}
           </button>

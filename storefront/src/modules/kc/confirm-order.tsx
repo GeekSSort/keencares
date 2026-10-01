@@ -51,7 +51,7 @@ export default function ConfirmOrder({ initial, token }: { initial: ConfirmView;
               : "ক্যাশ অন ডেলিভারি অর্ডারটি নিশ্চিত করুন — তাহলেই আমরা পাঠিয়ে দেব।"}
         </p>
 
-        <div className="mt-8 w-full max-w-md rounded-3xl border-2 border-blk-ink bg-white p-5 text-left text-blk-ink shadow-[6px_6px_0_#10201A]">
+        <div className="mt-8 w-full max-w-md rounded-3xl border-2 border-blk-ink bg-white p-5 text-left text-blk-ink shadow-[6px_6px_0_rgb(var(--kc-shadow))]">
           <ul className="space-y-2">
             {order.items.map((i, n) => (
               <li key={n} className="flex items-center gap-3 kc-shelf" style={{ animationDelay: `${n * 60}ms` }}>
@@ -72,7 +72,7 @@ export default function ConfirmOrder({ initial, token }: { initial: ConfirmView;
         {state === "pending" && !order.shipped && (
           <div className="mt-8 flex w-full max-w-md flex-col gap-3">
             <button onClick={() => answer("confirm")} disabled={pending}
-              className="h-14 rounded-full border-2 border-blk-ink bg-blk-green text-[18px] font-black text-white shadow-[4px_4px_0_#10201A] transition-all hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-60">
+              className="h-14 rounded-full border-2 border-blk-ink bg-blk-green text-[18px] font-black text-white shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-60">
               {pending ? "…" : "Yes, confirm my order"}
             </button>
             {!asking ? (

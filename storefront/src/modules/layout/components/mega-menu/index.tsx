@@ -83,7 +83,7 @@ export default function MegaMenu({ categories }: { categories: MegaCategory[] })
                   aria-expanded={on}
                   aria-haspopup="true"
                   className="relative z-10 flex h-10 items-center gap-2 rounded-full px-4 text-[15px] font-semibold transition-colors duration-200"
-                  style={{ color: on ? t.fg : "#10201A" }}
+                  style={{ color: on ? t.fg : "rgb(var(--kc-ink))" }}
                 >
                   <span
                     aria-hidden

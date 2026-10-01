@@ -1,5 +1,6 @@
 "use client"
 
+import BrandLogo from "@modules/layout/components/theme/brand-logo"
 import { Dialog, DialogPanel, Transition, TransitionChild } from "@headlessui/react"
 import { Fragment, useState } from "react"
 
@@ -37,7 +38,7 @@ const SideMenu = ({ categories }: SideMenuProps) => {
             leaveFrom="opacity-100"
             leaveTo="opacity-0"
           >
-            <div className="fixed inset-0 bg-blk-ink/50" aria-hidden />
+            <div className="fixed inset-0 bg-[#0A110D]/50" aria-hidden />
           </TransitionChild>
           <TransitionChild
             as={Fragment}
@@ -53,8 +54,7 @@ const SideMenu = ({ categories }: SideMenuProps) => {
               data-testid="nav-menu-popup"
             >
               <div className="flex items-center justify-between h-16 px-5 border-b border-kc-line">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/keencares-logo.svg" alt="KeenCares" className="h-8 w-auto" />
+                <BrandLogo className="h-8 w-auto" />
                 <button onClick={close} aria-label="Close menu" data-testid="close-menu-button">
                   <CloseIcon />
                 </button>

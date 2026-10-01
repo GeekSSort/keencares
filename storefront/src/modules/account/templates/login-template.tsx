@@ -18,7 +18,7 @@ type View = "signin" | "register" | "otp" | "forgot" | "email"
 const input =
   "h-14 w-full rounded-2xl border-2 border-blk-ink bg-white px-4 text-[17px] outline-none transition-shadow focus:shadow-[0_0_0_4px_rgba(0,146,69,0.25)]"
 const primary =
-  "flex h-14 w-full items-center justify-center gap-2 rounded-full border-2 border-blk-ink bg-blk-green text-[17px] font-black text-white shadow-[4px_4px_0_#10201A] transition-all hover:-translate-y-0.5 hover:bg-blk-ink active:translate-y-0.5 active:shadow-none disabled:opacity-60"
+  "flex h-14 w-full items-center justify-center gap-2 rounded-full border-2 border-blk-ink bg-blk-green text-[17px] font-black text-white shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all hover:-translate-y-0.5 hover:bg-blk-ink active:translate-y-0.5 active:shadow-none disabled:opacity-60"
 const linkBtn = "font-bold text-blk-green underline underline-offset-4 hover:text-blk-ink"
 const Spinner = () => <span className="h-5 w-5 animate-spin rounded-full border-[3px] border-white/40 border-t-white" />
 
@@ -197,7 +197,7 @@ function CodeBoxes({ onComplete, error, disabled }: { onComplete: (code: string)
           aria-label={`Digit ${i + 1}`}
           onChange={(e) => set(i, e.target.value)}
           onKeyDown={(e) => { if (e.key === "Backspace" && !digits[i] && i > 0) boxes.current[i - 1]?.focus() }}
-          className={`h-16 w-full min-w-0 rounded-2xl border-2 text-center text-[26px] font-black outline-none transition-all focus:-translate-y-1 focus:shadow-[0_4px_0_#10201A] ${d ? "border-blk-ink bg-blk-lime" : "border-blk-ink/40 bg-white"} ${error ? "border-red-600" : ""}`}
+          className={`h-16 w-full min-w-0 rounded-2xl border-2 text-center text-[26px] font-black outline-none transition-all focus:-translate-y-1 focus:shadow-[0_4px_0_rgb(var(--kc-shadow))] ${d ? "border-blk-ink bg-blk-lime" : "border-blk-ink/40 bg-white"} ${error ? "border-red-600" : ""}`}
           data-testid={`otp-${i}`}
         />
       ))}

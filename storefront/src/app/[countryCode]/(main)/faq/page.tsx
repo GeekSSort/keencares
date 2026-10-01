@@ -95,7 +95,7 @@ export default async function FaqPage(props: { params: Promise<{ countryCode: st
             </h2>
             <div className="grid gap-2">
               {g.items.map((i) => (
-                <details key={i.q} className="group rounded-[20px] border-2 border-blk-ink bg-white open:shadow-[4px_4px_0_#10201A] transition-shadow">
+                <details key={i.q} className="group rounded-[20px] border-2 border-blk-ink bg-white open:shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-shadow">
                   <summary className="flex min-h-[56px] cursor-pointer list-none items-center gap-3 px-5 py-3 text-[17px] font-bold [&::-webkit-details-marker]:hidden">
                     <span className="flex-1">{i.q}</span>
                     <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blk-paper text-[20px] leading-none transition-transform duration-300 group-open:rotate-45 group-open:bg-blk-lime">+</span>
