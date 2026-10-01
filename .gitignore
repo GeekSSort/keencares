@@ -32,3 +32,6 @@ dump.rdb
 # OS / editors
 .DS_Store
 .idea/
+
+# documents kept next to the code, not in the repo
+*.docx
