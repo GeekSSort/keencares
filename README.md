@@ -1,32 +1,59 @@
-# KeenCares — online shop (Medusa + Next.js)
+<p align="center">
+  <img src="docs/banner.png" alt="KeenCares — original health & beauty, delivered across Bangladesh" width="100%">
+</p>
 
-The new **keencares.com**: a single-vendor e-commerce store for **original healthcare, supplements, beauty and baby-care products in Bangladesh**. It replaces the Shopify site with a store you own completely and run on one low-cost **Contabo VPS**.
+<h1 align="center">KeenCares — online shop</h1>
 
-Everything is open source. Your only costs are the VPS, the domain, and optional pay-per-use services (SMS, payment gateway fees, courier charges).
+<p align="center">
+  <b>Single-vendor e-commerce for original healthcare, supplements, beauty & baby care in Bangladesh.</b><br>
+  Medusa 2 + Next.js 16 · runs on one low-cost Contabo VPS · no monthly SaaS fees
+</p>
+
+<p align="center">
+  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white">
+  <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black">
+  <img alt="Medusa" src="https://img.shields.io/badge/Medusa-2.21-7C3AED?logo=medusa&logoColor=white">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white">
+  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind-3.4-06B6D4?logo=tailwindcss&logoColor=white">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white">
+  <img alt="Redis" src="https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white">
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white">
+  <img alt="Caddy" src="https://img.shields.io/badge/Caddy-HTTPS-1F88C0?logo=caddy&logoColor=white">
+  <img alt="PWA" src="https://img.shields.io/badge/PWA-installable-5A0FC8?logo=pwa&logoColor=white">
+</p>
+<p align="center">
+  <img alt="Cash on delivery" src="https://img.shields.io/badge/💵_Cash_on_Delivery-✓-009245">
+  <img alt="bKash" src="https://img.shields.io/badge/bKash-✓-E2136E">
+  <img alt="SSLCommerz" src="https://img.shields.io/badge/SSLCommerz-cards_·_Nagad_·_Rocket-2B6CB0">
+  <img alt="Steadfast" src="https://img.shields.io/badge/Steadfast-✓-10201A">
+  <img alt="Pathao" src="https://img.shields.io/badge/Pathao-✓-E41E26">
+  <img alt="SMS" src="https://img.shields.io/badge/SMS-BulkSMSBD-FFC93C">
+</p>
+
+<p align="center">
+  <a href="#run-locally"><b>🚀 Quick start</b></a> ·
+  <a href="#contabo"><b>☁️ Deploy to Contabo</b></a> ·
+  <a href="#operations"><b>📦 Daily operations</b></a> ·
+  <a href="#troubleshooting"><b>🛠 Troubleshooting</b></a>
+</p>
 
 ---
 
-## Contents
+## 📚 Contents
 
-1. [What this project does](#1-what-this-project-does)
-2. [Feature tour](#2-feature-tour)
-3. [How it is built](#3-how-it-is-built)
-4. [Folder structure](#4-folder-structure)
-5. [Run it on your computer](#5-run-it-on-your-computer)
-6. [Settings (.env)](#6-settings-env)
-7. [Running the shop day to day](#7-running-the-shop-day-to-day)
-8. [Connecting payments, SMS, couriers and e-mail](#8-connecting-payments-sms-couriers-and-e-mail)
-9. [Go live on a Contabo VPS](#9-go-live-on-a-contabo-vps)
-10. [Updates, backups and restore](#10-updates-backups-and-restore)
-11. [Customising](#11-customising)
-12. [Troubleshooting](#12-troubleshooting)
-13. [For developers](#13-for-developers)
-14. [Still to build](#14-still-to-build)
-15. [Versions](#15-versions)
+| | | |
+|---|---|---|
+| 🎯 [1. What this project does](#what) | ✨ [2. Feature tour](#features) | 🏗 [3. How it is built](#architecture) |
+| 🗂 [4. Folder structure](#folders) | 💻 [5. Run it on your computer](#run-locally) | ⚙️ [6. Settings (.env)](#settings) |
+| 📦 [7. Running the shop day to day](#operations) | 🔌 [8. Connecting payments, SMS, couriers and e-mail](#integrations) | ☁️ [9. Go live on a Contabo VPS](#contabo) |
+| 💾 [10. Updates, backups and restore](#backups) | 🎨 [11. Customising](#customising) | 🛠 [12. Troubleshooting](#troubleshooting) |
+| 👩‍💻 [13. For developers](#developers) | 🧭 [14. Still to build](#roadmap) | 🏷 [15. Versions](#versions) |
 
 ---
 
-## 1. What this project does
+<a id="what"></a>
+
+## 🎯 1. What this project does
 
 | Goal | How the shop handles it |
 |---|---|
@@ -41,9 +68,34 @@ Everything is open source. Your only costs are the VPS, the domain, and optional
 
 ---
 
-## 2. Feature tour
+<a id="features"></a>
 
-### Shop (customers)
+## ✨ 2. Feature tour
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/home.png" alt="Home page"><p align="center"><sub><b>Home</b> — colour-blocked design, mega menu, instant search</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/product.png" alt="Product page"><p align="center"><sub><b>Product page</b> — gallery, MRP, stock, Buy now, delivery dates</sub></p></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/mobile-home.png" alt="Mobile home"><p align="center"><sub><b>Phone</b> — app-style tab bar</sub></p></td>
+    <td width="33%"><img src="docs/screenshots/mobile-bag.png" alt="Mobile bag"><p align="center"><sub><b>Bag</b> — bottom sheet + free-delivery bar</sub></p></td>
+    <td width="33%"><img src="docs/screenshots/mobile-checkout.png" alt="Mobile checkout"><p align="center"><sub><b>Checkout</b> — one page, COD / bKash / card</sub></p></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/admin-login.png" alt="Admin login"><p align="center"><sub><b>Admin login</b> — KeenCares branded</sub></p></td>
+    <td width="33%"><img src="docs/screenshots/admin-order-desk.png" alt="Order desk"><p align="center"><sub><b>Order desk</b> — confirm → ship → courier</sub></p></td>
+    <td width="33%"><img src="docs/screenshots/admin-order.png" alt="Order page"><p align="center"><sub><b>Order page</b> — the next step in plain words</sub></p></td>
+  </tr>
+</table>
+
+### 🛍 Shop (customers)
 - **Home:** colour-blocked KeenCares design, animated hero, category tiles, "shop by need" shelves, brand marquee, blog teaser.
 - **Header:** centred mega menu with live product previews and instant search with suggestions.
 - **Phones:** a bottom tab bar (Home · Categories · Search · Bag · Account), a header that hides on scroll, bottom sheets, a light haptic tick on "add to bag", and install to the home screen.
@@ -74,7 +126,7 @@ Everything is open source. Your only costs are the VPS, the domain, and optional
   - addresses and profile
 - **Also on the site:** blog (English and Bangla posts), bundles page (`/bundles`), offline page.
 
-### Admin (staff) — `https://API_DOMAIN/app`
+### 🧑‍💼 Admin (staff) — `https://API_DOMAIN/app`
 - **KeenCares branding:** logo login page, green theme.
 - **Order desk:**
   - three tabs: *To confirm* → *To ship* → *With courier*
@@ -99,7 +151,20 @@ Everything is open source. Your only costs are the VPS, the domain, and optional
 - **E-mails:** preview every customer e-mail on desktop and phone widths.
 - **Plus everything standard in Medusa:** products, inventory, customers, promotions and discount codes, price lists (sales), regions, users.
 
-### Automatic messages
+### 📨 Automatic messages
+
+```mermaid
+flowchart LR
+    A([🛒 Order placed]) -->|COD| B[📱 SMS with confirm link]
+    A -->|bKash / card| C[✅ Confirmed automatically]
+    B --> D{Customer taps link<br/>or staff calls}
+    D -->|confirm| C
+    D -->|cancel| X([❌ Cancelled + SMS])
+    C --> E[🚚 Booked with courier<br/>SMS + e-mail with tracking no.]
+    E --> F[📍 Status checked every 30 min<br/>+ Steadfast webhook]
+    F --> G([🎉 Delivered<br/>cash recorded · review request])
+```
+
 | When | SMS (everyone) | E-mail (if the customer gave one) |
 |---|---|---|
 | Order placed | ✓ with a one-tap confirm link for COD | ✓ order summary + invoice link |
@@ -111,27 +176,56 @@ Everything is open source. Your only costs are the VPS, the domain, and optional
 
 ---
 
-## 3. How it is built
+<a id="architecture"></a>
 
-```
-              Customers (phone / desktop)                      Staff
-                          │                                      │
-                 https://keencares.com                 https://api.keencares.com/app
-                          │                                      │
-                ┌─────────▼──────────────────────────────────────▼─────────┐
-                │ Caddy  (free HTTPS certificates, gzip, routing)          │
-                └─────────┬──────────────────────────────────────┬─────────┘
-                          │                                      │
-              ┌───────────▼───────────┐             ┌────────────▼────────────┐
-              │ storefront            │  REST API   │ backend (Medusa 2)       │
-              │ Next.js 16 / React 19 ├────────────►│ API + admin dashboard    │
-              │ the shop pages        │             │ custom modules, jobs     │
-              └───────────────────────┘             └──┬────────┬──────┬──────┘
-                                                       │        │      │
-                                              PostgreSQL     Redis   uploads volume
-                                             (all data)  (cache, jobs) (product images)
+## 🏗 3. How it is built
 
-   Outside services the backend talks to: SSLCommerz · bKash · BulkSMSBD · Steadfast · Pathao · your SMTP
+```mermaid
+flowchart TB
+    subgraph users[" "]
+        direction LR
+        C["📱💻 Customers<br/><b>keencares.com</b>"]
+        S["🧑‍💼 Staff<br/><b>api.keencares.com/app</b>"]
+    end
+
+    subgraph vps["☁️ Contabo VPS — Docker Compose"]
+        CA["🔒 Caddy<br/>free HTTPS · gzip · routing"]
+        SF["🛍 storefront<br/>Next.js 16 · React 19"]
+        BE["⚙️ backend<br/>Medusa 2 API + admin<br/>custom modules · jobs · subscribers"]
+        PG[("🐘 PostgreSQL<br/>all data")]
+        RD[("⚡ Redis<br/>cache · events · jobs")]
+        UP[("🖼 uploads volume<br/>product & review photos")]
+    end
+
+    subgraph ext["🌐 Outside services"]
+        direction LR
+        PAY["💳 SSLCommerz · bKash"]
+        SMS["📨 BulkSMSBD"]
+        COU["🚚 Steadfast · Pathao"]
+        MAIL["✉️ SMTP e-mail"]
+    end
+
+    C --> CA
+    S --> CA
+    CA -->|shop pages| SF
+    CA -->|API · admin| BE
+    SF -->|REST API| BE
+    BE --- PG
+    BE --- RD
+    BE --- UP
+    BE <--> PAY
+    BE --> SMS
+    BE <--> COU
+    BE --> MAIL
+
+    classDef green fill:#009245,stroke:#10201A,color:#fff;
+    classDef lime fill:#D4F53C,stroke:#10201A,color:#10201A;
+    classDef sky fill:#8FD3FF,stroke:#10201A,color:#10201A;
+    classDef paper fill:#F3F6F1,stroke:#10201A,color:#10201A;
+    class SF,BE green
+    class CA lime
+    class PG,RD,UP sky
+    class PAY,SMS,COU,MAIL paper
 ```
 
 - **Medusa 2** is the commerce engine: products, carts, orders, customers, promotions and admin. KeenCares features are added as custom modules, API routes, scheduled jobs, subscribers and admin extensions, so Medusa itself stays untouched and upgradable.
@@ -140,7 +234,9 @@ Everything is open source. Your only costs are the VPS, the domain, and optional
 
 ---
 
-## 4. Folder structure
+<a id="folders"></a>
+
+## 🗂 4. Folder structure
 
 ```
 keencares/
@@ -181,16 +277,18 @@ keencares/
 
 ---
 
-## 5. Run it on your computer
+<a id="run-locally"></a>
 
-### You need
+## 💻 5. Run it on your computer
+
+### 🧰 You need
 - **Node.js 20 or newer**: <https://nodejs.org>
 - **Docker Desktop**, opened and running (it provides PostgreSQL + Redis): <https://www.docker.com/products/docker-desktop/>
 - About 3 GB of free disk space
 
 Yarn is bundled in the project, so you don't need to install it.
 
-### First time
+### 🥇 First time
 ```bash
 cd keencares
 bash dev-setup.sh
@@ -205,7 +303,7 @@ This will:
 7. ask for an admin e-mail and password
 8. connect the shop to the backend
 
-### Every day
+### ▶️ Every day
 ```bash
 bash dev.sh
 ```
@@ -216,14 +314,14 @@ bash dev.sh
 
 `dev.sh` also installs new packages and applies database updates, so run it after every code update. Stop everything with **Ctrl + C**.
 
-### Good to know when testing locally
+### 💡 Good to know when testing locally
 - **SMS isn't sent** until you add an SMS key. The text is printed in the terminal instead, including login codes: look for `[otp:dev] 017… -> 123456`.
 - **E-mails are only logged** (`[email:dev]`) until `SMTP_HOST` is set.
 - **Test payments:** add *sandbox* SSLCommerz / bKash keys to `backend/.env`, then run `yarn sync-settings` inside `backend/`.
 - **Start over with an empty database:** `bash dev-setup.sh --reset`.
 - **Port clash:** if another Postgres or Redis already runs on your Mac it doesn't matter, because this project uses ports 5433 and 6380.
 
-### Useful commands (inside `backend/`)
+### ⌨️ Useful commands (inside `backend/`)
 Shortcut: `y` = `node .yarn/releases/yarn-4.12.0.cjs`
 
 | Command | What it does |
@@ -237,7 +335,9 @@ Shortcut: `y` = `node .yarn/releases/yarn-4.12.0.cjs`
 
 ---
 
-## 6. Settings (.env)
+<a id="settings"></a>
+
+## ⚙️ 6. Settings (.env)
 
 | File | Used for |
 |---|---|
@@ -273,9 +373,29 @@ bash deploy/deploy.sh
 
 ---
 
-## 7. Running the shop day to day
+<a id="operations"></a>
 
-### Order workflow
+## 📦 7. Running the shop day to day
+
+### 🔄 Order workflow
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Placed: customer orders
+    Placed --> Confirmed: taps SMS link / staff calls
+    Placed --> Cancelled: no answer / fake
+    Confirmed --> WithCourier: 🖨 packing slip → 🚚 book Steadfast / Pathao
+    WithCourier --> Delivered: courier status (every 30 min / webhook)
+    WithCourier --> Cancelled: returned
+    Delivered --> [*]
+    Cancelled --> [*]
+    note right of Placed
+        bKash / card orders
+        start as Confirmed
+    end note
+```
+
 1. **A customer orders.**
    - *COD:* they get an SMS with a one-tap **confirm** link.
    - *bKash/card:* the order arrives already paid and confirmed.
@@ -290,54 +410,76 @@ bash deploy/deploy.sh
    - To do many at once, tick orders in the Order desk and use **Print labels** / **Packing slips**.
 4. **With courier.** The status is checked every 30 minutes (Steadfast can also push updates instantly). When a parcel is delivered, the order is completed, the COD cash is recorded, and the customer gets a thank-you SMS/e-mail asking for a review.
 
-### Products
+### 🧴 Products
 - **Add or edit products** in *Products*. Each product page has a **Product page details** box: origin, importer, net quantity, MRP, batch, expiry, benefits, how to use, ingredients, warnings, videos and the prescription lock.
 - **Sale prices:** use *Price Lists* (type Sale). The shop shows the crossed-out price and "Save X%".
 - **Discount codes:** use *Promotions*.
 - **Bundles:** *Bundles › New bundle* → search and add products, then set % off or a fixed bundle price.
 - **Stock:** *Inventory*. Customers can ask to be told when a product is back, and they're texted automatically.
 
-### Content
+### 📝 Content
 - **Blog:** *Blog › New post* (Markdown, English or Bangla, cover image, tags, SEO title and description, scheduled date).
 - **Reviews:** *Reviews › Pending* → Approve / Hide / Reply. Reviews from verified buyers appear straight away.
 - **E-mails:** *E-mails* shows what customers receive.
 
 ---
 
-## 8. Connecting payments, SMS, couriers and e-mail
+<a id="integrations"></a>
+
+## 🔌 8. Connecting payments, SMS, couriers and e-mail
 
 Each of these works as soon as its keys are in `.env`. Test with sandbox keys first.
 
-### SSLCommerz (cards, Nagad, Rocket, net banking)
+### 💳 SSLCommerz (cards, Nagad, Rocket, net banking)
 1. Create a sandbox account at <https://developer.sslcommerz.com/registration/>. You get a store ID and password.
 2. Put them in `SSLCOMMERZ_STORE_ID` / `SSLCOMMERZ_STORE_PASSWORD`, keep `SSLCOMMERZ_LIVE=false`, then run `sync-settings`.
 3. In the SSLCommerz merchant panel, set the **IPN URL** to `https://API_DOMAIN/hooks/payment/sslcommerz_sslcommerz`.
 4. For live payments: apply for a live store with SSLCommerz, swap in the live keys, and set `SSLCOMMERZ_LIVE=true`.
 
+```mermaid
+sequenceDiagram
+    autonumber
+    actor C as 🧑 Customer
+    participant SF as 🛍 Shop (Next.js)
+    participant BE as ⚙️ Backend (Medusa)
+    participant G as 💳 SSLCommerz / bKash
+    C->>SF: Pay ৳3,080 with bKash / card
+    SF->>BE: create payment session
+    BE->>G: start payment (amount, order ref)
+    G-->>C: secure payment page
+    C->>G: pays
+    G->>BE: redirect back (+ IPN for SSLCommerz)
+    BE->>G: verify payment server-to-server
+    G-->>BE: VALID ✓
+    BE->>BE: place order, SMS + e-mail
+    BE-->>SF: redirect to thank-you page
+    SF-->>C: 🎉 Order 1024 confirmed
+```
+
 How it works: the backend never trusts what the browser sends back. It re-checks every payment with SSLCommerz before it places the order, and the IPN completes the order even if the customer closes the tab.
 
-### bKash (tokenized checkout)
+### 📱 bKash (tokenized checkout)
 1. Get merchant API credentials from bKash (app key, app secret, username, password). Sandbox credentials come from bKash's developer portal or your bKash account manager.
 2. Put them in the `BKASH_*` settings, keep `BKASH_LIVE=false` for sandbox, then run `sync-settings`.
 3. The callback URL is set automatically: `https://API_DOMAIN/payments/bkash/return`.
 
-### SMS (BulkSMSBD)
+### 📨 SMS (BulkSMSBD)
 1. Open an account at <https://bulksmsbd.net>, buy credit, and get an **API key**. Ask for a **sender ID** ("KeenCares") or use their default.
 2. Set `SMS_API_KEY` and `SMS_SENDER_ID`.
 
 Texts are in Bangla and kept short, since a Bangla SMS segment is 70 characters. You can edit them in `backend/src/lib/bd.ts` → `SMS`.
 
-### Steadfast
+### 🚚 Steadfast
 1. Steadfast merchant panel → **API**: copy the API key and secret into `STEADFAST_API_KEY` / `STEADFAST_SECRET_KEY`.
 2. For instant status updates, set a long random `STEADFAST_WEBHOOK_TOKEN`. In the Steadfast panel, add the webhook `https://API_DOMAIN/hooks/steadfast` with that token as the Bearer token.
 
-### Pathao
+### 🛵 Pathao
 1. Pathao merchant panel → developer API: copy the client ID and secret, plus your merchant login e-mail and password, into the `PATHAO_*` settings.
 2. Set `PATHAO_STORE_ID` to the ID of your pickup store. Use `PATHAO_SANDBOX=true` while testing.
 
 With Pathao keys set, the risk score also includes Pathao's delivery success rate for each customer's phone number.
 
-### E-mail (any SMTP)
+### ✉️ E-mail (any SMTP)
 Options, all free to start:
 - your domain's mailbox, e.g. from your domain host
 - **Google Workspace / Gmail** with an *app password* (`smtp.gmail.com`, port 587)
@@ -350,15 +492,28 @@ To stop mail going to spam, add the **SPF** and **DKIM** records your mail provi
 
 ---
 
-## 9. Go live on a Contabo VPS
+<a id="contabo"></a>
 
-### What to order
+## ☁️ 9. Go live on a Contabo VPS
+
+```mermaid
+flowchart LR
+    A["🛒 Order Contabo<br/>Cloud VPS · Ubuntu 24.04"] --> B["🌍 DNS A records<br/>@ · www · api → VPS IP"]
+    B --> C["📥 git clone<br/>+ setup-vps.sh"]
+    C --> D["⚙️ .env<br/>domains + keys"]
+    D --> E["🚀 deploy.sh<br/>build · HTTPS · import products"]
+    E --> F(["✅ Live<br/>shop + admin"])
+    classDef s fill:#D4F53C,stroke:#10201A,color:#10201A;
+    class F s
+```
+
+### 🧾 What to order
 - **Product:** Contabo **Cloud VPS**. The entry plan (4 vCPU / 8 GB RAM / NVMe class) is plenty for this shop.
 - **Region:** the closest to Bangladesh that Contabo offers, e.g. **Singapore** (or India if listed).
 - **Image:** **Ubuntu 24.04**.
 - **Login:** add your **SSH key** during checkout (safer than a password). Contabo e-mails you the **IP address**.
 
-### Step 1 — Point your domain at the server
+### 🌍 Step 1 — Point your domain at the server
 In your domain's DNS panel, create:
 
 | Type | Name | Value |
@@ -369,7 +524,7 @@ In your domain's DNS panel, create:
 
 **Tip:** to keep the Shopify site live while you test, use `shop.keencares.com` + `api.keencares.com` first. Switch `@` and `www` over on launch day.
 
-### Step 2 — Put the code on the server
+### 📥 Step 2 — Put the code on the server
 ```bash
 ssh root@YOUR_VPS_IP
 git clone <your-repo-url> /opt/keencares        # or upload the folder with SFTP (e.g. FileZilla)
@@ -378,13 +533,13 @@ bash deploy/setup-vps.sh
 ```
 `setup-vps.sh` updates Ubuntu, installs Docker, adds swap, and turns on the firewall (only SSH, 80 and 443 are open).
 
-### Step 3 — Settings
+### ⚙️ Step 3 — Settings
 ```bash
 bash deploy/deploy.sh      # first run creates .env with random secrets, then stops
 nano .env                  # set SHOP_DOMAIN, API_DOMAIN and whichever keys you already have
 ```
 
-### Step 4 — Launch
+### 🚀 Step 4 — Launch
 ```bash
 ADMIN_EMAIL=you@keencares.com ADMIN_PASSWORD='a-strong-password' bash deploy/deploy.sh
 ```
@@ -399,7 +554,7 @@ The first run takes about 10 minutes. It:
 | Shop | `https://SHOP_DOMAIN` |
 | Admin | `https://API_DOMAIN/app` |
 
-### Step 5 — Launch-day checklist
+### ✅ Step 5 — Launch-day checklist
 - [ ] Place a test COD order and a small real bKash/card payment, then refund it from the gateway panel.
 - [ ] Check that the order SMS and e-mail arrive.
 - [ ] Book a test parcel with Steadfast or Pathao, then cancel it in their panel.
@@ -411,9 +566,11 @@ The first run takes about 10 minutes. It:
 
 ---
 
-## 10. Updates, backups and restore
+<a id="backups"></a>
 
-### Deploy new code
+## 💾 10. Updates, backups and restore
+
+### 🔁 Deploy new code
 ```bash
 cd /opt/keencares
 git pull
@@ -421,7 +578,7 @@ bash deploy/deploy.sh
 ```
 Database changes are applied automatically when the backend starts.
 
-### Daily backups
+### 🗓 Daily backups
 ```bash
 crontab -e
 # add this line (runs every night at 3 AM, keeps 7 days):
@@ -433,7 +590,7 @@ Each backup is saved in `/opt/keencares/backups/`:
 
 Copy them off the server regularly, e.g. `scp root@IP:/opt/keencares/backups/* ./`. Also use Contabo's **snapshot** feature before big changes.
 
-### Restore
+### ♻️ Restore
 ```bash
 cd /opt/keencares
 docker compose stop backend storefront
@@ -443,7 +600,7 @@ docker compose up -d
 ```
 Restore into an **empty** database, i.e. on a fresh server or after `docker compose down -v`.
 
-### Watching the server
+### 👀 Watching the server
 - **Logs:** `docker compose logs -f backend` (or `storefront`, `caddy`)
 - **Status:** `docker compose ps`
 - **Disk / memory:** `df -h`, `free -m`
@@ -451,7 +608,9 @@ Restore into an **empty** database, i.e. on a fresh server or after `docker comp
 
 ---
 
-## 11. Customising
+<a id="customising"></a>
+
+## 🎨 11. Customising
 
 | Change | Where |
 |---|---|
@@ -470,7 +629,9 @@ Restore into an **empty** database, i.e. on a fresh server or after `docker comp
 
 ---
 
-## 12. Troubleshooting
+<a id="troubleshooting"></a>
+
+## 🛠 12. Troubleshooting
 
 | Problem | Fix |
 |---|---|
@@ -488,7 +649,9 @@ Restore into an **empty** database, i.e. on a fresh server or after `docker comp
 
 ---
 
-## 13. For developers
+<a id="developers"></a>
+
+## 👩‍💻 13. For developers
 
 - **Commerce engine:** Medusa 2 docs at <https://docs.medusajs.com>. Custom data lives in the `kc` and `blog` modules (`backend/src/modules`).
   - After changing a model: `npx medusa db:generate kc`, then `npx medusa db:migrate --execute-safe-links --execute-safe-search`.
@@ -519,7 +682,9 @@ Restore into an **empty** database, i.e. on a fresh server or after `docker comp
 
 ---
 
-## 14. Still to build
+<a id="roadmap"></a>
+
+## 🧭 14. Still to build
 
 - **Legal pages** (Terms, Returns & refunds, Delivery, Privacy — Bangla + English) and licence numbers in the footer. Checkout and sign-in already link to `/terms`, `/returns` and `/privacy`.
 - **Promo popups:** delay, exit-intent and after-order "thank you + next-order code" (the database model is ready).
@@ -530,7 +695,9 @@ Restore into an **empty** database, i.e. on a fresh server or after `docker comp
 
 ---
 
-## 15. Versions
+<a id="versions"></a>
+
+## 🏷 15. Versions
 
 | Part | Version | Note |
 |---|---|---|
@@ -542,3 +709,10 @@ Restore into an **empty** database, i.e. on a fresh server or after `docker comp
 | ESLint | 9.39 | `eslint-config-next` 16 doesn't support ESLint 10 yet |
 | Node.js | 20+ (22 in Docker) | |
 | PostgreSQL / Redis | 16 / 7 | |
+
+---
+
+<p align="center">
+  <img src="storefront/public/icon-192.png" width="56" alt=""><br>
+  <sub>Made for <b>KeenCares</b> · সুস্থতার সঙ্গী · Dhaka, Bangladesh</sub>
+</p>
