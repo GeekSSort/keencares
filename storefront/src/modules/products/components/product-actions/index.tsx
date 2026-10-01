@@ -5,6 +5,7 @@ import { createStockAlert } from "@lib/data/pdp"
 import { flyToCart } from "@lib/util/fly-to-cart"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { HttpTypes } from "@medusajs/types"
+import { Icon } from "@modules/common/icons/kc-icons"
 import OptionSelect from "@modules/products/components/product-actions/option-select"
 import { isEqual } from "lodash"
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation"
@@ -192,7 +193,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
           canBuy={canBuy}
           busy={!!adding}
           show={pastButtons}
-          label={!isValidVariant ? "Choose option" : !stock.inStock ? "Notify me" : added ? "Added ✓" : "Add to bag"}
+          label={!isValidVariant ? "Choose option" : !stock.inStock ? "Notify me" : added ? "Added" : "Add to bag"}
           onAdd={() => (canBuy ? add("cart") : actionsRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }))}
           onBuy={() => add("buy")}
         />
@@ -237,7 +238,7 @@ function NotifyMe({ productId, variantId }: { productId: string; variantId?: str
   if (state === "done") {
     return (
       <div className="rounded-3xl border-2 border-blk-ink bg-blk-lime p-5 motion-safe:animate-kc-pop">
-        <p className="text-[17px] font-black">You&apos;re on the list ✓</p>
+        <p className="inline-flex items-center gap-1.5 text-[17px] font-black">You&apos;re on the list <Icon name="check" size={18} className="shrink-0" /></p>
         <p className="text-[15px]">We&apos;ll SMS you the moment it&apos;s back.</p>
       </div>
     )

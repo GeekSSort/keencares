@@ -27,7 +27,7 @@ export default function Totals({ cart, showShipping = true }: { cart: HttpTypes.
         <dd key={Number(cart.total)} className="kc-shout text-[36px] leading-none motion-safe:animate-kc-pop" data-testid="cart-total">{money(Number(cart.total))}</dd>
       </div>
       {priceSavings + discount > 0 && (
-        <p className="rounded-full bg-blk-lime px-3 py-1.5 text-center text-[13px] font-black motion-safe:animate-kc-fade-up">🎉 You save {money(priceSavings + discount)} on this order</p>
+        <p className="rounded-full bg-blk-lime px-3 py-1.5 text-center text-[13px] font-black motion-safe:animate-kc-fade-up">You save {money(priceSavings + discount)} on this order</p>
       )}
     </dl>
   )

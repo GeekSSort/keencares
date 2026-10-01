@@ -2,6 +2,7 @@
 
 import { CategoryTheme } from "@lib/util/category-theme"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { Icon, IconName } from "@modules/common/icons/kc-icons"
 import QuickAdd from "@modules/products/components/quick-add"
 import Image from "next/image"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -9,7 +10,6 @@ import { useCallback, useEffect, useRef, useState } from "react"
 export type Slide = {
   key: string
   label: string
-  kicker: string
   lines: string[]
   sub: string
   cta: { label: string; href: string }
@@ -109,15 +109,8 @@ export default function HeroStage({ slides, deal, bundle }: { slides: Slide[]; d
           <div className="grid flex-1 grid-cols-1 items-center gap-2 px-5 pt-6 xsmall:px-8 small:grid-cols-[1.3fr_1fr] small:gap-4 small:px-10 small:pt-10">
             {/* words */}
             <div key={slide.key} className="relative z-10" aria-live="polite">
-              <p
-                className="inline-flex items-center gap-2 rounded-full border-2 px-3.5 py-1 text-[12px] font-black uppercase tracking-[0.14em] motion-safe:animate-kc-fade-up"
-                style={{ borderColor: t.fg }}
-              >
-                <span className="h-2 w-2 rounded-full motion-safe:animate-pulse" style={{ background: t.accent === t.bg ? t.fg : t.accent }} />
-                {slide.kicker}
-              </p>
               <h1
-                className={`kc-shout mt-4 ${/[ঀ-৿]/.test(slide.lines[0]) ? "kc-bn" : ""} text-[58px] xsmall:text-[80px] small:text-[72px] medium:text-[82px] large:text-[88px]`}
+                className={`kc-shout ${/[ঀ-৿]/.test(slide.lines[0]) ? "kc-bn" : ""} text-[58px] xsmall:text-[80px] small:text-[72px] medium:text-[82px] large:text-[88px]`}
               >
                 {slide.lines.map((line, n) => (
                   <span key={n} className="-mt-[0.14em] block overflow-hidden pb-[0.08em] pt-[0.14em]">
@@ -160,7 +153,7 @@ export default function HeroStage({ slides, deal, bundle }: { slides: Slide[]; d
                   style={par(STICKERS[n].depth)}
                 >
                   <span className="block motion-safe:animate-kc-pop" style={{ animationDelay: `${0.12 + n * 0.12}s` }}>
-                    <span className="relative block aspect-square rounded-full border-2 border-blk-ink bg-white shadow-[8px_10px_0_rgba(16,32,26,0.22)] transition-transform duration-500 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] group-hover:rotate-3 group-hover:scale-[1.06]">
+                    <span className="relative block aspect-square rounded-full border-2 border-blk-ink bg-white shadow-[8px_10px_0_rgba(16,32,26,0.22)] transition-transform duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] group-hover:rotate-3 group-hover:scale-[1.06]">
                       <Image
                         src={p.thumbnail}
                         alt=""
@@ -256,12 +249,10 @@ const tile =
 
 function DealTile({ deal }: { deal: DealTileData }) {
   return (
-    <div className={`${tile} bg-blk-sun motion-safe:animate-kc-fade-up`} data-product-card style={{ animationDelay: "0.1s" }}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[12px] font-black uppercase tracking-[0.12em]">
-          <span aria-hidden className="inline-block motion-safe:animate-kc-wiggle">⚡</span> Today&apos;s top deal
-        </p>
-        <span className="rounded-full bg-blk-ink px-3 py-1 text-[12px] font-black text-blk-lime">Save {deal.save}</span>
+    <section aria-label="Today's top deal" className={`${tile} bg-blk-sun`} data-product-card>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-[20px] font-black leading-tight">Top deal today</h2>
+        <span className="rounded-full bg-blk-ink px-3 py-1 text-[13px] font-black text-blk-lime tabular-nums">Save {deal.save}</span>
       </div>
 
       <LocalizedClientLink href={`/products/${deal.handle}`} className="mt-3 flex flex-1 items-center gap-4">
@@ -272,7 +263,7 @@ function DealTile({ deal }: { deal: DealTileData }) {
           </span>
         </span>
         <span className="min-w-0">
-          {deal.brand && <span className="block truncate text-[12px] font-black uppercase tracking-wide opacity-70">{deal.brand}</span>}
+          {deal.brand && <span className="block truncate text-[13px] font-bold opacity-70">{deal.brand}</span>}
           <span className="line-clamp-2 text-[16px] font-bold leading-snug">{deal.title}</span>
           <span className="mt-2 flex flex-wrap items-baseline gap-x-2">
             <span className="kc-shout text-[38px] leading-none">{deal.price}</span>
@@ -291,25 +282,24 @@ function DealTile({ deal }: { deal: DealTileData }) {
           </LocalizedClientLink>
         )}
       </div>
-    </div>
+    </section>
   )
 }
 
 function BundleTile({ bundle }: { bundle: BundleTileData }) {
   return (
-    <LocalizedClientLink href="/bundles" className={`${tile} bg-blk-ink text-white motion-safe:animate-kc-fade-up`} style={{ animationDelay: "0.2s" }}>
+    <LocalizedClientLink href="/bundles" className={`${tile} bg-blk-ink text-white`}>
       <span aria-hidden className="absolute -bottom-16 -right-16 h-48 w-48 rounded-full bg-blk-green/60 transition-transform duration-700 group-hover:scale-125" />
-      <p className="relative text-[12px] font-black uppercase tracking-[0.14em] text-blk-lime">Bundle &amp; save</p>
-      <p className="kc-shout relative mt-1 text-[56px] leading-[0.9] text-blk-lime small:text-[64px]">
+      <h2 className="kc-shout relative text-[56px] leading-[0.9] text-blk-lime small:text-[64px]">
         Save {bundle.percent}%
-      </p>
-      <p className="relative mt-1 line-clamp-1 text-[15px] font-semibold text-white/80">{bundle.title}</p>
+      </h2>
+      <p className="relative mt-1 line-clamp-1 text-[15px] font-semibold text-white/80">when you buy the {bundle.title} bundle</p>
 
       <div className="relative my-4 flex flex-1 items-center -space-x-5">
         {bundle.images.map((src, n) => (
           <span
             key={src}
-            className="relative aspect-square w-[30%] max-w-[110px] rounded-full border-2 border-blk-ink bg-white shadow-[4px_4px_0_rgba(0,0,0,0.35)] transition-transform duration-500 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-2"
+            className="relative aspect-square w-[30%] max-w-[110px] rounded-full border-2 border-blk-ink bg-white shadow-[4px_4px_0_rgba(0,0,0,0.35)] transition-transform duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-2"
             style={{ transitionDelay: `${n * 70}ms`, zIndex: 3 - n, rotate: `${(n - 1) * 6}deg` }}
           >
             <Image src={src} alt="" fill sizes="110px" className="rounded-full object-contain p-[18%] mix-blend-multiply" />
@@ -335,8 +325,8 @@ function BundleTile({ bundle }: { bundle: BundleTileData }) {
 function CodTile() {
   return (
     <LocalizedClientLink href="/delivery" className={`${tile} bg-blk-sun`}>
-      <p className="text-[12px] font-black uppercase tracking-[0.14em]">All 64 districts</p>
-      <p className="kc-shout mt-1 text-[56px] leading-[0.9]">Cash on delivery</p>
+      <h2 className="kc-shout text-[56px] leading-[0.9]">Cash on delivery</h2>
+      <p className="mt-2 text-[15px] font-semibold">To all 64 districts.</p>
       <p className="mt-auto pt-4 text-[15px] font-semibold">Check it in front of the rider, then pay. →</p>
     </LocalizedClientLink>
   )
@@ -345,35 +335,29 @@ function CodTile() {
 function TrackTile() {
   return (
     <LocalizedClientLink href="/track" className={`${tile} bg-blk-ink text-white`}>
-      <p className="text-[12px] font-black uppercase tracking-[0.14em] text-blk-lime">Ordered already?</p>
-      <p className="kc-shout mt-1 text-[56px] leading-[0.9] text-blk-lime">Track your order</p>
+      <h2 className="kc-shout text-[56px] leading-[0.9] text-blk-lime">Track your order</h2>
       <p className="mt-auto pt-4 text-[15px] font-semibold text-white/80">Phone number + order number. →</p>
     </LocalizedClientLink>
   )
 }
 
-const TRUST = [
-  { d: "M9 12l2 2 4-4m5.6-3.4A12 12 0 0 1 12 2.9a12 12 0 0 1-8.6 3.1A12 12 0 0 0 12 21a12 12 0 0 0 8.6-14.4z", t: "100% original", s: "Authorised importers only", bg: "bg-blk-lime" },
-  { d: "M8 7V3m8 4V3M3 11h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", t: "Fresh expiry", s: "Batch & date on every page", bg: "bg-blk-sky" },
-  { d: "M3 7h11v9H3zM14 10h4l3 3v3h-7M7.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm10 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z", t: "Cash on delivery", s: "All 64 districts", bg: "bg-blk-sun" },
-  { d: "M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5", t: "Easy returns", s: "Damaged? Replaced free", bg: "bg-blk-rose" },
+const TRUST: { icon: IconName; t: string; s: string }[] = [
+  { icon: "shield", t: "100% original", s: "authorised importers only" },
+  { icon: "calendar", t: "Fresh expiry", s: "batch & date on every page" },
+  { icon: "cash", t: "Cash on delivery", s: "all 64 districts" },
+  { icon: "return", t: "Easy returns", s: "damaged? replaced free" },
 ]
 
 function TrustStrip() {
   return (
-    <div className="content-container mt-3 small:mt-4">
-      <ul className="grid grid-cols-2 gap-2 rounded-[28px] border-2 border-blk-ink bg-blk-paper p-2 medium:grid-cols-4">
-        {TRUST.map((x, n) => (
-          <li key={x.t} className="flex items-center gap-2.5 rounded-[20px] bg-white px-2.5 py-3 motion-safe:animate-kc-fade-up small:gap-3 small:px-4" style={{ animationDelay: `${0.3 + n * 0.07}s` }}>
-            <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink small:h-10 small:w-10 ${x.bg}`}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d={x.d} />
-              </svg>
-            </span>
-            <span className="min-w-0">
-              <span className="block text-[14px] font-black leading-tight small:truncate small:text-[15px]">{x.t}</span>
-              <span className="mt-0.5 block text-[12px] leading-snug text-blk-ink/65 small:truncate small:text-[13px]">{x.s}</span>
-            </span>
+    <div className="content-container mt-4 small:mt-5">
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-3 border-y-2 border-blk-ink py-4 medium:flex medium:items-center medium:justify-between">
+        {TRUST.map((x) => (
+          <li key={x.t} className="flex items-start gap-2.5 medium:items-center">
+            <Icon name={x.icon} size={22} className="mt-0.5 shrink-0 text-blk-green medium:mt-0" />
+            <p className="text-[14px] leading-snug small:text-[15px]">
+              <b className="font-black">{x.t}</b> <span className="text-blk-ink/70">· {x.s}</span>
+            </p>
           </li>
         ))}
       </ul>

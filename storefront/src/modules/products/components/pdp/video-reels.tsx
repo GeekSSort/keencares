@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import type { ParsedVideo } from "./video"
+import { Icon } from "@modules/common/icons/kc-icons"
 
 /** "Watch before you buy": vertical reel cards, tap to play in a full-screen sheet. */
 export default function VideoReels({ videos, poster }: { videos: ParsedVideo[]; poster?: string | null }) {
@@ -67,7 +68,7 @@ export default function VideoReels({ videos, poster }: { videos: ParsedVideo[]; 
               <iframe key={v.embed} src={v.embed} title={v.title || "Video"} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="h-full w-full" />
             )}
           </div>
-          <button onClick={() => setOpen(null)} className="absolute right-4 top-4 flex h-12 w-12 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-[22px] font-black" aria-label="Close video">✕</button>
+          <button onClick={() => setOpen(null)} className="absolute right-4 top-4 flex h-12 w-12 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-[22px] font-black" aria-label="Close video"><Icon name="x" size={22} /></button>
           {videos.length > 1 && (
             <>
               <button onClick={(e) => { e.stopPropagation(); setOpen((open! - 1 + videos.length) % videos.length) }} className="absolute left-3 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[20px] font-black" aria-label="Previous video">‹</button>

@@ -1,5 +1,6 @@
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { Icon } from "@modules/common/icons/kc-icons"
 import OrderRow, { orderStage } from "../order-row"
 
 const Overview = ({ customer, orders }: { customer: HttpTypes.StoreCustomer | null; orders: HttpTypes.StoreOrder[] | null }) => {
@@ -28,7 +29,7 @@ const Overview = ({ customer, orders }: { customer: HttpTypes.StoreCustomer | nu
 
       {completion < 100 && (
         <LocalizedClientLink href="/account/profile" className="flex items-center justify-between gap-3 rounded-[24px] border-2 border-dashed border-blk-ink/40 p-4 text-[15px] font-bold hover:border-blk-ink">
-          <span>✏️ Add your name, email and address to check out faster</span>
+          <span className="inline-flex items-center gap-2"><Icon name="pencil" size={18} className="shrink-0" />Add your name, email and address to check out faster</span>
           <span aria-hidden>→</span>
         </LocalizedClientLink>
       )}
@@ -43,7 +44,7 @@ const Overview = ({ customer, orders }: { customer: HttpTypes.StoreCustomer | nu
             list.slice(0, 4).map((o, i) => <li key={o.id}><OrderRow order={o} index={i} /></li>)
           ) : (
             <li className="rounded-[24px] border-2 border-dashed border-blk-ink/30 p-8 text-center" data-testid="no-orders-message">
-              <p className="text-[40px]">🛍️</p>
+              <Icon name="bag" size={40} className="mx-auto" />
               <p className="text-[17px] font-black">No orders yet</p>
               <LocalizedClientLink href="/store" className="mt-4 inline-flex h-11 items-center rounded-full border-2 border-blk-ink bg-blk-ink px-5 font-bold text-white">Start shopping</LocalizedClientLink>
             </li>
@@ -52,9 +53,9 @@ const Overview = ({ customer, orders }: { customer: HttpTypes.StoreCustomer | nu
       </section>
 
       <section className="grid grid-cols-2 gap-3 medium:grid-cols-3">
-        <LocalizedClientLink href="/track" className="rounded-[24px] border-2 border-blk-ink bg-white p-4 font-black transition-transform hover:-translate-y-0.5">📍 Track an order</LocalizedClientLink>
-        <LocalizedClientLink href="/bundles" className="rounded-[24px] border-2 border-blk-ink bg-blk-lime p-4 font-black transition-transform hover:-translate-y-0.5">🎁 Bundle offers</LocalizedClientLink>
-        <LocalizedClientLink href="/store" className="col-span-2 rounded-[24px] border-2 border-blk-ink bg-white p-4 font-black transition-transform hover:-translate-y-0.5 medium:col-span-1">🛒 Shop all products</LocalizedClientLink>
+        <LocalizedClientLink href="/track" className="rounded-[24px] border-2 border-blk-ink bg-white p-4 font-black transition-transform hover:-translate-y-0.5"><Icon name="pin" size={20} className="mb-1.5 block" />Track an order</LocalizedClientLink>
+        <LocalizedClientLink href="/bundles" className="rounded-[24px] border-2 border-blk-ink bg-blk-lime p-4 font-black transition-transform hover:-translate-y-0.5"><Icon name="gift" size={20} className="mb-1.5 block" />Bundle offers</LocalizedClientLink>
+        <LocalizedClientLink href="/store" className="col-span-2 rounded-[24px] border-2 border-blk-ink bg-white p-4 font-black transition-transform hover:-translate-y-0.5 medium:col-span-1"><Icon name="bag" size={20} className="mb-1.5 block" />Shop all products</LocalizedClientLink>
       </section>
     </div>
   )

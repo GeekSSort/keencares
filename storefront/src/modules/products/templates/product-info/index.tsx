@@ -1,6 +1,7 @@
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Stars from "@modules/products/components/pdp/stars"
+import { Icon } from "@modules/common/icons/kc-icons"
 
 type ProductInfoProps = {
   product: HttpTypes.StoreProduct
@@ -61,7 +62,8 @@ const ProductInfo = ({ product, category, rating, sold = 0 }: ProductInfoProps) 
         )}
         {sold >= 5 && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-blk-sun px-3 py-1">
-            🔥 {sold >= 100 ? `${Math.floor(sold / 50) * 50}+` : `${sold}+`} sold
+            <Icon name="flame" size={16} className="shrink-0" />
+            {sold >= 100 ? `${Math.floor(sold / 50) * 50}+` : `${sold}+`} sold
           </span>
         )}
         {product.metadata?.kc_net_qty ? <span className="text-blk-ink/60">{String(product.metadata.kc_net_qty)}</span> : null}

@@ -4,6 +4,7 @@ import { addBundleToCart, Bundle } from "@lib/data/bundles"
 import { convertToLocale } from "@lib/util/money"
 import { flyToCart } from "@lib/util/fly-to-cart"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { Icon } from "@modules/common/icons/kc-icons"
 import Image from "next/image"
 import { useParams } from "next/navigation"
 import { useRef, useState } from "react"
@@ -83,9 +84,9 @@ export default function BundleCard({ bundle, currency = "bdt", compact = false }
         <button
           onClick={add}
           disabled={state === "adding" || !bundle.available}
-          className="h-[52px] rounded-full border-2 border-blk-ink bg-white px-6 py-3.5 text-[16px] font-black text-blk-ink shadow-[4px_4px_0_#10201A] transition-all hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-60"
+          className="inline-flex h-[52px] items-center justify-center gap-2 rounded-full border-2 border-blk-ink bg-white px-6 py-3.5 text-[16px] font-black text-blk-ink shadow-[4px_4px_0_#10201A] transition-all hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-60"
         >
-          {!bundle.available ? "Out of stock" : state === "adding" ? "Adding…" : state === "done" ? "✓ Bundle added" : "Add bundle"}
+          {!bundle.available ? "Out of stock" : state === "adding" ? "Adding…" : state === "done" ? <><Icon name="check" size={18} className="shrink-0" />Bundle added</> : "Add bundle"}
         </button>
       </div>
       {state === "error" && <p role="alert" className="mt-2 rounded-full bg-white px-3 py-1 text-[13px] font-bold text-red-700">{msg}</p>}

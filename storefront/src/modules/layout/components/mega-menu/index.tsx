@@ -60,7 +60,7 @@ export default function MegaMenu({ categories }: { categories: MegaCategory[] })
           {/* Pill slides to the hovered category and takes its colour */}
           <span
             aria-hidden
-            className="absolute top-1/2 h-10 -translate-y-1/2 rounded-full transition-all duration-300 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)]"
+            className="absolute top-1/2 h-10 -translate-y-1/2 rounded-full transition-all duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)]"
             style={{
               left: pill?.left ?? 0,
               width: pill?.width ?? 0,

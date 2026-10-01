@@ -1,4 +1,5 @@
 import { daysLabel, SITE } from "@lib/site"
+import { Icon, IconName } from "@modules/common/icons/kc-icons"
 import InfoPage from "@modules/info/info-page"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Metadata } from "next"
@@ -10,9 +11,9 @@ export const metadata: Metadata = {
 
 const D = SITE.delivery
 type QA = { q: string; a: string; link?: { href: string; label: string } }
-const GROUPS: { title: string; emoji: string; bg: string; items: QA[] }[] = [
+const GROUPS: { title: string; icon: IconName; bg: string; items: QA[] }[] = [
   {
-    title: "Products", emoji: "💊", bg: "bg-blk-lime",
+    title: "Products", icon: "pill", bg: "bg-blk-lime",
     items: [
       { q: "Are your products original?", a: "Yes. We buy only from authorised importers and distributors. Each product page shows the country of origin, importer, batch number and expiry date, so you can check for yourself." },
       { q: "How fresh are expiry dates?", a: "We check the expiry before packing every order. The expiry shown on the product page is the batch we're currently sending." },
@@ -22,7 +23,7 @@ const GROUPS: { title: string; emoji: string; bg: string; items: QA[] }[] = [
     ],
   },
   {
-    title: "Orders & payment", emoji: "💵", bg: "bg-blk-sun",
+    title: "Orders & payment", icon: "cash", bg: "bg-blk-sun",
     items: [
       { q: "Do I need an account to order?", a: "No. Just your name, phone number and address. An account lets you see past orders and re-order quickly." },
       { q: "How can I pay?", a: "Cash on delivery anywhere in Bangladesh, or pay online with bKash, or via SSLCommerz with Nagad, Rocket, Visa, Mastercard, Amex or internet banking." },
@@ -33,7 +34,7 @@ const GROUPS: { title: string; emoji: string; bg: string; items: QA[] }[] = [
     ],
   },
   {
-    title: "Delivery", emoji: "🚚", bg: "bg-blk-sky",
+    title: "Delivery", icon: "truck", bg: "bg-blk-sky",
     items: [
       { q: "How much is delivery?", a: `Inside Dhaka City ৳${D.insideFee}, outside Dhaka ৳${D.outsideFee}.${D.freeOver ? ` Free on orders over ৳${D.freeOver.toLocaleString("en-IN")}.` : ""}` },
       { q: "How long does delivery take?", a: `Usually ${daysLabel(D.insideDays)} inside Dhaka City and ${daysLabel(D.outsideDays)} outside Dhaka, from when your order is confirmed.` },
@@ -42,7 +43,7 @@ const GROUPS: { title: string; emoji: string; bg: string; items: QA[] }[] = [
     ],
   },
   {
-    title: "Returns", emoji: "↩️", bg: "bg-blk-rose",
+    title: "Returns", icon: "return", bg: "bg-blk-rose",
     items: [
       { q: "Can I return a product?", a: `Yes, if it's unused and sealed and you ask within ${SITE.returns.requestDays} days of delivery. Opened supplements, cosmetics and medicines can't be returned for hygiene and safety.`, link: { href: "/returns", label: "Full return policy" } },
       { q: "I received a damaged or wrong item.", a: `Tell us within ${SITE.returns.damagedHours} hours with photos. We'll replace it or refund you in full, including delivery.` },
@@ -50,7 +51,7 @@ const GROUPS: { title: string; emoji: string; bg: string; items: QA[] }[] = [
     ],
   },
   {
-    title: "Your account", emoji: "👤", bg: "bg-white",
+    title: "Your account", icon: "user", bg: "bg-white",
     items: [
       { q: "How do I sign in?", a: "With your mobile number and password — or tap “Sign in with a code” and we'll SMS you a one-time code." },
       { q: "I forgot my password.", a: "On the sign-in page tap “Forgot password”. We'll SMS a code so you can set a new one." },
@@ -70,7 +71,6 @@ export default async function FaqPage(props: { params: Promise<{ countryCode: st
     <InfoPage
       countryCode={countryCode}
       current="/faq"
-      kicker="Help centre"
       title="Questions? Answers."
       bg="bg-blk-lime"
       intro={<>The things people ask us most. Can&apos;t find yours? <LocalizedClientLink href="/contact" className="font-bold underline underline-offset-4">Contact us</LocalizedClientLink> or call {SITE.phoneDisplay}.</>}
@@ -80,7 +80,7 @@ export default async function FaqPage(props: { params: Promise<{ countryCode: st
       <nav aria-label="FAQ topics" className="mb-6 flex flex-wrap gap-2">
         {GROUPS.map((g) => (
           <a key={g.title} href={`#faq-${g.title.toLowerCase().replace(/\W+/g, "-")}`} className={`inline-flex h-10 items-center gap-1.5 rounded-full border-2 border-blk-ink px-4 text-[14px] font-bold transition-transform hover:-translate-y-0.5 ${g.bg}`}>
-            <span aria-hidden>{g.emoji}</span>{g.title}
+            <Icon name={g.icon} size={16} />{g.title}
           </a>
         ))}
       </nav>
@@ -88,7 +88,9 @@ export default async function FaqPage(props: { params: Promise<{ countryCode: st
         {GROUPS.map((g) => (
           <section key={g.title} id={`faq-${g.title.toLowerCase().replace(/\W+/g, "-")}`} className="scroll-mt-[190px] small:scroll-mt-[170px]">
             <h2 className="mb-3 flex items-center gap-2 text-[26px] font-black">
-              <span className={`flex h-10 w-10 items-center justify-center rounded-full border-2 border-blk-ink text-[18px] ${g.bg}`} aria-hidden>{g.emoji}</span>
+              <span className={`flex h-10 w-10 items-center justify-center rounded-full border-2 border-blk-ink ${g.bg}`}>
+                <Icon name={g.icon} size={20} />
+              </span>
               {g.title}
             </h2>
             <div className="grid gap-2">
@@ -98,7 +100,7 @@ export default async function FaqPage(props: { params: Promise<{ countryCode: st
                     <span className="flex-1">{i.q}</span>
                     <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blk-paper text-[20px] leading-none transition-transform duration-300 group-open:rotate-45 group-open:bg-blk-lime">+</span>
                   </summary>
-                  <div className="px-5 pb-5 text-[16px] leading-relaxed text-blk-ink/85 motion-safe:group-open:animate-kc-fade-up">
+                  <div className="px-5 pb-5 text-[16px] leading-relaxed text-blk-ink/85">
                     <p>{i.a}</p>
                     {i.link && (
                       <LocalizedClientLink href={i.link.href} className="mt-2 inline-block font-bold text-blk-green underline underline-offset-4">{i.link.label} →</LocalizedClientLink>

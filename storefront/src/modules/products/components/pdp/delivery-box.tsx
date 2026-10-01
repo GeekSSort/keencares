@@ -1,4 +1,5 @@
 import { SITE } from "@lib/site"
+import { Icon } from "@modules/common/icons/kc-icons"
 /** Delivery promise: fee, estimated arrival dates (Dhaka time) and the free-delivery threshold. */
 const FREE_OVER = Number(process.env.NEXT_PUBLIC_FREE_DELIVERY_OVER || 0)
 const INSIDE = Number(process.env.NEXT_PUBLIC_INSIDE_DHAKA_FEE || 70)
@@ -24,7 +25,7 @@ export default function DeliveryBox({ price }: { price?: number }) {
   return (
     <div className="overflow-hidden rounded-3xl border-2 border-blk-ink bg-white">
       <div className="flex items-center justify-between bg-blk-ink px-5 py-3 text-white">
-        <p className="text-[15px] font-bold">🚚 Delivery</p>
+        <p className="inline-flex items-center gap-2 text-[15px] font-bold"><Icon name="truck" size={18} className="shrink-0" />Delivery</p>
         {FREE_OVER > 0 && (
           <p className={`text-[13px] font-bold ${free ? "text-blk-lime" : "text-white/80"}`}>
             {free ? "This item ships free!" : `Free over ৳${FREE_OVER.toLocaleString("en-IN")}`}
@@ -45,9 +46,9 @@ export default function DeliveryBox({ price }: { price?: number }) {
         ))}
       </ul>
       <div className="grid grid-cols-3 border-t-2 border-blk-ink text-center text-[12px] font-bold leading-tight">
-        <span className="bg-blk-lime px-2 py-3">✔ 100% original</span>
-        <span className="border-x-2 border-blk-ink bg-blk-sun px-2 py-3">💵 Cash on delivery</span>
-        <span className="bg-blk-sky px-2 py-3">📱 bKash &amp; card</span>
+        <span className="flex items-center justify-center gap-1.5 bg-blk-lime px-2 py-3"><Icon name="check" size={16} className="shrink-0" />100% original</span>
+        <span className="flex items-center justify-center gap-1.5 border-x-2 border-blk-ink bg-blk-sun px-2 py-3"><Icon name="cash" size={16} className="shrink-0" />Cash on delivery</span>
+        <span className="flex items-center justify-center gap-1.5 bg-blk-sky px-2 py-3"><Icon name="mobile" size={16} className="shrink-0" />bKash &amp; card</span>
       </div>
     </div>
   )

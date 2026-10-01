@@ -56,7 +56,7 @@ export default function TabBar({ categories, bagCount }: { categories: Cat[]; ba
           {tabs.map((t) => {
             const inner = (
               <span className={`relative flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-colors ${t.active ? "text-blk-ink" : "text-blk-ink/50"}`}>
-                <span className={`relative flex h-8 w-14 items-center justify-center rounded-full transition-all duration-300 [transition-timing-function:cubic-bezier(.34,1.56,.64,1)] ${t.active ? "scale-100 bg-blk-lime" : "scale-90 bg-transparent"}`}>
+                <span className={`relative flex h-8 w-14 items-center justify-center rounded-full transition-all duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] ${t.active ? "scale-100 bg-blk-lime" : "scale-90 bg-transparent"}`}>
                   <Icon d={t.icon} />
                   {!!t.badge && (
                     <span key={t.badge} className="absolute -right-0.5 -top-1 min-w-[18px] rounded-full border-2 border-white bg-blk-green px-1 text-center text-[10px] leading-[14px] text-white motion-safe:animate-kc-pop">

@@ -2,6 +2,7 @@
 
 import { convertToLocale } from "@lib/util/money"
 import { FREE_DELIVERY_OVER } from "@lib/util/cart-groups"
+import { Icon } from "@modules/common/icons/kc-icons"
 import { useEffect, useState } from "react"
 
 /** "Add ৳250 more for free delivery" with a bar that fills (and a little party when you get there). */
@@ -19,7 +20,7 @@ export default function FreeDeliveryBar({ subtotal, currency = "bdt", tone = "li
   return (
     <div className={`rounded-2xl border-2 border-blk-ink p-3.5 ${done ? "bg-blk-lime" : tone === "dark" ? "bg-white" : "bg-blk-paper"}`} aria-live="polite">
       <p className="flex items-center gap-2 text-[14px] font-bold text-blk-ink">
-        <span key={String(done)} className={done ? "motion-safe:animate-kc-pop" : ""} aria-hidden>{done ? "🎉" : "🚚"}</span>
+        <span key={String(done)} className={`inline-flex shrink-0 ${done ? "motion-safe:animate-kc-pop" : ""}`} aria-hidden><Icon name={done ? "check" : "truck"} size={18} /></span>
         {done ? (
           <>You&apos;ve unlocked <span className="underline decoration-2 underline-offset-2">free delivery</span>!</>
         ) : (

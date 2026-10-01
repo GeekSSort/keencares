@@ -2,14 +2,15 @@
 
 import { ContactInput, sendContactMessage } from "@lib/data/kc"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { Icon, IconName } from "@modules/common/icons/kc-icons"
 import { useState, useTransition } from "react"
 
-const TOPICS: { id: ContactInput["topic"]; label: string; emoji: string }[] = [
-  { id: "order", label: "My order", emoji: "📦" },
-  { id: "delivery", label: "Delivery", emoji: "🚚" },
-  { id: "product", label: "A product", emoji: "💊" },
-  { id: "refund", label: "Return / refund", emoji: "↩️" },
-  { id: "other", label: "Something else", emoji: "💬" },
+const TOPICS: { id: ContactInput["topic"]; label: string; icon: IconName }[] = [
+  { id: "order", label: "My order", icon: "box" },
+  { id: "delivery", label: "Delivery", icon: "truck" },
+  { id: "product", label: "A product", icon: "pill" },
+  { id: "refund", label: "Return / refund", icon: "return" },
+  { id: "other", label: "Something else", icon: "chat" },
 ]
 
 const input =
@@ -24,8 +25,10 @@ export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: str
   if (done) {
     return (
       <div className="rounded-[28px] border-2 border-blk-ink bg-blk-lime p-6 text-center shadow-[6px_6px_0_#10201A] motion-safe:animate-kc-pop small:p-10" role="status">
-        <p className="text-[48px]" aria-hidden>📨</p>
-        <p className="kc-shout text-[44px] leading-none small:text-[56px]">Message sent</p>
+        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-blk-ink bg-white">
+          <Icon name="send" size={30} />
+        </span>
+        <p className="kc-shout mt-3 text-[44px] leading-none small:text-[56px]">Message sent</p>
         <p className="mt-3 text-[17px] font-medium">
           Your ticket number is <b className="whitespace-nowrap rounded-lg bg-white px-2 py-0.5 font-mono">{done.number}</b>
         </p>
@@ -73,7 +76,7 @@ export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: str
             <label key={t.id} className="cursor-pointer">
               <input type="radio" name="topic" value={t.id} checked={topic === t.id} onChange={() => setTopic(t.id)} className="peer sr-only" />
               <span className="flex h-11 items-center gap-1.5 rounded-full border-2 border-blk-ink/20 px-4 text-[14px] font-bold transition-all peer-checked:border-blk-ink peer-checked:bg-blk-lime peer-checked:shadow-[2px_2px_0_#10201A] peer-focus-visible:ring-4 peer-focus-visible:ring-blk-green/30 active:scale-95">
-                <span aria-hidden>{t.emoji}</span>
+                <Icon name={t.icon} size={16} />
                 {t.label}
               </span>
             </label>

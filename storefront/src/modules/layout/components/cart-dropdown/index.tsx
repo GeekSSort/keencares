@@ -5,7 +5,7 @@ import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import CartLines from "@modules/kc-cart/cart-lines"
 import FreeDeliveryBar from "@modules/kc-cart/free-delivery-bar"
-import { BagIcon } from "@modules/common/icons/kc-icons"
+import { BagIcon, Icon } from "@modules/common/icons/kc-icons"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { useParams, usePathname, useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
@@ -82,7 +82,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
       {mounted && open &&
         createPortal(
           <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label="Your bag" data-testid="nav-cart-dropdown">
-            <div className="absolute inset-0 bg-blk-ink/50 backdrop-blur-[2px] motion-safe:animate-[kc-fade-up_.25s_ease-out]" onClick={() => setOpen(false)} />
+            <div className="absolute inset-0 bg-blk-ink/50 motion-safe:animate-[kc-fade-up_.25s_ease-out]" onClick={() => setOpen(false)} />
             <aside
               ref={sheet}
               className="absolute inset-x-0 bottom-0 flex max-h-[90dvh] flex-col overflow-hidden rounded-t-[28px] border-t-2 border-blk-ink bg-white shadow-2xl transition-transform duration-200 motion-safe:animate-[kc-sheet-up_.45s_cubic-bezier(.2,.9,.25,1)] small:inset-x-auto small:inset-y-0 small:right-0 small:max-h-none small:w-full small:max-w-[440px] small:rounded-none small:border-l-2 small:border-t-0 small:motion-safe:animate-[kc-slide-in-right_.45s_cubic-bezier(.2,.9,.25,1)]"
@@ -105,7 +105,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
               </div>
               <header className="flex items-center justify-between border-b-2 border-blk-ink bg-blk-green px-5 py-4 text-white">
                 <p className="kc-shout text-[34px] leading-none">Your bag <span className="text-blk-lime">({total})</span></p>
-                <button ref={closeBtn} onClick={() => setOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white text-[18px] font-black transition-transform hover:rotate-90" aria-label="Close bag">✕</button>
+                <button ref={closeBtn} onClick={() => setOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white text-[18px] font-black transition-transform hover:rotate-90" aria-label="Close bag"><Icon name="x" size={18} /></button>
               </header>
 
               {cart?.items?.length ? (
@@ -132,7 +132,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
                 </>
               ) : (
                 <div className="flex flex-1 flex-col items-center justify-center px-8 pb-10 pt-12 text-center">
-                  <div className="relative motion-safe:animate-kc-float">
+                  <div className="relative">
                     <span className="flex h-28 w-28 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime"><BagIcon size={48} /></span>
                   </div>
                   <p className="kc-shout mt-6 text-[40px]">Your bag is empty</p>

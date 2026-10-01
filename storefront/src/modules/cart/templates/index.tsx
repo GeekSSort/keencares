@@ -2,6 +2,7 @@ import { itemCount } from "@lib/util/cart-groups"
 import { HttpTypes } from "@medusajs/types"
 import Breadcrumbs from "@modules/common/components/breadcrumbs"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { Icon } from "@modules/common/icons/kc-icons"
 import CartLines from "@modules/kc-cart/cart-lines"
 import FreeDeliveryBar from "@modules/kc-cart/free-delivery-bar"
 import PromoCode from "@modules/kc-cart/promo-code"
@@ -43,9 +44,9 @@ const CartTemplate = ({ cart }: { cart: HttpTypes.StoreCart | null; customer: Ht
                   Checkout →
                 </LocalizedClientLink>
                 <ul className="mt-5 grid grid-cols-3 gap-2 text-center text-[12px] font-bold leading-tight">
-                  <li className="rounded-2xl bg-blk-lime px-2 py-2.5">✔ 100% original</li>
-                  <li className="rounded-2xl bg-blk-sun px-2 py-2.5">💵 Cash on delivery</li>
-                  <li className="rounded-2xl bg-blk-sky px-2 py-2.5">📱 bKash &amp; card</li>
+                  <li className="flex items-center justify-center gap-1.5 rounded-2xl bg-blk-lime px-2 py-2.5"><Icon name="check" size={16} className="shrink-0" />100% original</li>
+                  <li className="flex items-center justify-center gap-1.5 rounded-2xl bg-blk-sun px-2 py-2.5"><Icon name="cash" size={16} className="shrink-0" />Cash on delivery</li>
+                  <li className="flex items-center justify-center gap-1.5 rounded-2xl bg-blk-sky px-2 py-2.5"><Icon name="mobile" size={16} className="shrink-0" />bKash &amp; card</li>
                 </ul>
               </div>
             </aside>

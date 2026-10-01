@@ -98,7 +98,6 @@ export default async function PrivacyPage(props: { params: Promise<{ countryCode
     <InfoPage
       countryCode={countryCode}
       current="/privacy"
-      kicker="Legal"
       title="Privacy policy"
       bg="bg-blk-sky"
       updated={UPDATED}

@@ -55,7 +55,7 @@ export default function Shelf({ tabs }: { tabs: Tab[] }) {
                 aria-controls="need-panel"
                 tabIndex={on ? 0 : -1}
                 onClick={() => setActive(i)}
-                className={`flex h-11 shrink-0 items-center gap-2 rounded-full border-2 px-4 text-[15px] font-bold transition-all duration-300 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] ${
+                className={`flex h-11 shrink-0 items-center gap-2 rounded-full border-2 px-4 text-[15px] font-bold transition-all duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] ${
                   on ? "scale-105 border-blk-ink bg-blk-ink text-white" : "border-blk-ink bg-white text-blk-ink hover:-translate-y-0.5"
                 }`}
               >

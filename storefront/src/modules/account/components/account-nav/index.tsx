@@ -3,14 +3,15 @@
 import { signout } from "@lib/data/customer"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { Icon, type IconName } from "@modules/common/icons/kc-icons"
 import { useParams, usePathname } from "next/navigation"
 import { useTransition } from "react"
 
 const LINKS = [
-  { href: "/account", label: "Overview", icon: "🏠", testid: "overview-link" },
-  { href: "/account/orders", label: "Orders", icon: "📦", testid: "orders-link" },
-  { href: "/account/addresses", label: "Addresses", icon: "📍", testid: "addresses-link" },
-  { href: "/account/profile", label: "Profile", icon: "👤", testid: "profile-link" },
+  { href: "/account", label: "Overview", icon: "home" as IconName, testid: "overview-link" },
+  { href: "/account/orders", label: "Orders", icon: "box" as IconName, testid: "orders-link" },
+  { href: "/account/addresses", label: "Addresses", icon: "pin" as IconName, testid: "addresses-link" },
+  { href: "/account/profile", label: "Profile", icon: "user" as IconName, testid: "profile-link" },
 ]
 
 /** Pills that scroll sideways on phones, a sticky list on desktop. */
@@ -33,7 +34,7 @@ const AccountNav = ({ customer }: { customer: HttpTypes.StoreCustomer | null }) 
               aria-current={active(l.href) ? "page" : undefined}
               className={`flex h-12 items-center gap-2.5 rounded-full border-2 px-4 text-[15px] font-bold transition-all duration-300 small:rounded-2xl ${active(l.href) ? "border-blk-ink bg-blk-lime shadow-[3px_3px_0_#10201A]" : "border-transparent bg-blk-paper hover:border-blk-ink/30 small:bg-transparent"}`}
             >
-              <span aria-hidden>{l.icon}</span>
+              <Icon name={l.icon} size={18} className="shrink-0" />
               {l.label}
             </LocalizedClientLink>
           </li>
@@ -45,7 +46,7 @@ const AccountNav = ({ customer }: { customer: HttpTypes.StoreCustomer | null }) 
             className="flex h-12 items-center gap-2.5 rounded-full border-2 border-transparent px-4 text-[15px] font-bold text-blk-ink/60 hover:text-red-700 small:rounded-2xl"
             data-testid="logout-button"
           >
-            <span aria-hidden>↩</span> {pending ? "Signing out…" : "Sign out"}
+            <Icon name="return" size={18} className="shrink-0" /> {pending ? "Signing out…" : "Sign out"}
           </button>
         </li>
       </ul>

@@ -2,6 +2,7 @@ import { listBundles } from "@lib/data/bundles"
 import BundleCard from "@modules/bundles/components/bundle-card"
 import Breadcrumbs from "@modules/common/components/breadcrumbs"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { Icon } from "@modules/common/icons/kc-icons"
 import { Metadata } from "next"
 
 export const metadata: Metadata = {
@@ -31,7 +32,7 @@ export default async function BundlesPage(props: { params: Promise<{ countryCode
           </div>
         ) : (
           <div className="rounded-[32px] border-2 border-dashed border-blk-ink/30 p-14 text-center">
-            <p className="text-[48px]">🎁</p>
+            <Icon name="gift" size={48} className="mx-auto" />
             <p className="kc-shout mt-2 text-[36px]">New bundles coming soon</p>
             <LocalizedClientLink href="/store" className="mt-6 inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-blk-ink px-6 font-bold text-white">Shop all products</LocalizedClientLink>
           </div>

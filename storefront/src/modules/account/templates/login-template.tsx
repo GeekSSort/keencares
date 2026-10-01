@@ -4,6 +4,7 @@ import { login, updateCustomer } from "@lib/data/customer"
 import { phoneLogin, phoneRegister, phoneReset, requestOtp, verifyOtp } from "@lib/data/otp"
 import { normalizeBdPhone } from "@lib/util/bd-districts"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { Icon } from "@modules/common/icons/kc-icons"
 import { useRouter } from "next/navigation"
 import { useActionState, useEffect, useRef, useState, useTransition } from "react"
 
@@ -22,7 +23,7 @@ const linkBtn = "font-bold text-blk-green underline underline-offset-4 hover:tex
 const Spinner = () => <span className="h-5 w-5 animate-spin rounded-full border-[3px] border-white/40 border-t-white" />
 
 const TITLES: Record<View, [string, string]> = {
-  signin: ["Welcome back 👋", "Sign in with your mobile number and password."],
+  signin: ["Welcome back", "Sign in with your mobile number and password."],
   register: ["Join KeenCares", "Create your account with your mobile number."],
   otp: ["Sign in with a code", "We'll text a 6-digit code to your number."],
   forgot: ["Reset password", "We'll text you a code to set a new password."],
@@ -75,22 +76,21 @@ const LoginTemplate = () => {
 
 function ArtPanel() {
   return (
-    <div className="relative hidden overflow-hidden border-r-2 border-blk-ink bg-blk-green p-12 text-white small:flex small:flex-col small:justify-between">
-      <span className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-blk-lime motion-safe:animate-kc-float" aria-hidden />
-      <span className="absolute -bottom-10 -left-10 h-40 w-40 rounded-full bg-blk-rose motion-safe:animate-kc-float [animation-delay:-2s]" aria-hidden />
-      <span className="absolute bottom-10 right-16 h-24 w-24 rotate-12 rounded-3xl bg-blk-sky motion-safe:animate-kc-float [animation-delay:-3.5s]" aria-hidden />
-      <p className="relative text-[15px] font-black uppercase tracking-[0.16em] text-blk-lime">KeenCares account</p>
+    <div className="relative hidden overflow-hidden border-r-2 border-blk-ink bg-blk-green p-12 text-white small:flex small:flex-col small:justify-center">
+      <span className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-blk-lime" aria-hidden />
+      <span className="absolute -bottom-10 -left-10 h-40 w-40 rounded-full bg-blk-rose" aria-hidden />
+      <span className="absolute bottom-10 right-16 h-24 w-24 rotate-12 rounded-3xl bg-blk-sky" aria-hidden />
       <div className="relative">
         <h2 className="kc-shout text-[96px] leading-[0.85]">Your health,<br />one tap away.</h2>
         <ul className="mt-8 grid gap-3 text-[17px] font-semibold">
           {["Track every order live", "Re-order your supplements in a tap", "Save addresses for faster checkout", "Members-only offers by SMS"].map((t, i) => (
             <li key={t} className="flex items-center gap-3 motion-safe:animate-kc-fade-up" style={{ animationDelay: `${200 + i * 90}ms` }}>
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-blk-lime text-[14px] text-blk-ink">✓</span>{t}
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-blk-lime text-[14px] text-blk-ink"><Icon name="check" size={16} /></span>{t}
             </li>
           ))}
         </ul>
       </div>
-      <p className="relative text-[14px] text-white/70">100% original products · Cash on delivery all over Bangladesh</p>
+      <p className="relative mt-12 text-[14px] text-white/70">100% original products · Cash on delivery all over Bangladesh</p>
     </div>
   )
 }
@@ -152,7 +152,7 @@ function PasswordLogin({ phone, setPhone, go }: { phone: string; setPhone: (v: s
       <ErrorLine error={error} />
       <button disabled={pending || !password} className={primary} data-testid="sign-in-button">{pending ? <Spinner /> : "Sign in"}</button>
       <div className="flex items-center gap-3 text-[13px] font-bold text-blk-ink/40"><span className="h-0.5 flex-1 bg-blk-ink/10" />OR<span className="h-0.5 flex-1 bg-blk-ink/10" /></div>
-      <button type="button" onClick={() => go("otp")} className="flex h-12 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-[15px] font-bold transition-colors hover:bg-blk-lime">📱 Sign in with an SMS code</button>
+      <button type="button" onClick={() => go("otp")} className="flex h-12 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-[15px] font-bold transition-colors hover:bg-blk-lime"><Icon name="mobile" size={18} className="mr-2 shrink-0" />Sign in with an SMS code</button>
       <button type="button" onClick={() => go("email")} className="text-[14px] font-bold text-blk-ink/60 underline underline-offset-4">Signed up with email? Use email</button>
     </form>
   )
@@ -310,7 +310,7 @@ function OtpLogin({ phone, setPhone }: { phone: string; setPhone: (v: string) =>
   if (askName) {
     return (
       <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); c.start(async () => { const [f, ...l] = name.trim().split(/\s+/); await updateCustomer({ first_name: f, last_name: l.join(" ") }).catch(() => null); router.refresh() }) }}>
-        <p className="text-[40px] motion-safe:animate-kc-pop">🎉</p>
+        <Icon name="sparkle" size={40} className="text-blk-green motion-safe:animate-kc-pop" />
         <p className="text-[20px] font-black">Welcome! What should we call you?</p>
         <input autoFocus autoComplete="name" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} className={input} />
         <button disabled={c.pending || name.trim().length < 2} className={primary}>{c.pending ? <Spinner /> : "Continue"}</button>

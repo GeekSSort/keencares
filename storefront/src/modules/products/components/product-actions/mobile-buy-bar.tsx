@@ -17,7 +17,7 @@ export default function MobileBuyBar({
 }) {
   return (
     <div
-      className={`fixed inset-x-0 bottom-0 z-40 border-t-2 border-blk-ink bg-white/95 px-3 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur transition-transform duration-500 [transition-timing-function:cubic-bezier(0.34,1.4,0.64,1)] small:hidden ${show ? "translate-y-0" : "translate-y-full"}`}
+      className={`fixed inset-x-0 bottom-0 z-40 border-t-2 border-blk-ink bg-white px-3 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 transition-transform duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] small:hidden ${show ? "translate-y-0" : "translate-y-full"}`}
       aria-hidden={!show}
     >
       <div className="flex items-center gap-3">

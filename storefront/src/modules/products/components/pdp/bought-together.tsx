@@ -6,6 +6,7 @@ import { getProductPrice } from "@lib/util/get-product-price"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { Icon } from "@modules/common/icons/kc-icons"
 import Image from "next/image"
 import { useParams } from "next/navigation"
 import { useMemo, useRef, useState } from "react"
@@ -99,9 +100,9 @@ export default function BoughtTogether({
           <button
             onClick={addAll}
             disabled={state === "adding"}
-            className="mt-3 h-[52px] w-full rounded-full border-2 border-blk-ink bg-blk-green py-3.5 text-[16px] font-black text-white transition-all hover:-translate-y-0.5 hover:bg-blk-ink disabled:opacity-60"
+            className="mt-3 inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-full border-2 border-blk-ink bg-blk-green py-3.5 text-[16px] font-black text-white transition-all hover:-translate-y-0.5 hover:bg-blk-ink disabled:opacity-60"
           >
-            {state === "adding" ? "Adding…" : state === "done" ? "✓ Added to bag" : chosen.length === 1 ? "Add to bag" : `Add all ${chosen.length} to bag`}
+            {state === "adding" ? "Adding…" : state === "done" ? <><Icon name="check" size={18} className="shrink-0" />Added to bag</> : chosen.length === 1 ? "Add to bag" : `Add all ${chosen.length} to bag`}
           </button>
         </div>
       </div>

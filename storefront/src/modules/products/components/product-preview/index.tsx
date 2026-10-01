@@ -51,7 +51,7 @@ export default async function ProductPreview({
               alt={product.title}
               fill
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 280px"
-              className="object-contain p-[14%] mix-blend-multiply transition-transform duration-500 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] group-hover:-rotate-3 group-hover:scale-[1.08]"
+              className="object-contain p-[14%] mix-blend-multiply transition-transform duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] group-hover:-rotate-3 group-hover:scale-[1.08]"
             />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center">

@@ -1,6 +1,7 @@
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { Icon } from "@modules/common/icons/kc-icons"
 import Confetti from "@modules/order/components/confetti"
 import Image from "next/image"
 
@@ -23,7 +24,7 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
     { label: "Handed to courier", done: false },
     { label: "Delivered", done: false },
   ]
-  const share = encodeURIComponent(`I just ordered from KeenCares — original supplements & skincare with cash on delivery 🛍️ ${process.env.NEXT_PUBLIC_BASE_URL || ""}`)
+  const share = encodeURIComponent(`I just ordered from KeenCares — original supplements & skincare with cash on delivery ${process.env.NEXT_PUBLIC_BASE_URL || ""}`)
 
   return (
     <div className="pb-16" data-testid="order-complete-container">
@@ -54,14 +55,15 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
                 <li key={s.label} className="relative flex flex-col items-center text-center">
                   {i > 0 && <span className={`absolute right-1/2 top-4 h-1 w-full -translate-y-1/2 ${s.done ? "bg-blk-green" : "bg-blk-ink/10"}`} aria-hidden />}
                   <span className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 border-blk-ink text-[13px] font-black motion-safe:animate-kc-pop ${s.done ? "bg-blk-green text-white" : i === steps.findIndex((x) => !x.done) ? "bg-blk-lime" : "bg-white"}`} style={{ animationDelay: `${300 + i * 150}ms` }}>
-                    {s.done ? "✓" : i + 1}
+                    {s.done ? <Icon name="check" size={16} /> : i + 1}
                   </span>
                   <span className={`mt-2 text-[12px] font-bold leading-tight small:text-[13px] ${s.done ? "" : "text-blk-ink/50"}`}>{s.label}</span>
                 </li>
               ))}
             </ol>
-            <p className="mt-5 rounded-2xl bg-blk-paper px-4 py-3 text-[14px]">
-              📱 We&apos;ll text every update to <b>{a?.phone}</b>. You can also track it any time with your phone number and order number.
+            <p className="mt-5 flex gap-2 rounded-2xl bg-blk-paper px-4 py-3 text-[14px]">
+              <Icon name="mobile" size={18} className="mt-px shrink-0" />
+              <span>We&apos;ll text every update to <b>{a?.phone}</b>. You can also track it any time with your phone number and order number.</span>
             </p>
           </div>
 
@@ -104,7 +106,7 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
           <div className="grid gap-3">
             <LocalizedClientLink href="/track" className="flex h-14 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime text-[17px] font-black shadow-[4px_4px_0_#10201A] transition-transform hover:-translate-y-0.5">Track this order</LocalizedClientLink>
             <LocalizedClientLink href="/store" className="flex h-14 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-[17px] font-bold">Continue shopping</LocalizedClientLink>
-            <a href={`/${order.shipping_address?.country_code || "bd"}/order/${order.id}/invoice`} target="_blank" rel="noreferrer" className="flex h-12 items-center justify-center gap-2 rounded-full border-2 border-blk-ink/20 text-[15px] font-bold hover:border-blk-ink">🧾 Invoice (print / save as PDF)</a>
+            <a href={`/${order.shipping_address?.country_code || "bd"}/order/${order.id}/invoice`} target="_blank" rel="noreferrer" className="flex h-12 items-center justify-center gap-2 rounded-full border-2 border-blk-ink/20 text-[15px] font-bold hover:border-blk-ink"><Icon name="receipt" size={18} className="shrink-0" />Invoice (print / save as PDF)</a>
             <a href={`https://wa.me/?text=${share}`} target="_blank" rel="noreferrer" className="flex h-12 items-center justify-center gap-2 rounded-full text-[15px] font-bold text-blk-ink/70 hover:text-blk-green">Share KeenCares on WhatsApp</a>
           </div>
         </aside>

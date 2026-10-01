@@ -9,10 +9,17 @@ export const metadata: Metadata = {
 }
 
 const PROMISES = [
-  { emoji: "✅", title: "100% original", text: "We buy from authorised importers and distributors only. Every product page shows origin, importer, batch and expiry.", bg: "bg-blk-lime" },
-  { emoji: "📅", title: "Fresh dates", text: "We check expiry before packing. If it would expire soon after delivery, it doesn't leave the shop.", bg: "bg-blk-sky" },
-  { emoji: "💵", title: "Pay on delivery", text: "Cash on delivery all over Bangladesh, or pay online with bKash, Nagad, Rocket or card.", bg: "bg-blk-sun" },
-  { emoji: "💬", title: "Real people", text: "Questions about a product? Call or message us — a person answers, not a bot.", bg: "bg-blk-rose" },
+  { title: "Original, or we don't sell it.", text: "We buy only from authorised importers and distributors. Every product page shows origin, importer, batch and expiry, so you can check for yourself." },
+  { title: "Fresh dates.", text: "We check the expiry before packing. If it would run out soon after it reaches you, it doesn't leave the shop." },
+  { title: "Pay when it arrives.", text: "Cash on delivery all over Bangladesh — or bKash, Nagad, Rocket or card if you'd rather pay now." },
+  { title: "A person picks up.", text: "Questions about a product or an order? Call or message us and someone who knows the shelf answers." },
+]
+
+const STEPS = [
+  ["You order", "No account needed — just your phone number."],
+  ["We confirm", "A quick SMS or call to confirm cash-on-delivery orders."],
+  ["We pack & ship", "Checked, sealed and handed to a trusted courier."],
+  ["You receive", "Track it any time. Pay cash when it arrives."],
 ]
 
 export default async function AboutPage(props: { params: Promise<{ countryCode: string }> }) {
@@ -21,39 +28,20 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
     <InfoPage
       countryCode={countryCode}
       current="/about"
-      kicker="About KeenCares"
       title="Your partner in wellness"
       bg="bg-blk-lime"
       intro={<>KeenCares is a Dhaka shop with one simple job: get <b>original</b> health, supplement, beauty and baby-care products to people across Bangladesh — at a fair price, with fresh dates, and without the guesswork.</>}
       bangla={<p>কিনকেয়ার্স ঢাকার একটি দোকান। আমরা সারা বাংলাদেশে আসল সাপ্লিমেন্ট, স্বাস্থ্য, সৌন্দর্য ও শিশু-যত্নের পণ্য পৌঁছে দিই — ন্যায্য দামে, মেয়াদ দেখে, ক্যাশ অন ডেলিভারিতে।</p>}
     >
       <div className="grid gap-8">
-        <ul className="grid gap-3 xsmall:grid-cols-2">
-          {PROMISES.map((p, i) => (
-            <li
-              key={p.title}
-              className={`rounded-[24px] border-2 border-blk-ink p-5 shadow-[4px_4px_0_#10201A] motion-safe:animate-kc-fade-up ${p.bg}`}
-              style={{ animationDelay: `${i * 70}ms` }}
-            >
-              <span className="text-[32px]" aria-hidden>{p.emoji}</span>
-              <p className="mt-1 text-[22px] font-black leading-tight">{p.title}</p>
-              <p className="mt-1 text-[15px] leading-relaxed">{p.text}</p>
+        <ul className="border-t-2 border-blk-ink">
+          {PROMISES.map((p) => (
+            <li key={p.title} className="grid gap-2 border-b-2 border-blk-ink py-6 medium:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] medium:gap-10">
+              <p className="kc-shout text-[40px] leading-[0.95] small:text-[48px]">{p.title}</p>
+              <p className="max-w-[60ch] self-center text-[17px] leading-relaxed text-blk-ink/80">{p.text}</p>
             </li>
           ))}
         </ul>
-
-        <div className="grid gap-3 rounded-[28px] border-2 border-blk-ink bg-blk-green p-6 text-white small:grid-cols-3 small:p-8">
-          {[
-            ["97%", "of customers say they trust us"],
-            ["64", "districts we deliver to"],
-            ["7 days", "a week — we answer the phone"],
-          ].map(([n, l]) => (
-            <div key={l}>
-              <p className="kc-shout text-[64px] leading-none text-blk-lime">{n}</p>
-              <p className="text-[15px] font-semibold text-white/85">{l}</p>
-            </div>
-          ))}
-        </div>
 
         <section className="rounded-[24px] border-2 border-blk-ink bg-white p-5 small:p-7">
           <h2 className="text-[26px] font-black leading-tight">Why we started</h2>
@@ -65,17 +53,12 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
 
         <section className="rounded-[24px] border-2 border-blk-ink bg-white p-5 small:p-7">
           <h2 className="text-[26px] font-black leading-tight">How an order works</h2>
-          <ol className="mt-4 grid gap-3 medium:grid-cols-4">
-            {[
-              ["🛒", "You order", "No account needed — just your phone number."],
-              ["📲", "We confirm", "A quick SMS or call to confirm cash-on-delivery orders."],
-              ["📦", "We pack & ship", "Checked, sealed and handed to a trusted courier."],
-              ["🏠", "You receive", "Track it any time. Pay cash when it arrives."],
-            ].map(([e, t, d], i) => (
-              <li key={t} className="rounded-2xl bg-blk-paper p-4">
-                <p className="text-[13px] font-black text-blk-green">STEP {i + 1}</p>
-                <p className="mt-1 text-[18px] font-black"><span aria-hidden>{e}</span> {t}</p>
-                <p className="mt-1 text-[14px] leading-snug text-blk-ink/75">{d}</p>
+          <ol className="mt-5 grid gap-x-8 gap-y-5 small:grid-cols-2 medium:grid-cols-4">
+            {STEPS.map(([t, d], i) => (
+              <li key={t} className="border-t-2 border-blk-ink pt-3">
+                <p className="kc-shout text-[44px] leading-none text-blk-green">{i + 1}</p>
+                <p className="mt-1 text-[18px] font-black">{t}</p>
+                <p className="mt-1 text-[15px] leading-snug text-blk-ink/75">{d}</p>
               </li>
             ))}
           </ol>

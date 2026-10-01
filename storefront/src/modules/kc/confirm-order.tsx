@@ -3,6 +3,7 @@
 import { answerConfirmation, ConfirmView } from "@lib/data/kc"
 import { convertToLocale } from "@lib/util/money"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { Icon } from "@modules/common/icons/kc-icons"
 import { useState, useTransition } from "react"
 
 /** The page behind the "confirm your order" SMS link. One tap confirms a Cash-on-Delivery order. */
@@ -34,7 +35,7 @@ export default function ConfirmOrder({ initial, token }: { initial: ConfirmView;
                 className="[stroke-dasharray:40] [stroke-dashoffset:40] motion-safe:animate-[kc-draw_.6s_.25s_ease-out_forwards] motion-reduce:[stroke-dashoffset:0]" />
             </svg>
           ) : (
-            <p className="text-[64px] leading-none" aria-hidden>{state === "cancelled" ? "✕" : "📦"}</p>
+            <Icon name={state === "cancelled" ? "x" : "box"} size={64} className="mx-auto" />
           )}
         </div>
 

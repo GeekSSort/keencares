@@ -1,4 +1,5 @@
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { Icon } from "@modules/common/icons/kc-icons"
 
 const STEPS = ["Bag", "Details & payment", "Done"]
 
@@ -17,13 +18,13 @@ export default function CheckoutLayout({ children }: { children: React.ReactNode
             <img src="/keencares-logo.svg" alt="KeenCares" className="h-9 w-auto small:h-11" />
           </LocalizedClientLink>
           <div className="flex flex-1 basis-0 items-center justify-end gap-1.5 text-[13px] font-bold text-blk-ink/70">
-            <span aria-hidden>🔒</span><span className="hidden small:inline">Secure checkout</span>
+            <Icon name="lock" size={16} className="shrink-0" /><span className="hidden small:inline">Secure checkout</span>
           </div>
         </nav>
         <ol className="content-container hidden items-center gap-2 pb-4 small:flex" aria-label="Checkout progress">
           {STEPS.map((s, i) => (
             <li key={s} className="flex items-center gap-2 text-[13px] font-bold">
-              <span className={`flex h-6 w-6 items-center justify-center rounded-full border-2 border-blk-ink text-[11px] ${i === 0 ? "bg-blk-green text-white" : i === 1 ? "bg-blk-lime" : "bg-white"}`}>{i === 0 ? "✓" : i + 1}</span>
+              <span className={`flex h-6 w-6 items-center justify-center rounded-full border-2 border-blk-ink text-[11px] ${i === 0 ? "bg-blk-green text-white" : i === 1 ? "bg-blk-lime" : "bg-white"}`}>{i === 0 ? <Icon name="check" size={14} /> : i + 1}</span>
               <span className={i === 1 ? "" : "text-blk-ink/50"}>{s}</span>
               {i < STEPS.length - 1 && <span className="mx-2 h-0.5 w-10 bg-blk-ink/20" aria-hidden />}
             </li>

@@ -6,16 +6,17 @@ import { convertToLocale } from "@lib/util/money"
 import { daysLabel, SITE } from "@lib/site"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { Icon, type IconName } from "@modules/common/icons/kc-icons"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useMemo, useRef, useState, useTransition } from "react"
 
 type Option = HttpTypes.StoreCartShippingOption
 type Provider = { id: string }
 
-const PAY: Record<string, { title: string; sub: string; badge: string; colour: string; cta: string }> = {
-  pp_system_default: { title: "Cash on Delivery", sub: "Pay the rider in cash when your parcel arrives.", badge: "💵", colour: "bg-blk-sun", cta: "Place order" },
-  pp_bkash_bkash: { title: "bKash", sub: "Pay now from your bKash account — fast & secure.", badge: "📱", colour: "bg-[#E2136E] text-white", cta: "Pay with bKash" },
-  pp_sslcommerz_sslcommerz: { title: "Card, Nagad, Rocket & more", sub: "Visa, Mastercard, Amex, Nagad, Rocket, net banking (SSLCommerz).", badge: "💳", colour: "bg-blk-sky", cta: "Pay securely" },
+const PAY: Record<string, { title: string; sub: string; icon: IconName; colour: string; cta: string }> = {
+  pp_system_default: { title: "Cash on Delivery", sub: "Pay the rider in cash when your parcel arrives.", icon: "cash", colour: "bg-blk-sun", cta: "Place order" },
+  pp_bkash_bkash: { title: "bKash", sub: "Pay now from your bKash account — fast & secure.", icon: "mobile", colour: "bg-[#E2136E] text-white", cta: "Pay with bKash" },
+  pp_sslcommerz_sslcommerz: { title: "Card, Nagad, Rocket & more", sub: "Visa, Mastercard, Amex, Nagad, Rocket, net banking (SSLCommerz).", icon: "card", colour: "bg-blk-sky", cta: "Pay securely" },
 }
 const SAVED = "kc_checkout"
 
@@ -134,9 +135,9 @@ export default function CheckoutForm({
     <form onSubmit={submit} noValidate className="grid gap-6" aria-busy={pending}>
       {formError && (
         <div role="alert" className="flex items-start gap-3 rounded-3xl border-2 border-red-700 bg-red-50 p-4 text-[15px] font-semibold text-red-800 motion-safe:animate-kc-fade-up">
-          <span aria-hidden>⚠️</span>
+          <Icon name="alert" size={20} className="mt-0.5 shrink-0" />
           <span className="flex-1">{formError}</span>
-          <button type="button" onClick={() => setFormError(null)} aria-label="Dismiss">✕</button>
+          <button type="button" onClick={() => setFormError(null)} aria-label="Dismiss"><Icon name="x" size={18} /></button>
         </div>
       )}
 
@@ -201,7 +202,7 @@ export default function CheckoutForm({
           {option ? (
             <div key={option.id} className="flex items-center justify-between gap-3 p-4 motion-safe:animate-kc-fade-up">
               <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-[20px]" aria-hidden>🚚</span>
+                <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-[20px]" aria-hidden><Icon name="truck" size={20} /></span>
                 <div>
                   <p className="text-[16px] font-black">{option.name}</p>
                   <p className="text-[13px] font-semibold text-blk-ink/70">{`Usually ${daysLabel(isInsideDhaka(f.district) ? SITE.delivery.insideDays : SITE.delivery.outsideDays)}`} · Cash, bKash or card</p>
@@ -223,7 +224,7 @@ export default function CheckoutForm({
             return (
               <label key={id} className={`group relative flex cursor-pointer items-center gap-4 rounded-3xl border-2 p-4 transition-all duration-300 ${on ? "border-blk-ink bg-white shadow-[5px_5px_0_#10201A] -translate-y-0.5" : "border-blk-ink/20 bg-white hover:border-blk-ink/60"}`} data-testid="radio-button">
                 <input type="radio" name="provider" value={id} checked={on} onChange={() => setProvider(id)} className="peer sr-only" />
-                <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-blk-ink text-[22px] ${p.colour} transition-transform duration-300 ${on ? "-rotate-6 scale-110" : ""}`} aria-hidden>{p.badge}</span>
+                <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-blk-ink text-[22px] ${p.colour} transition-transform duration-300 ${on ? "-rotate-6 scale-110" : ""}`} aria-hidden><Icon name={p.icon} size={22} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[16px] font-black">{p.title}</span>
                   <span className="block text-[13px] text-blk-ink/65">{p.sub}</span>
@@ -236,7 +237,7 @@ export default function CheckoutForm({
           })}
         </div>
         {provider !== "pp_system_default" && (
-          <p className="mt-3 flex items-center gap-2 text-[13px] font-semibold text-blk-ink/65 motion-safe:animate-kc-fade-up">🔒 You&apos;ll finish paying on the secure {PAY[provider]?.title.split(",")[0]} page, then come straight back here.</p>
+          <p className="mt-3 flex items-center gap-2 text-[13px] font-semibold text-blk-ink/65 motion-safe:animate-kc-fade-up"><Icon name="lock" size={16} className="shrink-0" />You&apos;ll finish paying on the secure {PAY[provider]?.title.split(",")[0]} page, then come straight back here.</p>
         )}
       </Section>
 

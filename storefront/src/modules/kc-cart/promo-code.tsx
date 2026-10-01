@@ -2,6 +2,7 @@
 
 import { applyPromotions } from "@lib/data/cart"
 import { HttpTypes } from "@medusajs/types"
+import { Icon } from "@modules/common/icons/kc-icons"
 import { useState, useTransition } from "react"
 
 /** Promo code box: apply / remove codes. */
@@ -47,8 +48,9 @@ export default function PromoCode({ cart }: { cart: HttpTypes.StoreCart }) {
         <ul className="mt-2 flex flex-wrap gap-2">
           {codes.map((c) => (
             <li key={c} className="inline-flex items-center gap-2 rounded-full border-2 border-blk-ink bg-blk-lime px-3 py-1 text-[13px] font-black motion-safe:animate-kc-pop">
-              🏷 {c}
-              <button onClick={() => apply(codes.filter((x) => x !== c))} aria-label={`Remove code ${c}`} className="hover:text-red-700">✕</button>
+              <Icon name="tag" size={14} className="shrink-0" />
+              {c}
+              <button onClick={() => apply(codes.filter((x) => x !== c))} aria-label={`Remove code ${c}`} className="inline-flex hover:text-red-700"><Icon name="x" size={14} /></button>
             </li>
           ))}
         </ul>

@@ -12,7 +12,6 @@ import CategoryBento from "@modules/home/components/category-bento"
 import Hero from "@modules/home/components/hero"
 import NeedShelf from "@modules/home/components/need-shelf"
 import ProductSection from "@modules/home/components/product-section"
-import Stats from "@modules/home/components/stats"
 
 export const metadata: Metadata = {
   title: "KeenCares | Original Healthcare, Supplements & Beauty in Bangladesh",
@@ -40,11 +39,10 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
     .filter((c) => !c.parent_category_id)
     .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
 
-  const [bestSellers, trending, newest, all, perCategory, bundles] = await Promise.all([
+  const [bestSellers, trending, newest, perCategory, bundles] = await Promise.all([
     tagIds["best-seller"] ? list({ tag_id: [tagIds["best-seller"]], limit: 10 }).then((r) => r.products) : [],
     tagIds["trending"] ? list({ tag_id: [tagIds["trending"]], limit: 12 }).then((r) => r.products) : [],
     list({ limit: 12, order: "-created_at" }).then((r) => r.products),
-    list({ limit: 1, fields: "id" }),
     Promise.all(
       topCategories.map(async (c) => {
         const r = await list({ category_id: [c.id], limit: 8 })
@@ -83,7 +81,6 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
           }))}
       />
       <NeedShelf categories={perCategory} />
-      <Stats products={all.count} brands={collections.length} />
       <ProductSection
         title="Trending now"
         subtitle="Popular picks this week"

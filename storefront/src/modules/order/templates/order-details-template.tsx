@@ -5,6 +5,7 @@ import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import { orderStage } from "@modules/account/components/order-row"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { Icon } from "@modules/common/icons/kc-icons"
 import Image from "next/image"
 import { useParams } from "next/navigation"
 import { useState } from "react"
@@ -46,7 +47,7 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
             <li key={s} className="relative flex flex-col items-center text-center">
               {i > 0 && <span className={`absolute right-1/2 top-4 h-1 w-full -translate-y-1/2 ${i <= at ? "bg-blk-green" : "bg-blk-ink/10"}`} aria-hidden />}
               <span className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 border-blk-ink text-[13px] font-black motion-safe:animate-kc-pop ${i <= at ? "bg-blk-green text-white" : i === at + 1 ? "bg-blk-lime" : "bg-white"}`} style={{ animationDelay: `${i * 120}ms` }}>
-                {i <= at ? "✓" : i + 1}
+                {i <= at ? <Icon name="check" size={16} /> : i + 1}
               </span>
               <span className={`mt-2 text-[12px] font-bold small:text-[13px] ${i <= at ? "" : "text-blk-ink/50"}`}>{s}</span>
             </li>
@@ -95,11 +96,11 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <button onClick={buyAgain} disabled={again === "busy"} className="h-12 rounded-full border-2 border-blk-ink bg-blk-lime px-6 font-black shadow-[3px_3px_0_#10201A] transition-transform hover:-translate-y-0.5 disabled:opacity-60">
-          {again === "busy" ? "Adding…" : again === "done" ? "✓ Added to bag" : "🔁 Buy again"}
+        <button onClick={buyAgain} disabled={again === "busy"} className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-ink bg-blk-lime px-6 font-black shadow-[3px_3px_0_#10201A] transition-transform hover:-translate-y-0.5 disabled:opacity-60">
+          {again === "busy" ? "Adding…" : again === "done" ? <><Icon name="check" size={18} className="shrink-0" />Added to bag</> : <><Icon name="repeat" size={18} className="shrink-0" />Buy again</>}
         </button>
-        <a href={`/${countryCode}/order/${order.id}/invoice`} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-white px-6 font-bold">🧾 Invoice</a>
-        <LocalizedClientLink href="/track" className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-white px-6 font-bold">📍 Track</LocalizedClientLink>
+        <a href={`/${countryCode}/order/${order.id}/invoice`} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-ink bg-white px-6 font-bold"><Icon name="receipt" size={18} className="shrink-0" />Invoice</a>
+        <LocalizedClientLink href="/track" className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-ink bg-white px-6 font-bold"><Icon name="pin" size={18} className="shrink-0" />Track</LocalizedClientLink>
       </div>
     </div>
   )

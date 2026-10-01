@@ -2,6 +2,7 @@
 
 import { submitReview, uploadReviewPhotos } from "@lib/data/pdp"
 import { useEffect, useRef, useState } from "react"
+import { Icon } from "@modules/common/icons/kc-icons"
 
 const LABELS = ["", "Poor", "Not great", "Okay", "Good", "Excellent!"]
 
@@ -85,7 +86,7 @@ export default function ReviewForm({ productId, productTitle, onClose }: { produ
       <div className="max-h-[92vh] w-full max-w-[560px] overflow-y-auto rounded-t-[32px] border-2 border-blk-ink bg-white p-6 small:rounded-[32px] motion-safe:animate-[kc-sheet_.45s_cubic-bezier(.2,.9,.25,1.1)]" onClick={(e) => e.stopPropagation()}>
         {state === "published" || state === "pending" ? (
           <div className="py-8 text-center">
-            <p className="text-[64px] motion-safe:animate-kc-pop">{state === "published" ? "🎉" : "🙏"}</p>
+            <Icon name={state === "published" ? "check" : "clock"} size={64} className="mx-auto text-blk-green motion-safe:animate-kc-pop" />
             <p className="kc-shout mt-2 text-[40px]">Thank you!</p>
             <p className="mx-auto mt-2 max-w-sm text-[16px] text-blk-ink/75">
               {state === "published"
@@ -101,7 +102,7 @@ export default function ReviewForm({ productId, productTitle, onClose }: { produ
                 <p id="rv-title" className="kc-shout text-[34px] leading-none">Write a review</p>
                 <p className="mt-1 text-[14px] text-blk-ink/60 line-clamp-1">{productTitle}</p>
               </div>
-              <button type="button" onClick={onClose} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink text-[18px] font-black" aria-label="Close">✕</button>
+              <button type="button" onClick={onClose} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink text-[18px] font-black" aria-label="Close"><Icon name="x" size={18} /></button>
             </div>
 
             <fieldset>
@@ -147,12 +148,12 @@ export default function ReviewForm({ productId, productTitle, onClose }: { produ
                   <div key={f.preview} className="group relative h-20 w-20 overflow-hidden rounded-2xl border-2 border-blk-ink motion-safe:animate-kc-pop">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={f.preview} alt="" className="h-full w-full object-cover" />
-                    <button type="button" onClick={() => setFiles((s) => s.filter((_, j) => j !== i))} className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-white text-[12px] font-black" aria-label="Remove photo">✕</button>
+                    <button type="button" onClick={() => setFiles((s) => s.filter((_, j) => j !== i))} className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-white text-[12px] font-black" aria-label="Remove photo"><Icon name="x" size={12} /></button>
                   </div>
                 ))}
                 {files.length < 4 && (
                   <button type="button" onClick={() => fileInput.current?.click()} className="flex h-20 w-20 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-blk-ink text-[12px] font-bold transition-colors hover:bg-blk-lime">
-                    <span className="text-[24px] leading-none">📷</span>Add
+                    <Icon name="camera" size={24} />Add
                   </button>
                 )}
                 <input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = "" }} />

@@ -70,7 +70,6 @@ export default function Hero({
     {
       key: "brand",
       label: "KeenCares",
-      kicker: "Original · Checked · Delivered",
       lines: ["সঠিক পণ্য,", "সঠিক যত্ন"],
       sub: "Original supplements, health care and beauty from the USA, UK and Korea — with batch and expiry on every product. Pay in cash when it arrives.",
       cta: { label: "Shop best sellers", href: "#best-sellers" },
@@ -85,7 +84,6 @@ export default function Hero({
         return {
           key: c.handle,
           label: c.name,
-          kicker: `Shop ${c.name}`,
           lines: parts.length > 1 ? [parts[0] + " &", parts[1]] : [c.name],
           sub: c.description || "",
           cta: { label: `Shop ${c.name}`, href: `/categories/${c.handle}` },

@@ -161,11 +161,14 @@ html {
   html {
     scroll-behavior: auto;
   }
+  /* stop movement, keep state feedback: entrances jump to their end state,
+     colour/opacity transitions stay short instead of vanishing */
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.12s !important;
   }
 }
 
@@ -240,7 +243,7 @@ a, button, [role="button"], label, summary, select { touch-action: manipulation;
 @media (hover: none) {
   /* tactile press: uses the separate `scale` property so it never fights Tailwind transforms */
   a:active, button:not(:disabled):active, [role="button"]:active, summary:active, label:has(> input[type="radio"]):active { scale: 0.97; transition: scale 0.08s; }
-  a, button, [role="button"], summary { transition: scale 0.18s cubic-bezier(.34, 1.56, .64, 1); }
+  a, button, [role="button"], summary { transition: scale 0.18s cubic-bezier(0.16,1,0.3,1); }
 }
 @keyframes kc-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes kc-page { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
@@ -256,3 +259,34 @@ body { overscroll-behavior-y: none; }
 .kc-prose-info li { margin: 0.25em 0; }
 .kc-prose-info a { color: #009245; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .kc-prose-info strong { color: #10201A; }
+
+/* Browser surfaces carry the brand too: selection, caret, scrollbars, numerals. */
+::selection {
+  background: #d4f53c;
+  color: #10201a;
+}
+input,
+textarea {
+  caret-color: #009245;
+}
+html {
+  scrollbar-color: #10201a #f3f6f1;
+  accent-color: #009245;
+}
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track {
+  background: #f3f6f1;
+}
+::-webkit-scrollbar-thumb {
+  background: #10201a;
+  border: 3px solid #f3f6f1;
+  border-radius: 999px;
+}
+[data-testid="price"],
+[data-testid="original-price"],
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

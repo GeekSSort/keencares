@@ -4,6 +4,7 @@ import { getReviews, markHelpful, Review, ReviewPage, ReviewPhoto } from "@lib/d
 import { useEffect, useState, useTransition } from "react"
 import ReviewForm from "./review-form"
 import Stars from "./stars"
+import { Icon } from "@modules/common/icons/kc-icons"
 
 type Filter = { rating?: number; with_photos?: boolean; sort: string }
 const PAGE = 5
@@ -71,8 +72,9 @@ export default function Reviews({ productId, productTitle, initial }: { productI
               )
             })}
           </ul>
-          <button onClick={() => setWriting(true)} className="mt-6 h-[52px] w-full rounded-full border-2 border-blk-ink bg-blk-ink py-3.5 text-[16px] font-black text-white transition-all hover:-translate-y-0.5 hover:bg-blk-green">
-            ✍ Write a review
+          <button onClick={() => setWriting(true)} className="mt-6 inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-full border-2 border-blk-ink bg-blk-ink py-3.5 text-[16px] font-black text-white transition-all hover:-translate-y-0.5 hover:bg-blk-green">
+            <Icon name="pencil" size={18} />
+            Write a review
           </button>
           <p className="mt-3 text-center text-[12px] font-semibold text-blk-ink/70">Reviews from customers who ordered are marked “Verified buyer”.</p>
         </div>
@@ -100,16 +102,17 @@ export default function Reviews({ productId, productTitle, initial }: { productI
         {/* ---- filters ---- */}
         <div className="flex flex-wrap items-center gap-2">
           {[
-            { label: "All", on: !filter.rating && !filter.with_photos, f: { sort: filter.sort } },
-            ...(summary.photos ? [{ label: `📷 With photos (${summary.photos})`, on: !!filter.with_photos, f: { sort: filter.sort, with_photos: true } }] : []),
+            { label: "All", photo: false, on: !filter.rating && !filter.with_photos, f: { sort: filter.sort } },
+            ...(summary.photos ? [{ label: `With photos (${summary.photos})`, photo: true, on: !!filter.with_photos, f: { sort: filter.sort, with_photos: true } }] : []),
           ].map((c) => (
-            <button key={c.label} onClick={() => apply(c.f)} className={`h-10 rounded-full border-2 border-blk-ink px-4 text-[14px] font-bold transition-all ${c.on ? "bg-blk-ink text-white" : "bg-white hover:-translate-y-0.5"}`}>
+            <button key={c.label} onClick={() => apply(c.f)} className={`inline-flex h-10 items-center gap-1.5 rounded-full border-2 border-blk-ink px-4 text-[14px] font-bold transition-all ${c.on ? "bg-blk-ink text-white" : "bg-white hover:-translate-y-0.5"}`}>
+              {c.photo && <Icon name="camera" size={16} className="shrink-0" />}
               {c.label}
             </button>
           ))}
           {filter.rating && (
-            <button onClick={() => apply({ sort: filter.sort })} className="h-10 rounded-full border-2 border-blk-ink bg-blk-lime px-4 text-[14px] font-bold">
-              {filter.rating}★ only ✕
+            <button onClick={() => apply({ sort: filter.sort })} className="inline-flex h-10 items-center gap-1.5 rounded-full border-2 border-blk-ink bg-blk-lime px-4 text-[14px] font-bold" aria-label={`Clear ${filter.rating}-star filter`}>
+              {filter.rating}★ only <Icon name="x" size={14} className="shrink-0" />
             </button>
           )}
           <label className="ml-auto flex items-center gap-2 text-[14px] font-bold">
@@ -130,7 +133,7 @@ export default function Reviews({ productId, productTitle, initial }: { productI
           ))}
           {!data.reviews.length && !pending && (
             <li className="rounded-[28px] border-2 border-dashed border-blk-ink/30 p-10 text-center">
-              <p className="text-[40px]">💬</p>
+              <Icon name="chat" size={40} className="mx-auto text-blk-ink/60" />
               <p className="mt-2 text-[18px] font-black">{summary.count ? "No reviews match this filter" : "No reviews yet"}</p>
               <p className="text-[15px] text-blk-ink/70">{summary.count ? "Try another filter." : `Bought ${productTitle}? Tell others what you think.`}</p>
             </li>
@@ -204,13 +207,13 @@ function ReviewCard({ r, index, onPhoto }: { r: Review; index: number; onPhoto: 
         </div>
       )}
       {r.reply && (
-        <div className="mt-4 rounded-2xl border-l-4 border-blk-green bg-blk-paper px-4 py-3">
-          <p className="text-[13px] font-black text-blk-green">KeenCares replied</p>
+        <div className="mt-4 rounded-2xl bg-blk-paper px-4 py-3">
+          <p className="text-[13px] font-black text-blk-green">Reply from KeenCares</p>
           <p className="text-[15px]">{r.reply}</p>
         </div>
       )}
       <button onClick={vote} disabled={voted} className={`mt-4 inline-flex h-9 items-center gap-2 rounded-full border-2 px-3 text-[13px] font-bold transition-all ${voted ? "border-blk-green bg-blk-green/10 text-blk-green" : "border-blk-ink/20 hover:border-blk-ink"}`}>
-        <span key={String(voted)} className={voted ? "motion-safe:animate-[kc-heart_.5s_ease-out]" : ""}>👍</span>
+        <span key={String(voted)} className={`inline-flex ${voted ? "motion-safe:animate-[kc-heart_.5s_ease-out]" : ""}`}><Icon name="thumb" size={16} filled={false} /></span>
         Helpful{helpful ? ` (${helpful})` : ""}
       </button>
     </li>
@@ -234,7 +237,7 @@ function Lightbox({ photos, index, onClose, onIndex }: { photos: ReviewPhoto[]; 
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img key={p.url} src={p.url} alt={`Photo from ${p.name}`} className="max-h-[75vh] max-w-full rounded-[24px] border-2 border-white object-contain motion-safe:animate-kc-pop" onClick={(e) => e.stopPropagation()} />
       <p className="rounded-full bg-white px-4 py-1.5 text-[14px] font-bold">{p.rating}★ · {p.name} · {index + 1}/{photos.length}</p>
-      <button onClick={onClose} className="absolute right-4 top-4 flex h-12 w-12 items-center justify-center rounded-full bg-white text-[22px] font-black" aria-label="Close">✕</button>
+      <button onClick={onClose} className="absolute right-4 top-4 flex h-12 w-12 items-center justify-center rounded-full bg-white text-[22px] font-black" aria-label="Close"><Icon name="x" size={22} /></button>
       {photos.length > 1 && (
         <>
           <button onClick={(e) => { e.stopPropagation(); onIndex((index - 1 + photos.length) % photos.length) }} className="absolute left-3 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[22px] font-black" aria-label="Previous photo">‹</button>

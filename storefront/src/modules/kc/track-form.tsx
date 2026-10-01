@@ -2,6 +2,7 @@
 
 import { trackOrder, TrackView } from "@lib/data/kc"
 import { convertToLocale } from "@lib/util/money"
+import { Icon } from "@modules/common/icons/kc-icons"
 import { useState, useTransition } from "react"
 
 export default function TrackForm() {
@@ -49,7 +50,7 @@ export default function TrackForm() {
                 <li key={s.key} className="relative flex gap-4 pb-6 last:pb-0">
                   {i < order.steps.length - 1 && <span className={`absolute left-[15px] top-8 h-[calc(100%-2rem)] w-1 rounded-full ${order.steps[i + 1].done ? "bg-blk-green" : "bg-blk-ink/10"}`} aria-hidden />}
                   <span className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink text-[13px] font-black motion-safe:animate-kc-pop ${s.done ? "bg-blk-green text-white" : i === current ? "bg-blk-lime" : "bg-white"}`} style={{ animationDelay: `${i * 140}ms` }}>
-                    {s.done ? "✓" : i + 1}
+                    {s.done ? <Icon name="check" size={16} /> : i + 1}
                     {i === current && <span className="absolute inset-0 rounded-full bg-blk-lime opacity-60 motion-safe:animate-ping" />}
                   </span>
                   <div>
@@ -78,7 +79,7 @@ export default function TrackForm() {
         </div>
       ) : (
         <div className="hidden items-center justify-center rounded-[28px] border-2 border-dashed border-blk-ink/25 p-10 text-center medium:flex">
-          <div><p className="text-[56px]">📦</p><p className="mt-2 text-[17px] font-bold text-blk-ink/60">Your order timeline will appear here.</p></div>
+          <div><Icon name="box" size={48} className="mx-auto text-blk-ink/60" /><p className="mt-2 text-[17px] font-bold text-blk-ink/60">Your order timeline will appear here.</p></div>
         </div>
       )}
     </div>

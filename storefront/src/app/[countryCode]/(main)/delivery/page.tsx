@@ -86,7 +86,6 @@ export default async function DeliveryPage(props: { params: Promise<{ countryCod
     <InfoPage
       countryCode={countryCode}
       current="/delivery"
-      kicker="Shipping"
       title="Delivery"
       bg="bg-blk-sun"
       updated={UPDATED}
@@ -107,7 +106,7 @@ export default async function DeliveryPage(props: { params: Promise<{ countryCod
         ))}
         {D.freeOver > 0 && (
           <p className="rounded-2xl border-2 border-dashed border-blk-ink/40 bg-white p-4 text-[16px] font-bold xsmall:col-span-2">
-            🎉 Free delivery on orders over ৳{D.freeOver.toLocaleString("en-IN")}
+            Free delivery on orders over ৳{D.freeOver.toLocaleString("en-IN")}
           </p>
         )}
       </div>

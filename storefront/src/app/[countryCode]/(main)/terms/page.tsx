@@ -124,7 +124,6 @@ export default async function TermsPage(props: { params: Promise<{ countryCode: 
     <InfoPage
       countryCode={countryCode}
       current="/terms"
-      kicker="Legal"
       title="Terms & conditions"
       bg="bg-blk-paper"
       updated={UPDATED}

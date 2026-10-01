@@ -129,14 +129,12 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
 
         {videos.length > 0 && (
           <section id="videos" className="scroll-mt-[190px] small:scroll-mt-[220px] pt-14">
-            <p className="text-[14px] font-black uppercase tracking-[0.14em] text-blk-green">Watch before you buy</p>
             <h2 className="kc-shout mb-6 text-[40px] small:text-[56px] leading-none">Videos</h2>
             <VideoReels videos={videos} poster={product.thumbnail} />
           </section>
         )}
 
         <section id="reviews" className="scroll-mt-[190px] small:scroll-mt-[220px] pt-14">
-          <p className="text-[14px] font-black uppercase tracking-[0.14em] text-blk-green">What customers say</p>
           <h2 className="kc-shout mb-6 text-[40px] small:text-[56px] leading-none">Reviews</h2>
           <Reviews productId={product.id} productTitle={product.title} initial={reviews} />
         </section>

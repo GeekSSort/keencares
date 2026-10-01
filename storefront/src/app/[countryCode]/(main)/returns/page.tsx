@@ -99,7 +99,6 @@ export default async function ReturnsPage(props: { params: Promise<{ countryCode
     <InfoPage
       countryCode={countryCode}
       current="/returns"
-      kicker="Policy"
       title="Return & refund"
       bg="bg-blk-rose"
       updated={UPDATED}
@@ -113,20 +112,6 @@ export default async function ReturnsPage(props: { params: Promise<{ countryCode
         </ul>
       }
       sections={sections}
-    >
-      <div className="mb-8 grid grid-cols-2 gap-3 medium:grid-cols-4">
-        {[
-          [`${R.requestDays} days`, "to ask for a return"],
-          [`${R.damagedHours} hrs`, "to report damage"],
-          [`${R.refundBusinessDays} days`, "to refund (working)"],
-          ["৳0", "if it's our mistake"],
-        ].map(([n, l], i) => (
-          <div key={l} className={`rounded-[22px] border-2 border-blk-ink p-4 ${["bg-blk-lime", "bg-blk-sun", "bg-blk-sky", "bg-white"][i]}`}>
-            <p className="kc-shout text-[40px] leading-none">{n}</p>
-            <p className="text-[14px] font-bold">{l}</p>
-          </div>
-        ))}
-      </div>
-    </InfoPage>
+    />
   )
 }

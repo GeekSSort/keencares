@@ -117,13 +117,14 @@ module.exports = {
           "100%": { transform: "rotate(360deg)" },
         },
         "kc-pop": {
-          "0%": { opacity: "0", transform: "scale(0.4) rotate(-12deg)" },
-          "70%": { opacity: "1", transform: "scale(1.06) rotate(3deg)" },
+          "0%": { opacity: "0", transform: "scale(0.86) rotate(-4deg)" },
           "100%": { opacity: "1", transform: "scale(1) rotate(0deg)" },
         },
+        // one short shake for errors — never loops
         "kc-wiggle": {
-          "0%, 100%": { transform: "rotate(-6deg)" },
-          "50%": { transform: "rotate(6deg)" },
+          "0%, 100%": { transform: "translateX(0)" },
+          "20%, 60%": { transform: "translateX(-5px)" },
+          "40%, 80%": { transform: "translateX(5px)" },
         },
         "kc-progress": {
           "0%": { transform: "scaleX(0)" },
@@ -211,8 +212,8 @@ module.exports = {
         "kc-marquee": "kc-marquee 40s linear infinite",
         "kc-spin-slow": "kc-spin-slow 90s linear infinite",
         "kc-bump": "kc-bump 0.5s ease-out",
-        "kc-pop": "kc-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both",
-        "kc-wiggle": "kc-wiggle 2.4s ease-in-out infinite",
+        "kc-pop": "kc-pop 0.7s cubic-bezier(0.16,1,0.3,1) both",
+        "kc-wiggle": "kc-wiggle 0.4s cubic-bezier(0.16,1,0.3,1) 1",
         "kc-spin-ring": "kc-spin-slow 18s linear infinite",
         "kc-progress": "kc-progress 6.5s linear both",
         ring: "ring 2.2s cubic-bezier(0.5, 0, 0.5, 1) infinite",

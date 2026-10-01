@@ -2,6 +2,7 @@ import { listCategories } from "@lib/data/categories"
 import { SITE } from "@lib/site"
 import { themeFor } from "@lib/util/category-theme"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { Icon } from "@modules/common/icons/kc-icons"
 
 const HELP = [
   { href: "/track", label: "Track your order" },
@@ -18,19 +19,6 @@ const COMPANY = [
   { href: "/terms", label: "Terms & conditions" },
 ]
 
-const Icon = ({ d, size = 20 }: { d: string; size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d={d} />
-  </svg>
-)
-const I = {
-  phone: "M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z",
-  mail: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm18 2-10 7L2 6",
-  pin: "M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12zm0-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
-  clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zm0-14v4l3 2",
-  chat: "M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.9-.9L3 21l1.9-5.1A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z",
-}
-
 export default async function Footer() {
   const categories = await listCategories({ fields: "id,name,handle,rank,parent_category_id" })
     .then((cats) => cats.filter((c) => !c.parent_category_id).sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0)))
@@ -42,10 +30,10 @@ export default async function Footer() {
   ].filter(Boolean)
 
   const contact = [
-    { icon: I.phone, label: "Call us", value: SITE.phoneDisplay, sub: SITE.hours, href: `tel:${SITE.phone}`, bg: "bg-blk-lime" },
-    ...(SITE.whatsapp ? [{ icon: I.chat, label: "WhatsApp", value: "Chat with us", sub: "Replies within the day", href: `https://wa.me/${SITE.whatsapp}`, bg: "bg-[#25D366]" }] : []),
-    { icon: I.mail, label: "Email", value: SITE.email, sub: "We reply within 24 hours", href: `mailto:${SITE.email}`, bg: "bg-blk-sky" },
-    { icon: I.pin, label: "Visit our shop", value: "Azimpur, Dhaka", sub: SITE.address, href: SITE.mapUrl, bg: "bg-blk-rose" },
+    { icon: "phone" as const, label: "Call us", value: SITE.phoneDisplay, sub: SITE.hours, href: `tel:${SITE.phone}`, bg: "bg-blk-lime" },
+    ...(SITE.whatsapp ? [{ icon: "chat" as const, label: "WhatsApp", value: "Chat with us", sub: "Replies within the day", href: `https://wa.me/${SITE.whatsapp}`, bg: "bg-[#25D366]" }] : []),
+    { icon: "mail" as const, label: "Email", value: SITE.email, sub: "We reply within 24 hours", href: `mailto:${SITE.email}`, bg: "bg-blk-sky" },
+    { icon: "pin" as const, label: "Visit our shop", value: "Azimpur, Dhaka", sub: SITE.address, href: SITE.mapUrl, bg: "bg-blk-rose" },
   ]
 
   return (
@@ -62,7 +50,7 @@ export default async function Footer() {
                 className="group flex h-full items-start gap-3 rounded-[24px] border-2 border-blk-ink bg-white p-4 text-blk-ink shadow-[4px_4px_0_#10201A] transition-transform duration-300 hover:-translate-y-1"
               >
                 <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink ${c.bg} transition-transform duration-300 group-hover:-rotate-12`}>
-                  <Icon d={c.icon} />
+                  <Icon name={c.icon} size={20} />
                 </span>
                 <span className="min-w-0">
                   <span className="block text-[12px] font-black uppercase tracking-[0.12em] text-blk-green">{c.label}</span>
@@ -136,7 +124,7 @@ export default async function Footer() {
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 text-[13px] font-bold uppercase tracking-wide text-white/70">We accept</span>
           {[
-            ["💵 Cash on delivery", "bg-blk-lime text-blk-ink"],
+            ["Cash on delivery", "bg-blk-lime text-blk-ink"],
             ["bKash", "bg-[#E2136E] text-white"],
             ["Nagad", "bg-[#F6921E] text-white"],
             ["Rocket", "bg-[#8C3494] text-white"],
@@ -146,8 +134,9 @@ export default async function Footer() {
             <span key={label} className={`rounded-lg border-2 border-blk-ink px-2.5 py-1 text-[12px] font-black ${cls}`}>{label}</span>
           ))}
         </div>
-        <p className="text-[13px] font-semibold text-white/80">
-          🚚 Inside Dhaka ৳{SITE.delivery.insideFee} · Outside Dhaka ৳{SITE.delivery.outsideFee}
+        <p className="inline-flex items-center gap-2 text-[13px] font-semibold text-white/80">
+          <Icon name="truck" size={18} className="shrink-0" />
+          Inside Dhaka ৳{SITE.delivery.insideFee} · Outside Dhaka ৳{SITE.delivery.outsideFee}
           {SITE.delivery.freeOver ? ` · Free over ৳${SITE.delivery.freeOver.toLocaleString("en-IN")}` : ""}
         </p>
       </div>
