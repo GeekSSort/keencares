@@ -119,6 +119,8 @@ module.exports = defineConfig({
     { resolve: "./src/modules/blog" },
     // Reviews, stock alerts, support tickets, login codes, popups
     { resolve: "./src/modules/kc" },
+    // Live analytics / activity map
+    { resolve: "./src/modules/analytics" },
     {
       resolve: "@medusajs/medusa/payment",
       options: { providers: paymentProviders },

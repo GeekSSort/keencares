@@ -29,15 +29,18 @@
     "@medusajs/cli": "2.21.2",
     "@medusajs/framework": "2.21.2",
     "@medusajs/medusa": "2.21.2",
+    "leaflet": "^1.9.4",
     "marked": "^16",
     "multer": "^2.4.0",
-    "nodemailer": "^7"
+    "nodemailer": "^7",
+    "react-leaflet": "^4.2.1"
   },
   "devDependencies": {
     "@medusajs/test-utils": "2.21.2",
     "@swc/core": "^1.15.0",
     "@swc/jest": "^0.2.39",
     "@types/jest": "^29.5.14",
+    "@types/leaflet": "^1.9.12",
     "@types/node": "^22.0.0",
     "@types/nodemailer": "^8.0.2",
     "@types/react": "^18.3.2",
