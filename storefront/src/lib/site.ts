@@ -1,0 +1,38 @@
+/**
+ * Business details shown across the shop (footer, contact page, policies).
+ * Edit here — or override per environment with NEXT_PUBLIC_* variables.
+ */
+// Literal process.env.NEXT_PUBLIC_* references so Next can inline them in client bundles too.
+const or = (v: string | undefined, d = "") => v || d
+
+export const SITE = {
+  name: "KeenCares",
+  tagline: "সুস্থতার সঙ্গী",
+  hours: or(process.env.NEXT_PUBLIC_STORE_HOURS, "9 AM – 9 PM, every day"),
+  phone: or(process.env.NEXT_PUBLIC_STORE_PHONE, "+8801621020044"),
+  phoneDisplay: or(process.env.NEXT_PUBLIC_STORE_PHONE_DISPLAY, "+88 016210-20044"),
+  altPhone: or(process.env.NEXT_PUBLIC_STORE_ALT_PHONE, "+8801886298005"),
+  altPhoneDisplay: or(process.env.NEXT_PUBLIC_STORE_ALT_PHONE_DISPLAY, "+88 018862-98005"),
+  email: or(process.env.NEXT_PUBLIC_STORE_EMAIL, "contact@keencares.com"),
+  address: or(process.env.NEXT_PUBLIC_STORE_ADDRESS, "Azimpur Adhunik Nagar Market, Shop No-4, 1st Floor, Dhaka-1212"),
+  mapUrl: or(process.env.NEXT_PUBLIC_STORE_MAP_URL, "https://www.google.com/maps/search/?api=1&query=Azimpur+Adhunik+Nagar+Market+Dhaka"
+  ),
+  whatsapp: or(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER),
+  facebook: or(process.env.NEXT_PUBLIC_FACEBOOK_URL, "https://www.facebook.com/keencares"),
+  instagram: or(process.env.NEXT_PUBLIC_INSTAGRAM_URL, "https://www.instagram.com/keencares/"),
+  // Licences (shown in the footer when filled in)
+  tradeLicense: or(process.env.NEXT_PUBLIC_TRADE_LICENSE),
+  bin: or(process.env.NEXT_PUBLIC_BIN),
+  dbid: or(process.env.NEXT_PUBLIC_DBID),
+  // Delivery promise used by the product page, checkout and the delivery policy
+  delivery: {
+    insideFee: Number(or(process.env.NEXT_PUBLIC_INSIDE_DHAKA_FEE, "70")),
+    outsideFee: Number(or(process.env.NEXT_PUBLIC_OUTSIDE_DHAKA_FEE, "130")),
+    freeOver: Number(or(process.env.NEXT_PUBLIC_FREE_DELIVERY_OVER, "0")),
+    insideDays: [1, 2] as [number, number],
+    outsideDays: [5, 7] as [number, number], // from the current published policy — adjust if couriers are faster
+  },
+  returns: { requestDays: 5, returnDays: 7, damagedHours: 48, refundBusinessDays: 10, cancelHours: 24 },
+}
+
+export const daysLabel = ([a, b]: [number, number]) => (a === b ? `${a} day${a === 1 ? "" : "s"}` : `${a}–${b} days`)

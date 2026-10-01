@@ -6,6 +6,7 @@ import { lockBundleQuantity, removeWholeBundle } from "../lib/bundle-guards"
 import { BundleBody } from "./admin/kc/bundles/validators"
 import { PostBody, PostUpdateBody } from "./admin/blog-posts/validators"
 import { ReviewBody, StockAlertBody } from "./store/reviews/validators"
+import { TicketBody, TicketUpdateBody } from "./store/support-tickets/validators"
 
 const photos = multer({
   storage: multer.memoryStorage(),
@@ -32,5 +33,9 @@ export default defineMiddlewares({
     { matcher: "/store/phone-auth/*", method: "POST", middlewares: [rateLimit(15, 10 * 60_000)] },
     { matcher: "/store/kc/track", method: "POST", middlewares: [rateLimit(20, 10 * 60_000)] },
     { matcher: "/store/order-confirmations/:id", method: "POST", middlewares: [rateLimit(10, 10 * 60_000)] },
+
+    // Contact form
+    { matcher: "/store/support-tickets", method: "POST", middlewares: [rateLimit(5, 30 * 60_000), validateAndTransformBody(TicketBody)] },
+    { matcher: "/admin/kc/support-tickets/:id", method: "POST", middlewares: [validateAndTransformBody(TicketUpdateBody)] },
   ],
 })

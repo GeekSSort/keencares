@@ -42,7 +42,7 @@ backend/
   src/api/middlewares.ts  zod validation, multer uploads, rate limits, restricted-product + bundle guards
   src/jobs/               courier-sync, back-in-stock (every 30 min)
   src/subscribers/        order.placed → SMS + e-mail; customer.created → welcome e-mail
-  src/admin/              routes (Order desk, Bundles, Reviews, Blog, E-mails), widgets (order-cockpit,
+  src/admin/              routes (Order desk, Bundles, Reviews, Support, Blog, E-mails), widgets (order-cockpit,
                           product-extras, login-brand), theme/ (keencares.css + logo, injected via vite plugin)
   src/scripts/            setup-store, import-shopify (also import-sample), sync-settings
 storefront/
@@ -93,6 +93,11 @@ Without keys, SMS and e-mail are **logged**, not sent. Look for `[sms:dev]`, `[e
 - **Storefront data access** goes through server actions in `src/lib/data`. Revalidate with `revalidateTag(await getCacheTag("carts"), { expire: 0 })`. Cookies use `sameSite: "lax"`, which is required for the gateway round trip.
 - **Admin extensions** use `@medusajs/ui`, `@tanstack/react-query`, and `sdk` from `src/admin/lib/sdk.ts` (session auth). Admin print pages open via `openPrint()`.
 
+## Info pages & business details
+- `storefront/src/lib/site.ts` (`SITE`) holds the phone numbers, hours, address, socials, licences, delivery days and return windows. The footer, the info pages, the product delivery box and checkout all read from it. Keep the `process.env.NEXT_PUBLIC_*` references literal, or client bundles won't get them.
+- Info pages live under `app/[countryCode]/(main)/{about,contact,faq,delivery,returns,terms,privacy}` and share `modules/info/info-page.tsx` (hero, Bangla summary, side nav, numbered sections). Add a new page to `INFO_PAGES` there.
+- Contact form → `POST /store/support-tickets` → `SupportTicket` (`KC-Tyymmdd-XXXX`, due in 72 h). It sends an SMS receipt, e-mails `SUPPORT_EMAIL`/`STORE_EMAIL`, and sends an e-mail receipt if the customer gave one. Staff work tickets in admin **Support**.
+
 ## Design system (storefront)
 - **Look:** "colour-blocked & bold". Brand green `#009245` is primary.
 - **Colour tokens** (`tailwind.config.js` `blk.*`): ink `#10201A`, lime `#D4F53C`, rose `#FF7EB0`, sky `#8FD3FF`, sun `#FFC93C`, cobalt, tangerine, violet, paper `#F3F6F1`. Category colours come from `lib/util/category-theme.ts`.
@@ -124,9 +129,7 @@ Without keys, SMS and e-mail are **logged**, not sent. Look for `[sms:dev]`, `[e
 - **Commit messages:** a short imperative subject plus a body explaining *why*.
 
 ## Still to build (as of Oct 2026)
-- **Legal pages:** terms, returns, delivery, privacy in BN + EN, plus licence numbers in the footer. Checkout and login already link to `/terms`, `/returns`, `/privacy`.
 - **Promo popups** (the `Popup` model exists): delay, exit-intent and after-order triggers.
 - **Bangla/English switch.**
 - **Meta Pixel + CAPI and GA4.**
 - **Abandoned-cart SMS and refill reminders.** Consent is stored as `cart.metadata.kc_sms_ok`.
-- **Contact page + support tickets** (the `SupportTicket` model exists).

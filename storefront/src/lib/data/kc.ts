@@ -54,3 +54,30 @@ export async function trackOrder(phone: string, order: string) {
     return { order: null, error: e?.message || "No order found" }
   }
 }
+
+export type ContactInput = {
+  name: string
+  phone: string
+  email?: string
+  order_number?: string
+  topic: "order" | "delivery" | "product" | "refund" | "other"
+  message: string
+  website?: string
+}
+
+/** Contact form → support ticket (SMS receipt with the ticket number). */
+export async function sendContactMessage(input: ContactInput) {
+  try {
+    const r = await sdk.client.fetch<{ number: string; reply_hours: number }>(`/store/support-tickets`, {
+      method: "POST",
+      body: input,
+    })
+    return { ticket: r, error: null as string | null }
+  } catch (e: any) {
+    const msg = String(e?.message || "")
+    return {
+      ticket: null,
+      error: /too many/i.test(msg) ? "You've sent a few messages already — please call us instead." : msg || "Couldn't send. Please call us.",
+    }
+  }
+}

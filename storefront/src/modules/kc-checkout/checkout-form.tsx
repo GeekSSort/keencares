@@ -3,6 +3,7 @@
 import { chooseDelivery, placeKcOrder } from "@lib/data/checkout"
 import { DIVISIONS, INSIDE_DHAKA, isInsideDhaka, normalizeBdPhone } from "@lib/util/bd-districts"
 import { convertToLocale } from "@lib/util/money"
+import { daysLabel, SITE } from "@lib/site"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
@@ -203,7 +204,7 @@ export default function CheckoutForm({
                 <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-[20px]" aria-hidden>🚚</span>
                 <div>
                   <p className="text-[16px] font-black">{option.name}</p>
-                  <p className="text-[13px] font-semibold text-blk-ink/70">{isInsideDhaka(f.district) ? "Usually 1–2 days" : "Usually 2–4 days"} · Cash, bKash or card</p>
+                  <p className="text-[13px] font-semibold text-blk-ink/70">{`Usually ${daysLabel(isInsideDhaka(f.district) ? SITE.delivery.insideDays : SITE.delivery.outsideDays)}`} · Cash, bKash or card</p>
                 </div>
               </div>
               <p className="text-[18px] font-black" data-testid="delivery-option-price">{fee === 0 ? <span className="rounded-full bg-blk-green px-3 py-1 text-[14px] text-white">Free</span> : fee !== null ? money(fee) : ""}</p>

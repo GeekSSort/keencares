@@ -248,3 +248,11 @@ a, button, [role="button"], label, summary, select { touch-action: manipulation;
 @media (prefers-reduced-motion: reduce) { .kc-page { animation: none; } }
 /* no rubber-band flash of white under the dark footer */
 body { overscroll-behavior-y: none; }
+
+/* info / policy pages */
+.kc-prose-info p { margin: 0.6em 0; }
+.kc-prose-info ul { margin: 0.6em 0; padding-left: 1.2em; list-style: disc; }
+.kc-prose-info ol { margin: 0.6em 0; padding-left: 1.2em; list-style: decimal; }
+.kc-prose-info li { margin: 0.25em 0; }
+.kc-prose-info a { color: #009245; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.kc-prose-info strong { color: #10201A; }

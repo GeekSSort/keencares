@@ -1,0 +1,76 @@
+import { SITE } from "@lib/site"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import ContactForm from "@modules/info/contact-form"
+import InfoPage from "@modules/info/info-page"
+import { Metadata } from "next"
+
+export const metadata: Metadata = {
+  title: "Contact us",
+  description: `Call ${SITE.phoneDisplay} (${SITE.hours}), e-mail ${SITE.email} or visit our shop in Azimpur, Dhaka.`,
+}
+
+export default async function ContactPage(props: { params: Promise<{ countryCode: string }> }) {
+  const { countryCode } = await props.params
+  const cards = [
+    { emoji: "📞", label: "Call us", value: SITE.phoneDisplay, sub: SITE.hours, href: `tel:${SITE.phone}`, bg: "bg-blk-lime" },
+    ...(SITE.altPhone ? [{ emoji: "☎️", label: "Second line", value: SITE.altPhoneDisplay, sub: "If the main line is busy", href: `tel:${SITE.altPhone}`, bg: "bg-blk-sun" }] : []),
+    ...(SITE.whatsapp ? [{ emoji: "💬", label: "WhatsApp", value: "Chat with us", sub: "Photos of prescriptions welcome", href: `https://wa.me/${SITE.whatsapp}`, bg: "bg-[#25D366]" }] : []),
+    { emoji: "✉️", label: "E-mail", value: SITE.email, sub: "We reply within 24 hours", href: `mailto:${SITE.email}`, bg: "bg-blk-sky" },
+    { emoji: "📍", label: "Visit our shop", value: "Azimpur, Dhaka", sub: SITE.address, href: SITE.mapUrl, bg: "bg-blk-rose" },
+  ]
+  return (
+    <InfoPage
+      countryCode={countryCode}
+      current="/contact"
+      kicker="We're here to help"
+      title="Contact us"
+      bg="bg-blk-sky"
+      intro={<>Questions about a product, an order or a delivery? Call us {SITE.hours.toLowerCase()} — or send a message below and you&apos;ll get a ticket number by SMS.</>}
+      bangla={<p>ফোন করুন <b>{SITE.phoneDisplay}</b> (সকাল ৯টা – রাত ৯টা)। অথবা নিচের ফর্মে লিখুন — টিকিট নম্বর SMS-এ পাবেন, ৭২ ঘণ্টার মধ্যে উত্তর দেব।</p>}
+    >
+      <div className="grid gap-8">
+        <ul className="grid gap-3 xsmall:grid-cols-2">
+          {cards.map((c, i) => (
+            <li key={c.label} className="motion-safe:animate-kc-fade-up" style={{ animationDelay: `${i * 60}ms` }}>
+              <a
+                href={c.href}
+                target={c.href.startsWith("http") ? "_blank" : undefined}
+                rel={c.href.startsWith("http") ? "noreferrer" : undefined}
+                className="group flex h-full items-start gap-3 rounded-[24px] border-2 border-blk-ink bg-white p-4 shadow-[4px_4px_0_#10201A] transition-transform duration-300 hover:-translate-y-1 active:translate-y-0.5"
+              >
+                <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink text-[22px] transition-transform duration-300 group-hover:-rotate-12 ${c.bg}`} aria-hidden>{c.emoji}</span>
+                <span className="min-w-0">
+                  <span className="block text-[12px] font-black uppercase tracking-[0.12em] text-blk-green">{c.label}</span>
+                  <span className="block break-words text-[18px] font-black leading-tight">{c.value}</span>
+                  <span className="mt-0.5 block text-[13px] leading-snug text-blk-ink/65">{c.sub}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+
+        <div className="grid gap-6 medium:grid-cols-[minmax(0,1fr)_280px]">
+          <ContactForm phone={SITE.phone} phoneDisplay={SITE.phoneDisplay} />
+          <aside className="grid content-start gap-3">
+            <p className="text-[13px] font-black uppercase tracking-[0.12em] text-blk-ink/60">Quicker answers</p>
+            {[
+              { href: "/track", emoji: "📦", t: "Where is my order?", d: "Track it with your phone + order number" },
+              { href: "/returns", emoji: "↩️", t: "Return or refund", d: `Ask within ${SITE.returns.requestDays} days of delivery` },
+              { href: "/delivery", emoji: "🚚", t: "Delivery times & fees", d: "Inside and outside Dhaka" },
+              { href: "/faq", emoji: "❓", t: "FAQ", d: "Payments, originality, prescriptions…" },
+            ].map((l) => (
+              <LocalizedClientLink key={l.href} href={l.href} className="group flex items-center gap-3 rounded-2xl border-2 border-blk-ink/15 bg-white p-3 transition-colors hover:border-blk-ink">
+                <span className="text-[22px]" aria-hidden>{l.emoji}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-black">{l.t}</span>
+                  <span className="block text-[13px] text-blk-ink/65">{l.d}</span>
+                </span>
+                <span className="transition-transform group-hover:translate-x-1" aria-hidden>→</span>
+              </LocalizedClientLink>
+            ))}
+          </aside>
+        </div>
+      </div>
+    </InfoPage>
+  )
+}

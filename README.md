@@ -124,6 +124,9 @@
   - sign in with an SMS code, "forgot password" by SMS, and email sign-in for older accounts
   - order history with status and Buy again
   - addresses and profile
+- **Help & policy pages:** About, Contact, FAQ, Delivery, Return & refund, Terms and Privacy. Each has a Bangla summary, a side menu and numbered sections. All the business details (phones, hours, address, delivery days, return windows) come from one file: `storefront/src/lib/site.ts`.
+- **Contact form:** creates a support ticket (`KC-T…`) and texts the customer the ticket number with a 72-hour reply promise.
+- **Footer:** contact cards (call, WhatsApp, e-mail, map), category links, help links and payment badges.
 - **Also on the site:** blog (English and Bangla posts), bundles page (`/bundles`), offline page.
 
 ### 🧑‍💼 Admin (staff) — `https://API_DOMAIN/app`
@@ -132,6 +135,7 @@
   - three tabs: *To confirm* → *To ship* → *With courier*
   - tap-to-call phone numbers
   - bulk print labels, packing slips and invoices
+- **Support:** Contact-form tickets with due-in / overdue badges, tap-to-call, and staff notes; resolve or reopen.
 - **Order page:**
   - progress line and **the next step** in plain words (call and confirm → book courier → on the way → delivered)
   - money summary ("Collect ৳3,020 in cash"), customer card, print buttons
@@ -245,7 +249,7 @@ keencares/
 │   ├── data/                    offline sample catalogue (22 products)
 │   └── src/
 │       ├── admin/               admin extensions
-│       │   ├── routes/          Order desk, Bundles, Reviews, Blog, E-mails pages
+│       │   ├── routes/          Order desk, Bundles, Reviews, Support, Blog, E-mails pages
 │       │   ├── widgets/         order cockpit, product page details, login logo
 │       │   └── theme/           KeenCares admin colours + logo
 │       ├── api/                 custom API routes (store/*, admin/*, hooks/*, payments/*)
@@ -686,12 +690,10 @@ Restore into an **empty** database, i.e. on a fresh server or after `docker comp
 
 ## 🧭 14. Still to build
 
-- **Legal pages** (Terms, Returns & refunds, Delivery, Privacy — Bangla + English) and licence numbers in the footer. Checkout and sign-in already link to `/terms`, `/returns` and `/privacy`.
 - **Promo popups:** delay, exit-intent and after-order "thank you + next-order code" (the database model is ready).
 - **Bangla / English switch** for the whole site.
 - **Tracking:** Meta Pixel + Conversions API, and Google Analytics 4.
 - **Abandoned-bag SMS** and refill reminders (consent is already collected at checkout).
-- **Contact page** with complaint tickets (72-hour reply target).
 
 ---
 

@@ -1,3 +1,4 @@
+import { SITE } from "@lib/site"
 /** Delivery promise: fee, estimated arrival dates (Dhaka time) and the free-delivery threshold. */
 const FREE_OVER = Number(process.env.NEXT_PUBLIC_FREE_DELIVERY_OVER || 0)
 const INSIDE = Number(process.env.NEXT_PUBLIC_INSIDE_DHAKA_FEE || 70)
@@ -17,8 +18,8 @@ function arrival(minDays: number, maxDays: number) {
 export default function DeliveryBox({ price }: { price?: number }) {
   const free = FREE_OVER > 0 && price !== undefined && price >= FREE_OVER
   const rows = [
-    { where: "Inside Dhaka", fee: INSIDE, when: arrival(1, 2) },
-    { where: "Outside Dhaka", fee: OUTSIDE, when: arrival(2, 4) },
+    { where: "Inside Dhaka", fee: INSIDE, when: arrival(...SITE.delivery.insideDays) },
+    { where: "Outside Dhaka", fee: OUTSIDE, when: arrival(...SITE.delivery.outsideDays) },
   ]
   return (
     <div className="overflow-hidden rounded-3xl border-2 border-blk-ink bg-white">

@@ -173,3 +173,32 @@ export async function emailOrder(container: MedusaContainer, orderId: string, ki
   const mail = kind === "placed" ? orderPlacedEmail(o) : kind === "shipped" ? orderShippedEmail(o) : orderDeliveredEmail(o)
   return sendEmail(container, o.email, mail, `order-${kind}`)
 }
+
+// ---- support tickets ----
+type Ticket = { number: string; name: string; phone: string; email?: string | null; order_number?: string | null; topic: string; topicLabel: string; message: string; reply_hours: number }
+
+const ticketBox = (t: Ticket) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+  <tr><td style="padding:0 0 10px;font-size:14px"><b>Topic:</b> ${e(t.topicLabel)}${t.order_number ? ` · <b>Order:</b> #${e(t.order_number)}` : ""}</td></tr>
+  <tr><td bgcolor="${C.paper}" style="padding:14px 16px;border-radius:14px;font-size:15px;white-space:pre-wrap">${e(t.message)}</td></tr></table>`
+
+/** To the shop inbox when someone uses the contact form. */
+export const ticketStaffEmail = (t: Ticket) => ({
+  subject: `New message ${t.number} — ${t.topicLabel}${t.order_number ? ` (order #${t.order_number})` : ""}`,
+  html: layout({
+    preheader: `${t.name} · ${t.phone}: ${t.message.slice(0, 80)}`,
+    heroBg: C.sky, kicker: `Support · ${t.number}`, title: `Message from ${t.name}`,
+    intro: `${e(t.phone)}${t.email ? ` · ${e(t.email)}` : ""}<br>Please reply within <b>${t.reply_hours} hours</b>.`,
+    body: ticketBox(t) + `<p style="margin:18px 0 0;color:${C.muted};font-size:13px">Open <b>Support</b> in the admin to add a note and mark it resolved.</p>`,
+  }),
+})
+
+/** Receipt to the customer, when they left an e-mail address. */
+export const ticketCustomerEmail = (t: Ticket) => ({
+  subject: `We got your message — ${t.number}`,
+  html: layout({
+    preheader: `Your ticket number is ${t.number}. We reply within ${t.reply_hours} hours.`,
+    heroBg: C.lime, kicker: `Ticket ${t.number}`, title: "We got your message",
+    intro: `Hi ${e(t.name.split(" ")[0])}, thanks for writing to us. A real person will reply within <b>${t.reply_hours} hours</b> — usually much sooner, by phone or SMS on ${e(t.phone)}.`,
+    body: ticketBox(t) + `<p style="margin:18px 0 0;font-size:14px">Keep this number handy: <b>${e(t.number)}</b>.</p>`,
+  }),
+})
