@@ -14,11 +14,8 @@ function keencaresAdminTheme() {
   const { readFileSync } = require("fs") as typeof import("fs")
   const dir = require("path").join(process.cwd(), "src", "admin", "theme")
   const logo = "data:image/svg+xml;base64," + readFileSync(`${dir}/logo.svg`).toString("base64")
-  const icon =
-    "data:image/svg+xml;base64," +
-    Buffer.from(
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#009245"/><text x="32" y="45" font-family="Arial,sans-serif" font-size="38" font-weight="900" fill="#fff" text-anchor="middle">K</text></svg>`
-    ).toString("base64")
+  // KeenCares mark (same as the shop's favicon)
+  const icon = "data:image/png;base64," + readFileSync(`${dir}/favicon-64.png`).toString("base64")
   return {
     name: "keencares-admin-theme",
     transformIndexHtml(html: string) {
