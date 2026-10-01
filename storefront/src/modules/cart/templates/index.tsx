@@ -21,7 +21,7 @@ const CartTemplate = ({ cart }: { cart: HttpTypes.StoreCart | null; customer: Ht
         <div className="content-container py-8 small:py-12">
           <Breadcrumbs countryCode={cart?.region?.countries?.[0]?.iso_2 || "bd"} items={[{ label: "Bag" }]} className="mb-4" />
           <h1 className="kc-shout text-[64px] small:text-[112px] leading-[0.85]">
-            Your bag {count > 0 && <span className="text-blk-green">({count})</span>}
+            Your bag {count > 0 && <span className="text-blk-leaf">({count})</span>}
           </h1>
         </div>
       </section>
@@ -34,7 +34,7 @@ const CartTemplate = ({ cart }: { cart: HttpTypes.StoreCart | null; customer: Ht
               <div className="mt-4 rounded-2xl bg-white px-4 small:rounded-[28px] small:border-2 small:border-blk-ink small:px-6">
                 <CartLines cart={cart} />
               </div>
-              <LocalizedClientLink href="/store" className="mt-5 hidden items-center gap-2 text-[15px] font-bold small:inline-flex underline underline-offset-4 hover:text-blk-green">
+              <LocalizedClientLink href="/store" className="mt-5 hidden items-center gap-2 text-[15px] font-bold small:inline-flex underline underline-offset-4 hover:text-blk-leaf">
                 ← Continue shopping
               </LocalizedClientLink>
             </div>
@@ -42,7 +42,7 @@ const CartTemplate = ({ cart }: { cart: HttpTypes.StoreCart | null; customer: Ht
             <div className="grid gap-6 small:hidden">
               <PhonePromoRow cart={cart} />
               <PhoneTotals cart={cart} />
-              <p className="flex items-center justify-center gap-1.5 text-center text-[13px] text-blk-ink/55"><Icon name="shield" size={15} className="shrink-0" />100% original · Cash on delivery · bKash &amp; card</p>
+              <p className="flex items-center justify-center gap-1.5 text-center text-[13px] text-blk-ink/70"><Icon name="shield" size={15} className="shrink-0" />100% original - Cash on delivery - bKash &amp; card</p>
               <PhoneCheckoutBar cart={cart} />
             </div>
 

@@ -15,7 +15,7 @@ export const PHONE_SORT_OPTIONS: { value: SortOptions; label: string; short: str
 ]
 
 const chip =
-  "inline-flex h-9 shrink-0 snap-start items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold transition active:scale-[0.97] active:opacity-70"
+  "inline-flex h-11 shrink-0 snap-start items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold transition active:scale-[0.97] active:opacity-70"
 
 /**
  * Phone-only sticky chip row under the top bar: a Sort chip that opens a bottom
@@ -80,7 +80,7 @@ export default function MobileSortBar({
                 className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left text-[16px] transition-colors active:bg-blk-ink/5"
               >
                 <span className={`flex-1 ${on ? "font-semibold" : ""}`}>{o.label}</span>
-                {on && <Icon name="check" size={20} className="text-blk-green" />}
+                {on && <Icon name="check" size={20} className="text-blk-leaf" />}
               </button>
             )
           })}

@@ -116,12 +116,12 @@
    button, radio, link and focus ring uses KeenCares green. */
 :root:root {
   --button-inverted: #10201a;
-  --button-inverted-hover: #009245;
+  --button-inverted-hover: #00873F;
   --button-inverted-pressed: #00733a;
-  --bg-interactive: #009245;
+  --bg-interactive: #00873F;
   --fg-interactive: #00733a;
   --fg-interactive-hover: #10201a;
-  --border-interactive: #009245;
+  --border-interactive: #00873F;
   --bg-subtle: #f3f6f1;
   --fg-base: #10201a;
   --fg-subtle: #4a5a51;
@@ -153,7 +153,7 @@ html {
 }
 
 :focus-visible {
-  outline: 2px solid #009245;
+  outline: 2px solid #00873F;
   outline-offset: 2px;
 }
 
@@ -172,19 +172,6 @@ html {
   }
 }
 
-/* "Shop by need" shelf: cards cascade in whenever the category changes */
-@media (prefers-reduced-motion: no-preference) {
-  .kc-shelf > li {
-    animation: kc-card-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  }
-  .kc-shelf > li:nth-child(2) { animation-delay: 0.05s; }
-  .kc-shelf > li:nth-child(3) { animation-delay: 0.1s; }
-  .kc-shelf > li:nth-child(4) { animation-delay: 0.15s; }
-  .kc-shelf > li:nth-child(5) { animation-delay: 0.2s; }
-  .kc-shelf > li:nth-child(6) { animation-delay: 0.25s; }
-  .kc-shelf > li:nth-child(7) { animation-delay: 0.3s; }
-  .kc-shelf > li:nth-child(8) { animation-delay: 0.35s; }
-}
 @keyframes kc-card-in {
   from { opacity: 0; transform: translateY(24px) scale(0.97); }
   to { opacity: 1; transform: none; }
@@ -199,9 +186,9 @@ html {
 .kc-prose a:hover { background: #d4f53c; color: #10201a; }
 .kc-prose ul { list-style: none; padding-left: 0; }
 .kc-prose ul > li { position: relative; padding-left: 1.6em; }
-.kc-prose ul > li::before { content: ""; position: absolute; left: 0.2em; top: 0.62em; width: 0.6em; height: 0.6em; border-radius: 999px; background: #009245; border: 2px solid #10201a; }
+.kc-prose ul > li::before { content: ""; position: absolute; left: 0.2em; top: 0.62em; width: 0.6em; height: 0.6em; border-radius: 999px; background: #00873F; border: 2px solid #10201a; }
 .kc-prose ol { list-style: decimal; padding-left: 1.4em; }
-.kc-prose ol > li::marker { font-weight: 800; color: #009245; }
+.kc-prose ol > li::marker { font-weight: 800; color: #00873F; }
 .kc-prose li + li { margin-top: 0.4em; }
 .kc-prose blockquote { border: 2px solid #10201a; background: #d4f53c; border-radius: 22px; padding: 1em 1.3em; font-weight: 600; box-shadow: 5px 5px 0 #10201a; }
 .kc-prose blockquote p { margin: 0; }
@@ -277,7 +264,7 @@ body { overscroll-behavior-y: none; }
 .kc-prose-info ul { margin: 0.6em 0; padding-left: 1.2em; list-style: disc; }
 .kc-prose-info ol { margin: 0.6em 0; padding-left: 1.2em; list-style: decimal; }
 .kc-prose-info li { margin: 0.25em 0; }
-.kc-prose-info a { color: #009245; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.kc-prose-info a { color: #00873F; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .kc-prose-info strong { color: #10201A; }
 
 
@@ -293,6 +280,7 @@ body { overscroll-behavior-y: none; }
   --kc-paper: 243 246 241; /* #F3F6F1 */
   --kc-shadow: 16 32 26;
   --kc-muted: 91 107 98;
+  --kc-leaf: 0 115 58; /* #00733A */
   color-scheme: light;
 }
 .dark {
@@ -301,6 +289,7 @@ body { overscroll-behavior-y: none; }
   --kc-paper: 25 37 31; /* #19251F */
   --kc-shadow: 0 0 0;
   --kc-muted: 152 171 160;
+  --kc-leaf: 38 170 95; /* #26AA5F */
   color-scheme: dark;
 }
 .dark body {
@@ -347,11 +336,11 @@ body { overscroll-behavior-y: none; }
 .dark html, html.dark { scrollbar-color: #3b5246 rgb(10 17 13); }
 input,
 textarea {
-  caret-color: #009245;
+  caret-color: #00873F;
 }
 html {
   scrollbar-color: #10201a #f3f6f1;
-  accent-color: #009245;
+  accent-color: #00873F;
 }
 ::-webkit-scrollbar {
   width: 12px;

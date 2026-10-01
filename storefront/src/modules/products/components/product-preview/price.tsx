@@ -11,7 +11,7 @@ export default async function PreviewPrice({ price }: { price: VariantPrice }) {
         {price.calculated_price}
       </span>
       {price.price_type === "sale" && (
-        <span className="truncate text-[13px] text-blk-ink/50 line-through" data-testid="original-price">
+        <span className="truncate text-[13px] text-blk-ink/70 line-through" data-testid="original-price">
           {price.original_price}
         </span>
       )}

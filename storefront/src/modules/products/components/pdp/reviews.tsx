@@ -45,7 +45,7 @@ export default function Reviews({ productId, productTitle, initial }: { productI
       <aside className="self-start medium:sticky medium:top-[220px]">
         <div className="rounded-[28px] border-2 border-blk-ink bg-blk-sun p-6 shadow-[5px_5px_0_rgb(var(--kc-shadow))]">
           <div className="flex items-end gap-3">
-            <span className="kc-shout text-[84px] leading-[0.8]">{summary.count ? summary.average.toFixed(1) : "–"}</span>
+            <span className="kc-shout text-[84px] leading-[0.8]">{summary.count ? summary.average.toFixed(1) : "-"}</span>
             <div className="pb-1">
               <Stars value={summary.average} size={20} fill="#10201A" />
               <p className="mt-1 text-[14px] font-bold">{summary.count} review{summary.count === 1 ? "" : "s"}</p>
@@ -85,7 +85,7 @@ export default function Reviews({ productId, productTitle, initial }: { productI
         {/* ---- customer photos ---- */}
         {photos.length > 0 && (
           <div className="mb-7">
-            <p className="mb-3 text-[17px] font-black">Customer photos <span className="text-blk-ink/50">({photos.length})</span></p>
+            <p className="mb-3 text-[17px] font-black">Customer photos <span className="text-blk-ink/70">({photos.length})</span></p>
             <ul className="flex gap-3 overflow-x-auto pb-2 [scrollbar-width:thin]">
               {photos.map((p, i) => (
                 <li key={p.url} className="shrink-0">
@@ -134,7 +134,7 @@ export default function Reviews({ productId, productTitle, initial }: { productI
           ))}
           {!data.reviews.length && !pending && (
             <li className="rounded-[28px] border-2 border-dashed border-blk-ink/30 p-10 text-center">
-              <Icon name="chat" size={40} className="mx-auto text-blk-ink/60" />
+              <Icon name="chat" size={40} className="mx-auto text-blk-ink/70" />
               <p className="mt-2 text-[18px] font-black">{summary.count ? "No reviews match this filter" : "No reviews yet"}</p>
               <p className="text-[15px] text-blk-ink/70">{summary.count ? "Try another filter." : `Bought ${productTitle}? Tell others what you think.`}</p>
             </li>
@@ -185,7 +185,7 @@ function ReviewCard({ r, index, onPhoto }: { r: Review; index: number; onPhoto: 
                 Verified buyer
               </span>
             )}
-            <span className="text-[13px] text-blk-ink/50">{ago(r.created_at)}</span>
+            <span className="text-[13px] text-blk-ink/70">{ago(r.created_at)}</span>
           </div>
           <Stars value={r.rating} size={15} className="mt-1" />
         </div>
@@ -209,11 +209,11 @@ function ReviewCard({ r, index, onPhoto }: { r: Review; index: number; onPhoto: 
       )}
       {r.reply && (
         <div className="mt-4 rounded-2xl bg-blk-paper px-4 py-3">
-          <p className="text-[13px] font-black text-blk-green">Reply from KeenCares</p>
+          <p className="text-[13px] font-black text-blk-leaf">Reply from KeenCares</p>
           <p className="text-[15px]">{r.reply}</p>
         </div>
       )}
-      <button onClick={vote} disabled={voted} className={`mt-4 inline-flex h-9 items-center gap-2 rounded-full border-2 px-3 text-[13px] font-bold transition-all ${voted ? "border-blk-green bg-blk-green/10 text-blk-green" : "border-blk-ink/20 hover:border-blk-ink"}`}>
+      <button onClick={vote} disabled={voted} className={`mt-4 inline-flex h-9 items-center gap-2 rounded-full border-2 px-3 text-[13px] font-bold transition-all ${voted ? "border-blk-green bg-blk-green/10 text-blk-leaf" : "border-blk-ink/20 hover:border-blk-ink"}`}>
         <span key={String(voted)} className={`inline-flex ${voted ? "motion-safe:animate-[kc-heart_.5s_ease-out]" : ""}`}><Icon name="thumb" size={16} filled={false} /></span>
         Helpful{helpful ? ` (${helpful})` : ""}
       </button>
@@ -275,15 +275,15 @@ export function MobileReviews({ productId, productTitle, initial }: { productId:
   const summaryCard = (
     <div className="flex items-center gap-5 rounded-2xl bg-blk-paper px-4 py-3.5">
       <div className="shrink-0 text-center">
-        <p className="kc-shout text-[44px] leading-none">{summary.count ? summary.average.toFixed(1) : "–"}</p>
-        <p className="mt-1 text-[12px] text-blk-ink/55">out of 5</p>
+        <p className="kc-shout text-[44px] leading-none">{summary.count ? summary.average.toFixed(1) : "-"}</p>
+        <p className="mt-1 text-[12px] text-blk-ink/70">out of 5</p>
       </div>
       <div className="min-w-0 flex-1">
         <ul className="grid gap-[3px]" aria-label="Rating breakdown">
           {[5, 4, 3, 2, 1].map((r) => {
             const n = summary.histogram[String(r) as "5"] || 0
             return (
-              <li key={r} className="flex items-center gap-2 text-[11px] leading-none text-blk-ink/55">
+              <li key={r} className="flex items-center gap-2 text-[11px] leading-none text-blk-ink/70">
                 <span className="w-2 text-right tabular-nums">{r}</span>
                 <span className="relative h-[5px] flex-1 overflow-hidden rounded-full bg-blk-ink/10">
                   <span className="absolute inset-y-0 left-0 rounded-full bg-blk-ink/70" style={{ width: `${(n / max) * 100}%` }} />
@@ -292,7 +292,7 @@ export function MobileReviews({ productId, productTitle, initial }: { productId:
             )
           })}
         </ul>
-        <p className="mt-1.5 text-right text-[12px] text-blk-ink/55">
+        <p className="mt-1.5 text-right text-[12px] text-blk-ink/70">
           {summary.count} rating{summary.count === 1 ? "" : "s"}
         </p>
       </div>
@@ -301,10 +301,10 @@ export function MobileReviews({ productId, productTitle, initial }: { productId:
 
   return (
     <div>
-      <div className="mb-3 flex items-end justify-between gap-3">
-        <h2 className="text-[21px] font-extrabold leading-tight tracking-[-0.01em]">Ratings &amp; reviews</h2>
+      <div className="relative mb-3 text-center small:flex small:items-end small:justify-between small:gap-3 small:text-left">
+        <h2 className={`text-[21px] font-extrabold leading-tight tracking-[-0.01em] ${summary.count > 0 ? "px-16 small:px-0" : ""}`}>Ratings &amp; reviews</h2>
         {summary.count > 0 && (
-          <button type="button" onClick={() => setAll(true)} className="-mr-2 shrink-0 rounded-lg px-2 py-1 text-[15px] font-semibold text-blk-green active:bg-blk-green/10">
+          <button type="button" onClick={() => setAll(true)} className="absolute -right-2 bottom-0 shrink-0 small:static small:-mr-2 rounded-lg px-2 py-1 text-[15px] font-semibold text-blk-leaf active:bg-blk-green/10">
             See all
           </button>
         )}
@@ -325,14 +325,14 @@ export function MobileReviews({ productId, productTitle, initial }: { productId:
         <div className="rounded-2xl bg-blk-paper px-4 py-6 text-center">
           <Stars value={0} size={20} className="mx-auto" />
           <p className="mt-2 text-[17px] font-bold">No reviews yet</p>
-          <p className="text-[14px] text-blk-ink/55">Bought {productTitle}? Tell others what you think.</p>
+          <p className="text-[14px] text-blk-ink/70">Bought {productTitle}? Tell others what you think.</p>
         </div>
       )}
 
       <button
         type="button"
         onClick={write}
-        className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-blk-green/10 text-[16px] font-semibold text-blk-green transition-transform active:scale-[0.98]"
+        className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-blk-green/10 text-[16px] font-semibold text-blk-leaf transition-transform active:scale-[0.98]"
       >
         <Icon name="pencil" size={18} />
         Write a review
@@ -380,13 +380,13 @@ function MobileReviewCard({ r, clamp, onOpen, onPhoto }: { r: Review; clamp?: bo
       <button type="button" onClick={onOpen} disabled={!onOpen} className="block text-left disabled:cursor-auto">
         <div className="flex items-start justify-between gap-3">
           <p className="min-w-0 text-[16px] font-bold leading-snug line-clamp-1">{r.title || r.name}</p>
-          <span className="shrink-0 pt-0.5 text-[12px] text-blk-ink/50">{ago(r.created_at)}</span>
+          <span className="shrink-0 pt-0.5 text-[12px] text-blk-ink/70">{ago(r.created_at)}</span>
         </div>
-        <div className="mt-1 flex items-center gap-2 text-[13px] text-blk-ink/55">
+        <div className="mt-1 flex items-center gap-2 text-[13px] text-blk-ink/70">
           <Stars value={r.rating} size={13} />
           <span className="truncate">{r.name}</span>
           {r.verified && (
-            <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-blk-green">
+            <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-blk-leaf">
               <Icon name="check" size={13} className="shrink-0" />
               Verified
             </span>
@@ -406,7 +406,7 @@ function MobileReviewCard({ r, clamp, onOpen, onPhoto }: { r: Review; clamp?: bo
       )}
       {r.reply && (
         <div className={`mt-3 border-l-2 border-blk-green pl-3 ${clamp ? "line-clamp-2" : ""}`}>
-          <p className="text-[12px] font-semibold text-blk-green">Reply from KeenCares</p>
+          <p className="text-[12px] font-semibold text-blk-leaf">Reply from KeenCares</p>
           <p className="text-[14px] text-blk-ink/80">{r.reply}</p>
         </div>
       )}

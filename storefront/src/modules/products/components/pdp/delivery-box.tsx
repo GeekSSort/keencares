@@ -14,7 +14,7 @@ function arrival(minDays: number, maxDays: number) {
   const fmt = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })
   const a = new Date(start); a.setDate(a.getDate() + minDays)
   const b = new Date(start); b.setDate(b.getDate() + maxDays)
-  return minDays === maxDays ? fmt(a) : `${fmt(a)} – ${fmt(b)}`
+  return minDays === maxDays ? fmt(a) : `${fmt(a)} - ${fmt(b)}`
 }
 
 export default function DeliveryBox({ price }: { price?: number }) {
@@ -26,8 +26,8 @@ export default function DeliveryBox({ price }: { price?: number }) {
   const fee = (n: number) =>
     free ? (
       <>
-        <s className="mr-1 text-blk-ink/35">৳{n}</s>
-        <span className="font-semibold text-blk-green">Free</span>
+        <s className="mr-1 text-blk-ink/70">৳{n}</s>
+        <span className="font-semibold text-blk-leaf">Free</span>
       </>
     ) : (
       `৳${n}`
@@ -61,7 +61,7 @@ export default function DeliveryBox({ price }: { price?: number }) {
             <span className="text-right text-blk-ink/70">
               Arrives <span className="font-bold text-blk-ink">{r.when}</span>
               <span className="ml-2 rounded-full bg-blk-paper px-2 py-0.5 text-[13px] font-bold text-blk-ink">
-                {free ? <><s className="text-blk-ink/40">৳{r.fee}</s> Free</> : `৳${r.fee}`}
+                {free ? <><s className="text-blk-ink/70">৳{r.fee}</s> Free</> : `৳${r.fee}`}
               </span>
             </span>
           </li>

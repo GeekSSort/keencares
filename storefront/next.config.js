@@ -17,6 +17,21 @@ const MEDUSA_IMAGE_HOST = process.env.MEDUSA_IMAGE_HOSTNAME
 
 const nextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+        ],
+      },
+    ]
+  },
   // Small, self-contained server bundle for Docker / VPS deploys
   output: "standalone",
   // Review photos are sent through a server action (shrunk in the browser first)

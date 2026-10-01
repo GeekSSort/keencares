@@ -15,7 +15,7 @@ const TOPICS: { id: ContactInput["topic"]; label: string; icon: IconName }[] = [
 
 // phones: borderless filled iOS fields; desktop: outlined
 const field =
-  "w-full rounded-xl bg-blk-paper px-4 text-[16px] outline-none small:rounded-2xl small:border-2 small:border-blk-ink small:bg-white transition-shadow focus:shadow-[0_0_0_4px_rgba(0,146,69,0.25)]"
+  "w-full rounded-xl bg-blk-paper px-4 text-[16px] outline-none small:rounded-2xl small:border-2 small:border-blk-ink small:bg-white transition-shadow focus:shadow-[0_0_0_4px_rgba(0,135,63,0.25)]"
 const input = `${field} h-[50px] small:h-[52px]`
 
 export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: string; phone: string }) {
@@ -34,7 +34,7 @@ export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: str
         <p className="mt-3 text-[17px] font-medium">
           Your ticket number is <b className="whitespace-nowrap rounded-lg bg-white px-2 py-0.5 font-mono">{done.number}</b>
         </p>
-        <p className="mt-2 text-[15px]">We&apos;ve sent it to you by SMS. A real person will reply within {done.reply_hours} hours — usually much sooner.</p>
+        <p className="mt-2 text-[15px]">We&apos;ve sent it to you by SMS. A real person will reply within {done.reply_hours} hours - usually much sooner.</p>
         <p className="kc-bn mt-2 text-[15px]" lang="bn">আপনার বার্তা পেয়েছি। ৭২ ঘণ্টার মধ্যে উত্তর দেব।</p>
         <button type="button" onClick={() => setDone(null)} className="mt-6 h-12 rounded-full border-2 border-blk-ink bg-white px-6 text-[15px] font-bold transition-transform active:scale-95">
           Send another message
@@ -69,11 +69,11 @@ export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: str
       <div>
         <h2 className="text-[20px] font-extrabold leading-tight tracking-[-0.01em] small:hidden">Send us a message</h2>
         <p className="kc-shout hidden text-[34px] leading-none small:block small:text-[40px]">Send us a message</p>
-        <p className="mt-1 text-[15px] text-blk-ink/60 small:text-blk-ink/70">We reply within 72 hours, by phone or SMS. In a hurry? Call <a href={`tel:${phone}`} className="font-bold text-blk-green underline underline-offset-2">{phoneDisplay}</a>.</p>
+        <p className="mt-1 text-[15px] text-blk-ink/70 small:text-blk-ink/70">We reply within 72 hours, by phone or SMS. In a hurry? Call <a href={`tel:${phone}`} className="font-bold text-blk-leaf underline underline-offset-2">{phoneDisplay}</a>.</p>
       </div>
 
       <fieldset className="min-w-0">
-        <legend className="mb-2 text-[14px] font-semibold text-blk-ink/60 small:font-bold small:text-blk-ink">What is it about?</legend>
+        <legend className="mb-2 text-[14px] font-semibold text-blk-ink/70 small:font-bold small:text-blk-ink">What is it about?</legend>
         <div className="relative -mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar small:mx-0 small:flex-wrap small:overflow-visible small:px-0">
           {TOPICS.map((t) => (
             <label key={t.id} className="shrink-0 cursor-pointer">
@@ -90,9 +90,9 @@ export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: str
       <div className="grid gap-4 xsmall:grid-cols-2">
         <label className="grid gap-1.5 text-[14px] font-semibold small:gap-1 small:font-bold">Your name<input name="name" required minLength={2} maxLength={80} autoComplete="name" className={input} /></label>
         <label className="grid gap-1.5 text-[14px] font-semibold small:gap-1 small:font-bold">Mobile number<input name="phone" required inputMode="tel" autoComplete="tel" placeholder="01XXXXXXXXX" className={input} /></label>
-        <label className="grid gap-1.5 text-[14px] font-semibold small:gap-1 small:font-bold"><span>E-mail <span className="font-medium text-blk-ink/50">(optional)</span></span><input name="email" type="email" autoComplete="email" className={input} /></label>
+        <label className="grid gap-1.5 text-[14px] font-semibold small:gap-1 small:font-bold"><span>E-mail <span className="font-medium text-blk-ink/70">(optional)</span></span><input name="email" type="email" autoComplete="email" className={input} /></label>
         <label className="grid gap-1.5 text-[14px] font-semibold small:gap-1 small:font-bold">
-          <span>Order number <span className="font-medium text-blk-ink/50">{topic === "order" || topic === "delivery" || topic === "refund" ? "(helps us find it)" : "(optional)"}</span></span>
+          <span>Order number <span className="font-medium text-blk-ink/70">{topic === "order" || topic === "delivery" || topic === "refund" ? "(helps us find it)" : "(optional)"}</span></span>
           <input name="order_number" inputMode="numeric" placeholder="e.g. 1042" maxLength={30} className={input} />
         </label>
       </div>
@@ -112,7 +112,7 @@ export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: str
       >
         {pending ? "Sending…" : "Send message →"}
       </button>
-      <p className="text-[13px] text-blk-ink/60">We only use your details to answer this message. See our <LocalizedClientLink href="/privacy" className="underline">privacy policy</LocalizedClientLink>.</p>
+      <p className="text-[13px] text-blk-ink/70">We only use your details to answer this message. See our <LocalizedClientLink href="/privacy" className="underline">privacy policy</LocalizedClientLink>.</p>
     </form>
   )
 }

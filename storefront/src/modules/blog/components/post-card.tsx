@@ -25,9 +25,9 @@ export function PostRow({ post }: { post: BlogPost }) {
         )}
       </span>
       <span className="min-w-0 flex-1">
-        {!!post.tags?.length && <span className="block truncate text-[12px] font-semibold text-blk-green">{post.tags[0]}</span>}
+        {!!post.tags?.length && <span className="block truncate text-[12px] font-semibold text-blk-leaf">{post.tags[0]}</span>}
         <span className={`${post.lang === "bn" ? "kc-bn " : ""}block text-[16px] font-semibold leading-snug line-clamp-2`}>{post.title}</span>
-        <span className="mt-0.5 block text-[13px] text-blk-ink/55">{formatDate(post.published_at, post.lang)} · {minutesLabel(post.reading_minutes, post.lang)}</span>
+        <span className="mt-0.5 block text-[13px] text-blk-ink/70">{formatDate(post.published_at, post.lang)} · {minutesLabel(post.reading_minutes, post.lang)}</span>
       </span>
     </LocalizedClientLink>
   )
@@ -70,7 +70,7 @@ export default function PostCard({ post, size = "md" }: { post: BlogPost; size?:
           {post.title}
         </h3>
         {post.excerpt && <p className={`mt-2 text-blk-ink/70 ${big ? "text-[17px]" : "text-[15px] line-clamp-2"}`}>{post.excerpt}</p>}
-        <p className="mt-3 flex gap-4 text-[13px] font-semibold text-blk-ink/60">
+        <p className="mt-3 flex gap-4 text-[13px] font-semibold text-blk-ink/70">
           <span>{formatDate(post.published_at, post.lang)}</span>
           <span>{minutesLabel(post.reading_minutes, post.lang)}</span>
         </p>

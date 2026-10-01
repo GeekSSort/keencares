@@ -58,7 +58,7 @@ export default function LineItem({
   const price = (
     <>
       <p className={`font-bold text-[15px] small:font-black ${compact ? "small:text-[15px]" : "small:text-[17px]"}`}>{money(unit * Number(item.quantity))}</p>
-      {compare > unit && <p className="text-[12px] font-semibold text-blk-ink/40 line-through">{money(compare * Number(item.quantity))}</p>}
+      {compare > unit && <p className="text-[12px] font-semibold text-blk-ink/70 line-through">{money(compare * Number(item.quantity))}</p>}
     </>
   )
 
@@ -78,7 +78,7 @@ export default function LineItem({
             <LocalizedClientLink href={`/products/${item.product_handle}`} className={`line-clamp-2 text-[15px] font-semibold leading-snug text-blk-ink hover:underline ${compact ? "small:text-[14px]" : "small:text-[16px]"}`} data-testid="product-title">
               {item.product_title || item.title}
             </LocalizedClientLink>
-            {variantLabel(item) && <p className="text-[13px] text-blk-ink/60">{variantLabel(item)}</p>}
+            {variantLabel(item) && <p className="text-[13px] text-blk-ink/70">{variantLabel(item)}</p>}
           </div>
           <div className="hidden shrink-0 text-right small:block">{price}</div>
         </div>
@@ -93,7 +93,7 @@ export default function LineItem({
                 <span key={String(item.quantity)} className="w-7 text-center text-[15px] font-black tabular-nums motion-safe:animate-kc-pop" data-testid="product-quantity">{item.quantity}</span>
                 <button onClick={() => setQty(Number(item.quantity) + 1)} disabled={pending || Number(item.quantity) >= max} className="flex h-full w-8 items-center justify-center text-[18px] font-bold transition-colors active:bg-blk-ink/10 hover:bg-blk-lime disabled:opacity-40 small:w-9" aria-label="One more">+</button>
               </div>
-              <button onClick={remove} disabled={pending} aria-label="Remove" className={`order-first h-8 w-8 ${Number(item.quantity) <= 1 ? "hidden" : "flex"} items-center justify-center rounded-full text-blk-ink/45 active:bg-blk-paper small:order-none small:block small:h-auto small:w-auto small:rounded-none small:text-[13px] small:font-bold small:text-blk-ink/50 small:underline-offset-4 small:hover:text-red-700 small:hover:underline`} data-testid="product-delete-button">
+              <button onClick={remove} disabled={pending} aria-label="Remove" className={`order-first h-8 w-8 ${Number(item.quantity) <= 1 ? "hidden" : "flex"} items-center justify-center rounded-full text-blk-ink/70 active:bg-blk-paper small:order-none small:block small:h-auto small:w-auto small:rounded-none small:text-[13px] small:font-bold small:text-blk-ink/70 small:underline-offset-4 small:hover:text-red-700 small:hover:underline`} data-testid="product-delete-button">
                 <span className="small:hidden">{trash}</span>
                 <span className="hidden small:inline">Remove</span>
               </button>

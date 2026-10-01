@@ -28,7 +28,7 @@ const ProductInfo = ({ product, category, rating, sold = 0 }: ProductInfoProps) 
     <div id="product-info" className="flex flex-col gap-y-1.5 small:gap-y-4">
       {/* phones: quiet brand line above the title */}
       {brand && (
-        <LocalizedClientLink href={brand.href} className="-my-1 self-start py-1 text-[13px] font-semibold text-blk-green active:opacity-60 small:hidden">
+        <LocalizedClientLink href={brand.href} className="-my-1 self-start py-1 text-[13px] font-semibold text-blk-leaf active:opacity-60 small:hidden">
           {brand.label}
         </LocalizedClientLink>
       )}
@@ -65,7 +65,7 @@ const ProductInfo = ({ product, category, rating, sold = 0 }: ProductInfoProps) 
       </h1>
 
       {/* phones: one quiet line — stars, count, sold */}
-      <div className="flex flex-wrap items-center gap-x-1.5 text-[14px] text-blk-ink/55 small:hidden">
+      <div className="flex flex-wrap items-center gap-x-1.5 text-[14px] text-blk-ink/70 small:hidden">
         <a href="#reviews" className="-my-1 inline-flex items-center gap-1.5 py-1 active:opacity-60">
           {rating && rating.count > 0 ? (
             <>
@@ -104,12 +104,12 @@ const ProductInfo = ({ product, category, rating, sold = 0 }: ProductInfoProps) 
           <a href="#reviews" className="group inline-flex items-center gap-2">
             <Stars value={rating.average} size={18} />
             <span>{rating.average.toFixed(1)}</span>
-            <span className="text-blk-ink/60 underline-offset-4 group-hover:underline">
+            <span className="text-blk-ink/70 underline-offset-4 group-hover:underline">
               {rating.count} review{rating.count === 1 ? "" : "s"}
             </span>
           </a>
         ) : (
-          <a href="#reviews" className="text-blk-ink/60 underline underline-offset-4 hover:text-blk-green">Be the first to review</a>
+          <a href="#reviews" className="text-blk-ink/70 underline underline-offset-4 hover:text-blk-leaf">Be the first to review</a>
         )}
         {sold >= 5 && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-blk-sun px-3 py-1">
@@ -117,7 +117,7 @@ const ProductInfo = ({ product, category, rating, sold = 0 }: ProductInfoProps) 
             {sold >= 100 ? `${Math.floor(sold / 50) * 50}+` : `${sold}+`} sold
           </span>
         )}
-        {product.metadata?.kc_net_qty ? <span className="text-blk-ink/60">{String(product.metadata.kc_net_qty)}</span> : null}
+        {product.metadata?.kc_net_qty ? <span className="text-blk-ink/70">{String(product.metadata.kc_net_qty)}</span> : null}
       </div>
 
       {highlights.length > 0 && (

@@ -12,6 +12,7 @@ export default function ProductSection({
   products,
   tone = "light",
   layout = "grid",
+  autoplay = false,
 }: {
   id?: string
   title: string
@@ -20,6 +21,7 @@ export default function ProductSection({
   products: HttpTypes.StoreProduct[]
   tone?: "light" | "dark"
   layout?: "grid" | "carousel"
+  autoplay?: boolean
 }) {
   if (!products.length) return null
   const dark = tone === "dark"
@@ -29,39 +31,45 @@ export default function ProductSection({
       <div className="min-w-0">
         <h2 className={`kc-shout text-[52px] small:text-[88px] ${dark ? "text-white" : "text-blk-ink"}`}>{title}</h2>
         {subtitle && (
-          <p className={`mt-3 text-[16px] small:text-[18px] font-medium ${dark ? "text-white/70" : "text-blk-ink/60"}`}>{subtitle}</p>
+          <p className={`mt-3 text-[16px] small:text-[18px] font-medium ${dark ? "text-white/70" : "text-blk-ink/70"}`}>{subtitle}</p>
         )}
       </div>
-      {href && (
-        <LocalizedClientLink
-          href={href}
-          className={`mb-1 inline-flex h-11 shrink-0 items-center gap-2 rounded-full border-2 px-5 text-[15px] font-bold transition-colors ${
-            dark
-              ? "border-blk-lime text-blk-lime hover:bg-blk-lime hover:text-blk-ink"
-              : "border-blk-ink text-blk-ink hover:bg-blk-ink hover:text-white"
-          }`}
-        >
-          See all <span aria-hidden>→</span>
-        </LocalizedClientLink>
-      )}
     </div>
   )
 
-  const phone = (
-    <div className="small:hidden">
-      <SectionHead title={title} href={href} />
-      <ul className="-mx-4 px-4 xsmall:-mx-6 xsmall:px-6 scroll-px-4 xsmall:scroll-px-6 flex gap-3 overflow-x-auto no-scrollbar snap-x">
-        {products.map((p) => (
-          <li key={p.id} className="flex w-[44%] shrink-0 snap-start xsmall:w-[38%]">
-            <ProductPreview product={p} />
-          </li>
-        ))}
-      </ul>
+  // "See all" sits under the products, not in the heading
+  const seeAll = (onDark: boolean) => href && (
+    <div className="mt-6 flex justify-center small:mt-10">
+      <LocalizedClientLink
+        href={href}
+        className={`inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border-2 px-8 text-[16px] font-bold transition-colors active:scale-[0.99] small:w-auto ${
+          onDark ? "border-blk-lime text-blk-lime hover:bg-blk-lime hover:text-blk-ink" : "border-blk-ink text-blk-ink hover:bg-blk-ink hover:text-white active:bg-blk-ink active:text-white"
+        }`}
+      >
+        See all {title.toLowerCase()} <span aria-hidden>→</span>
+      </LocalizedClientLink>
     </div>
   )
-  const deskWrap = (inner: React.ReactNode) => (
+
+  const phoneCards = products.map((p) => (
+    <li key={p.id} className="flex w-[44%] shrink-0 snap-start xsmall:w-[38%]">
+      <ProductPreview product={p} />
+    </li>
+  ))
+  const phone = (
+    <div className="small:hidden">
+      <SectionHead title={title} />
+      {autoplay ? (
+        <Carousel label={title} tone={tone} autoplay>{phoneCards}</Carousel>
+      ) : (
+        <ul className="-mx-4 px-4 xsmall:-mx-6 xsmall:px-6 scroll-px-4 xsmall:scroll-px-6 flex gap-3 overflow-x-auto no-scrollbar snap-x">{phoneCards}</ul>
+      )}
+      {seeAll(false)}
+    </div>
+  )
+  const deskWrap = (inner: React.ReactNode, foot?: React.ReactNode) => (
     <div className={`hidden small:block py-24 ${dark ? "kc-light bg-blk-ink" : ""}`}>
-      <div className="content-container">{inner}</div>
+      <div className="content-container">{inner}{foot}</div>
     </div>
   )
 
@@ -73,7 +81,7 @@ export default function ProductSection({
       <div className="content-container py-7 small:hidden">{phone}</div>
       {layout === "carousel"
         ? deskWrap(
-            <Carousel label={title} tone={tone} header={header}>
+            <Carousel label={title} tone={tone} header={header} autoplay={autoplay}>
               {products.map((p) => (
                 <li
                   key={p.id}
@@ -84,7 +92,8 @@ export default function ProductSection({
                   <ProductPreview product={p} />
                 </li>
               ))}
-            </Carousel>
+            </Carousel>,
+            seeAll(dark)
           )
         : deskWrap(
             <>
@@ -96,7 +105,8 @@ export default function ProductSection({
                   </li>
                 ))}
               </ul>
-            </>
+            </>,
+            seeAll(dark)
           )}
     </section>
   )

@@ -6,6 +6,7 @@ import { listCategories } from "@lib/data/categories"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { themeFor } from "@lib/util/category-theme"
+import { evenRowSpans } from "@lib/util/even-rows"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { LargeTitle, ListGroup, ListRow } from "@modules/mobile/list"
 
@@ -46,6 +47,7 @@ export default async function CategoriesPage(props: { params: Promise<{ countryC
   )
   const shown = tiles.filter((t) => t.count > 0)
   const list = shown.length ? shown : tiles
+  const spans = evenRowSpans(list.length)
 
   return (
     <div className="bg-blk-paper pb-8 small:bg-transparent small:pb-24">
@@ -54,13 +56,13 @@ export default async function CategoriesPage(props: { params: Promise<{ countryC
       {/* Desktop heading */}
       <div className="content-container hidden pt-14 small:block">
         <h1 className="kc-shout text-[96px] text-blk-ink">Categories</h1>
-        <p className="mt-2 text-[17px] text-blk-ink/60">Shop original healthcare, supplements, beauty and baby care by department.</p>
+        <p className="mt-2 text-[17px] text-blk-ink/70">Shop original healthcare, supplements, beauty and baby care by department.</p>
       </div>
 
       <div className="content-container pt-1 small:pt-10">
-        <ul className="grid grid-cols-2 gap-3 small:grid-cols-3 small:gap-6 medium:grid-cols-4" data-testid="category-tiles">
-          {list.map((t) => (
-            <li key={t.id} className="min-w-0 [&:last-child:nth-child(odd)]:col-span-2 small:[&:last-child:nth-child(odd)]:col-span-1">
+        <ul className="grid grid-cols-2 gap-3 small:grid-cols-12 small:gap-6" data-testid="category-tiles">
+          {list.map((t, i) => (
+            <li key={t.id} className={`min-w-0 ${spans[i]} ${i === list.length - 1 && list.length % 2 === 1 ? "col-span-2" : ""}`}>
               <CategoryTile tile={t} />
             </li>
           ))}
@@ -102,7 +104,7 @@ function CategoryTile({ tile }: { tile: Tile }) {
       className="kc-light relative flex h-[168px] flex-col overflow-hidden rounded-[18px] p-3.5 transition-transform active:scale-[0.98] small:h-[230px] small:rounded-[28px] small:border-2 small:border-blk-ink small:p-6 small:hover:-translate-y-1"
       style={{ background: theme.bg, color: theme.fg }}
     >
-      <span className="line-clamp-2 text-[17px] font-extrabold leading-[1.15] tracking-[-0.01em] small:text-[26px]">{tile.name}</span>
+      <span className="line-clamp-2 text-[17px] font-extrabold leading-[1.15] tracking-[-0.01em] small:kc-shout small:text-[40px] small:leading-[0.95] small:tracking-normal">{tile.name}</span>
       <span className="mt-0.5 text-[13px] font-semibold opacity-75 small:text-[15px]">
         {tile.count} {tile.count === 1 ? "product" : "products"}
       </span>

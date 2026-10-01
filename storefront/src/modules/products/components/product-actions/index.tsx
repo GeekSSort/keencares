@@ -170,7 +170,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
               >
                 <WhatsAppIcon size={22} />
                 <span className="flex-1 text-[16px]">Order on WhatsApp</span>
-                <Icon name="forward" size={18} className="shrink-0 text-blk-ink/30" />
+                <Icon name="forward" size={18} className="shrink-0 text-blk-ink/70" />
               </a>
             )}
           </div>
@@ -197,7 +197,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
             disabled={!canBuy || !!adding}
             className="-mt-2 hidden h-14 rounded-full border-2 border-blk-ink bg-blk-lime small:block text-[17px] font-black text-blk-ink shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-50"
           >
-            {adding === "buy" ? "Taking you to checkout…" : `Buy now${current ? ` — ${formatTotal(current.calculated_price_number * qty, current.currency_code)}` : ""}`}
+            {adding === "buy" ? "Taking you to checkout…" : `Buy now${current ? ` - ${formatTotal(current.calculated_price_number * qty, current.currency_code)}` : ""}`}
           </button>
           {WHATSAPP && (
             <a
@@ -243,7 +243,7 @@ function StockLine({ known, inStock, left }: { known: boolean; inStock: boolean;
         <span className={`absolute inline-flex h-full w-full rounded-full opacity-60 motion-safe:animate-ping ${inStock ? (low ? "bg-blk-tangerine" : "bg-blk-green") : "bg-red-500"}`} />
         <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${inStock ? (low ? "bg-blk-tangerine" : "bg-blk-green") : "bg-red-500"}`} />
       </span>
-      {!inStock ? "Out of stock" : low ? `Only ${left} left — order soon` : "In stock, ready to ship"}
+      {!inStock ? "Out of stock" : low ? `Only ${left} left - order soon` : "In stock, ready to ship"}
     </p>
   )
 }

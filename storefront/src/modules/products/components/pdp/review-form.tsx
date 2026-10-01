@@ -18,7 +18,7 @@ async function shrink(file: File): Promise<File> {
     const blob: Blob | null = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.82))
     return blob ? new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : file
   } catch {
-    return file // e.g. HEIC on browsers that can't decode it — send as is
+    return file // e.g. HEIC on browsers that can't decode it - send as is
   }
 }
 
@@ -79,18 +79,18 @@ export default function ReviewForm({ productId, productTitle, onClose }: { produ
   }
 
   const shown = hover || rating
-  const input = "h-12 w-full rounded-2xl border-2 border-blk-ink bg-white px-4 text-[16px] outline-none transition-shadow focus:shadow-[0_0_0_4px_rgba(0,146,69,0.25)]"
+  const input = "h-12 w-full rounded-2xl border-2 border-blk-ink bg-white px-4 text-[16px] outline-none transition-shadow focus:shadow-[0_0_0_4px_rgba(0,135,63,0.25)]"
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="rv-title" className="fixed inset-0 z-[80] flex items-end justify-center bg-[#0A110D]/70 backdrop-blur-sm small:items-center small:p-6" onClick={onClose}>
       <div className="max-h-[92vh] w-full max-w-[560px] overflow-y-auto rounded-t-[32px] border-2 border-blk-ink bg-white p-6 small:rounded-[32px] motion-safe:animate-[kc-sheet_.45s_cubic-bezier(.2,.9,.25,1.1)]" onClick={(e) => e.stopPropagation()}>
         {state === "published" || state === "pending" ? (
           <div className="py-8 text-center">
-            <Icon name={state === "published" ? "check" : "clock"} size={64} className="mx-auto text-blk-green motion-safe:animate-kc-pop" />
+            <Icon name={state === "published" ? "check" : "clock"} size={64} className="mx-auto text-blk-leaf motion-safe:animate-kc-pop" />
             <p className="kc-shout mt-2 text-[40px]">Thank you!</p>
             <p className="mx-auto mt-2 max-w-sm text-[16px] text-blk-ink/75">
               {state === "published"
-                ? "Your review is live — refresh to see it. It helps other shoppers a lot."
+                ? "Your review is live - refresh to see it. It helps other shoppers a lot."
                 : "We couldn't match your number to an order, so our team will check your review before it appears (usually within a day)."}
             </p>
             <button onClick={onClose} className="mt-6 h-12 rounded-full border-2 border-blk-ink bg-blk-lime px-8 font-black">Done</button>
@@ -100,7 +100,7 @@ export default function ReviewForm({ productId, productTitle, onClose }: { produ
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p id="rv-title" className="kc-shout text-[34px] leading-none">Write a review</p>
-                <p className="mt-1 text-[14px] text-blk-ink/60 line-clamp-1">{productTitle}</p>
+                <p className="mt-1 text-[14px] text-blk-ink/70 line-clamp-1">{productTitle}</p>
               </div>
               <button type="button" onClick={onClose} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink text-[18px] font-black" aria-label="Close"><Icon name="x" size={18} /></button>
             </div>
@@ -134,7 +134,7 @@ export default function ReviewForm({ productId, productTitle, onClose }: { produ
                 <input name="phone" required inputMode="tel" placeholder="01XXXXXXXXX" className={input} autoComplete="tel" />
               </label>
             </div>
-            <p className="-mt-2 text-[12px] text-blk-ink/60">Use the number you ordered with to get a “Verified buyer” badge. We never show your number.</p>
+            <p className="-mt-2 text-[12px] text-blk-ink/70">Use the number you ordered with to get a “Verified buyer” badge. We never show your number.</p>
             <label className="grid gap-1 text-[14px] font-bold">Title (optional)<input name="title" maxLength={120} placeholder="Sum it up in a few words" className={input} /></label>
             <label className="grid gap-1 text-[14px] font-bold">
               Your review
@@ -142,7 +142,7 @@ export default function ReviewForm({ productId, productTitle, onClose }: { produ
             </label>
 
             <div>
-              <p className="mb-2 text-[14px] font-bold">Add photos <span className="font-normal text-blk-ink/60">(up to 4)</span></p>
+              <p className="mb-2 text-[14px] font-bold">Add photos <span className="font-normal text-blk-ink/70">(up to 4)</span></p>
               <div className="flex flex-wrap gap-2">
                 {files.map((f, i) => (
                   <div key={f.preview} className="group relative h-20 w-20 overflow-hidden rounded-2xl border-2 border-blk-ink motion-safe:animate-kc-pop">

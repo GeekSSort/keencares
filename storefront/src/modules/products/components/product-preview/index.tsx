@@ -71,7 +71,7 @@ export default async function ProductPreview({
         </div>
 
         <div className="flex flex-1 flex-col pr-1 pt-2.5 small:pt-3">
-          <p className="h-[16px] small:h-[18px] truncate text-[11px] small:text-[12px] font-bold uppercase leading-[16px] small:leading-[18px] tracking-wide text-blk-ink/60">
+          <p className="h-[16px] small:h-[18px] truncate text-[12px] font-bold uppercase leading-[16px] small:leading-[18px] tracking-wide text-blk-ink/70">
             {product.collection?.title || "\u00a0"}
           </p>
           <h3
@@ -88,7 +88,7 @@ export default async function ProductPreview({
               <>
                 <span className="text-[#F5A524]" aria-hidden>★</span>
                 {rating.average.toFixed(1)}
-                <span className="font-semibold text-blk-ink/50">({rating.count})</span>
+                <span className="font-semibold text-blk-ink/70">({rating.count})</span>
               </>
             ) : null}
           </p>

@@ -2,6 +2,7 @@ import { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { listProducts } from "@lib/data/products"
 import { getRegion, listRegions } from "@lib/data/regions"
+import { getBaseURL } from "@lib/util/env"
 import ProductTemplate from "@modules/products/templates"
 import { HttpTypes } from "@medusajs/types"
 
@@ -52,6 +53,13 @@ export async function generateStaticParams() {
   }
 }
 
+/** ~155-char description: drops pasted "Keywords Included:" SEO spam, then appends the COD hook if it fits. */
+function metaDescription(title: string, raw?: string | null) {
+  const clean = (raw ?? "").split(/Keywords? Included:/i)[0].replace(/\s+/g, " ").trim()
+  if (!clean) return `${title} - original, imported. Cash on delivery in Bangladesh.`
+  return clean.length > 155 ? clean.slice(0, 152).replace(/\s+\S*$/, "") + "…" : clean
+}
+
 function getImagesForVariant(
   product: HttpTypes.StoreProduct,
   selectedVariantId?: string
@@ -87,12 +95,15 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     notFound()
   }
 
+  const description = metaDescription(product.title, product.description)
+
   return {
-    title: `${product.title} | KeenCares`,
-    description: `${product.title}`,
+    title: product.title,
+    description,
+    alternates: { canonical: `${getBaseURL()}/${params.countryCode}/products/${handle}` },
     openGraph: {
-      title: `${product.title} | KeenCares`,
-      description: `${product.title}`,
+      title: product.title,
+      description,
       images: product.thumbnail ? [product.thumbnail] : [],
     },
   }
@@ -114,11 +125,11 @@ export default async function ProductPage(props: Props) {
     queryParams: { handle: params.handle },
   }).then(({ response }) => response.products[0])
 
-  const images = getImagesForVariant(pricedProduct, selectedVariantId)
-
   if (!pricedProduct) {
     notFound()
   }
+
+  const images = getImagesForVariant(pricedProduct, selectedVariantId)
 
   return (
     <ProductTemplate

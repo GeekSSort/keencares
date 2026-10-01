@@ -99,7 +99,7 @@ Without keys, SMS and e-mail are **logged**, not sent. Look for `[sms:dev]`, `[e
 - Contact form → `POST /store/support-tickets` → `SupportTicket` (`KC-Tyymmdd-XXXX`, due in 72 h). It sends an SMS receipt, e-mails `SUPPORT_EMAIL`/`STORE_EMAIL`, and sends an e-mail receipt if the customer gave one. Staff work tickets in admin **Support**.
 
 ## Design system (storefront)
-- **Look:** "colour-blocked & bold". Brand green `#009245` is primary.
+- **Look:** "colour-blocked & bold". Brand green `#00873F` is primary (darkened from the logo's `#009245` so white text on it passes WCAG AA at 4.6:1; don't revert). Use `text-blk-leaf` for green text on light surfaces.
 - **Colour tokens** (`tailwind.config.js` `blk.*`): ink `#10201A`, lime `#D4F53C`, rose `#FF7EB0`, sky `#8FD3FF`, sun `#FFC93C`, cobalt, tangerine, violet, paper `#F3F6F1`. Category colours come from `lib/util/category-theme.ts`.
 - **Dark mode:** `class="dark"` on `<html>`, set before paint by `THEME_SCRIPT` (saved choice in `localStorage["kc-theme"]`, else the device). Toggle: `modules/layout/components/theme/theme-toggle.tsx`; logo swaps via `BrandLogo`.
   - `blk-ink`, `blk-paper`, `white`, `kc-ink/forest/muted/mist` and the hard shadow (`rgb(var(--kc-shadow))`) are CSS variables in `globals.css` ("Theme"), so most UI flips with no `dark:` classes.

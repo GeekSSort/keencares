@@ -47,7 +47,7 @@ export default async function DeliveryPage(props: { params: Promise<{ countryCod
       body: (
         <>
           <p>We ship with trusted couriers such as Steadfast and Pathao, picked for the fastest route to your area. You can follow your parcel any time on the <LocalizedClientLink href="/track">Track order</LocalizedClientLink> page with your phone number and order number, or from your account.</p>
-          <p>The rider will call the phone number on your order before arriving — please keep it switched on.</p>
+          <p>The rider will call the phone number on your order before arriving - please keep it switched on.</p>
         </>
       ),
     },
@@ -56,8 +56,8 @@ export default async function DeliveryPage(props: { params: Promise<{ countryCod
       title: "Cash on delivery",
       body: (
         <>
-          <p>Cash on delivery is available all over Bangladesh. Please keep the exact amount ready — riders may not carry change.</p>
-          <p>You may open the outer packaging and check the product in front of the rider. If something is wrong (wrong item, broken seal, damage), refuse it and call us — you pay nothing. Once a product&apos;s own seal is opened it can&apos;t be returned (see <LocalizedClientLink href="/returns">Return &amp; refund</LocalizedClientLink>).</p>
+          <p>Cash on delivery is available all over Bangladesh. Please keep the exact amount ready - riders may not carry change.</p>
+          <p>You may open the outer packaging and check the product in front of the rider. If something is wrong (wrong item, broken seal, damage), refuse it and call us - you pay nothing. Once a product&apos;s own seal is opened it can&apos;t be returned (see <LocalizedClientLink href="/returns">Return &amp; refund</LocalizedClientLink>).</p>
           <p>Refusing a correct, undamaged parcel without a reason costs us the courier fee both ways. Repeated refusals may mean we ask for the delivery fee in advance next time.</p>
         </>
       ),
@@ -68,7 +68,7 @@ export default async function DeliveryPage(props: { params: Promise<{ countryCod
       body: (
         <ul>
           <li>Write a full address: house/road, area, thana and district, plus a landmark.</li>
-          <li>Use a mobile number you&apos;ll answer — riders and our team only call that number.</li>
+          <li>Use a mobile number you&apos;ll answer - riders and our team only call that number.</li>
           <li>To change the address after ordering, call us before the parcel is handed to the courier.</li>
         </ul>
       ),

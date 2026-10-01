@@ -16,7 +16,7 @@ export default async function ConfirmPage(props: {
   if (!order) {
     return (
       <section className="content-container py-24 text-center">
-        <p className="kc-shout text-[56px] small:text-[96px] text-blk-green">Link expired</p>
+        <p className="kc-shout text-[56px] small:text-[96px] text-blk-leaf">Link expired</p>
         <p className="mx-auto mt-4 max-w-md text-[17px] text-blk-ink/75">
           This confirmation link isn&apos;t valid. If you placed an order, we&apos;ll call you to confirm it.
         </p>

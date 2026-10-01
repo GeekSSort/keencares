@@ -24,8 +24,10 @@ module.exports = {
         // KeenCares brand tokens
         // Colour blocks (one per category) + ink
         blk: {
-          green: "#009245",
+          green: "#00873F",
           "green-deep": "#00733A",
+          // green for TEXT on light surfaces (6:1 on white); brighter in dark mode, see globals.css
+          leaf: "rgb(var(--kc-leaf) / <alpha-value>)",
           cobalt: "#2447F5",
           rose: "#FF7EB0",
           sky: "#8FD3FF",
@@ -40,7 +42,7 @@ module.exports = {
         },
         white: "rgb(var(--kc-white) / <alpha-value>)",
         kc: {
-          green: "#009245", // logo green: primary actions
+          green: "#00873F", // logo green: primary actions
           "green-dark": "#007A3A", // hover
           forest: "rgb(var(--kc-ink) / <alpha-value>)", // headings (follows theme)
           ink: "rgb(var(--kc-ink) / <alpha-value>)", // body text (follows theme)

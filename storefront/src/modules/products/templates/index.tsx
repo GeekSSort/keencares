@@ -1,3 +1,5 @@
+import { getBaseURL } from "@lib/util/env"
+import { SITE } from "@lib/site"
 import React, { Suspense } from "react"
 
 import { getBoughtTogether, getReviews } from "@lib/data/pdp"
@@ -49,15 +51,17 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
         ? Math.round(((mrp - cheapestPrice!.calculated_price_number) / mrp) * 100)
         : 0
 
-  const base = (process.env.NEXT_PUBLIC_BASE_URL || "").replace(/\/$/, "")
+  const base = getBaseURL().replace(/\/$/, "")
+  const inStock = product.variants?.some((v: any) => !v.manage_inventory || v.allow_backorder || (v.inventory_quantity ?? 0) > 0) ?? true
+  const desc = (product.description || "").split(/Keywords? Included:/i)[0].replace(/\s+/g, " ").trim()
   const ld = {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.title,
-    description: product.description || undefined,
+    description: desc || undefined,
     image: images.map((i) => i.url).filter(Boolean),
     sku: product.variants?.[0]?.sku || undefined,
-    brand: product.collection?.title ? { "@type": "Brand", name: product.collection.title } : undefined,
+    brand: product.collection?.title ? { "@type": "Brand", name: product.collection.title } : { "@type": "Brand", name: "KeenCares" },
     ...(reviews.summary.count
       ? { aggregateRating: { "@type": "AggregateRating", ratingValue: reviews.summary.average, reviewCount: reviews.summary.count } }
       : {}),
@@ -68,7 +72,14 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
             url: `${base}/${countryCode}/products/${product.handle}`,
             priceCurrency: cheapestPrice.currency_code?.toUpperCase(),
             price: cheapestPrice.calculated_price_number,
-            availability: "https://schema.org/InStock",
+            availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+            itemCondition: "https://schema.org/NewCondition",
+            seller: { "@type": "Organization", name: SITE.name },
+            shippingDetails: [
+              { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: SITE.delivery.insideFee, currency: "BDT" }, shippingDestination: { "@type": "DefinedRegion", addressCountry: "BD", addressRegion: "Dhaka" }, deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" }, transitTime: { "@type": "QuantitativeValue", minValue: SITE.delivery.insideDays[0], maxValue: SITE.delivery.insideDays[1], unitCode: "DAY" } } },
+              { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: SITE.delivery.outsideFee, currency: "BDT" }, shippingDestination: { "@type": "DefinedRegion", addressCountry: "BD" }, deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" }, transitTime: { "@type": "QuantitativeValue", minValue: SITE.delivery.outsideDays[0], maxValue: SITE.delivery.outsideDays[1], unitCode: "DAY" } } },
+            ],
+            hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", applicableCountry: "BD", returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: SITE.returns.returnDays, returnMethod: "https://schema.org/ReturnByMail", returnFees: "https://schema.org/ReturnFeesCustomerResponsibility" },
           },
         }
       : {}),
@@ -102,6 +113,16 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
 
         {/* phones: a white sheet that slides up over the bottom of the gallery */}
         <div className="relative z-10 -mx-4 -mt-5 flex min-w-0 flex-col gap-y-6 rounded-t-[22px] bg-white px-4 pt-5 xsmall:-mx-6 xsmall:px-6 small:static small:col-span-6 small:mx-0 small:mt-0 small:max-w-[580px] small:rounded-none small:bg-transparent small:px-0 small:pt-0">
+          {/* phones: visible breadcrumb (schema is emitted once, by the desktop one) */}
+          <Breadcrumbs
+            schema={false}
+            className="-mb-2 small:hidden"
+            countryCode={countryCode}
+            items={[
+              ...(category ? [{ label: category.name, href: `/categories/${category.handle}` }] : [{ label: "Shop", href: "/store" }]),
+              { label: product.title },
+            ]}
+          />
           <ProductInfo
             product={product}
             category={category ? { name: category.name, handle: category.handle, bg: theme.bg, fg: theme.fg } : undefined}

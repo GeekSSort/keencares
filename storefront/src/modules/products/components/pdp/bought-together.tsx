@@ -63,9 +63,9 @@ export default function BoughtTogether({
     <>
     {/* phones: horizontal cards + one clear action */}
     <section ref={phoneBox} aria-labelledby="fbt-title-m" className="small:hidden">
-      <div className="mb-3">
+      <div className="mb-3 text-center">
         <h2 id="fbt-title-m" className="text-[21px] font-extrabold leading-tight tracking-[-0.01em]">Bought together</h2>
-        {fromOrders && <p className="text-[13px] text-blk-ink/55">Based on real KeenCares orders</p>}
+        {fromOrders && <p className="text-[13px] text-blk-ink/70">Based on real KeenCares orders</p>}
       </div>
       <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 no-scrollbar xsmall:-mx-6 xsmall:px-6">
         {lines.map((l, i) => {
@@ -101,7 +101,7 @@ export default function BoughtTogether({
       </ul>
       <div className="mt-3 flex items-center gap-3 rounded-2xl bg-blk-paper p-3 pl-4">
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] text-blk-ink/55">
+          <p className="text-[13px] text-blk-ink/70">
             Total for {chosen.length} item{chosen.length === 1 ? "" : "s"}
           </p>
           <p key={total} className="text-[19px] font-extrabold tabular-nums leading-tight">{money(total)}</p>
@@ -120,7 +120,7 @@ export default function BoughtTogether({
     <section ref={box} aria-labelledby="fbt-title" className="hidden rounded-[32px] border-2 border-blk-ink bg-blk-paper p-5 small:block small:p-8">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <h2 id="fbt-title" className="kc-shout text-[36px] small:text-[52px] leading-none">Frequently bought together</h2>
-        {fromOrders && <p className="text-[14px] font-bold text-blk-ink/60">Based on real KeenCares orders</p>}
+        {fromOrders && <p className="text-[14px] font-bold text-blk-ink/70">Based on real KeenCares orders</p>}
       </div>
 
       <div className="mt-6 flex flex-col gap-6 medium:flex-row medium:items-center medium:gap-10">
@@ -129,7 +129,7 @@ export default function BoughtTogether({
             const on = !!picked[l.variantId]
             return (
               <li key={l.variantId} className="flex shrink-0 items-center gap-2 small:gap-4">
-                {i > 0 && <span aria-hidden className="kc-shout text-[28px] small:text-[40px] text-blk-ink/40">+</span>}
+                {i > 0 && <span aria-hidden className="kc-shout text-[28px] small:text-[40px] text-blk-ink/70">+</span>}
                 <label className={`group relative block w-[92px] cursor-pointer small:w-[170px] transition-all duration-300 ${on ? "" : "opacity-40 grayscale"}`}>
                   <input
                     type="checkbox"
@@ -157,7 +157,7 @@ export default function BoughtTogether({
         </ul>
 
         <div className="w-full rounded-3xl border-2 border-blk-ink bg-white p-5 shadow-[5px_5px_0_rgb(var(--kc-shadow))] medium:w-[300px] medium:shrink-0">
-          <p className="text-[14px] font-bold text-blk-ink/60">Total for {chosen.length} item{chosen.length === 1 ? "" : "s"}</p>
+          <p className="text-[14px] font-bold text-blk-ink/70">Total for {chosen.length} item{chosen.length === 1 ? "" : "s"}</p>
           <p key={total} className="kc-shout text-[44px] leading-tight motion-safe:animate-kc-pop">{money(total)}</p>
           <button
             onClick={addAll}

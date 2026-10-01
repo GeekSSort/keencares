@@ -39,7 +39,7 @@ function BundleGroup({ group, currency, compact }: { group: Extract<ReturnType<t
           <button
             onClick={() => { setGone(true); start(async () => { await deleteLineItem(group.items[0].id).catch(() => setGone(false)) }) }}
             disabled={pending}
-            className="-mr-2 shrink-0 rounded-lg px-2 py-1.5 text-[15px] font-semibold text-red-600 active:bg-red-600/10 small:mr-0 small:rounded-none small:p-0 small:text-[13px] small:font-bold small:text-blk-ink/60 small:hover:text-red-700 small:hover:underline"
+            className="-mr-2 shrink-0 rounded-lg px-2 py-1.5 text-[15px] font-semibold text-red-600 active:bg-red-600/10 small:mr-0 small:rounded-none small:p-0 small:text-[13px] small:font-bold small:text-blk-ink/70 small:hover:text-red-700 small:hover:underline"
           >
             Remove bundle
           </button>
@@ -49,8 +49,8 @@ function BundleGroup({ group, currency, compact }: { group: Extract<ReturnType<t
         </ul>
         {group.compare > group.total && (
           <p className="flex justify-between border-t border-blk-ink/10 py-2 text-[13px] font-bold small:border-t-2 small:border-dashed small:border-blk-ink/20 small:px-1">
-            <span className="text-blk-green">Bundle saving</span>
-            <span className="text-blk-green">−{money(group.compare - group.total)}</span>
+            <span className="text-blk-leaf">Bundle saving</span>
+            <span className="text-blk-leaf">−{money(group.compare - group.total)}</span>
           </p>
         )}
       </div>

@@ -1,11 +1,12 @@
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { getBaseURL } from "@lib/util/env"
 
 export type Crumb = { label: string; href?: string }
 
 /** Home › Category › Product, with schema.org BreadcrumbList for Google. */
-export default function Breadcrumbs({ items, countryCode, className = "" }: { items: Crumb[]; countryCode: string; className?: string }) {
+export default function Breadcrumbs({ items, countryCode, className = "", schema = true }: { items: Crumb[]; countryCode: string; className?: string; schema?: boolean }) {
   const all: Crumb[] = [{ label: "Home", href: "/" }, ...items]
-  const base = (process.env.NEXT_PUBLIC_BASE_URL || "").replace(/\/$/, "")
+  const base = getBaseURL().replace(/\/$/, "")
   const ld = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -17,13 +18,13 @@ export default function Breadcrumbs({ items, countryCode, className = "" }: { it
     })),
   }
   return (
-    <nav aria-label="Breadcrumb" className={`text-[13px] font-semibold text-blk-ink/60 ${className}`}>
+    <nav aria-label="Breadcrumb" className={`text-[13px] font-semibold text-blk-ink/70 ${className}`}>
       <ol className="flex flex-wrap items-center gap-1.5">
         {all.map((c, i) => (
           <li key={i} className="flex items-center gap-1.5 min-w-0">
-            {i > 0 && <span aria-hidden className="text-blk-ink/30">/</span>}
+            {i > 0 && <span aria-hidden className="text-blk-ink/70">/</span>}
             {c.href && i < all.length - 1 ? (
-              <LocalizedClientLink href={c.href} className="hover:text-blk-green hover:underline underline-offset-4 transition-colors">
+              <LocalizedClientLink href={c.href} className="hover:text-blk-leaf hover:underline underline-offset-4 transition-colors">
                 {c.label}
               </LocalizedClientLink>
             ) : (
@@ -32,7 +33,7 @@ export default function Breadcrumbs({ items, countryCode, className = "" }: { it
           </li>
         ))}
       </ol>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      {schema && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />}
     </nav>
   )
 }

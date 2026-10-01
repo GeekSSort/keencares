@@ -16,7 +16,7 @@ type Provider = { id: string }
 
 const PAY: Record<string, { title: string; sub: string; icon: IconName; colour: string; cta: string }> = {
   pp_system_default: { title: "Cash on Delivery", sub: "Pay the rider in cash when your parcel arrives.", icon: "cash", colour: "bg-blk-sun", cta: "Place order" },
-  pp_bkash_bkash: { title: "bKash", sub: "Pay now from your bKash account — fast & secure.", icon: "mobile", colour: "bg-[#E2136E] text-white", cta: "Pay with bKash" },
+  pp_bkash_bkash: { title: "bKash", sub: "Pay now from your bKash account - fast & secure.", icon: "mobile", colour: "bg-[#E2136E] text-white", cta: "Pay with bKash" },
   pp_sslcommerz_sslcommerz: { title: "Card, Nagad, Rocket & more", sub: "Visa, Mastercard, Amex, Nagad, Rocket, net banking (SSLCommerz).", icon: "card", colour: "bg-blk-sky", cta: "Pay securely" },
 }
 const SAVED = "kc_checkout"
@@ -142,8 +142,8 @@ export default function CheckoutForm({
   const fee = option ? Number((option as any).amount ?? 0) : null
   const money = (n: number) => convertToLocale({ amount: n, currency_code: cart.currency_code })
   const input = (err?: string) =>
-    `mt-1.5 h-[50px] w-full rounded-xl border-2 bg-white px-4 text-[16px] outline-none transition-all focus:border-blk-green focus:shadow-[0_0_0_3px_rgba(0,146,69,0.18)] small:mt-0 small:h-[52px] small:rounded-2xl small:focus:border-blk-ink small:focus:shadow-[0_0_0_4px_rgba(0,146,69,0.22)] ${err ? "!border-red-600 motion-safe:animate-kc-wiggle" : "border-blk-ink"}`
-  const label = "text-[13px] font-semibold text-blk-ink/60 small:text-[14px] small:font-bold small:text-blk-ink"
+    `mt-1.5 h-[50px] w-full rounded-xl border-2 bg-white px-4 text-[16px] outline-none transition-all focus:border-blk-green focus:shadow-[0_0_0_3px_rgba(0,135,63,0.18)] small:mt-0 small:h-[52px] small:rounded-2xl small:focus:border-blk-ink small:focus:shadow-[0_0_0_4px_rgba(0,135,63,0.22)] ${err ? "!border-red-600 motion-safe:animate-kc-wiggle" : "border-blk-ink"}`
+  const label = "text-[13px] font-semibold text-blk-ink/70 small:text-[14px] small:font-bold small:text-blk-ink"
   const err = (k: string) => (errors[k] ? <p className="mt-1 text-[13px] font-semibold text-red-700">{errors[k]}</p> : null)
   const cta = PAY[provider]?.cta || "Place order"
 
@@ -170,12 +170,12 @@ export default function CheckoutForm({
             {err("phone")}
           </div>
           <div>
-            <label htmlFor="co-email" className={label}>Email <span className="font-normal text-blk-ink/50">(optional)</span></label>
+            <label htmlFor="co-email" className={label}>Email <span className="font-normal text-blk-ink/70">(optional)</span></label>
             <input id="co-email" type="email" inputMode="email" autoComplete="email" autoCapitalize="off" spellCheck={false} value={f.email} onChange={set("email")} className={input(errors.email)} data-testid="shipping-email-input" />
             {err("email")}
           </div>
         </div>
-        <p className="mt-2 text-[13px] text-blk-ink/60">We&apos;ll text your order updates to this number.</p>
+        <p className="mt-2 text-[13px] text-blk-ink/70">We&apos;ll text your order updates to this number.</p>
       </Section>
 
       <Section n={2} title="Delivery address" phoneTitle="Delivery">
@@ -185,8 +185,8 @@ export default function CheckoutForm({
             <div className="small:hidden">
               <span className={label}>District</span>
               <button type="button" id="co-district-m" onClick={() => setDistrictOpen(true)} aria-haspopup="dialog" className={`${input(errors.district)} flex items-center justify-between gap-2 text-left active:bg-blk-paper`}>
-                <span className={`min-w-0 truncate ${f.district ? "" : "text-blk-ink/45"}`}>{f.district ? (isInsideDhaka(f.district) ? "Dhaka City (inside Dhaka)" : f.district) : "Choose district"}</span>
-                <Icon name="forward" size={18} className="shrink-0 text-blk-ink/35" />
+                <span className={`min-w-0 truncate ${f.district ? "" : "text-blk-ink/70"}`}>{f.district ? (isInsideDhaka(f.district) ? "Dhaka City (inside Dhaka)" : f.district) : "Choose district"}</span>
+                <Icon name="forward" size={18} className="shrink-0 text-blk-ink/70" />
               </button>
             </div>
             <label htmlFor="co-district" className={`${label} hidden small:inline`}>District</label>
@@ -214,7 +214,7 @@ export default function CheckoutForm({
           </div>
         </div>
         {!noteOpen ? (
-          <button type="button" onClick={() => setNoteOpen(true)} className="-ml-1 mt-2 flex min-h-[44px] items-center gap-1.5 rounded-lg px-1 text-[15px] font-semibold text-blk-green active:opacity-60 small:ml-0 small:mt-3 small:block small:min-h-0 small:px-0 small:text-[14px] small:font-bold small:text-blk-ink small:underline small:underline-offset-4"><Icon name="plus" size={18} className="shrink-0 small:hidden" /><span className="hidden small:inline">+ </span>Add a note for the rider</button>
+          <button type="button" onClick={() => setNoteOpen(true)} className="-ml-1 mt-2 flex min-h-[44px] items-center gap-1.5 rounded-lg px-1 text-[15px] font-semibold text-blk-leaf active:opacity-60 small:ml-0 small:mt-3 small:block small:min-h-0 small:px-0 small:text-[14px] small:font-bold small:text-blk-ink small:underline small:underline-offset-4"><Icon name="plus" size={18} className="shrink-0 small:hidden" /><span className="hidden small:inline">+ </span>Add a note for the rider</button>
         ) : (
           <div className="mt-4 motion-safe:animate-kc-fade-up">
             <label htmlFor="co-note" className={label}>Note for the rider</label>
@@ -235,7 +235,7 @@ export default function CheckoutForm({
               <p className="shrink-0 text-[17px] font-bold small:text-[18px] small:font-black" data-testid="delivery-option-price">{fee === 0 ? <span className="rounded-full bg-blk-green px-3 py-1 text-[14px] text-white">Free</span> : fee !== null ? money(fee) : ""}</p>
             </div>
           ) : (
-            <p className="p-3 text-[14px] font-semibold text-blk-ink/60 small:p-4">Choose your district to see the delivery charge.</p>
+            <p className="p-3 text-[14px] font-semibold text-blk-ink/70 small:p-4">Choose your district to see the delivery charge.</p>
           )}
         </div>
       </Section>
@@ -251,7 +251,7 @@ export default function CheckoutForm({
                 <span className={`flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] text-[22px] small:h-12 small:w-12 small:rounded-2xl small:border-2 small:border-blk-ink ${p.colour} transition-transform duration-300 ${on ? "small:-rotate-6 small:scale-110" : ""}`} aria-hidden><Icon name={p.icon} size={18} className="small:hidden" /><Icon name={p.icon} size={22} className="hidden small:block" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[16px] font-semibold small:font-black">{p.title}</span>
-                  <span className="block text-[13px] leading-snug text-blk-ink/55 small:leading-normal small:text-blk-ink/65">{p.sub}</span>
+                  <span className="block text-[13px] leading-snug text-blk-ink/70 small:leading-normal small:text-blk-ink/70">{p.sub}</span>
                 </span>
                 <span className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-2 transition-all small:h-6 small:w-6 small:border-blk-ink ${on ? "border-blk-green bg-blk-green" : "border-blk-ink/25 bg-white"} peer-focus-visible:ring-4 peer-focus-visible:ring-blk-green/40`}>
                   {on && <span className="h-2.5 w-2.5 rounded-full bg-white motion-safe:animate-kc-pop" />}
@@ -261,16 +261,16 @@ export default function CheckoutForm({
           })}
         </div>
         {provider !== "pp_system_default" && (
-          <p className="mt-3 flex items-start gap-2 text-[13px] font-semibold text-blk-ink/65 small:items-center motion-safe:animate-kc-fade-up"><Icon name="lock" size={16} className="shrink-0" />You&apos;ll finish paying on the secure {PAY[provider]?.title.split(",")[0]} page, then come straight back here.</p>
+          <p className="mt-3 flex items-start gap-2 text-[13px] font-semibold text-blk-ink/70 small:items-center motion-safe:animate-kc-fade-up"><Icon name="lock" size={16} className="shrink-0" />You&apos;ll finish paying on the secure {PAY[provider]?.title.split(",")[0]} page, then come straight back here.</p>
         )}
       </Section>
 
       <label className="flex items-start gap-3 px-1 text-[14px] leading-snug text-blk-ink/80 small:px-0 small:leading-normal small:text-blk-ink">
-        <input type="checkbox" checked={f.sms_ok} onChange={set("sms_ok")} className="mt-0.5 h-5 w-5 accent-[#009245]" />
-        <span>Text me offers and a reminder if I leave items in my bag. <span className="text-blk-ink/50">(Order updates are always sent.)</span></span>
+        <input type="checkbox" checked={f.sms_ok} onChange={set("sms_ok")} className="mt-0.5 h-5 w-5 accent-[#00873F]" />
+        <span>Text me offers and a reminder if I leave items in my bag. <span className="text-blk-ink/70">(Order updates are always sent.)</span></span>
       </label>
 
-      <p className="px-1 text-[13px] leading-snug text-blk-ink/55 small:hidden">
+      <p className="px-1 text-[13px] leading-snug text-blk-ink/70 small:hidden">
         By placing your order you agree to our <LocalizedClientLink href="/terms" className="underline">terms</LocalizedClientLink> and{" "}
         <LocalizedClientLink href="/returns" className="underline">return policy</LocalizedClientLink>.
       </p>
@@ -278,7 +278,7 @@ export default function CheckoutForm({
       {/* phones: fixed action bar (total + button); desktop: in-flow button */}
       <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-4 border-t border-blk-ink/10 bg-white/85 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur-xl backdrop-saturate-150 small:static small:z-10 small:block small:border-0 small:bg-transparent small:p-0 small:backdrop-blur-none">
         <div className="shrink-0 small:hidden">
-          <p className="text-[13px] leading-tight text-blk-ink/55">Total</p>
+          <p className="text-[13px] leading-tight text-blk-ink/70">Total</p>
           <p key={Number(cart.total)} className="text-[20px] font-extrabold leading-tight tabular-nums motion-safe:animate-kc-pop" data-testid="checkout-bar-total">{money(Number(cart.total))}</p>
         </div>
         <button
@@ -299,7 +299,7 @@ export default function CheckoutForm({
             </>
           )}
         </button>
-        <p className="mt-2 hidden text-center text-[12px] text-blk-ink/55 small:block">
+        <p className="mt-2 hidden text-center text-[12px] text-blk-ink/70 small:block">
           By placing your order you agree to our <LocalizedClientLink href="/terms" className="underline">terms</LocalizedClientLink> and{" "}
           <LocalizedClientLink href="/returns" className="underline">return policy</LocalizedClientLink>.
         </p>
@@ -321,7 +321,7 @@ function DistrictList({ query, setQuery, value, onPick }: { query: string; setQu
   return (
     <div>
       <div className="sticky top-0 z-10 -mx-4 bg-white px-4 pb-3">
-        <label className="flex h-11 items-center gap-2 rounded-xl bg-blk-paper px-3 text-blk-ink/50">
+        <label className="flex h-11 items-center gap-2 rounded-xl bg-blk-paper px-3 text-blk-ink/70">
           <Icon name="search" size={18} className="shrink-0" />
           <input
             type="search"
@@ -331,15 +331,15 @@ function DistrictList({ query, setQuery, value, onPick }: { query: string; setQu
             aria-label="Search districts"
             autoComplete="off"
             enterKeyHint="search"
-            className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-blk-ink outline-none placeholder:text-blk-ink/45"
+            className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-blk-ink outline-none placeholder:text-blk-ink/70"
           />
         </label>
       </div>
-      {groups.length === 0 && <p className="py-10 text-center text-[15px] text-blk-ink/55">No district matches “{query}”.</p>}
+      {groups.length === 0 && <p className="py-10 text-center text-[15px] text-blk-ink/70">No district matches “{query}”.</p>}
       <div className="grid gap-5">
         {groups.map((g) => (
           <section key={g.division}>
-            <h3 className="px-1 pb-1.5 text-[13px] font-semibold text-blk-ink/55">{g.division}</h3>
+            <h3 className="px-1 pb-1.5 text-[13px] font-semibold text-blk-ink/70">{g.division}</h3>
             <ul className="overflow-hidden rounded-xl bg-blk-paper">
               {g.districts.map((d) => {
                 const on = d === value
@@ -347,7 +347,7 @@ function DistrictList({ query, setQuery, value, onPick }: { query: string; setQu
                   <li key={d} className="[&+&]:border-t [&+&]:border-blk-ink/10">
                     <button type="button" onClick={() => onPick(d)} className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 text-left text-[16px] active:bg-blk-ink/5" aria-pressed={on}>
                       <span>{d === INSIDE_DHAKA ? "Dhaka City (inside Dhaka)" : d}</span>
-                      {on && <Icon name="check" size={20} className="shrink-0 text-blk-green" />}
+                      {on && <Icon name="check" size={20} className="shrink-0 text-blk-leaf" />}
                     </button>
                   </li>
                 )

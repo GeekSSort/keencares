@@ -38,13 +38,13 @@ export default function OrderRow({ order, index = 0 }: { order: HttpTypes.StoreO
           <span className="text-[17px] font-black" data-testid="order-id" data-value={order.display_id}>#{order.display_id}</span>
           <span className={`rounded-full border-2 border-blk-ink px-2.5 py-0.5 text-[12px] font-black ${stage.colour}`}>{stage.label}</span>
         </div>
-        <p className="mt-0.5 text-[13px] text-blk-ink/60" data-testid="order-created-date">
+        <p className="mt-0.5 text-[13px] text-blk-ink/70" data-testid="order-created-date">
           {new Date(order.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · {count} item{count === 1 ? "" : "s"}
         </p>
       </div>
       <span className="text-right">
         <span className="block text-[17px] font-black" data-testid="order-amount">{convertToLocale({ amount: Number(order.total), currency_code: order.currency_code })}</span>
-        <span className="text-[13px] font-bold text-blk-green group-hover:underline">Details →</span>
+        <span className="text-[13px] font-bold text-blk-leaf group-hover:underline">Details →</span>
       </span>
     </LocalizedClientLink>
   )
@@ -67,12 +67,12 @@ export function OrderListRow({ order }: { order: HttpTypes.StoreOrder }) {
           <span className="text-[16px] font-semibold">Order #{order.display_id}</span>
           <span className={`rounded-full px-2 py-px text-[11px] font-bold ${stage.colour}`}>{stage.label}</span>
         </span>
-        <span className="mt-0.5 block text-[13px] text-blk-ink/55">
+        <span className="mt-0.5 block text-[13px] text-blk-ink/70">
           {new Date(order.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · {count} item{count === 1 ? "" : "s"}
         </span>
       </span>
       <span className="shrink-0 text-[15px] font-semibold">{convertToLocale({ amount: Number(order.total), currency_code: order.currency_code })}</span>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-blk-ink/30" aria-hidden><path d="M9 6l6 6-6 6" /></svg>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-blk-ink/70" aria-hidden><path d="M9 6l6 6-6 6" /></svg>
     </LocalizedClientLink>
   )
 }

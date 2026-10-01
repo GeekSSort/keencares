@@ -1,17 +1,10 @@
 import { Bundle } from "@lib/data/bundles"
-import { themeFor } from "@lib/util/category-theme"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import MobileHero from "./mobile-hero"
-import HeroStage, { BundleTileData, DealTileData, Slide } from "./hero-stage"
-
-const toItem = (p: HttpTypes.StoreProduct) => ({
-  handle: p.handle,
-  title: p.title,
-  thumbnail: p.thumbnail!,
-  price: getProductPrice({ product: p }).cheapestPrice?.calculated_price,
-})
+import { themeFor } from "@lib/util/category-theme"
+import HeroStage, { BundleTileData, CatSlide, DealTileData } from "./hero-stage"
 
 /** The product with the biggest discount right now (single-variant products can be added straight from the tile). */
 function pickDeal(products: HttpTypes.StoreProduct[]): DealTileData | null {
@@ -55,60 +48,44 @@ function pickBundle(bundles: Bundle[]): BundleTileData | null {
   }
 }
 
+/** Today's deal. The page keeps it out of the rails below so nothing shows twice. */
+export function pickHero(pool: HttpTypes.StoreProduct[]) {
+  const seen = new Set<string>()
+  const unique = pool.filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)))
+  const deal = pickDeal(unique)
+  return { deal }
+}
+
 export default function Hero({
-  featured,
   pool,
   categories,
   bundles,
 }: {
-  featured: HttpTypes.StoreProduct[]
-  /** every product loaded for the home page — used to find today's deal */
+  /** every product loaded for the home page, used to find today's deal */
   pool: HttpTypes.StoreProduct[]
   categories: { handle: string; name: string; description?: string | null; products: HttpTypes.StoreProduct[] }[]
   bundles: Bundle[]
 }) {
-  const slides: Slide[] = [
-    {
-      key: "brand",
-      label: "KeenCares",
-      lines: ["সঠিক পণ্য,", "সঠিক যত্ন"],
-      sub: "Original supplements, health care and beauty from the USA, UK and Korea — with batch and expiry on every product. Pay in cash when it arrives.",
-      cta: { label: "Shop best sellers", href: "#best-sellers" },
-      theme: themeFor("supplements"),
-      products: featured.filter((p) => p.thumbnail).slice(0, 3).map(toItem),
-    },
-    ...categories
-      .filter((c) => c.handle !== "supplements" && c.products.filter((p) => p.thumbnail).length >= 2)
-      .slice(0, 4)
-      .map((c) => {
-        const parts = c.name.split(" & ")
-        return {
-          key: c.handle,
-          label: c.name,
-          lines: parts.length > 1 ? [parts[0] + " &", parts[1]] : [c.name],
-          sub: c.description || "",
-          cta: { label: `Shop ${c.name}`, href: `/categories/${c.handle}` },
-          theme: themeFor(c.handle),
-          products: c.products.filter((p) => p.thumbnail).slice(0, 3).map(toItem),
-        }
-      }),
-  ]
-
-  const seen = new Set<string>()
-  const unique = pool.filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)))
-
-  const deal = pickDeal(unique)
+  const { deal } = pickHero(pool)
   const bun = pickBundle(bundles)
+  const cats: CatSlide[] = categories
+    .filter((c) => c.handle !== "supplements" && c.products.filter((p) => p.thumbnail).length >= 3)
+    .slice(0, 4)
+    .map((c) => ({
+      handle: c.handle,
+      name: c.name,
+      description: c.description,
+      theme: themeFor(c.handle),
+      products: c.products.filter((p) => p.thumbnail).slice(0, 3).map((p) => ({ handle: p.handle, title: p.title, thumbnail: p.thumbnail!, price: getProductPrice({ product: p }).cheapestPrice?.calculated_price })),
+    }))
   return (
     <>
       <MobileHero
-        slides={slides}
         deal={deal}
         bundle={bun}
-        categories={categories.map((c) => ({ handle: c.handle, name: c.name, thumbnail: c.products.find((p) => p.thumbnail)?.thumbnail }))}
       />
       <div className="hidden small:block">
-        <HeroStage slides={slides} deal={deal} bundle={bun} />
+        <HeroStage cats={cats} deal={deal} bundle={bun} />
       </div>
     </>
   )

@@ -14,12 +14,12 @@ export default function Totals({ cart, showShipping = true }: { cart: HttpTypes.
   return (
     <dl className="grid gap-2 text-[15px]" data-testid="cart-totals">
       <div className="flex justify-between"><dt className="text-blk-ink/70">Items</dt><dd className="font-bold" data-testid="cart-subtotal">{money(compare || itemSub)}</dd></div>
-      {priceSavings > 0 && <div className="flex justify-between text-blk-green"><dt>Offers &amp; bundles</dt><dd className="font-bold">−{money(priceSavings)}</dd></div>}
-      {discount > 0 && <div className="flex justify-between text-blk-green"><dt>Promo code</dt><dd className="font-bold" data-testid="cart-discount">−{money(discount)}</dd></div>}
+      {priceSavings > 0 && <div className="flex justify-between text-blk-leaf"><dt>Offers &amp; bundles</dt><dd className="font-bold">−{money(priceSavings)}</dd></div>}
+      {discount > 0 && <div className="flex justify-between text-blk-leaf"><dt>Promo code</dt><dd className="font-bold" data-testid="cart-discount">−{money(discount)}</dd></div>}
       {showShipping && (
         <div className="flex justify-between">
           <dt className="text-blk-ink/70">Delivery</dt>
-          <dd className="font-bold" data-testid="cart-shipping">{hasShipping ? (shipping ? money(shipping) : <span className="text-blk-green">Free</span>) : <span className="text-blk-ink/50 font-semibold">At checkout</span>}</dd>
+          <dd className="font-bold" data-testid="cart-shipping">{hasShipping ? (shipping ? money(shipping) : <span className="text-blk-leaf">Free</span>) : <span className="text-blk-ink/70 font-semibold">At checkout</span>}</dd>
         </div>
       )}
       <div className="mt-1 flex items-baseline justify-between border-t-2 border-blk-ink pt-3">

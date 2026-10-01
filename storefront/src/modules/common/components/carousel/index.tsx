@@ -8,11 +8,14 @@ export default function Carousel({
   tone = "light",
   label,
   header,
+  autoplay = false,
 }: {
   children: React.ReactNode
   tone?: "light" | "dark"
   label: string
   header?: React.ReactNode
+  /** advance one card every few seconds; pauses on hover / focus / touch and while off-screen */
+  autoplay?: boolean
 }) {
   const track = useRef<HTMLUListElement>(null)
   const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null)
@@ -32,6 +35,30 @@ export default function Carousel({
     window.addEventListener("resize", update)
     return () => window.removeEventListener("resize", update)
   }, [])
+
+  const held = useRef(false)
+  const visible = useRef(false)
+  const releaseTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+
+  useEffect(() => {
+    const el = track.current
+    if (!autoplay || !el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const io = new IntersectionObserver(([e]) => (visible.current = e.isIntersecting), { threshold: 0.3 })
+    io.observe(el)
+    const id = setInterval(() => {
+      if (held.current || !visible.current) return
+      if (el.scrollLeft + el.clientWidth > el.scrollWidth - 8) return el.scrollTo({ left: 0, behavior: "smooth" })
+      const [a, b] = [el.children[0] as HTMLElement, el.children[1] as HTMLElement]
+      el.scrollBy({ left: b ? b.offsetLeft - a.offsetLeft : a.offsetWidth, behavior: "smooth" })
+    }, 3200)
+    return () => {
+      io.disconnect()
+      clearInterval(id)
+      clearTimeout(releaseTimer.current)
+    }
+  }, [autoplay])
+
+  const hold = (on: boolean) => (held.current = on)
 
   const page = (dir: 1 | -1) => {
     const el = track.current
@@ -76,8 +103,20 @@ export default function Carousel({
       : "border-blk-ink text-blk-ink hover:bg-blk-ink hover:text-white"
 
   return (
-    <div role="region" aria-label={label}>
-      <div className="flex items-end justify-between gap-6 mb-7 small:mb-9">
+    <div
+      role="region"
+      aria-label={label}
+      onPointerEnter={(e) => e.pointerType === "mouse" && hold(true)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && hold(false)}
+      onFocusCapture={() => hold(true)}
+      onBlurCapture={() => hold(false)}
+      onTouchStart={() => {
+        hold(true)
+        clearTimeout(releaseTimer.current)
+        releaseTimer.current = setTimeout(() => hold(false), 8000)
+      }}
+    >
+      {header && <div className="flex items-end justify-between gap-6 mb-7 small:mb-9">
       <div className="min-w-0">{header}</div>
       <div className="hidden small:flex shrink-0 gap-2">
         {([-1, 1] as const).map((dir) => (
@@ -95,7 +134,7 @@ export default function Carousel({
           </button>
         ))}
       </div>
-      </div>
+      </div>}
       <ul
         ref={track}
         onScroll={update}

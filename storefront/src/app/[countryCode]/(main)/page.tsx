@@ -1,6 +1,8 @@
 import { Metadata } from "next"
 
 import { listBundles } from "@lib/data/bundles"
+import { getBaseURL } from "@lib/util/env"
+import { SITE } from "@lib/site"
 import { listCategories } from "@lib/data/categories"
 import { listCollections } from "@lib/data/collections"
 import { listProducts } from "@lib/data/products"
@@ -9,14 +11,14 @@ import { getTagIds } from "@lib/data/tags"
 import BlogTeaser from "@modules/home/components/blog-teaser"
 import BrandMarquee from "@modules/home/components/brand-marquee"
 import CategoryBento from "@modules/home/components/category-bento"
-import Hero from "@modules/home/components/hero"
-import NeedShelf from "@modules/home/components/need-shelf"
+import Hero, { pickHero } from "@modules/home/components/hero"
 import ProductSection from "@modules/home/components/product-section"
 
 export const metadata: Metadata = {
-  title: "KeenCares | Original Healthcare, Supplements & Beauty in Bangladesh",
+  title: { absolute: "KeenCares | Original Healthcare, Supplements & Beauty in Bangladesh" },
   description:
     "Buy original imported supplements, healthcare, beauty and baby care products online in Bangladesh. Cash on delivery all over the country.",
+  alternates: { canonical: `/${process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"}` },
 }
 
 export default async function Home(props: { params: Promise<{ countryCode: string }> }) {
@@ -53,12 +55,41 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
   ])
 
   const featured = bestSellers.length ? bestSellers : newest
+  const heroPool = [...bestSellers, ...trending, ...newest, ...perCategory.flatMap((c) => c.products)]
+  // the hero already features today's deal, so the rails below skip it
+  const { deal } = pickHero(heroPool)
+  const inHero = new Set([deal?.handle])
+  const bestSellerRail = featured.filter((p) => !inHero.has(p.handle))
+
+  const base = getBaseURL()
+  const ld = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "@id": `${base}/#org`,
+      name: SITE.name,
+      url: base,
+      logo: `${base}/keencares-logo.svg`,
+      sameAs: [SITE.facebook, SITE.instagram].filter(Boolean),
+      contactPoint: [{ "@type": "ContactPoint", telephone: SITE.phone, email: SITE.email, contactType: "customer service", areaServed: "BD", availableLanguage: ["en", "bn"] }],
+      address: { "@type": "PostalAddress", streetAddress: SITE.address, addressCountry: "BD" },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "@id": `${base}/#website`,
+      url: `${base}/${countryCode}`,
+      name: SITE.name,
+      publisher: { "@id": `${base}/#org` },
+      potentialAction: { "@type": "SearchAction", target: `${base}/${countryCode}/store?q={search_term_string}`, "query-input": "required name=search_term_string" },
+    },
+  ]
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <Hero
-        featured={featured}
-        pool={[...bestSellers, ...trending, ...newest, ...perCategory.flatMap((c) => c.products)]}
+        pool={heroPool}
         categories={perCategory}
         bundles={bundles}
       />
@@ -68,7 +99,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
         title="Best sellers"
         subtitle="What our customers reorder most"
         href="/store"
-        products={featured}
+        products={bestSellerRail}
       />
       <CategoryBento
         categories={perCategory
@@ -80,7 +111,6 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
             images: c.products.map((p) => p.thumbnail).filter(Boolean) as string[],
           }))}
       />
-      <NeedShelf categories={perCategory} />
       <ProductSection
         title="Trending now"
         subtitle="Popular picks this week"
@@ -88,6 +118,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
         products={trending}
         tone="dark"
         layout="carousel"
+        autoplay
       />
       <ProductSection title="New arrivals" href="/store?sortBy=created_at" products={newest} layout="carousel" />
       <BlogTeaser />

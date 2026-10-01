@@ -13,6 +13,7 @@ type Params = {
     sortBy?: SortOptions
     page?: string
     q?: string
+    brand?: string
   }>
   params: Promise<{
     countryCode: string
@@ -22,13 +23,14 @@ type Params = {
 export default async function StorePage(props: Params) {
   const params = await props.params;
   const searchParams = await props.searchParams;
-  const { sortBy, page, q } = searchParams
+  const { sortBy, page, q, brand } = searchParams
 
   return (
     <StoreTemplate
       sortBy={sortBy}
       page={page}
       q={q}
+      brand={brand}
       countryCode={params.countryCode}
     />
   )

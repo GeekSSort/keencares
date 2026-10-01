@@ -6,22 +6,25 @@ import SkeletonProductGrid from "@modules/skeletons/templates/skeleton-product-g
 import RefinementList from "@modules/store/components/refinement-list"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 import PaginatedProducts from "@modules/store/templates/paginated-products"
-import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { HttpTypes } from "@medusajs/types"
 import { themeFor } from "@lib/util/category-theme"
+import { listCollections } from "@lib/data/collections"
 import { listProducts } from "@lib/data/products"
 import { LargeTitle } from "@modules/mobile/list"
+import Breadcrumbs from "@modules/common/components/breadcrumbs"
 import MobileSortBar from "@modules/store/components/refinement-list/mobile-sort-bar"
 
 export default async function CategoryTemplate({
   category,
   sortBy,
   page,
+  brand,
   countryCode,
 }: {
   category: HttpTypes.StoreProductCategory
   sortBy?: SortOptions
   page?: string
+  brand?: string
   countryCode: string
 }) {
   const pageNumber = page ? parseInt(page) : 1
@@ -46,9 +49,21 @@ export default async function CategoryTemplate({
     .then(({ response }) => response.count)
     .catch(() => null)
   const children = category.category_children ?? []
+  // brands that actually have products in this category
+  const brands = await listProducts({ countryCode, queryParams: { category_id: [category.id], limit: 100, fields: "id,*collection" } })
+    .then(({ response }) => {
+      const seen = new Map<string, string>()
+      response.products.forEach((p) => p.collection && seen.set(p.collection.handle, p.collection.title))
+      return Array.from(seen, ([handle, title]) => ({ handle, title })).sort((a, b) => a.title.localeCompare(b.title))
+    })
+    .catch(() => [])
+  const activeBrand = brands.length ? await listCollections({ fields: "id,handle", limit: "100" }).then(({ collections }) => collections.find((c) => c.handle === brand)).catch(() => undefined) : undefined
 
   return (
     <>
+    <div className="content-container pt-3 small:hidden [&_ol]:justify-center">
+      <Breadcrumbs countryCode={countryCode} items={[...[...parents].reverse().map((p) => ({ label: p.name, href: `/categories/${p.handle}` })), { label: category.name }]} />
+    </div>
     {/* Phone: large title (the top bar has the back button) */}
     <LargeTitle
       title={category.name}
@@ -57,15 +72,7 @@ export default async function CategoryTemplate({
     {/* Desktop: colour-block banner in the category's colour */}
     <section className="hidden border-b-2 border-blk-ink small:block" style={{ background: theme.bg, color: theme.fg }}>
       <div className="content-container py-12 small:py-16">
-        {parents.length > 0 && (
-          <p className="mb-3 text-[14px] font-bold opacity-80">
-            {parents.map((p) => (
-              <LocalizedClientLink key={p.id} href={`/categories/${p.handle}`} className="mr-2 hover:underline">
-                {p.name} /
-              </LocalizedClientLink>
-            ))}
-          </p>
-        )}
+        <Breadcrumbs schema={false} className="mb-3 !text-inherit opacity-80" countryCode={countryCode} items={[...[...parents].reverse().map((p) => ({ label: p.name, href: `/categories/${p.handle}` })), { label: category.name }]} />
         <h1 className="kc-shout text-[64px] small:text-[128px] motion-safe:animate-kc-fade-up" data-testid="category-page-title">
           {category.name}
         </h1>
@@ -82,7 +89,7 @@ export default async function CategoryTemplate({
         sortBy={sort}
         links={children.map((c) => ({ href: `/categories/${c.handle}`, label: c.name }))}
       />
-      <RefinementList sortBy={sort} data-testid="sort-by-container" />
+      <RefinementList sortBy={sort} brands={brands} activeBrand={activeBrand?.handle} data-testid="sort-by-container" />
       <div className="w-full">
         {category.category_children && (
           <div className="mb-8 hidden text-base-large small:block">
@@ -108,6 +115,7 @@ export default async function CategoryTemplate({
             sortBy={sort}
             page={pageNumber}
             categoryId={category.id}
+            collectionId={activeBrand?.id}
             countryCode={countryCode}
           />
         </Suspense>

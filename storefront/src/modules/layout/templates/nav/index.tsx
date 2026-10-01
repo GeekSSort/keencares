@@ -89,13 +89,13 @@ export default async function Nav() {
             </LocalizedClientLink>
             <LocalizedClientLink
               href="/blog"
-              className="hidden small:inline-flex text-[15px] font-semibold hover:text-blk-green"
+              className="hidden small:inline-flex items-center py-2 text-[15px] font-semibold hover:text-blk-leaf"
             >
               Blog
             </LocalizedClientLink>
             <ThemeToggle />
             <LocalizedClientLink
-              className="hidden small:flex items-center gap-x-2 text-[15px] font-semibold hover:text-blk-green"
+              className="hidden small:flex items-center gap-x-2 py-2 text-[15px] font-semibold hover:text-blk-leaf"
               href="/account"
               data-testid="nav-account-link"
             >

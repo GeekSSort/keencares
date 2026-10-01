@@ -35,4 +35,4 @@ export const SITE = {
   returns: { requestDays: 5, returnDays: 7, damagedHours: 48, refundBusinessDays: 10, cancelHours: 24 },
 }
 
-export const daysLabel = ([a, b]: [number, number]) => (a === b ? `${a} day${a === 1 ? "" : "s"}` : `${a}–${b} days`)
+export const daysLabel = ([a, b]: [number, number]) => (a === b ? `${a} day${a === 1 ? "" : "s"}` : `${a}-${b} days`)

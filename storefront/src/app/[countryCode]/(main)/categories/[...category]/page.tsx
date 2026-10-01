@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 
 import { getCategoryByHandle, listCategories } from "@lib/data/categories"
 import { listRegions } from "@lib/data/regions"
+import { getBaseURL } from "@lib/util/env"
 import { StoreRegion } from "@medusajs/types"
 import CategoryTemplate from "@modules/categories/templates"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
@@ -12,6 +13,7 @@ type Props = {
   searchParams: Promise<{
     sortBy?: SortOptions
     page?: string
+    brand?: string
   }>
 }
 
@@ -47,16 +49,18 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   try {
     const productCategory = await getCategoryByHandle(params.category)
 
-    const title = productCategory.name + " | KeenCares"
-
-    const description = productCategory.description ?? `${title} category.`
+    const title = productCategory.name
+    const description =
+      productCategory.description ||
+      `Shop original ${title} online in Bangladesh. Cash on delivery all over the country.`
 
     return {
-      title: `${title} | KeenCares`,
+      title,
       description,
       alternates: {
-        canonical: `${params.category.join("/")}`,
+        canonical: `${getBaseURL()}/${params.countryCode}/categories/${params.category.join("/")}`,
       },
+      openGraph: { title, description },
     }
   } catch (error) {
     notFound()
@@ -66,7 +70,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function CategoryPage(props: Props) {
   const searchParams = await props.searchParams
   const params = await props.params
-  const { sortBy, page } = searchParams
+  const { sortBy, page, brand } = searchParams
 
   const productCategory = await getCategoryByHandle(params.category)
 
@@ -79,6 +83,7 @@ export default async function CategoryPage(props: Props) {
       category={productCategory}
       sortBy={sortBy}
       page={page}
+      brand={brand}
       countryCode={params.countryCode}
     />
   )

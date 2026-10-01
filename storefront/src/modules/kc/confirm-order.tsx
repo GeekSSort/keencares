@@ -48,7 +48,7 @@ export default function ConfirmOrder({ initial, token }: { initial: ConfirmView;
             ? "ধন্যবাদ! আমরা এখনই প্যাক করছি। কুরিয়ারে দিলে SMS-এ ট্র্যাকিং নম্বর পাবেন।"
             : state === "cancelled"
               ? "অর্ডারটি বাতিল হয়েছে। ভুল করে হলে আবার অর্ডার করুন।"
-              : "ক্যাশ অন ডেলিভারি অর্ডারটি নিশ্চিত করুন — তাহলেই আমরা পাঠিয়ে দেব।"}
+              : "ক্যাশ অন ডেলিভারি অর্ডারটি নিশ্চিত করুন - তাহলেই আমরা পাঠিয়ে দেব।"}
         </p>
 
         <div className="mt-8 w-full max-w-md rounded-3xl border-2 border-blk-ink bg-white p-5 text-left text-blk-ink shadow-[6px_6px_0_rgb(var(--kc-shadow))]">

@@ -19,7 +19,7 @@ export default async function PrivacyPage(props: { params: Promise<{ countryCode
       body: (
         <ul>
           <li><b>Order details:</b> your name, mobile number, delivery address, e-mail (optional) and what you buy.</li>
-          <li><b>Account details:</b> your mobile number and password (stored only as a secure hash — we can&apos;t read it).</li>
+          <li><b>Account details:</b> your mobile number and password (stored only as a secure hash - we can&apos;t read it).</li>
           <li><b>What you send us:</b> reviews, review photos and messages from the contact form.</li>
           <li><b>Technical data:</b> basic device and browser information, and cookies that keep your bag and login working.</li>
         </ul>
@@ -32,7 +32,7 @@ export default async function PrivacyPage(props: { params: Promise<{ countryCode
         <ul>
           <li>to process, confirm, deliver and support your orders, including SMS updates;</li>
           <li>to let you sign in with your phone number and see your orders;</li>
-          <li>to prevent fraud — for example, we look at past delivery and cancellation history for a phone number before shipping cash-on-delivery orders;</li>
+          <li>to prevent fraud - for example, we look at past delivery and cancellation history for a phone number before shipping cash-on-delivery orders;</li>
           <li>to answer your questions and complaints;</li>
           <li>to send stock alerts or reminders you asked for. Marketing messages are only sent if you agreed, and you can opt out any time.</li>
         </ul>
@@ -46,7 +46,7 @@ export default async function PrivacyPage(props: { params: Promise<{ countryCode
           <p>We <b>never sell</b> your personal data. We share only what&apos;s needed with:</p>
           <ul>
             <li><b>Couriers</b> (e.g. Steadfast, Pathao): name, phone, address and the amount to collect;</li>
-            <li><b>Payment providers</b> (bKash, SSLCommerz): to take and refund payments. Card numbers and PINs go straight to them — we never see them;</li>
+            <li><b>Payment providers</b> (bKash, SSLCommerz): to take and refund payments. Card numbers and PINs go straight to them - we never see them;</li>
             <li><b>SMS and e-mail providers:</b> to deliver our messages to you;</li>
             <li><b>Authorities</b>, when the law requires it.</li>
           </ul>

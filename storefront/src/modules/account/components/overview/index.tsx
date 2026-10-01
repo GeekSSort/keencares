@@ -36,9 +36,9 @@ function PhoneOverview({ customer, orders, active, completion }: { customer: Htt
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[20px] font-semibold leading-tight">{name}</span>
-          <span className="mt-0.5 block truncate text-[15px] text-blk-ink/55">{customer?.phone || email || "Add your details"}</span>
+          <span className="mt-0.5 block truncate text-[15px] text-blk-ink/70">{customer?.phone || email || "Add your details"}</span>
         </span>
-        <Icon name="forward" size={18} className="shrink-0 text-blk-ink/30" />
+        <Icon name="forward" size={18} className="shrink-0 text-blk-ink/70" />
       </LocalizedClientLink>
 
       <ListGroup title="Orders">

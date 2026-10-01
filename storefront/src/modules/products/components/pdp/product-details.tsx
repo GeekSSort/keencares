@@ -45,7 +45,7 @@ export default function ProductDetails({ product }: { product: HttpTypes.StorePr
               <ul className="grid gap-2">
                 {highlights.map((h, i) => (
                   <li key={i} className="flex items-start gap-2.5">
-                    <Icon name="check" size={18} className="mt-0.5 shrink-0 text-blk-green" />
+                    <Icon name="check" size={18} className="mt-0.5 shrink-0 text-blk-leaf" />
                     <span>{h}</span>
                   </li>
                 ))}
@@ -71,12 +71,12 @@ export default function ProductDetails({ product }: { product: HttpTypes.StorePr
                 <dl className="divide-y divide-blk-ink/10">
                   {shown.map(([k, v]) => (
                     <div key={k} className="flex justify-between gap-4 py-2">
-                      <dt className="text-blk-ink/55">{k}</dt>
+                      <dt className="text-blk-ink/70">{k}</dt>
                       <dd className="min-w-0 break-words text-right font-semibold text-blk-ink">{v}</dd>
                     </div>
                   ))}
                 </dl>
-                <p className="mt-2 text-[13px] text-blk-ink/55">Always read the label. Supplements are not a substitute for a varied diet or medical advice.</p>
+                <p className="mt-2 text-[13px] text-blk-ink/70">Always read the label. Supplements are not a substitute for a varied diet or medical advice.</p>
               </>
             ),
           },
@@ -97,7 +97,7 @@ export default function ProductDetails({ product }: { product: HttpTypes.StorePr
                   <Icon name={row.icon} size={18} />
                 </span>
                 <span className="min-w-0 flex-1 text-[16px]">{row.title}</span>
-                <Icon name="down" size={18} className="shrink-0 text-blk-ink/35 transition-transform duration-300 group-open/row:rotate-180" />
+                <Icon name="down" size={18} className="shrink-0 text-blk-ink/70 transition-transform duration-300 group-open/row:rotate-180" />
               </summary>
               <div className="px-4 pb-4 text-[15px] leading-relaxed text-blk-ink/80 motion-safe:animate-[kc-fade-up_.3s_ease-out_both]">{row.body}</div>
             </details>
@@ -131,7 +131,7 @@ export default function ProductDetails({ product }: { product: HttpTypes.StorePr
           <dl className="divide-y-2 divide-dashed divide-blk-ink/10">
             {shown.map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4 px-5 py-3 text-[15px]">
-                <dt className="text-blk-ink/60">{k}</dt>
+                <dt className="text-blk-ink/70">{k}</dt>
                 <dd className="text-right font-bold">{v}</dd>
               </div>
             ))}

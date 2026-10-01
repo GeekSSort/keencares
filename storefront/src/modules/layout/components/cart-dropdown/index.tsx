@@ -124,7 +124,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
                       <span className="text-[15px] font-bold">Subtotal</span>
                       <span key={subtotal} className="kc-shout text-[32px] motion-safe:animate-kc-pop" data-testid="cart-subtotal">{convertToLocale({ amount: subtotal, currency_code: currency })}</span>
                     </div>
-                    <p className="text-[13px] text-blk-ink/60">Delivery is calculated at checkout.</p>
+                    <p className="text-[13px] text-blk-ink/70">Delivery is calculated at checkout.</p>
                     <div className="mt-3 grid grid-cols-[1fr_1.4fr] gap-2">
                       <LocalizedClientLink href="/cart" className="flex h-[52px] items-center justify-center rounded-full border-2 border-blk-ink bg-white py-3.5 text-[15px] font-bold" data-testid="go-to-cart-button">View bag</LocalizedClientLink>
                       <LocalizedClientLink href="/checkout" className="flex h-[52px] items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime py-3.5 text-[16px] font-black shadow-[3px_3px_0_rgb(var(--kc-shadow))] transition-transform hover:-translate-y-0.5" data-testid="checkout-button">
@@ -139,7 +139,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
                     <span className="flex h-28 w-28 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime"><BagIcon size={48} /></span>
                   </div>
                   <p className="kc-shout mt-6 text-[40px]">Your bag is empty</p>
-                  <p className="mt-1 text-[15px] text-blk-ink/70">Vitamins, skincare, baby care — start with a bestseller.</p>
+                  <p className="mt-1 text-[15px] text-blk-ink/70">Vitamins, skincare, baby care - start with a bestseller.</p>
                   <LocalizedClientLink href="/store" className="mt-6 inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-blk-ink px-6 font-bold text-white transition-transform hover:-translate-y-0.5">Start shopping</LocalizedClientLink>
                   <LocalizedClientLink href="/bundles" className="mt-3 text-[14px] font-bold underline underline-offset-4">or see bundle offers</LocalizedClientLink>
                 </div>

@@ -1,4 +1,4 @@
-import { getBaseURL } from "@lib/util/env"
+import { allowIndexing, getBaseURL } from "@lib/util/env"
 import { Metadata, Viewport } from "next"
 import Pwa from "@modules/layout/components/app-shell/pwa"
 import { THEME_SCRIPT } from "@modules/layout/components/theme/theme-script"
@@ -13,6 +13,7 @@ import "styles/globals.css"
 
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseURL()),
+  ...(allowIndexing() ? {} : { robots: { index: false, follow: false } }),
   title: {
     default: "KeenCares | Original Healthcare, Supplements & Beauty in Bangladesh",
     template: "%s | KeenCares",
@@ -34,7 +35,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover", // lets bottom bars sit above the iPhone home indicator
-  themeColor: "#009245",
+  themeColor: "#00873F",
 }
 
 export default function RootLayout(props: { children: React.ReactNode }) {
@@ -45,7 +46,8 @@ export default function RootLayout(props: { children: React.ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="font-sans text-blk-ink bg-white antialiased">
-        <main className="relative">{props.children}</main>
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-full focus:bg-blk-ink focus:px-5 focus:py-3 focus:font-bold focus:text-white">Skip to content</a>
+        <main id="main" tabIndex={-1} className="relative outline-none">{props.children}</main>
         <Pwa />
       </body>
     </html>

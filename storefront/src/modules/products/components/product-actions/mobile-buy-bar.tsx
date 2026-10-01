@@ -8,7 +8,7 @@ type Mode = "buy" | "choose" | "notify" | "restricted"
 const base =
   "flex h-[50px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[16px] font-bold transition-[transform,opacity,background-color] duration-150 active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100"
 const primary = `${base} bg-blk-green text-white`
-const secondary = `${base} bg-blk-paper text-blk-green`
+const secondary = `${base} bg-blk-paper text-blk-leaf`
 
 /**
  * Phones only. iOS-style sticky action bar at the very bottom (the tab bar is
@@ -52,7 +52,7 @@ export default function MobileBuyBar({
         {mode === "restricted" ? (
           <div className="min-w-0 flex-1">
             <p className="text-[15px] font-bold leading-tight">Prescription item</p>
-            <p className="text-[13px] leading-tight text-blk-ink/55">Order by phone</p>
+            <p className="text-[13px] leading-tight text-blk-ink/70">Order by phone</p>
           </div>
         ) : (
           <div className="min-w-0 shrink-0">
@@ -61,7 +61,7 @@ export default function MobileBuyBar({
             ) : (
               <span className="block h-5 w-16 rounded bg-blk-paper motion-safe:animate-pulse" />
             )}
-            {was && <p className="text-[13px] leading-tight text-blk-ink/45 line-through tabular-nums">{was}</p>}
+            {was && <p className="text-[13px] leading-tight text-blk-ink/70 line-through tabular-nums">{was}</p>}
           </div>
         )}
 

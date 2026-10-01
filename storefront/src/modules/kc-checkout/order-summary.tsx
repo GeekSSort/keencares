@@ -29,10 +29,10 @@ export default function OrderSummary({ cart }: { cart: HttpTypes.StoreCart }) {
           <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] bg-blk-lime text-blk-ink"><Icon name="bag" size={18} /></span>
           <span className="min-w-0 flex-1 text-[16px]">
             {open ? "Hide" : "Show"} order summary
-            <span className="block text-[13px] text-blk-ink/55">{itemCount(cart)} {itemCount(cart) === 1 ? "item" : "items"}</span>
+            <span className="block text-[13px] text-blk-ink/70">{itemCount(cart)} {itemCount(cart) === 1 ? "item" : "items"}</span>
           </span>
           <span className="shrink-0 text-[17px] font-bold tabular-nums">{convertToLocale({ amount: Number(cart.total), currency_code: cart.currency_code })}</span>
-          <Icon name="down" size={18} className={`shrink-0 text-blk-ink/40 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
+          <Icon name="down" size={18} className={`shrink-0 text-blk-ink/70 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
         </button>
         <div className={`grid transition-all duration-300 ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`} aria-hidden={!open}>
           <div className="overflow-hidden">

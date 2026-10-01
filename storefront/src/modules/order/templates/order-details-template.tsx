@@ -53,7 +53,7 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
             {STEPS.map((s, i) => (
               <li key={s} className="min-w-0">
                 <span className={`block h-1.5 rounded-full ${i <= at ? "bg-blk-green" : "bg-blk-ink/10"}`} />
-                <span className={`mt-1.5 block truncate text-[12px] ${i <= at ? "font-semibold" : "text-blk-ink/45"}`}>{s}</span>
+                <span className={`mt-1.5 block truncate text-[12px] ${i <= at ? "font-semibold" : "text-blk-ink/70"}`}>{s}</span>
               </li>
             ))}
           </ol>
@@ -81,7 +81,7 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] leading-snug line-clamp-2">{i.product_title || i.title}</span>
-              <span className="mt-0.5 block text-[13px] text-blk-ink/55">
+              <span className="mt-0.5 block text-[13px] text-blk-ink/70">
                 {i.quantity} × {money(Number(i.unit_price))}
                 {(i.metadata as any)?.kc_bundle_title ? " · Bundle" : ""}
               </span>
@@ -93,7 +93,7 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
 
       <ListGroup title="Summary">
         <ListRow title="Items" value={money(Number(order.item_subtotal ?? order.subtotal))} />
-        {Number(order.discount_total) > 0 && <ListRow title="Discount" value={<span className="text-blk-green">−{money(Number(order.discount_total))}</span>} />}
+        {Number(order.discount_total) > 0 && <ListRow title="Discount" value={<span className="text-blk-leaf">−{money(Number(order.discount_total))}</span>} />}
         <ListRow title="Delivery" value={Number(order.shipping_total) ? money(Number(order.shipping_total)) : "Free"} />
         <ListRow title={<b>Total</b>} value={<span className="text-[17px] font-bold text-blk-ink">{money(Number(order.total))}</span>} />
       </ListGroup>
@@ -130,7 +130,7 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
         </div>
         <LocalizedClientLink href="/account/orders" className="text-[14px] font-bold underline underline-offset-4" data-testid="back-to-overview-button">← All orders</LocalizedClientLink>
       </div>
-      <p className="-mt-4 text-[14px] text-blk-ink/60">Placed {new Date(order.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</p>
+      <p className="-mt-4 text-[14px] text-blk-ink/70">Placed {new Date(order.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</p>
 
       {stage.label !== "Cancelled" && (
         <ol className="grid grid-cols-4 gap-2 rounded-[24px] border-2 border-blk-ink bg-white p-5">
@@ -140,7 +140,7 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
               <span className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 border-blk-ink text-[13px] font-black motion-safe:animate-kc-pop ${i <= at ? "bg-blk-green text-white" : i === at + 1 ? "bg-blk-lime" : "bg-white"}`} style={{ animationDelay: `${i * 120}ms` }}>
                 {i <= at ? <Icon name="check" size={16} /> : i + 1}
               </span>
-              <span className={`mt-2 text-[12px] font-bold small:text-[13px] ${i <= at ? "" : "text-blk-ink/50"}`}>{s}</span>
+              <span className={`mt-2 text-[12px] font-bold small:text-[13px] ${i <= at ? "" : "text-blk-ink/70"}`}>{s}</span>
             </li>
           ))}
         </ol>
@@ -162,13 +162,13 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
               <span className="min-w-0 flex-1 text-[15px] font-semibold leading-snug">{i.product_title || i.title}
                 {(i.metadata as any)?.kc_bundle_title && <span className="ml-2 rounded-full bg-blk-lime px-2 text-[11px] font-black">Bundle</span>}
               </span>
-              <span className="text-right text-[15px]"><span className="text-blk-ink/60">{i.quantity} ×</span> <b>{money(Number(i.unit_price))}</b></span>
+              <span className="text-right text-[15px]"><span className="text-blk-ink/70">{i.quantity} ×</span> <b>{money(Number(i.unit_price))}</b></span>
             </li>
           ))}
         </ul>
         <dl className="mt-3 grid gap-1.5 border-t-2 border-blk-ink pt-3 text-[15px]">
           <div className="flex justify-between"><dt className="text-blk-ink/70">Items</dt><dd className="font-bold">{money(Number(order.item_subtotal ?? order.subtotal))}</dd></div>
-          {Number(order.discount_total) > 0 && <div className="flex justify-between text-blk-green"><dt>Discount</dt><dd className="font-bold">−{money(Number(order.discount_total))}</dd></div>}
+          {Number(order.discount_total) > 0 && <div className="flex justify-between text-blk-leaf"><dt>Discount</dt><dd className="font-bold">−{money(Number(order.discount_total))}</dd></div>}
           <div className="flex justify-between"><dt className="text-blk-ink/70">Delivery</dt><dd className="font-bold">{Number(order.shipping_total) ? money(Number(order.shipping_total)) : "Free"}</dd></div>
           <div className="flex items-baseline justify-between pt-1"><dt className="text-[17px] font-black">Total</dt><dd className="kc-shout text-[32px] leading-none">{money(Number(order.total))}</dd></div>
         </dl>

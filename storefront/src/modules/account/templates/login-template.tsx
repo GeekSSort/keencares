@@ -18,10 +18,10 @@ type View = "signin" | "register" | "otp" | "forgot" | "email"
 
 // phones: 50px iOS fields with 16px text (no zoom on focus); desktop keeps the chunky 56px fields
 const input =
-  "h-[50px] w-full rounded-xl border-2 border-blk-ink bg-white px-4 text-[16px] outline-none small:h-14 small:rounded-2xl small:text-[17px] transition-shadow focus:shadow-[0_0_0_4px_rgba(0,146,69,0.25)]"
+  "h-[50px] w-full rounded-xl border-2 border-blk-ink bg-white px-4 text-[16px] outline-none small:h-14 small:rounded-2xl small:text-[17px] transition-shadow focus:shadow-[0_0_0_4px_rgba(0,135,63,0.25)]"
 const primary =
   "flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] border-2 border-blk-green bg-blk-green text-[17px] font-semibold text-white active:opacity-80 small:h-14 small:rounded-full small:border-blk-ink small:font-black small:active:opacity-100 shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all hover:-translate-y-0.5 hover:bg-blk-ink active:translate-y-0.5 active:shadow-none disabled:opacity-60"
-const linkBtn = "font-bold text-blk-green underline underline-offset-4 hover:text-blk-ink"
+const linkBtn = "font-bold text-blk-leaf underline underline-offset-4 hover:text-blk-ink"
 const Spinner = () => <span className="h-5 w-5 animate-spin rounded-full border-[3px] border-white/40 border-t-white" />
 
 const TITLES: Record<View, [string, string]> = {
@@ -42,15 +42,15 @@ const LoginTemplate = () => {
       <div className="flex items-start justify-center px-4 pt-1 small:items-center small:px-12 small:py-10">
         <div className="w-full max-w-[440px]">
           {/* phones: iOS large title first, then the segmented control */}
-          <div className="mb-5 small:hidden">
+          <div className="mb-5 text-center small:hidden">
             <h1 className="text-[34px] font-extrabold leading-[1.1] tracking-[-0.02em]">{TITLES[view][0]}</h1>
-            <p className="mt-1 text-[15px] text-blk-ink/60">{TITLES[view][1]}</p>
+            <p className="mt-1 text-[15px] text-blk-ink/70">{TITLES[view][1]}</p>
           </div>
           {(view === "signin" || view === "register") && (
             <div className="mb-6 grid grid-cols-2 rounded-[10px] bg-blk-ink/[0.07] p-0.5 small:mb-7 small:rounded-full small:border-2 small:border-blk-ink small:bg-blk-paper small:p-1" role="tablist">
               {(["signin", "register"] as const).map((v) => (
                 <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}
-                  className={`h-8 rounded-[8px] text-[14px] font-semibold transition-all duration-300 small:h-11 small:rounded-full small:text-[15px] small:font-black ${view === v ? "bg-white text-blk-ink shadow-[0_1px_4px_rgba(0,0,0,0.12)] small:bg-blk-ink small:text-white small:shadow" : "text-blk-ink/60 hover:text-blk-ink"}`}
+                  className={`h-8 rounded-[8px] text-[14px] font-semibold transition-all duration-300 small:h-11 small:rounded-full small:text-[15px] small:font-black ${view === v ? "bg-white text-blk-ink shadow-[0_1px_4px_rgba(0,0,0,0.12)] small:bg-blk-ink small:text-white small:shadow" : "text-blk-ink/70 hover:text-blk-ink"}`}
                   data-testid={v === "signin" ? "tab-signin" : "tab-register"}>
                   {v === "signin" ? "Sign in" : "Create account"}
                 </button>
@@ -69,9 +69,9 @@ const LoginTemplate = () => {
           </div>
 
           {view !== "signin" && view !== "register" && (
-            <button onClick={() => setView("signin")} className="mt-6 text-[15px] font-semibold text-blk-green small:font-bold small:text-inherit small:underline small:underline-offset-4">← Back to sign in</button>
+            <button onClick={() => setView("signin")} className="mt-6 text-[15px] font-semibold text-blk-leaf small:font-bold small:text-inherit small:underline small:underline-offset-4">← Back to sign in</button>
           )}
-          <p className="mt-6 text-center text-[13px] text-blk-ink/55 small:mt-8">
+          <p className="mt-6 text-center text-[13px] text-blk-ink/70 small:mt-8">
             By continuing you agree to our <LocalizedClientLink href="/terms" className="underline">terms</LocalizedClientLink> and{" "}
             <LocalizedClientLink href="/privacy" className="underline">privacy policy</LocalizedClientLink>.
           </p>
@@ -102,7 +102,7 @@ function ArtPanel() {
           ))}
         </ul>
       </div>
-      <p className="relative mt-12 text-[14px] text-white/70">100% original products · Cash on delivery all over Bangladesh</p>
+      <p className="relative mt-12 text-[14px] text-white/70">100% original products - Cash on delivery all over Bangladesh</p>
     </div>
   )
 }
@@ -126,7 +126,7 @@ function PasswordField({ name = "password", label = "Password", autoComplete = "
       {label}
       <div className="relative">
         <input name={name} type={show ? "text" : "password"} autoComplete={autoComplete} value={value} onChange={(e) => onChange(e.target.value)} className={`${input} pr-20`} data-testid="password-input" />
-        <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full px-2 py-1 text-[13px] font-bold text-blk-ink/60 hover:bg-blk-paper">
+        <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full px-2 py-1 text-[13px] font-bold text-blk-ink/70 hover:bg-blk-paper">
           {show ? "Hide" : "Show"}
         </button>
       </div>
@@ -160,12 +160,12 @@ function PasswordLogin({ phone, setPhone, go }: { phone: string; setPhone: (v: s
     >
       <PhoneField phone={phone} setPhone={(v) => { setPhone(v); setError(null) }} autoFocus />
       <PasswordField value={password} onChange={(v) => { setPassword(v); setError(null) }} />
-      <div className="-mt-1 text-right"><button type="button" onClick={() => go("forgot")} className="py-1 text-[15px] font-semibold text-blk-green small:py-0 small:text-[14px] small:font-bold small:text-inherit small:underline small:underline-offset-4">Forgot password?</button></div>
+      <div className="-mt-1 text-right"><button type="button" onClick={() => go("forgot")} className="py-1 text-[15px] font-semibold text-blk-leaf small:py-0 small:text-[14px] small:font-bold small:text-inherit small:underline small:underline-offset-4">Forgot password?</button></div>
       <ErrorLine error={error} />
       <button disabled={pending || !password} className={primary} data-testid="sign-in-button">{pending ? <Spinner /> : "Sign in"}</button>
-      <div className="flex items-center gap-3 text-[13px] font-bold text-blk-ink/40"><span className="h-0.5 flex-1 bg-blk-ink/10" />OR<span className="h-0.5 flex-1 bg-blk-ink/10" /></div>
-      <button type="button" onClick={() => go("otp")} className="flex h-[50px] items-center justify-center rounded-[14px] border-2 border-blk-ink bg-white text-[16px] font-semibold text-blk-green transition-colors hover:bg-blk-lime active:bg-blk-paper small:h-12 small:rounded-full small:text-[15px] small:font-bold small:text-inherit"><Icon name="mobile" size={18} className="mr-2 shrink-0" />Sign in with an SMS code</button>
-      <button type="button" onClick={() => go("email")} className="text-[14px] font-bold text-blk-ink/60 underline underline-offset-4">Signed up with email? Use email</button>
+      <div className="flex items-center gap-3 text-[13px] font-bold text-blk-ink/70"><span className="h-0.5 flex-1 bg-blk-ink/10" />OR<span className="h-0.5 flex-1 bg-blk-ink/10" /></div>
+      <button type="button" onClick={() => go("otp")} className="flex h-[50px] items-center justify-center rounded-[14px] border-2 border-blk-ink bg-white text-[16px] font-semibold text-blk-leaf transition-colors hover:bg-blk-lime active:bg-blk-paper small:h-12 small:rounded-full small:text-[15px] small:font-bold small:text-inherit"><Icon name="mobile" size={18} className="mr-2 shrink-0" />Sign in with an SMS code</button>
+      <button type="button" onClick={() => go("email")} className="text-[14px] font-bold text-blk-ink/70 underline underline-offset-4">Signed up with email? Use email</button>
     </form>
   )
 }
@@ -274,11 +274,11 @@ function Register({ phone, setPhone, go }: { phone: string; setPhone: (v: string
       <div className="grid gap-5">
         <div>
           <p className="text-[16px]">Enter the code we sent to <b>{normalizeBdPhone(phone)}</b></p>
-          <button onClick={() => c.setSent(false)} className="text-[14px] font-bold text-blk-green underline underline-offset-4">Edit details</button>
+          <button onClick={() => c.setSent(false)} className="text-[14px] font-bold text-blk-leaf underline underline-offset-4">Edit details</button>
         </div>
         <CodeBoxes onComplete={create} error={c.error} disabled={c.pending} />
         <ErrorLine error={c.error} />
-        {c.pending && <p className="flex items-center gap-2 text-[14px] font-bold text-blk-green">Creating your account…</p>}
+        {c.pending && <p className="flex items-center gap-2 text-[14px] font-bold text-blk-leaf">Creating your account…</p>}
         <Resend wait={c.wait} pending={c.pending} onClick={() => c.send(phone)} />
       </div>
     )
@@ -296,11 +296,11 @@ function Register({ phone, setPhone, go }: { phone: string; setPhone: (v: string
     >
       <label className="grid gap-1.5 text-[14px] font-bold">Full name<input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={input} data-testid="first-name-input" /></label>
       <PhoneField phone={phone} setPhone={setPhone} />
-      <label className="grid gap-1.5 text-[14px] font-bold">Email <span className="-mt-1 text-[12px] font-normal text-blk-ink/50">Optional — for invoices and receipts</span><input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={input} data-testid="email-input" /></label>
+      <label className="grid gap-1.5 text-[14px] font-bold">Email <span className="-mt-1 text-[12px] font-normal text-blk-ink/70">Optional - for invoices and receipts</span><input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={input} data-testid="email-input" /></label>
       <PasswordField label="Create a password" autoComplete="new-password" value={password} onChange={setPassword} />
-      <p className="-mt-2 text-[12px] text-blk-ink/55">At least 6 characters.</p>
+      <p className="-mt-2 text-[12px] text-blk-ink/70">At least 6 characters.</p>
       <ErrorLine error={c.error} />
-      <button disabled={c.pending} className={primary} data-testid="register-button">{c.pending ? <Spinner /> : "Continue — verify my number"}</button>
+      <button disabled={c.pending} className={primary} data-testid="register-button">{c.pending ? <Spinner /> : "Continue - verify my number"}</button>
       <p className="text-center text-[14px]">Already have an account? <button type="button" onClick={() => go("signin")} className={linkBtn}>Sign in</button></p>
     </form>
   )
@@ -322,11 +322,11 @@ function OtpLogin({ phone, setPhone }: { phone: string; setPhone: (v: string) =>
   if (askName) {
     return (
       <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); c.start(async () => { const [f, ...l] = name.trim().split(/\s+/); await updateCustomer({ first_name: f, last_name: l.join(" ") }).catch(() => null); router.refresh() }) }}>
-        <Icon name="sparkle" size={40} className="text-blk-green motion-safe:animate-kc-pop" />
+        <Icon name="sparkle" size={40} className="text-blk-leaf motion-safe:animate-kc-pop" />
         <p className="text-[20px] font-black">Welcome! What should we call you?</p>
         <input autoFocus autoComplete="name" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} className={input} />
         <button disabled={c.pending || name.trim().length < 2} className={primary}>{c.pending ? <Spinner /> : "Continue"}</button>
-        <button type="button" onClick={() => router.refresh()} className="text-[14px] font-bold text-blk-ink/60 underline underline-offset-4">Skip for now</button>
+        <button type="button" onClick={() => router.refresh()} className="text-[14px] font-bold text-blk-ink/70 underline underline-offset-4">Skip for now</button>
       </form>
     )
   }

@@ -35,7 +35,7 @@ export default async function ReturnsPage(props: { params: Promise<{ countryCode
         <>
           <p>For your safety and other customers&apos;, these can&apos;t be returned unless they arrived damaged, wrong or expired:</p>
           <ul>
-            <li>opened or used products — supplements, skin care, cosmetics, baby care;</li>
+            <li>opened or used products - supplements, skin care, cosmetics, baby care;</li>
             <li>medicines and anything with a broken seal;</li>
             <li>perishable items and personalised items;</li>
             <li>items bought on clearance or marked &ldquo;final sale&rdquo;.</li>
@@ -48,8 +48,8 @@ export default async function ReturnsPage(props: { params: Promise<{ countryCode
       title: "Damaged, wrong or expired item",
       body: (
         <>
-          <p>Best of all, check the parcel in front of the rider and refuse it if something is wrong — you pay nothing.</p>
-          <p>If you notice later, tell us within <b>{R.damagedHours} hours</b> of delivery with photos of the product, the seal/expiry and the parcel label. We&apos;ll send a replacement (Dhaka {daysLabel(SITE.delivery.insideDays)}, outside Dhaka {daysLabel(SITE.delivery.outsideDays)}) or refund you in full, including delivery — your choice.</p>
+          <p>Best of all, check the parcel in front of the rider and refuse it if something is wrong - you pay nothing.</p>
+          <p>If you notice later, tell us within <b>{R.damagedHours} hours</b> of delivery with photos of the product, the seal/expiry and the parcel label. We&apos;ll send a replacement (Dhaka {daysLabel(SITE.delivery.insideDays)}, outside Dhaka {daysLabel(SITE.delivery.outsideDays)}) or refund you in full, including delivery - your choice.</p>
         </>
       ),
     },
@@ -59,7 +59,7 @@ export default async function ReturnsPage(props: { params: Promise<{ countryCode
       body: (
         <ol>
           <li>Send a message on the <LocalizedClientLink href="/contact">Contact page</LocalizedClientLink> (topic &ldquo;Return / refund&rdquo;) or call {SITE.phoneDisplay}. You&apos;ll get a ticket number by SMS.</li>
-          <li>We&apos;ll confirm whether the item can be returned and how to send it — by courier or drop-off at our Azimpur shop.</li>
+          <li>We&apos;ll confirm whether the item can be returned and how to send it - by courier or drop-off at our Azimpur shop.</li>
           <li>Pack it securely with the order number inside.</li>
           <li>Once we receive and check it, we&apos;ll tell you by SMS and start the refund or exchange.</li>
         </ol>
@@ -90,7 +90,7 @@ export default async function ReturnsPage(props: { params: Promise<{ countryCode
       id: "cancel",
       title: "Cancelling an order",
       body: (
-        <p>You can cancel any time before the order is handed to the courier — use the confirm/cancel link in your SMS, or call us. Requests later than {R.cancelHours} hours after ordering may already be on the way. Prepaid orders that are cancelled are refunded in full.</p>
+        <p>You can cancel any time before the order is handed to the courier - use the confirm/cancel link in your SMS, or call us. Requests later than {R.cancelHours} hours after ordering may already be on the way. Prepaid orders that are cancelled are refunded in full.</p>
       ),
     },
   ]
@@ -102,11 +102,11 @@ export default async function ReturnsPage(props: { params: Promise<{ countryCode
       title="Return & refund"
       bg="bg-blk-rose"
       updated={UPDATED}
-      intro={<>Something not right? Check your parcel in front of the rider — and if a problem shows up later, we&apos;ll put it right.</>}
+      intro={<>Something not right? Check your parcel in front of the rider - and if a problem shows up later, we&apos;ll put it right.</>}
       bangla={
         <ul className="list-disc pl-5">
           <li>ডেলিভারির {R.requestDays} দিনের মধ্যে রিটার্নের অনুরোধ করুন; পণ্য অব্যবহৃত ও সিল-বন্ধ থাকতে হবে।</li>
-          <li>ভাঙা, ভুল বা মেয়াদোত্তীর্ণ পণ্য? {R.damagedHours} ঘণ্টার মধ্যে ছবি সহ জানান — আমরা বদলে দেব বা পুরো টাকা ফেরত দেব।</li>
+          <li>ভাঙা, ভুল বা মেয়াদোত্তীর্ণ পণ্য? {R.damagedHours} ঘণ্টার মধ্যে ছবি সহ জানান - আমরা বদলে দেব বা পুরো টাকা ফেরত দেব।</li>
           <li>খোলা/ব্যবহৃত পণ্য ও ওষুধ ফেরত নেওয়া হয় না।</li>
           <li>টাকা ফেরত {R.refundBusinessDays} কর্মদিবসের মধ্যে।</li>
         </ul>

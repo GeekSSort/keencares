@@ -24,7 +24,7 @@ export default function FreeDeliveryBar({ subtotal, currency = "bdt", tone = "li
         {done ? (
           <>You&apos;ve unlocked <span className="underline decoration-2 underline-offset-2">free delivery</span>!</>
         ) : (
-          <>Add <b className="text-blk-green">{convertToLocale({ amount: left, currency_code: currency })}</b> more for free delivery</>
+          <>Add <b className="text-blk-leaf">{convertToLocale({ amount: left, currency_code: currency })}</b> more for free delivery</>
         )}
       </p>
       <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-blk-ink/10 small:h-3 small:border-2 small:border-blk-ink small:bg-white" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>

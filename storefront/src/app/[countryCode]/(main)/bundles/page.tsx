@@ -17,13 +17,13 @@ export default async function BundlesPage(props: { params: Promise<{ countryCode
   const best = bundles.reduce((m, b) => Math.max(m, b.saving_percent), 0)
   return (
     <>
-      <LargeTitle title="Bundles" sub={`Handpicked combos at a lower price${best ? ` — save up to ${best}%` : ""}.`} />
+      <LargeTitle title="Bundles" sub={`Handpicked combos at a lower price${best ? ` - save up to ${best}%` : ""}.`} />
       <section className="hidden border-b-2 border-blk-ink bg-blk-lime small:block">
         <div className="content-container py-10 small:py-16">
           <Breadcrumbs countryCode={countryCode} items={[{ label: "Bundles" }]} className="mb-6" />
           <h1 className="kc-shout text-[72px] small:text-[140px] leading-[0.85]">Bundles</h1>
           <p className="mt-4 max-w-xl text-[18px] font-medium">
-            Handpicked combos at a lower price{best ? ` — save up to ${best}%` : ""}. One tap adds the whole set to your bag.
+            Handpicked combos at a lower price{best ? ` - save up to ${best}%` : ""}. One tap adds the whole set to your bag.
           </p>
         </div>
       </section>
@@ -33,7 +33,7 @@ export default async function BundlesPage(props: { params: Promise<{ countryCode
             {bundles.map((b) => <BundleCard key={b.id} bundle={b} compact />)}
           </div>
         ) : (
-          <div className="rounded-2xl bg-blk-paper px-6 py-12 text-center small:rounded-[32px] small:border-2 small:border-dashed small:border-blk-ink/30 small:bg-transparent small:p-14">
+          <div className="rounded-[28px] border-2 border-dashed border-blk-ink/30 px-6 py-12 text-center small:rounded-[32px] small:p-14">
             <Icon name="gift" size={48} className="mx-auto" />
             <p className="kc-shout mt-2 text-[32px] small:text-[36px]">New bundles coming soon</p>
             <LocalizedClientLink href="/store" className="mt-6 inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-blk-ink px-6 font-bold text-white">Shop all products</LocalizedClientLink>

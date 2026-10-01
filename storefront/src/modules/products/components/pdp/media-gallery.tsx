@@ -81,7 +81,7 @@ export default function MediaGallery({
                 >
                   <Image
                     src={it.url}
-                    alt={i === 0 ? title : `${title} — photo ${i + 1}`}
+                    alt={i === 0 ? title : `${title} - photo ${i + 1}`}
                     fill
                     priority={i === 0}
                     sizes="(max-width: 1024px) 100vw, 640px"

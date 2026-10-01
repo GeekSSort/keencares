@@ -12,7 +12,7 @@ export function applyTheme(mode: Mode) {
   const el = document.documentElement
   el.classList.toggle("dark", mode === "dark")
   el.dataset.mode = mode
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", mode === "dark" ? "#0A110D" : "#009245")
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", mode === "dark" ? "#0A110D" : "#00873F")
 }
 
 /** Sun / moon switch. First visit follows the device; a tap remembers the choice. */

@@ -26,7 +26,7 @@ export default async function TermsPage(props: { params: Promise<{ countryCode: 
       body: (
         <ul>
           <li>You can order as a guest with just your mobile number, or create an account with your mobile number and a password.</li>
-          <li>Keep your password and one-time codes private. Never share an SMS code — KeenCares staff will never ask for it.</li>
+          <li>Keep your password and one-time codes private. Never share an SMS code - KeenCares staff will never ask for it.</li>
           <li>You must give true, complete details. We may suspend accounts used for fraud or abuse.</li>
         </ul>
       ),
@@ -65,7 +65,7 @@ export default async function TermsPage(props: { params: Promise<{ countryCode: 
       title: "Orders & confirmation",
       body: (
         <>
-          <p>Your order is an offer to buy. It&apos;s accepted when we confirm it — by SMS link or a phone call for cash-on-delivery orders, or after successful payment for prepaid orders.</p>
+          <p>Your order is an offer to buy. It&apos;s accepted when we confirm it - by SMS link or a phone call for cash-on-delivery orders, or after successful payment for prepaid orders.</p>
           <p>We may decline or cancel an order (with a full refund if you paid) if the item is out of stock, the price was wrong, the details look fraudulent, or we can&apos;t reach you to confirm.</p>
         </>
       ),

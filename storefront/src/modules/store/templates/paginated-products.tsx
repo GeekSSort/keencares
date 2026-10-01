@@ -75,6 +75,7 @@ export default async function PaginatedProducts({
 
   return (
     <>
+      <h2 className="sr-only">Products</h2>
       <ul
         className="grid grid-cols-2 w-full small:grid-cols-3 medium:grid-cols-4 gap-x-3 gap-y-6 small:gap-x-6 small:gap-y-10"
         data-testid="products-list"

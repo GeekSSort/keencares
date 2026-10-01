@@ -25,7 +25,7 @@ export default function PromoCode({ cart, startOpen = false }: { cart: HttpTypes
   return (
     <div>
       {!open ? (
-        <button onClick={() => setOpen(true)} className="flex min-h-[44px] items-center gap-1.5 text-[15px] font-semibold text-blk-green active:opacity-60 small:inline-block small:min-h-0 small:text-[14px] small:font-bold small:text-blk-ink small:underline small:underline-offset-4 small:hover:text-blk-green" data-testid="add-discount-button">
+        <button onClick={() => setOpen(true)} className="flex min-h-[44px] items-center gap-1.5 text-[15px] font-semibold text-blk-leaf active:opacity-60 small:inline-block small:min-h-0 small:text-[14px] small:font-bold small:text-blk-ink small:underline small:underline-offset-4 small:hover:text-blk-leaf" data-testid="add-discount-button">
           <Icon name="tag" size={17} className="shrink-0 small:hidden" />
           Have a promo code?
         </button>
@@ -39,7 +39,7 @@ export default function PromoCode({ cart, startOpen = false }: { cart: HttpTypes
         >
           <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Promo code" aria-label="Promo code" data-testid="discount-input"
             autoComplete="off" autoCapitalize="characters" enterKeyHint="go" autoFocus={startOpen}
-            className="h-12 min-w-0 flex-1 rounded-xl border-2 border-blk-ink bg-white px-4 text-[16px] uppercase small:h-11 small:rounded-full small:text-[15px] outline-none focus:shadow-[0_0_0_4px_rgba(0,146,69,0.25)]" />
+            className="h-12 min-w-0 flex-1 rounded-xl border-2 border-blk-ink bg-white px-4 text-[16px] uppercase small:h-11 small:rounded-full small:text-[15px] outline-none focus:shadow-[0_0_0_4px_rgba(0,135,63,0.25)]" />
           <button disabled={pending || !code.trim()} className="h-12 rounded-xl border-2 border-blk-ink bg-blk-ink px-5 text-[16px] font-semibold text-white active:opacity-60 disabled:opacity-50 small:h-11 small:rounded-full small:px-4 small:text-[14px] small:font-bold" data-testid="discount-apply-button">
             {pending ? "…" : "Apply"}
           </button>

@@ -2,6 +2,8 @@ import { retrieveCustomer } from "@lib/data/customer"
 import { Toaster } from "@medusajs/ui"
 import AccountLayout from "@modules/account/templates/account-layout"
 
+export const metadata = { robots: { index: false, follow: false } }
+
 export default async function AccountPageLayout({
   dashboard,
   login,

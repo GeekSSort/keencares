@@ -36,9 +36,11 @@ export function Pagination({
   ) => (
     <button
       key={p}
-      className={clx("txt-xlarge-plus text-ui-fg-muted", {
-        "text-ui-fg-base hover:text-ui-fg-subtle": isCurrent,
-      })}
+      aria-current={isCurrent ? "page" : undefined}
+      className={clx(
+        "flex h-11 min-w-11 items-center justify-center rounded-full border-2 px-3 text-[15px] font-bold tabular-nums transition-colors",
+        isCurrent ? "border-blk-ink bg-blk-ink text-white" : "border-transparent text-blk-ink/70 hover:border-blk-ink hover:text-blk-ink"
+      )}
       disabled={isCurrent}
       onClick={() => handlePageChange(p)}
     >
@@ -50,7 +52,7 @@ export function Pagination({
   const renderEllipsis = (key: string) => (
     <span
       key={key}
-      className="txt-xlarge-plus text-ui-fg-muted items-center cursor-default"
+      className="flex h-11 items-center px-1 text-[15px] font-bold text-blk-ink/70 cursor-default"
     >
       ...
     </span>
@@ -118,7 +120,7 @@ export function Pagination({
           <Icon name="back" size={18} />
           Previous
         </button>
-        <span className="text-[14px] tabular-nums text-blk-ink/60">
+        <span className="text-[14px] tabular-nums text-blk-ink/70">
           {page} of {totalPages}
         </span>
         <button type="button" className={`${step} bg-blk-ink text-white`} disabled={page >= totalPages} onClick={() => handlePageChange(page + 1)}>
@@ -127,7 +129,15 @@ export function Pagination({
         </button>
       </nav>
       <div className="hidden justify-center w-full mt-12 small:flex">
-        <div className="flex gap-3 items-end" data-testid={dataTestid}>{renderPageButtons()}</div>
+        <div className="flex items-center gap-1.5" data-testid={dataTestid}>
+          <button type="button" aria-label="Previous page" className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink transition-colors hover:bg-blk-ink hover:text-white disabled:pointer-events-none disabled:opacity-30" disabled={page <= 1} onClick={() => handlePageChange(page - 1)}>
+            <Icon name="back" size={18} />
+          </button>
+          {renderPageButtons()}
+          <button type="button" aria-label="Next page" className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink transition-colors hover:bg-blk-ink hover:text-white disabled:pointer-events-none disabled:opacity-30" disabled={page >= totalPages} onClick={() => handlePageChange(page + 1)}>
+            <Icon name="forward" size={18} />
+          </button>
+        </div>
       </div>
     </>
   )

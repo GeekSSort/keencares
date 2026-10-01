@@ -47,7 +47,7 @@ export default function InfoPage({
       <header className="px-4 pt-1 xsmall:px-6 small:hidden">
         <h1 className="text-[34px] font-extrabold leading-[1.1] tracking-[-0.02em]">{title}</h1>
         <div className="mt-3 text-[17px] leading-[1.5] text-blk-ink/75">{intro}</div>
-        {updated && <p className="mt-2 text-[13px] text-blk-ink/50">Last updated {updated}</p>}
+        {updated && <p className="mt-2 text-[13px] text-blk-ink/70">Last updated {updated}</p>}
       </header>
 
       <section className={`relative hidden overflow-hidden border-b-2 border-blk-ink small:block ${bg}`}>
@@ -84,7 +84,7 @@ export default function InfoPage({
         <div className="min-w-0">
           {bangla && (
             <div className="kc-bn mb-7 rounded-2xl bg-blk-paper p-4 text-[16px] leading-relaxed small:mb-8 small:rounded-[24px] small:border-2 small:border-blk-ink small:p-5" lang="bn">
-              <p className="mb-1 text-[15px] font-semibold text-blk-green small:font-bold">সংক্ষেপে</p>
+              <p className="mb-1 text-[15px] font-semibold text-blk-leaf small:font-bold">সংক্ষেপে</p>
               {bangla}
             </div>
           )}
@@ -95,7 +95,7 @@ export default function InfoPage({
               <ul className="grid gap-x-6 gap-y-1.5 text-[15px] font-semibold medium:grid-cols-2">
                 {sections.map((s) => (
                   <li key={s.id}>
-                    <a href={`#${s.id}`} className="underline-offset-4 hover:text-blk-green hover:underline">
+                    <a href={`#${s.id}`} className="underline-offset-4 hover:text-blk-leaf hover:underline">
                       {s.title}
                     </a>
                   </li>

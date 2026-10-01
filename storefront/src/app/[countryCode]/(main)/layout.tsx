@@ -20,7 +20,7 @@ export default async function PageLayout(props: { children: React.ReactNode }) {
   return (
     <>
       {/* phones get an app top bar per screen; the web header is desktop-only */}
-      <div className="hidden small:block">
+      <div className="hidden small:contents">
         <Nav />
       </div>
       <MobileTopBar bagCount={itemCount(cart)} />

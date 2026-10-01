@@ -27,22 +27,22 @@ export default function RecentlyViewed({ current }: { current: Seen }) {
     <section className="content-container pb-6 pt-4 small:hidden" aria-labelledby="rv-title-m">
       <div className="mb-3 flex items-end justify-between gap-3">
         <h2 id="rv-title-m" className="text-[21px] font-extrabold leading-tight tracking-[-0.01em]">Recently viewed</h2>
-        <button type="button" onClick={clear} className="-mr-2 shrink-0 rounded-lg px-2 py-1 text-[15px] font-semibold text-blk-green active:bg-blk-green/10">
+        <button type="button" onClick={clear} className="-mr-2 shrink-0 rounded-lg px-2 py-1 text-[15px] font-semibold text-blk-leaf active:bg-blk-green/10">
           Clear
         </button>
       </div>
       <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 no-scrollbar xsmall:-mx-6 xsmall:scroll-px-6 xsmall:px-6">
         {items.map((p) => (
-          <li key={p.id} className="w-[calc((100vw-44px)/2.2)] max-w-[220px] shrink-0 snap-start">
-            <LocalizedClientLink href={`/products/${p.handle}`} className="block transition-transform active:scale-[0.98]">
+          <li key={p.id} className="flex w-[calc((100vw-44px)/2.2)] max-w-[220px] shrink-0 snap-start">
+            <LocalizedClientLink href={`/products/${p.handle}`} className="flex w-full flex-col transition-transform active:scale-[0.98]">
               <span className="relative block aspect-square overflow-hidden rounded-2xl bg-blk-paper">
                 {p.thumbnail && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={p.thumbnail} alt="" loading="lazy" className="h-full w-full object-contain p-3 mix-blend-multiply" />
                 )}
               </span>
-              <span className="mt-2 block text-[13px] leading-snug line-clamp-2">{p.title}</span>
-              {p.price && <span className="mt-0.5 block text-[15px] font-bold tabular-nums">{p.price}</span>}
+              <span className="mt-2 min-h-[2.7em] text-[13px] leading-snug line-clamp-2">{p.title}</span>
+              <span className="mt-auto block min-h-[22px] pt-0.5 text-[15px] font-bold tabular-nums">{p.price ?? ""}</span>
             </LocalizedClientLink>
           </li>
         ))}
@@ -53,22 +53,22 @@ export default function RecentlyViewed({ current }: { current: Seen }) {
         <h2 className="kc-shout text-[34px] small:text-[48px] leading-none">Recently viewed</h2>
         <button
           onClick={clear}
-          className="text-[14px] font-bold text-blk-ink/60 underline underline-offset-4 hover:text-blk-ink"
+          className="text-[14px] font-bold text-blk-ink/70 underline underline-offset-4 hover:text-blk-ink"
         >
           Clear
         </button>
       </div>
-      <ul className="mt-5 flex gap-3 overflow-x-auto pb-2 [scrollbar-width:thin]">
+      <ul className="mt-5 flex items-stretch gap-3 overflow-x-auto pb-2 [scrollbar-width:thin]">
         {items.map((p, i) => (
-          <li key={p.id} className="shrink-0 motion-safe:animate-kc-fade-up" style={{ animationDelay: `${i * 60}ms` }}>
-            <LocalizedClientLink href={`/products/${p.handle}`} className="group flex w-[260px] items-center gap-3 rounded-3xl border-2 border-blk-ink bg-white p-2.5 pr-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-[4px_4px_0_rgb(var(--kc-shadow))]">
+          <li key={p.id} className="flex shrink-0 motion-safe:animate-kc-fade-up" style={{ animationDelay: `${i * 60}ms` }}>
+            <LocalizedClientLink href={`/products/${p.handle}`} className="group flex h-[96px] w-[260px] items-center gap-3 rounded-3xl border-2 border-blk-ink bg-white p-2.5 pr-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-[4px_4px_0_rgb(var(--kc-shadow))]">
               {p.thumbnail && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={p.thumbnail} alt="" className="h-16 w-16 shrink-0 rounded-2xl bg-kc-mint object-contain p-1.5 transition-transform duration-300 group-hover:-rotate-3" />
               )}
-              <span className="min-w-0">
-                <span className="block text-[14px] font-semibold leading-snug line-clamp-2">{p.title}</span>
-                {p.price && <span className="text-[15px] font-black">{p.price}</span>}
+              <span className="flex h-full min-w-0 flex-col justify-center">
+                <span className="min-h-[2.6em] text-[14px] font-semibold leading-snug line-clamp-2">{p.title}</span>
+                <span className="block min-h-[22px] text-[15px] font-black">{p.price ?? ""}</span>
               </span>
             </LocalizedClientLink>
           </li>

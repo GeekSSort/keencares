@@ -255,7 +255,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
     >
       <form role="search" onSubmit={submit} className="flex shrink-0 items-center gap-2 border-b border-blk-ink/10 py-2 pl-4 pr-2">
         <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl bg-blk-paper pl-3 pr-1">
-          <Icon name="search" size={18} className="shrink-0 text-blk-ink/50" />
+          <Icon name="search" size={18} className="shrink-0 text-blk-ink/70" />
           <span className="sr-only">Search products</span>
           <input
             ref={input}
@@ -268,7 +268,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
             spellCheck={false}
             onChange={(e) => onChange(e.target.value)}
             placeholder="Search products, brands"
-            className="h-full w-full min-w-0 bg-transparent text-[17px] text-blk-ink outline-none placeholder:text-blk-ink/45 focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
+            className="h-full w-full min-w-0 bg-transparent text-[17px] text-blk-ink outline-none placeholder:text-blk-ink/70 focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
             data-testid="search-screen-input"
           />
           {pending && <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-blk-ink/15 border-t-blk-green" aria-hidden />}
@@ -280,7 +280,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
                 onChange("")
                 input.current?.focus()
               }}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-blk-ink/45 active:opacity-60"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-blk-ink/70 active:opacity-60"
             >
               <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-blk-ink/35 text-white">
                 <Icon name="x" size={12} />
@@ -288,7 +288,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
             </button>
           )}
         </label>
-        <button type="button" onClick={onClose} className="h-11 shrink-0 px-2 text-[17px] font-medium text-blk-green active:opacity-60">
+        <button type="button" onClick={onClose} className="h-11 shrink-0 px-2 text-[17px] font-medium text-blk-leaf active:opacity-60">
           Cancel
         </button>
       </form>
@@ -300,7 +300,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
               <section className="mb-7">
                 <div className="mb-1 flex items-center justify-between">
                   <h2 className="text-[21px] font-extrabold tracking-[-0.01em]">Recent</h2>
-                  <button type="button" onClick={clearRecent} className="-mr-2 rounded-lg px-2 py-1 text-[15px] font-semibold text-blk-green active:bg-blk-green/10">
+                  <button type="button" onClick={clearRecent} className="-mr-2 rounded-lg px-2 py-1 text-[15px] font-semibold text-blk-leaf active:bg-blk-green/10">
                     Clear
                   </button>
                 </div>
@@ -308,7 +308,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
                   {recent.map((r) => (
                     <li key={r}>
                       <button type="button" onClick={() => pick(r)} className="flex min-h-[48px] w-full items-center gap-3 text-left text-[17px] active:opacity-60">
-                        <Icon name="clock" size={18} className="shrink-0 text-blk-ink/40" />
+                        <Icon name="clock" size={18} className="shrink-0 text-blk-ink/70" />
                         <span className="min-w-0 flex-1 truncate">{r}</span>
                         <Icon name="forward" size={16} className="shrink-0 text-blk-ink/25" />
                       </button>
@@ -346,7 +346,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
                     {h.thumbnail && <Image src={h.thumbnail} alt="" fill sizes="48px" className="object-contain p-1 mix-blend-multiply" />}
                   </span>
                   <span className="min-w-0 flex-1 border-b border-blk-ink/10 pb-2.5 pt-0.5">
-                    {h.brand && <span className="block truncate text-[12px] font-semibold uppercase tracking-wide text-blk-ink/50">{h.brand}</span>}
+                    {h.brand && <span className="block truncate text-[12px] font-semibold uppercase tracking-wide text-blk-ink/70">{h.brand}</span>}
                     <span className="line-clamp-2 text-[15px] leading-snug text-blk-ink">{h.title}</span>
                     {h.price && <span className="mt-0.5 block text-[15px] font-bold text-blk-ink">{h.price}</span>}
                   </span>
@@ -360,7 +360,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
                   remember(q)
                   go(`/store?q=${encodeURIComponent(q.trim())}`)
                 }}
-                className="flex h-12 w-full items-center justify-center gap-1.5 rounded-xl bg-blk-paper text-[16px] font-semibold text-blk-green active:opacity-60"
+                className="flex h-12 w-full items-center justify-center gap-1.5 rounded-xl bg-blk-paper text-[16px] font-semibold text-blk-leaf active:opacity-60"
               >
                 See all results for “{q.trim()}”
                 <Icon name="forward" size={16} />
@@ -373,7 +373,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
           <div className="px-8 pt-16 text-center">
             <Icon name="search" size={34} className="mx-auto text-blk-ink/25" />
             <p className="mt-3 text-[19px] font-bold">No results for “{searched}”</p>
-            <p className="mt-1 text-[15px] text-blk-ink/55">Check the spelling, or try a brand or ingredient.</p>
+            <p className="mt-1 text-[15px] text-blk-ink/70">Check the spelling, or try a brand or ingredient.</p>
           </div>
         )}
       </div>

@@ -5,6 +5,7 @@ import RefinementList from "@modules/store/components/refinement-list"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 
 import { listCategories } from "@lib/data/categories"
+import { listCollections } from "@lib/data/collections"
 import { listProducts } from "@lib/data/products"
 import { LargeTitle } from "@modules/mobile/list"
 import MobileSortBar from "@modules/store/components/refinement-list/mobile-sort-bar"
@@ -15,11 +16,13 @@ const StoreTemplate = async ({
   sortBy,
   page,
   q,
+  brand,
   countryCode,
 }: {
   sortBy?: SortOptions
   page?: string
   q?: string
+  brand?: string
   countryCode: string
 }) => {
   const pageNumber = page ? parseInt(page) : 1
@@ -27,14 +30,17 @@ const StoreTemplate = async ({
   const title = q ? `Results for “${q}”` : "All products"
 
   // phone: product count under the large title + category chips
-  const [count, categories] = await Promise.all([
+  const [count, categories, { collections }] = await Promise.all([
     listProducts({ countryCode, queryParams: { limit: 1, fields: "id", ...(q ? { q } : {}) } })
       .then(({ response }) => response.count)
       .catch(() => null),
     q
       ? Promise.resolve([])
       : listCategories({ fields: "id,name,handle,rank,parent_category_id" }).catch(() => []),
+    listCollections({ fields: "id,handle,title", limit: "100" }).catch(() => ({ collections: [], count: 0 })),
   ])
+  const brands = collections.map((c) => ({ handle: c.handle, title: c.title })).sort((a, b) => a.title.localeCompare(b.title))
+  const activeBrand = collections.find((c) => c.handle === brand)
   const chips = categories
     .filter((c) => !c.parent_category_id)
     .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
@@ -51,7 +57,7 @@ const StoreTemplate = async ({
       data-testid="category-container"
     >
       <MobileSortBar sortBy={sort} links={chips} />
-      <RefinementList sortBy={sort} />
+      <RefinementList sortBy={sort} brands={brands} activeBrand={activeBrand?.handle} />
       <div className="w-full">
         <div className="mb-8 hidden small:block">
           <h1
@@ -66,6 +72,7 @@ const StoreTemplate = async ({
             sortBy={sort}
             page={pageNumber}
             q={q}
+            collectionId={activeBrand?.id}
             countryCode={countryCode}
           />
         </Suspense>

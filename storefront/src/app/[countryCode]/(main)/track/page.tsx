@@ -3,7 +3,7 @@ import TrackForm from "@modules/kc/track-form"
 import { LargeTitle } from "@modules/mobile/list"
 import { Metadata } from "next"
 
-export const metadata: Metadata = { title: "Track your order", description: "Check where your KeenCares order is with your phone number and order number." }
+export const metadata: Metadata = { title: "Track your order", description: "Check where your KeenCares order is with your phone number and order number.", robots: { index: false, follow: false }, }
 
 export default async function TrackPage(props: { params: Promise<{ countryCode: string }> }) {
   const { countryCode } = await props.params

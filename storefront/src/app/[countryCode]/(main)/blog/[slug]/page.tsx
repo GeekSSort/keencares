@@ -1,6 +1,7 @@
 import { getBlogPost, listBlogPosts } from "@lib/data/blog"
 import { getBaseURL } from "@lib/util/env"
 import { renderMarkdown } from "@lib/util/markdown"
+import Breadcrumbs from "@modules/common/components/breadcrumbs"
 import PostCard, { PostRow, formatDate, minutesLabel, tagColour } from "@modules/blog/components/post-card"
 import Share from "@modules/blog/components/share"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -32,7 +33,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function BlogPostPage(props: Props) {
-  const { slug } = await props.params
+  const { slug, countryCode } = await props.params
   const post = await getBlogPost(decodeURIComponent(slug))
   if (!post) notFound()
 
@@ -59,6 +60,7 @@ export default async function BlogPostPage(props: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       <header className="content-container pt-1 small:pt-14">
+        <Breadcrumbs countryCode={countryCode} items={[{ label: "Blog", href: "/blog" }, { label: post.title }]} className="mb-3 [&_ol]:justify-center small:[&_ol]:justify-start" />
         <LocalizedClientLink href="/blog" className="hidden items-center gap-2 text-[15px] font-bold hover:underline small:inline-flex">
           <span aria-hidden>←</span> Blog
         </LocalizedClientLink>
@@ -80,7 +82,7 @@ export default async function BlogPostPage(props: Props) {
           {post.title}
         </h1>
         {post.excerpt && <p className="mt-3 max-w-3xl text-[17px] leading-[1.5] small:mt-5 small:text-[22px] small:font-medium small:leading-relaxed text-blk-ink/75">{post.excerpt}</p>}
-        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-medium text-blk-ink/55 small:mt-6 small:gap-x-6 small:text-[14px] small:font-semibold small:text-blk-ink/60">
+        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-medium text-blk-ink/70 small:mt-6 small:gap-x-6 small:text-[14px] small:font-semibold small:text-blk-ink/70">
           {post.author && <span>{post.author}</span>}
           <span>{formatDate(post.published_at, post.lang)}</span>
           <span>{minutesLabel(post.reading_minutes, post.lang)}</span>
@@ -103,7 +105,7 @@ export default async function BlogPostPage(props: Props) {
               <ol className="flex flex-col gap-2 text-[15px]">
                 {headings.map((h) => (
                   <li key={h.id}>
-                    <a href={`#${h.id}`} className="font-medium text-blk-ink/80 hover:text-blk-green hover:underline">{h.text}</a>
+                    <a href={`#${h.id}`} className="font-medium text-blk-ink/80 hover:text-blk-leaf hover:underline">{h.text}</a>
                   </li>
                 ))}
               </ol>
@@ -121,7 +123,7 @@ export default async function BlogPostPage(props: Props) {
       {fallback.length > 0 && (
         <section className="bg-blk-paper py-7 dark:bg-transparent small:border-t-2 small:border-blk-ink small:py-20 small:dark:bg-blk-paper">
           <div className="content-container">
-            <h2 className="mb-3 px-4 text-[15px] font-semibold text-blk-ink/60 small:hidden">Keep reading</h2>
+            <h2 className="mb-3 px-4 text-[15px] font-semibold text-blk-ink/70 small:hidden">Keep reading</h2>
             <ul className="overflow-hidden rounded-2xl bg-white small:hidden [&>*+*]:border-t [&>*+*]:border-blk-ink/10">
               {fallback.map((p) => (
                 <li key={p.id}><PostRow post={p} /></li>

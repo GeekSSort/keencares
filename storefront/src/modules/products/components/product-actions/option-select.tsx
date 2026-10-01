@@ -25,7 +25,7 @@ const OptionSelect: React.FC<OptionSelectProps> = ({
     <>
       {/* phones: iOS-style pill selector that scrolls sideways when there are many values */}
       <div className="small:hidden">
-        <p className="mb-2 text-[13px] text-blk-ink/55">
+        <p className="mb-2 text-[13px] text-blk-ink/70">
           {title}
           {current ? (
             <span className="font-semibold text-blk-ink"> · {current}</span>

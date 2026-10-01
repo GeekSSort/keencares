@@ -7,7 +7,7 @@ import { Metadata } from "next"
 
 export const metadata: Metadata = {
   title: "About us",
-  description: "KeenCares brings original supplements, health care, beauty and baby care to every corner of Bangladesh — checked, fairly priced and delivered with cash on delivery.",
+  description: "KeenCares brings original supplements, health care, beauty and baby care to every corner of Bangladesh - checked, fairly priced and delivered with cash on delivery.",
 }
 
 const PROMISE_ICONS: { icon: IconName; tint: string }[] = [
@@ -21,12 +21,12 @@ const STEP_ICONS: IconName[] = ["bag", "check", "box", "truck"]
 const PROMISES = [
   { title: "Original, or we don't sell it.", text: "We buy only from authorised importers and distributors. Every product page shows origin, importer, batch and expiry, so you can check for yourself." },
   { title: "Fresh dates.", text: "We check the expiry before packing. If it would run out soon after it reaches you, it doesn't leave the shop." },
-  { title: "Pay when it arrives.", text: "Cash on delivery all over Bangladesh — or bKash, Nagad, Rocket or card if you'd rather pay now." },
+  { title: "Pay when it arrives.", text: "Cash on delivery all over Bangladesh - or bKash, Nagad, Rocket or card if you'd rather pay now." },
   { title: "A person picks up.", text: "Questions about a product or an order? Call or message us and someone who knows the shelf answers." },
 ]
 
 const STEPS = [
-  ["You order", "No account needed — just your phone number."],
+  ["You order", "No account needed - just your phone number."],
   ["We confirm", "A quick SMS or call to confirm cash-on-delivery orders."],
   ["We pack & ship", "Checked, sealed and handed to a trusted courier."],
   ["You receive", "Track it any time. Pay cash when it arrives."],
@@ -40,8 +40,8 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
       current="/about"
       title="Your partner in wellness"
       bg="bg-blk-lime"
-      intro={<>KeenCares is a Dhaka shop with one simple job: get <b>original</b> health, supplement, beauty and baby-care products to people across Bangladesh — at a fair price, with fresh dates, and without the guesswork.</>}
-      bangla={<p>কিনকেয়ার্স ঢাকার একটি দোকান। আমরা সারা বাংলাদেশে আসল সাপ্লিমেন্ট, স্বাস্থ্য, সৌন্দর্য ও শিশু-যত্নের পণ্য পৌঁছে দিই — ন্যায্য দামে, মেয়াদ দেখে, ক্যাশ অন ডেলিভারিতে।</p>}
+      intro={<>KeenCares is a Dhaka shop with one simple job: get <b>original</b> health, supplement, beauty and baby-care products to people across Bangladesh - at a fair price, with fresh dates, and without the guesswork.</>}
+      bangla={<p>কিনকেয়ার্স ঢাকার একটি দোকান। আমরা সারা বাংলাদেশে আসল সাপ্লিমেন্ট, স্বাস্থ্য, সৌন্দর্য ও শিশু-যত্নের পণ্য পৌঁছে দিই - ন্যায্য দামে, মেয়াদ দেখে, ক্যাশ অন ডেলিভারিতে।</p>}
     >
       {/* phones: reading mode */}
       <div className="grid gap-8 small:hidden">
@@ -60,7 +60,7 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
           <h2 className="text-[20px] font-extrabold leading-tight tracking-[-0.01em]">Why we started</h2>
           <div className="kc-prose-info mt-2 text-[17px] leading-[1.55] text-blk-ink/85">
             <p>Buying supplements and skin care online in Bangladesh too often means fakes, old stock or prices that change by the hour. We started KeenCares to be the shop we wanted ourselves: honest labels, real stock, clear prices and someone you can call.</p>
-            <p>Every product we list shows where it comes from, who imported it, its batch and its expiry. Reviews come from people who bought it — we mark them as <b>verified buyer</b> — and we never hide honest criticism.</p>
+            <p>Every product we list shows where it comes from, who imported it, its batch and its expiry. Reviews come from people who bought it - we mark them as <b>verified buyer</b> - and we never hide honest criticism.</p>
           </div>
         </section>
         <section>
@@ -71,7 +71,7 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
                 <span className="mt-0.5 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-blk-green text-white"><Icon name={STEP_ICONS[i]} size={17} /></span>
                 <span className="min-w-0">
                   <span className="block text-[16px] font-semibold">{t}</span>
-                  <span className="block text-[14px] leading-snug text-blk-ink/60">{d}</span>
+                  <span className="block text-[14px] leading-snug text-blk-ink/70">{d}</span>
                 </span>
               </li>
             ))}
@@ -97,7 +97,7 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
           <h2 className="text-[26px] font-black leading-tight">Why we started</h2>
           <div className="kc-prose-info mt-3 text-[16px] leading-relaxed text-blk-ink/85">
             <p>Buying supplements and skin care online in Bangladesh too often means fakes, old stock or prices that change by the hour. We started KeenCares to be the shop we wanted ourselves: honest labels, real stock, clear prices and someone you can call.</p>
-            <p>Every product we list shows where it comes from, who imported it, its batch and its expiry. Reviews come from people who bought it — we mark them as <b>verified buyer</b> — and we never hide honest criticism.</p>
+            <p>Every product we list shows where it comes from, who imported it, its batch and its expiry. Reviews come from people who bought it - we mark them as <b>verified buyer</b> - and we never hide honest criticism.</p>
           </div>
         </section>
 
@@ -106,7 +106,7 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
           <ol className="mt-5 grid gap-x-8 gap-y-5 small:grid-cols-2 medium:grid-cols-4">
             {STEPS.map(([t, d], i) => (
               <li key={t} className="border-t-2 border-blk-ink pt-3">
-                <p className="kc-shout text-[44px] leading-none text-blk-green">{i + 1}</p>
+                <p className="kc-shout text-[44px] leading-none text-blk-leaf">{i + 1}</p>
                 <p className="mt-1 text-[18px] font-black">{t}</p>
                 <p className="mt-1 text-[15px] leading-snug text-blk-ink/75">{d}</p>
               </li>
