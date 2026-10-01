@@ -1,0 +1,91 @@
+// Stand-in for SSLCommerz, bKash, Steadfast, Pathao, BulkSMSBD, Meta CAPI and GA4 (testing only)
+const http = require("http")
+const log = []
+const ssl = {}      // tran_id -> {amount, val_id, paid, value_a, success_url, fail_url}
+const bk = {}       // paymentID -> {amount, callbackURL, status, trxID}
+const sf = {}       // consignment_id -> {status, polls}
+const pt = {}       // consignment_id -> {status}
+let n = 1000
+const json = (res, obj, code = 200) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(obj)) }
+const readBody = (req) => new Promise((r) => { const c = []; req.on("data", (d) => c.push(d)); req.on("end", () => r(Buffer.concat(c))) })
+
+http.createServer(async (req, res) => {
+  const url = new URL(req.url, "http://localhost:4010")
+  const p = url.pathname
+  const raw = await readBody(req)
+  let body = {}
+  const ct = req.headers["content-type"] || ""
+  try {
+    if (ct.includes("json")) body = JSON.parse(raw.toString() || "{}")
+    else if (ct.includes("multipart")) body = Object.fromEntries(await new Request("http://x", { method: "POST", headers: { "content-type": ct }, body: raw }).formData())
+    else if (ct.includes("urlencoded")) body = Object.fromEntries(new URLSearchParams(raw.toString()))
+  } catch {}
+  const q = Object.fromEntries(url.searchParams)
+  log.push({ at: Date.now(), method: req.method, path: p, query: q, body, headers: { authorization: req.headers.authorization, "api-key": req.headers["api-key"], "x-app-key": req.headers["x-app-key"], username: req.headers.username } })
+
+  // ---------- SSLCommerz ----------
+  if (p === "/ssl/gwprocess/v4/api.php") {
+    if (!body.store_id || !body.tran_id || !body.success_url) return json(res, { status: "FAILED", failedreason: "missing fields" })
+    ssl[body.tran_id] = { amount: body.total_amount, val_id: "val" + n++, paid: false, value_a: body.value_a, success_url: body.success_url, fail_url: body.fail_url, ipn_url: body.ipn_url }
+    return json(res, { status: "SUCCESS", GatewayPageURL: `http://localhost:4010/ssl/pay?tran_id=${body.tran_id}`, sessionkey: "sess" + n++ })
+  }
+  if (p === "/ssl/pay") { // customer pays: mark paid and POST back to success_url like the real gateway
+    const t = ssl[q.tran_id]; if (!t) return json(res, { error: "unknown" }, 404)
+    const ok = q.fail !== "1"; t.paid = ok
+    const fields = { tran_id: q.tran_id, val_id: t.val_id, amount: t.amount, status: ok ? "VALID" : "FAILED", value_a: t.value_a, currency: "BDT" }
+    res.writeHead(200, { "content-type": "text/html" })
+    return res.end(`<form id=f method=post action="${ok ? t.success_url : t.fail_url}">${Object.entries(fields).map(([k, v]) => `<input type=hidden name="${k}" value="${v}">`).join("")}</form><script>document.getElementById('f').submit()</script>`)
+  }
+  if (p === "/ssl/validator/api/validationserverAPI.php") {
+    const t = Object.entries(ssl).find(([, v]) => v.val_id === q.val_id)
+    if (!t || !t[1].paid) return json(res, { status: "INVALID_TRANSACTION" })
+    return json(res, { status: "VALID", tran_id: t[0], val_id: q.val_id, amount: t[1].amount, currency: "BDT", bank_tran_id: "BT" + q.val_id })
+  }
+  if (p === "/ssl/validator/api/merchantTransIDvalidationAPI.php") {
+    if (q.bank_tran_id) return json(res, { APIConnect: "DONE", status: "success", refund_ref_id: "RF" + n++ })
+    const t = ssl[q.tran_id]
+    if (!t) return json(res, { APIConnect: "DONE", no_of_trans_found: 0, element: [] })
+    return json(res, { APIConnect: "DONE", no_of_trans_found: 1, element: [{ tran_id: q.tran_id, val_id: t.val_id, amount: t.amount, status: t.paid ? "VALID" : "PENDING", bank_tran_id: "BT" + t.val_id, card_type: "BKASH-BKash" }] })
+  }
+
+  // ---------- bKash ----------
+  if (p === "/bkash/checkout/token/grant") return req.headers.username ? json(res, { id_token: "tok" + n++, expires_in: 3600, refresh_token: "r" }) : json(res, { statusCode: "2001", statusMessage: "bad credentials" })
+  if (p === "/bkash/checkout/create") {
+    if (!req.headers.authorization || !req.headers["x-app-key"]) return json(res, { statusCode: "9999", statusMessage: "auth" })
+    const id = "PAY" + n++; bk[id] = { amount: body.amount, callbackURL: body.callbackURL, status: "Initiated" }
+    return json(res, { statusCode: "0000", paymentID: id, bkashURL: `http://localhost:4010/bkash/pay?paymentID=${id}`, amount: body.amount })
+  }
+  if (p === "/bkash/pay") { const t = bk[q.paymentID]; const st = q.cancel ? "cancel" : "success"; res.writeHead(302, { location: `${t.callbackURL}${t.callbackURL.includes("?") ? "&" : "?"}paymentID=${q.paymentID}&status=${st}` }); return res.end() }
+  if (p === "/bkash/checkout/execute") { const t = bk[body.paymentID]; t.status = "Completed"; t.trxID = "TRX" + n++; return json(res, { statusCode: "0000", paymentID: body.paymentID, trxID: t.trxID, transactionStatus: "Completed", amount: t.amount }) }
+  if (p === "/bkash/checkout/payment/status") { const t = bk[body.paymentID] || {}; return json(res, { statusCode: "0000", paymentID: body.paymentID, trxID: t.trxID, transactionStatus: t.status }) }
+  if (p === "/bkash/checkout/payment/refund") return json(res, { statusCode: "0000", refundTrxID: "RTX" + n++, transactionStatus: "Completed" })
+
+  // ---------- Steadfast ----------
+  if (p === "/steadfast/create_order") {
+    if (!req.headers["api-key"]) return json(res, { status: 401, message: "Unauthorized" }, 401)
+    const id = n++; sf[id] = { status: "in_review", polls: 0 }
+    return json(res, { status: 200, message: "Consignment has been created successfully.", consignment: { consignment_id: id, invoice: body.invoice, tracking_code: "SF" + id, status: "in_review", cod_amount: body.cod_amount } })
+  }
+  const m = p.match(/^\/steadfast\/status_by_cid\/(\d+)/)
+  if (m) { const t = sf[m[1]] || { status: "unknown" }; t.polls = (t.polls || 0) + 1; return json(res, { status: 200, delivery_status: t.status }) }
+  const set = p.match(/^\/_set\/steadfast\/(\d+)\/(\w+)/)
+  if (set) { sf[set[1]] = { ...(sf[set[1]] || {}), status: set[2] }; return json(res, { ok: true }) }
+
+  // ---------- Pathao ----------
+  if (p === "/pathao/aladdin/api/v1/issue-token") return json(res, { token_type: "Bearer", access_token: "ptok" + n++, expires_in: 432000 })
+  if (p === "/pathao/aladdin/api/v1/orders" && req.method === "POST") { const id = "DL" + n++; pt[id] = { status: "Pending" }; return json(res, { code: 200, message: "Order Created Successfully", data: { consignment_id: id, merchant_order_id: body.merchant_order_id, order_status: "Pending", delivery_fee: 60 } }) }
+  const po = p.match(/^\/pathao\/aladdin\/api\/v1\/orders\/(\w+)$/)
+  if (po) return json(res, { code: 200, data: { consignment_id: po[1], order_status: (pt[po[1]] || {}).status || "Pending" } })
+  if (p === "/pathao/aladdin/api/v1/user/success") return json(res, { code: 200, data: { customer: { total_delivery: 12, successful_delivery: body.phone?.endsWith("9") ? 3 : 11 } } })
+  const pset = p.match(/^\/_set\/pathao\/(\w+)\/(\w+)/)
+  if (pset) { pt[pset[1]] = { status: pset[2] }; return json(res, { ok: true }) }
+
+  // ---------- SMS / Meta / GA ----------
+  if (p === "/sms/api/smsapi") return json(res, { response_code: 202, success_message: "SMS Submitted Successfully", message_id: n++ })
+  if (/^\/graph\/v[\d.]+\/\w+\/events/.test(p)) return json(res, { events_received: (body.data || []).length, fbtrace_id: "x" })
+  if (p === "/ga/mp/collect") { res.writeHead(204); return res.end() }
+
+  if (p === "/_log") return json(res, log.filter((l) => !q.path || l.path.includes(q.path)))
+  if (p === "/_reset") { log.length = 0; return json(res, { ok: true }) }
+  json(res, { error: "no mock for " + p }, 404)
+}).listen(4010, () => console.log("mock on 4010"))
