@@ -32,14 +32,17 @@ export default async function ProductPreview({
   const rating = (await getRatingSummaries([product.id]))[product.id]
 
   return (
-    <div className="group relative h-full" data-product-card>
+    // Every slot below has a fixed height so cards in a row line up exactly,
+    // whatever the title length, brand or rating.
+    <div className="group relative flex h-full w-full min-w-0 flex-col" data-product-card>
       <LocalizedClientLink
         href={`/products/${product.handle}`}
-        className="block h-full"
+        className="flex h-full flex-col"
         data-testid="product-wrapper"
+        title={product.title}
       >
         <div
-          className="relative aspect-square rounded-[26px] overflow-hidden border-2 border-transparent transition-all duration-300 group-hover:border-blk-ink group-hover:shadow-[5px_5px_0_#10201A] group-hover:-translate-y-1"
+          className="relative aspect-square shrink-0 overflow-hidden rounded-[26px] border-2 border-transparent transition-all duration-300 group-hover:-translate-y-1 group-hover:border-blk-ink group-hover:shadow-[5px_5px_0_#10201A]"
           style={{ background: theme.tint }}
         >
           {image ? (
@@ -48,7 +51,7 @@ export default async function ProductPreview({
               alt={product.title}
               fill
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 280px"
-              className="object-contain p-6 mix-blend-multiply transition-transform duration-500 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] group-hover:scale-[1.08] group-hover:-rotate-3"
+              className="object-contain p-[14%] mix-blend-multiply transition-transform duration-500 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] group-hover:-rotate-3 group-hover:scale-[1.08]"
             />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center">
@@ -67,24 +70,29 @@ export default async function ProductPreview({
           )}
         </div>
 
-        <div className="pt-3 pr-1">
-          {product.collection?.title && (
-            <p className="text-[12px] font-bold uppercase tracking-wide text-blk-ink/60 mb-0.5">{product.collection.title}</p>
-          )}
+        <div className="flex flex-1 flex-col pr-1 pt-3">
+          <p className="h-[18px] truncate text-[12px] font-bold uppercase leading-[18px] tracking-wide text-blk-ink/60">
+            {product.collection?.title || "\u00a0"}
+          </p>
           <h3
-            className="text-[15px] font-medium leading-snug text-blk-ink line-clamp-2 min-h-[2.6em]"
+            className="mt-0.5 line-clamp-2 h-[2.6em] text-[15px] font-medium leading-[1.3] text-blk-ink"
             data-testid="product-title"
           >
             {product.title}
           </h3>
-          {rating?.count ? (
-            <p className="mt-1 flex items-center gap-1 text-[13px] font-bold" aria-label={`Rated ${rating.average} out of 5 from ${rating.count} reviews`}>
-              <span className="text-[#F5A524]" aria-hidden>★</span>
-              {rating.average.toFixed(1)}
-              <span className="font-semibold text-blk-ink/50">({rating.count})</span>
-            </p>
-          ) : null}
-          <div className="mt-1.5 flex items-baseline gap-x-2">
+          <p
+            className="mt-1 flex h-[18px] items-center gap-1 text-[13px] font-bold leading-none"
+            aria-label={rating?.count ? `Rated ${rating.average} out of 5 from ${rating.count} reviews` : undefined}
+          >
+            {rating?.count ? (
+              <>
+                <span className="text-[#F5A524]" aria-hidden>★</span>
+                {rating.average.toFixed(1)}
+                <span className="font-semibold text-blk-ink/50">({rating.count})</span>
+              </>
+            ) : null}
+          </p>
+          <div className="mt-auto flex items-baseline gap-x-2 overflow-hidden whitespace-nowrap pt-1.5">
             {cheapestPrice && <PreviewPrice price={cheapestPrice} />}
           </div>
         </div>
@@ -93,7 +101,7 @@ export default async function ProductPreview({
       {singleVariant && !soldOut && (
         // Same square as the photo, so the button always sits on its corner
         <div className="pointer-events-none absolute inset-x-0 top-0 aspect-square">
-          <div className="pointer-events-auto absolute bottom-3 right-3 transition-all duration-300 ease-out small:translate-y-2 small:opacity-0 small:group-hover:translate-y-0 small:group-hover:opacity-100 small:group-focus-within:translate-y-0 small:group-focus-within:opacity-100 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100">
+          <div className="pointer-events-auto absolute bottom-2.5 right-2.5 transition-all duration-300 ease-out small:translate-y-2 small:opacity-0 small:group-hover:translate-y-0 small:group-hover:opacity-100 small:group-focus-within:translate-y-0 small:group-focus-within:opacity-100 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100">
             <QuickAdd variantId={singleVariant.id} title={product.title} />
           </div>
         </div>

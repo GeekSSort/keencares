@@ -81,7 +81,7 @@ export default async function PaginatedProducts({
       >
         {products.map((p) => {
           return (
-            <li key={p.id}>
+            <li key={p.id} className="flex">
               <ProductPreview product={p} region={region} />
             </li>
           )

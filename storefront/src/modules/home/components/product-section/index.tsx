@@ -24,8 +24,8 @@ export default function ProductSection({
   const dark = tone === "dark"
 
   const header = (
-    <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
-      <div>
+    <div className="flex items-end justify-between gap-x-6 gap-y-3">
+      <div className="min-w-0">
         <h2 className={`kc-shout text-[52px] small:text-[88px] ${dark ? "text-white" : "text-blk-ink"}`}>{title}</h2>
         {subtitle && (
           <p className={`mt-3 text-[16px] small:text-[18px] font-medium ${dark ? "text-white/70" : "text-blk-ink/60"}`}>{subtitle}</p>
@@ -54,7 +54,7 @@ export default function ProductSection({
             {products.map((p) => (
               <li
                 key={p.id}
-                className={`snap-start shrink-0 w-[62%] xsmall:w-[40%] small:w-[calc((100%-3*1.5rem)/4)] medium:w-[calc((100%-4*1.5rem)/5)] ${
+                className={`flex snap-start shrink-0 w-[62%] xsmall:w-[40%] small:w-[calc((100%-3*1.5rem)/4)] medium:w-[calc((100%-4*1.5rem)/5)] ${
                   dark ? "rounded-[30px] bg-white p-2.5 pb-4" : ""
                 }`}
               >
@@ -74,9 +74,9 @@ export default function ProductSection({
     <section id={id} className={`scroll-mt-40 ${dark ? "bg-blk-ink py-16 small:py-24" : "py-16 small:py-24"}`}>
       <div className="content-container">
         <div className="mb-7 small:mb-9">{header}</div>
-        <ul className="-mx-6 px-6 flex gap-4 overflow-x-auto no-scrollbar snap-x small:mx-0 small:px-0 small:grid small:grid-cols-4 medium:grid-cols-5 small:gap-6 small:overflow-visible">
+        <ul className="-mx-6 px-6 flex gap-4 overflow-x-auto no-scrollbar snap-x scroll-px-6 small:mx-0 small:px-0 small:grid small:grid-cols-4 medium:grid-cols-5 small:gap-6 small:overflow-visible">
           {shown.map((p) => (
-            <li key={p.id} className="snap-start shrink-0 w-[46%] small:w-auto">
+            <li key={p.id} className="flex snap-start shrink-0 w-[46%] small:w-auto">
               <ProductPreview product={p} />
             </li>
           ))}

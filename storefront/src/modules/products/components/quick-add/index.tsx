@@ -32,7 +32,7 @@ export default function QuickAdd({ variantId, title }: { variantId: string; titl
       onClick={onClick}
       disabled={pending}
       aria-label={`Add ${title} to cart`}
-      className="inline-flex h-11 items-center gap-1.5 rounded-full bg-blk-ink px-4 text-[14px] font-bold text-white shadow-[3px_3px_0_rgba(16,32,26,0.25)] transition-all duration-300 hover:bg-blk-green disabled:opacity-80"
+      className="inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full bg-blk-ink px-0 text-[14px] xsmall:h-11 xsmall:px-4 font-bold text-white shadow-[3px_3px_0_rgba(16,32,26,0.25)] transition-all duration-300 hover:bg-blk-green disabled:opacity-80"
     >
       {pending ? (
         <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
@@ -45,7 +45,7 @@ export default function QuickAdd({ variantId, title }: { variantId: string; titl
           <path d="M12 5v14M5 12h14" />
         </svg>
       )}
-      <span>{done ? "Added" : "Add"}</span>
+      <span className="hidden xsmall:inline">{done ? "Added" : "Add"}</span>
     </button>
   )
 }

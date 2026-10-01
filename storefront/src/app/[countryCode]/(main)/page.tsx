@@ -1,5 +1,6 @@
 import { Metadata } from "next"
 
+import { listBundles } from "@lib/data/bundles"
 import { listCategories } from "@lib/data/categories"
 import { listCollections } from "@lib/data/collections"
 import { listProducts } from "@lib/data/products"
@@ -39,7 +40,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
     .filter((c) => !c.parent_category_id)
     .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
 
-  const [bestSellers, trending, newest, all, perCategory] = await Promise.all([
+  const [bestSellers, trending, newest, all, perCategory, bundles] = await Promise.all([
     tagIds["best-seller"] ? list({ tag_id: [tagIds["best-seller"]], limit: 10 }).then((r) => r.products) : [],
     tagIds["trending"] ? list({ tag_id: [tagIds["trending"]], limit: 12 }).then((r) => r.products) : [],
     list({ limit: 12, order: "-created_at" }).then((r) => r.products),
@@ -50,13 +51,19 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
         return { handle: c.handle, name: c.name, description: c.description, products: r.products, count: r.count }
       })
     ),
+    listBundles(countryCode),
   ])
 
   const featured = bestSellers.length ? bestSellers : newest
 
   return (
     <>
-      <Hero featured={featured} categories={perCategory} />
+      <Hero
+        featured={featured}
+        pool={[...bestSellers, ...trending, ...newest, ...perCategory.flatMap((c) => c.products)]}
+        categories={perCategory}
+        bundles={bundles}
+      />
       <BrandMarquee brands={collections.map((c) => ({ title: c.title, handle: c.handle }))} />
       <ProductSection
         id="best-sellers"

@@ -4,7 +4,7 @@ import { HttpTypes } from "@medusajs/types"
 import Carousel from "@modules/common/components/carousel"
 import ProductPreview from "@modules/products/components/product-preview"
 
-const ITEM = "snap-start shrink-0 w-[62%] xsmall:w-[40%] small:w-[calc((100%-3*1.5rem)/4)] medium:w-[calc((100%-4*1.5rem)/5)]"
+const ITEM = "flex snap-start shrink-0 w-[62%] xsmall:w-[40%] small:w-[calc((100%-3*1.5rem)/4)] medium:w-[calc((100%-4*1.5rem)/5)]"
 
 function Rail({ title, kicker, products, bg }: { title: string; kicker: string; products: HttpTypes.StoreProduct[]; bg?: string }) {
   if (!products.length) return null
