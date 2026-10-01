@@ -1,0 +1,107 @@
+import { listBlogPosts } from "@lib/data/blog"
+import PostCard, { tagColour } from "@modules/blog/components/post-card"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { Metadata } from "next"
+
+export const metadata: Metadata = {
+  title: "Blog",
+  description: "Guides on supplements, skincare, baby care and everyday health from KeenCares.",
+}
+
+const PAGE = 9
+
+export default async function BlogIndex(props: { searchParams: Promise<{ tag?: string; page?: string }> }) {
+  const { tag, page } = await props.searchParams
+  const pageNum = Math.max(1, Number(page) || 1)
+  const [{ posts, count }, { posts: recent }] = await Promise.all([
+    listBlogPosts({ tag, limit: PAGE, offset: (pageNum - 1) * PAGE }),
+    listBlogPosts({ limit: 50 }),
+  ])
+  const tags = Array.from(new Set(recent.flatMap((p) => p.tags ?? []))).slice(0, 16)
+  const [featured, ...rest] = !tag && pageNum === 1 ? posts : [null, ...posts]
+  const pages = Math.ceil(count / PAGE)
+
+  const href = (t?: string, p?: number) => {
+    const q = new URLSearchParams()
+    if (t) q.set("tag", t)
+    if (p && p > 1) q.set("page", String(p))
+    const s = q.toString()
+    return `/blog${s ? `?${s}` : ""}`
+  }
+
+  return (
+    <>
+      <section className="border-b-2 border-blk-ink bg-blk-green text-white">
+        <div className="content-container py-12 small:py-16">
+          <h1 className="kc-shout text-[80px] small:text-[160px]">Blog</h1>
+          <p className="mt-3 max-w-xl text-[17px] small:text-[19px] font-medium text-white/85">
+            Guides on supplements, skincare, baby care and everyday health, written by the KeenCares team.
+          </p>
+          {tags.length > 0 && (
+            <nav aria-label="Topics" className="mt-8 flex flex-wrap gap-2">
+              <LocalizedClientLink
+                href={href()}
+                className={`inline-flex h-10 items-center rounded-full border-2 px-4 text-[14px] font-bold transition-transform hover:-translate-y-0.5 ${
+                  !tag ? "border-white bg-white text-blk-ink" : "border-white/60 text-white"
+                }`}
+              >
+                All topics
+              </LocalizedClientLink>
+              {tags.map((t) => (
+                <LocalizedClientLink
+                  key={t}
+                  href={href(t)}
+                  aria-current={tag === t ? "page" : undefined}
+                  className="inline-flex h-10 items-center rounded-full border-2 border-blk-ink px-4 text-[14px] font-bold text-blk-ink transition-transform hover:-translate-y-0.5"
+                  style={{ background: tag === t ? "#FFFFFF" : tagColour(t) }}
+                >
+                  {t}
+                </LocalizedClientLink>
+              ))}
+            </nav>
+          )}
+        </div>
+      </section>
+
+      <div className="content-container py-12 small:py-16">
+        {posts.length === 0 ? (
+          <div className="py-16 text-center">
+            <p className="kc-shout text-[48px]">No posts yet</p>
+            <p className="mt-2 text-blk-ink/70">{tag ? "Nothing in this topic yet." : "New articles are on the way."}</p>
+            <LocalizedClientLink href="/store" className="mt-6 inline-flex h-12 items-center rounded-full bg-blk-ink px-6 font-bold text-white">
+              Shop products
+            </LocalizedClientLink>
+          </div>
+        ) : (
+          <>
+            {tag && <p className="kc-shout mb-8 text-[44px] small:text-[64px]">#{tag}</p>}
+            {featured && (
+              <div className="mb-14">
+                <PostCard post={featured} size="lg" />
+              </div>
+            )}
+            <ul className="grid grid-cols-1 xsmall:grid-cols-2 medium:grid-cols-3 gap-x-6 gap-y-12">
+              {rest.map((p) => (p ? <li key={p.id}><PostCard post={p} /></li> : null))}
+            </ul>
+            {pages > 1 && (
+              <nav aria-label="Pages" className="mt-14 flex items-center justify-center gap-2">
+                {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
+                  <LocalizedClientLink
+                    key={n}
+                    href={href(tag, n)}
+                    aria-current={n === pageNum ? "page" : undefined}
+                    className={`flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink font-bold ${
+                      n === pageNum ? "bg-blk-ink text-white" : "hover:bg-blk-lime"
+                    }`}
+                  >
+                    {n}
+                  </LocalizedClientLink>
+                ))}
+              </nav>
+            )}
+          </>
+        )}
+      </div>
+    </>
+  )
+}

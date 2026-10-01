@@ -1,0 +1,14 @@
+# Caddy gets and renews free HTTPS certificates (Let's Encrypt) automatically.
+{$SHOP_DOMAIN}, www.{$SHOP_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy storefront:8000
+}
+
+# Medusa API + admin dashboard (https://API_DOMAIN/app)
+{$API_DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 20MB
+	}
+	reverse_proxy backend:9000
+}

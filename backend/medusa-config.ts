@@ -1,0 +1,180 @@
+import { loadEnv, defineConfig, Modules } from "@medusajs/framework/utils"
+
+loadEnv(process.env.NODE_ENV || "development", process.cwd())
+
+const REDIS_URL = process.env.REDIS_URL
+const BACKEND_URL = process.env.MEDUSA_BACKEND_URL || "http://localhost:9000"
+
+/**
+ * KeenCares admin branding: green theme, logo, favicon and tab title.
+ * Only runs while the admin is being built/served (never at API runtime).
+ */
+function keencaresAdminTheme() {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { readFileSync } = require("fs") as typeof import("fs")
+  const dir = require("path").join(process.cwd(), "src", "admin", "theme")
+  const logo = "data:image/svg+xml;base64," + readFileSync(`${dir}/logo.svg`).toString("base64")
+  const icon =
+    "data:image/svg+xml;base64," +
+    Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#009245"/><text x="32" y="45" font-family="Arial,sans-serif" font-size="38" font-weight="900" fill="#fff" text-anchor="middle">K</text></svg>`
+    ).toString("base64")
+  return {
+    name: "keencares-admin-theme",
+    transformIndexHtml(html: string) {
+      const css = readFileSync(`${dir}/keencares.css`, "utf8") // re-read so edits show on reload
+      return html
+        .replace(/<link rel="icon"[^>]*>/, `<link rel="icon" href="${icon}" />`)
+        .replace(
+          "</head>",
+          `<style id="kc-theme">${css}</style>
+<script>window.__KC_LOGO__=${JSON.stringify(logo)};
+new MutationObserver(function(){var t=document.title;if(t.indexOf("Medusa")>-1)document.title=t.replace(/Welcome to Medusa/g,"Sign in").replace(/Medusa/g,"KeenCares Admin")}).observe(document.querySelector("title")||document.head,{subtree:true,childList:true,characterData:true});
+document.title="KeenCares Admin";</script></head>`
+        )
+    },
+  }
+}
+
+// Redis-backed modules are only switched on when REDIS_URL is set.
+// Locally you can run without Redis (in-memory fallbacks); on the VPS, Redis is used.
+const redisModules = REDIS_URL
+  ? [
+      { resolve: "@medusajs/medusa/cache-redis", options: { redisUrl: REDIS_URL } },
+      { resolve: "@medusajs/medusa/event-bus-redis", options: { redisUrl: REDIS_URL } },
+      {
+        resolve: "@medusajs/medusa/workflow-engine-redis",
+        options: { redis: { redisUrl: REDIS_URL } },
+      },
+      {
+        resolve: "@medusajs/medusa/locking",
+        options: {
+          providers: [
+            {
+              resolve: "@medusajs/medusa/locking-redis",
+              id: "locking-redis",
+              is_default: true,
+              options: { redisUrl: REDIS_URL },
+            },
+          ],
+        },
+      },
+    ]
+  : []
+
+const env = (k: string) => process.env[k] || ""
+const bool = (k: string) => env(k) === "true"
+
+// Online payments switch on when their keys are present (cash on delivery is always on)
+const paymentProviders = [
+  ...(env("SSLCOMMERZ_STORE_ID")
+    ? [{
+        resolve: "./src/modules/sslcommerz",
+        id: "sslcommerz",
+        options: {
+          store_id: env("SSLCOMMERZ_STORE_ID"),
+          store_passwd: env("SSLCOMMERZ_STORE_PASSWORD"),
+          live: bool("SSLCOMMERZ_LIVE"),
+          base_url: env("SSLCOMMERZ_BASE_URL") || undefined,
+        },
+      }]
+    : []),
+  ...(env("BKASH_APP_KEY")
+    ? [{
+        resolve: "./src/modules/bkash",
+        id: "bkash",
+        options: {
+          app_key: env("BKASH_APP_KEY"),
+          app_secret: env("BKASH_APP_SECRET"),
+          username: env("BKASH_USERNAME"),
+          password: env("BKASH_PASSWORD"),
+          live: bool("BKASH_LIVE"),
+          base_url: env("BKASH_BASE_URL") || undefined,
+        },
+      }]
+    : []),
+]
+
+module.exports = defineConfig({
+  projectConfig: {
+    databaseUrl: process.env.DATABASE_URL,
+    redisUrl: REDIS_URL,
+    // "shared" = one process serves the API and runs background jobs.
+    // Cheapest setup: a single container on a small VPS.
+    workerMode: (process.env.MEDUSA_WORKER_MODE as "shared" | "worker" | "server") || "shared",
+    http: {
+      storeCors: process.env.STORE_CORS!,
+      adminCors: process.env.ADMIN_CORS!,
+      authCors: process.env.AUTH_CORS!,
+      jwtSecret: process.env.JWT_SECRET || "supersecret",
+      cookieSecret: process.env.COOKIE_SECRET || "supersecret",
+    },
+  },
+  admin: {
+    // Admin dashboard is served by the backend at /app
+    disable: process.env.DISABLE_MEDUSA_ADMIN === "true",
+    backendUrl: BACKEND_URL,
+    vite: () => ({ plugins: [keencaresAdminTheme()] }),
+  },
+  modules: [
+    ...redisModules,
+    // KeenCares blog (posts managed in Admin > Blog)
+    { resolve: "./src/modules/blog" },
+    // Reviews, stock alerts, support tickets, login codes, popups
+    { resolve: "./src/modules/kc" },
+    {
+      resolve: "@medusajs/medusa/payment",
+      options: { providers: paymentProviders },
+    },
+    {
+      resolve: "@medusajs/medusa/notification",
+      options: {
+        providers: [
+          // SMS via BulkSMSBD (logs only until SMS_API_KEY is set)
+          {
+            resolve: "./src/modules/sms",
+            id: "sms",
+            options: {
+              channels: ["sms"],
+              api_key: env("SMS_API_KEY"),
+              sender_id: env("SMS_SENDER_ID"),
+              base_url: env("SMS_BASE_URL") || undefined,
+            },
+          },
+          // E-mail over SMTP (logs only until SMTP_HOST is set)
+          {
+            resolve: "./src/modules/email",
+            id: "email",
+            options: {
+              channels: ["email"],
+              host: env("SMTP_HOST"),
+              port: Number(env("SMTP_PORT") || 587),
+              secure: env("SMTP_SECURE") === "true",
+              user: env("SMTP_USER"),
+              pass: env("SMTP_PASS"),
+              from: env("EMAIL_FROM") || "KeenCares <no-reply@keencares.com>",
+              reply_to: env("EMAIL_REPLY_TO"),
+            },
+          },
+        ],
+      },
+    },
+    {
+      // Product images are stored on the VPS disk (./static, mounted as a Docker volume).
+      // Swap for S3 / Cloudflare R2 later if you outgrow the disk.
+      resolve: "@medusajs/medusa/file",
+      options: {
+        providers: [
+          {
+            resolve: "@medusajs/medusa/file-local",
+            id: "local",
+            options: {
+              upload_dir: "static",
+              backend_url: `${BACKEND_URL}/static`,
+            },
+          },
+        ],
+      },
+    },
+  ],
+})

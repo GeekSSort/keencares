@@ -1,0 +1,32 @@
+import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { ORDER_FIELDS } from "../../../../lib/orders"
+
+/** Orders waiting for a phone call / confirmation, and confirmed orders waiting for a courier. */
+export async function GET(req: MedusaRequest, res: MedusaResponse) {
+  const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
+  const since = new Date(Date.now() - 1000 * 60 * 60 * 24 * 30)
+  const { data } = await query.graph({
+    entity: "order",
+    fields: ORDER_FIELDS,
+    filters: { created_at: { $gte: since }, status: { $ne: "canceled" } } as any,
+    pagination: { take: 300, order: { created_at: "DESC" } },
+  })
+  const rows = data.map((o: any) => ({
+    id: o.id,
+    display_id: o.display_id,
+    created_at: o.created_at,
+    name: [o.shipping_address?.first_name, o.shipping_address?.last_name].filter(Boolean).join(" "),
+    phone: o.shipping_address?.phone,
+    city: o.shipping_address?.city,
+    total: o.total,
+    confirmation: o.metadata?.kc_confirmation || "pending",
+    payment: o.metadata?.kc_payment || "cod",
+    courier: o.metadata?.kc_courier || null,
+  }))
+  res.json({
+    to_confirm: rows.filter((r) => r.confirmation === "pending"),
+    to_ship: rows.filter((r) => r.confirmation === "confirmed" && !r.courier),
+    in_transit: rows.filter((r) => r.courier && !["delivered", "cancelled"].includes(r.courier.status)),
+  })
+}

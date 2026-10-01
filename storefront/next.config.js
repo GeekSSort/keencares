@@ -1,0 +1,75 @@
+const checkEnvVariables = require("./check-env-variables")
+
+checkEnvVariables()
+
+/**
+ * Medusa Cloud-related environment variables
+ */
+const S3_HOSTNAME = process.env.MEDUSA_CLOUD_S3_HOSTNAME
+const S3_PATHNAME = process.env.MEDUSA_CLOUD_S3_PATHNAME
+
+/**
+ * @type {import('next').NextConfig}
+ */
+// Hostname of your public Medusa API (e.g. api.keencares.com) so product images
+// uploaded to the backend can be optimised by next/image.
+const MEDUSA_IMAGE_HOST = process.env.MEDUSA_IMAGE_HOSTNAME
+
+const nextConfig = {
+  reactStrictMode: true,
+  // Small, self-contained server bundle for Docker / VPS deploys
+  output: "standalone",
+  // Review photos are sent through a server action (shrunk in the browser first)
+  experimental: { serverActions: { bodySizeLimit: "8mb" } },
+  logging: {
+    fetches: {
+      fullUrl: true,
+    },
+  },
+  images: {
+    // Next 16 only allows quality 75 by default; the starter's thumbnails use 50
+    qualities: [50, 75],
+    // Next 16 blocks optimising images from private IPs. Allow it in local
+    // development only (backend uploads are served from http://localhost:9000).
+    // Set ALLOW_LOCAL_IMAGES=true to test a production build on your own machine.
+    dangerouslyAllowLocalIP:
+      process.env.NODE_ENV !== "production" || process.env.ALLOW_LOCAL_IMAGES === "true",
+    remotePatterns: [
+      {
+        protocol: "http",
+        hostname: "localhost",
+      },
+      {
+        // Product photos imported from the Shopify store (keencares.com)
+        protocol: "https",
+        hostname: "cdn.shopify.com",
+      },
+      {
+        protocol: "https",
+        hostname: "medusa-public-images.s3.eu-west-1.amazonaws.com",
+      },
+      {
+        protocol: "https",
+        hostname: "medusa-server-testing.s3.amazonaws.com",
+      },
+      {
+        protocol: "https",
+        hostname: "medusa-server-testing.s3.us-east-1.amazonaws.com",
+      },
+      ...(MEDUSA_IMAGE_HOST
+        ? [{ protocol: "https", hostname: MEDUSA_IMAGE_HOST }]
+        : []),
+      ...(S3_HOSTNAME && S3_PATHNAME
+        ? [
+            {
+              protocol: "https",
+              hostname: S3_HOSTNAME,
+              pathname: S3_PATHNAME,
+            },
+          ]
+        : []),
+    ],
+  },
+}
+
+module.exports = nextConfig

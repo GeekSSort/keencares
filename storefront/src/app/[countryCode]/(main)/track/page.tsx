@@ -1,0 +1,23 @@
+import Breadcrumbs from "@modules/common/components/breadcrumbs"
+import TrackForm from "@modules/kc/track-form"
+import { Metadata } from "next"
+
+export const metadata: Metadata = { title: "Track your order", description: "Check where your KeenCares order is with your phone number and order number." }
+
+export default async function TrackPage(props: { params: Promise<{ countryCode: string }> }) {
+  const { countryCode } = await props.params
+  return (
+    <>
+      <section className="border-b-2 border-blk-ink bg-blk-sky">
+        <div className="content-container py-10 small:py-14">
+          <Breadcrumbs countryCode={countryCode} items={[{ label: "Track order" }]} className="mb-5" />
+          <h1 className="kc-shout text-[64px] small:text-[120px] leading-[0.85]">Track order</h1>
+          <p className="mt-3 max-w-lg text-[17px] font-medium">Enter the mobile number you ordered with and your order number (it&apos;s in your SMS).</p>
+        </div>
+      </section>
+      <div className="content-container py-10">
+        <TrackForm />
+      </div>
+    </>
+  )
+}

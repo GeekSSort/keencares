@@ -1,0 +1,36 @@
+import { defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http"
+import multer from "multer"
+import { rateLimit } from "../lib/rate-limit"
+import { blockRestricted } from "../lib/restricted"
+import { lockBundleQuantity, removeWholeBundle } from "../lib/bundle-guards"
+import { BundleBody } from "./admin/kc/bundles/validators"
+import { PostBody, PostUpdateBody } from "./admin/blog-posts/validators"
+import { ReviewBody, StockAlertBody } from "./store/reviews/validators"
+
+const photos = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 6 * 1024 * 1024, files: 4 },
+})
+
+export default defineMiddlewares({
+  routes: [
+    { matcher: "/admin/blog-posts", method: "POST", middlewares: [validateAndTransformBody(PostBody)] },
+    { matcher: "/admin/blog-posts/:id", method: "POST", middlewares: [validateAndTransformBody(PostUpdateBody)] },
+
+    // Reviews: photo upload, posting, helpful votes (rate-limited per IP)
+    { matcher: "/store/reviews/uploads", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), photos.array("files", 4)] },
+    { matcher: "/store/reviews", method: "POST", middlewares: [rateLimit(5, 10 * 60_000), validateAndTransformBody(ReviewBody)] },
+    { matcher: "/store/reviews/:id/helpful", method: "POST", middlewares: [rateLimit(30, 10 * 60_000)] },
+    { matcher: "/store/stock-alerts", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), validateAndTransformBody(StockAlertBody)] },
+    { matcher: "/store/carts/:id/line-items", method: "POST", middlewares: [blockRestricted] },
+    { matcher: "/store/carts/:id/line-items/:line_id", method: "POST", middlewares: [lockBundleQuantity] },
+    { matcher: "/store/carts/:id/line-items/:line_id", method: "DELETE", middlewares: [removeWholeBundle] },
+    { matcher: "/store/bundles/:id/add", method: "POST", middlewares: [rateLimit(30, 60_000)] },
+    { matcher: "/admin/kc/bundles", method: "POST", middlewares: [validateAndTransformBody(BundleBody)] },
+    { matcher: "/store/otp/request", method: "POST", middlewares: [rateLimit(8, 10 * 60_000)] },
+    { matcher: "/store/otp/verify", method: "POST", middlewares: [rateLimit(20, 10 * 60_000)] },
+    { matcher: "/store/phone-auth/*", method: "POST", middlewares: [rateLimit(15, 10 * 60_000)] },
+    { matcher: "/store/kc/track", method: "POST", middlewares: [rateLimit(20, 10 * 60_000)] },
+    { matcher: "/store/order-confirmations/:id", method: "POST", middlewares: [rateLimit(10, 10 * 60_000)] },
+  ],
+})

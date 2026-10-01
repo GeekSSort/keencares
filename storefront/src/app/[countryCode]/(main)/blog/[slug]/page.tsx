@@ -1,0 +1,135 @@
+import { getBlogPost, listBlogPosts } from "@lib/data/blog"
+import { getBaseURL } from "@lib/util/env"
+import { renderMarkdown } from "@lib/util/markdown"
+import PostCard, { formatDate, minutesLabel, tagColour } from "@modules/blog/components/post-card"
+import Share from "@modules/blog/components/share"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { Metadata } from "next"
+import Image from "next/image"
+import { notFound } from "next/navigation"
+
+type Props = { params: Promise<{ slug: string; countryCode: string }> }
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const { slug, countryCode } = await props.params
+  const post = await getBlogPost(decodeURIComponent(slug))
+  if (!post) return { title: "Post not found" }
+  const title = post.seo_title || post.title
+  const description = post.seo_description || post.excerpt || undefined
+  return {
+    title,
+    description,
+    alternates: { canonical: `${getBaseURL()}/${countryCode}/blog/${post.slug}` },
+    openGraph: {
+      type: "article",
+      title,
+      description,
+      publishedTime: post.published_at,
+      images: post.cover_image ? [{ url: post.cover_image }] : undefined,
+      tags: post.tags ?? undefined,
+    },
+  }
+}
+
+export default async function BlogPostPage(props: Props) {
+  const { slug } = await props.params
+  const post = await getBlogPost(decodeURIComponent(slug))
+  if (!post) notFound()
+
+  const { html, headings } = renderMarkdown(post.content ?? "")
+  const bn = post.lang === "bn"
+  const firstTag = post.tags?.[0]
+  const related = (await listBlogPosts({ tag: firstTag, limit: 4 })).posts.filter((p) => p.id !== post.id).slice(0, 3)
+  const fallback = related.length ? related : (await listBlogPosts({ limit: 4 })).posts.filter((p) => p.id !== post.id).slice(0, 3)
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    description: post.excerpt ?? undefined,
+    image: post.cover_image ?? undefined,
+    datePublished: post.published_at,
+    author: { "@type": "Organization", name: post.author || "KeenCares" },
+    publisher: { "@type": "Organization", name: "KeenCares" },
+    inLanguage: bn ? "bn-BD" : "en",
+  }
+
+  return (
+    <article lang={post.lang}>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+
+      <header className="content-container pt-10 small:pt-14">
+        <LocalizedClientLink href="/blog" className="inline-flex items-center gap-2 text-[15px] font-bold hover:underline">
+          <span aria-hidden>←</span> Blog
+        </LocalizedClientLink>
+        {!!post.tags?.length && (
+          <div className="mt-6 flex flex-wrap gap-2">
+            {post.tags.map((t) => (
+              <LocalizedClientLink
+                key={t}
+                href={`/blog?tag=${encodeURIComponent(t)}`}
+                className="rounded-full border-2 border-blk-ink px-3 py-1 text-[13px] font-bold transition-transform hover:-translate-y-0.5"
+                style={{ background: tagColour(t) }}
+              >
+                {t}
+              </LocalizedClientLink>
+            ))}
+          </div>
+        )}
+        <h1 className={`${bn ? "kc-shout kc-bn" : "kc-shout"} mt-5 max-w-5xl text-[52px] small:text-[96px] motion-safe:animate-kc-fade-up`}>
+          {post.title}
+        </h1>
+        {post.excerpt && <p className="mt-5 max-w-3xl text-[19px] small:text-[22px] font-medium leading-relaxed text-blk-ink/75">{post.excerpt}</p>}
+        <p className="mt-6 flex flex-wrap gap-x-6 gap-y-1 text-[14px] font-semibold text-blk-ink/60">
+          {post.author && <span>{post.author}</span>}
+          <span>{formatDate(post.published_at, post.lang)}</span>
+          <span>{minutesLabel(post.reading_minutes, post.lang)}</span>
+        </p>
+      </header>
+
+      {post.cover_image && (
+        <div className="content-container mt-10">
+          <div className="relative aspect-[16/8] overflow-hidden rounded-[32px] border-2 border-blk-ink">
+            <Image src={post.cover_image} alt="" fill priority sizes="(max-width: 1440px) 100vw, 1440px" className="object-cover" />
+          </div>
+        </div>
+      )}
+
+      <div className="content-container grid grid-cols-1 small:grid-cols-12 gap-10 py-12 small:py-16">
+        {headings.length >= 2 && (
+          <aside className="small:col-span-3 order-first">
+            <nav aria-label="On this page" className="small:sticky small:top-44 rounded-[24px] border-2 border-blk-ink bg-blk-paper p-5">
+              <p className="mb-3 text-[13px] font-bold uppercase tracking-wide">{bn ? "এই লেখায়" : "In this article"}</p>
+              <ol className="flex flex-col gap-2 text-[15px]">
+                {headings.map((h) => (
+                  <li key={h.id}>
+                    <a href={`#${h.id}`} className="font-medium text-blk-ink/80 hover:text-blk-green hover:underline">{h.text}</a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          </aside>
+        )}
+        <div className={headings.length >= 2 ? "small:col-span-8 small:col-start-5" : "small:col-span-8 small:col-start-3"}>
+          <div className={`kc-prose ${bn ? "kc-prose-bn" : ""}`} dangerouslySetInnerHTML={{ __html: html }} />
+          <div className="mt-12 border-t-2 border-blk-ink pt-6">
+            <Share title={post.title} />
+          </div>
+        </div>
+      </div>
+
+      {fallback.length > 0 && (
+        <section className="border-t-2 border-blk-ink bg-blk-paper py-14 small:py-20">
+          <div className="content-container">
+            <h2 className="kc-shout mb-8 text-[48px] small:text-[72px]">Keep reading</h2>
+            <ul className="grid grid-cols-1 xsmall:grid-cols-2 medium:grid-cols-3 gap-x-6 gap-y-12">
+              {fallback.map((p) => (
+                <li key={p.id}><PostCard post={p} /></li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+    </article>
+  )
+}

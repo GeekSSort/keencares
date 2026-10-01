@@ -1,0 +1,177 @@
+"use client"
+
+import { HttpTypes } from "@medusajs/types"
+import Image from "next/image"
+import { useCallback, useEffect, useRef, useState } from "react"
+import type { ParsedVideo } from "./video"
+
+type Item = { type: "image"; url: string; id: string } | { type: "video"; video: ParsedVideo; id: string }
+
+/**
+ * Product photos + videos. Swipe on phones, thumbnails + hover-zoom on desktop.
+ * Videos only load their player when tapped (keeps the page fast).
+ */
+export default function MediaGallery({
+  images,
+  videos = [],
+  tint = "#E3F4E8",
+  badge,
+  title,
+}: {
+  images: HttpTypes.StoreProductImage[]
+  videos?: ParsedVideo[]
+  tint?: string
+  badge?: string | null
+  title: string
+}) {
+  const items: Item[] = [
+    ...images.filter((i) => i.url).map((i) => ({ type: "image" as const, url: i.url!, id: i.id })),
+    ...videos.map((v, n) => ({ type: "video" as const, video: v, id: `v${n}` })),
+  ]
+  const [active, setActive] = useState(0)
+  const [playing, setPlaying] = useState<string | null>(null)
+  const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null)
+  const track = useRef<HTMLDivElement>(null)
+
+  const go = useCallback((i: number) => {
+    const el = track.current
+    if (!el) return
+    const n = (i + items.length) % items.length
+    el.scrollTo({ left: n * el.clientWidth, behavior: "smooth" })
+  }, [items.length])
+
+  // keep "active" in sync with swipes
+  useEffect(() => {
+    const el = track.current
+    if (!el) return
+    const onScroll = () => {
+      const i = Math.round(el.scrollLeft / el.clientWidth)
+      setActive((prev) => (prev === i ? prev : i))
+    }
+    el.addEventListener("scroll", onScroll, { passive: true })
+    return () => el.removeEventListener("scroll", onScroll)
+  }, [])
+  useEffect(() => setPlaying(null), [active])
+
+  if (!items.length) {
+    return <div className="aspect-square w-full rounded-[32px] border-2 border-blk-ink" style={{ background: tint }} />
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="group/stage relative">
+        <div
+          ref={track}
+          className="flex aspect-square w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden rounded-[32px] border-2 border-blk-ink [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          style={{ background: tint }}
+          aria-roledescription="carousel"
+          aria-label={`${title} photos and videos`}
+        >
+          {items.map((it, i) => (
+            <div key={it.id} className="relative h-full w-full shrink-0 snap-center overflow-hidden" aria-roledescription="slide" aria-label={`${i + 1} of ${items.length}`}>
+              {it.type === "image" ? (
+                <div
+                  className="relative h-full w-full small:cursor-zoom-in"
+                  onPointerMove={(e) => {
+                    if (e.pointerType !== "mouse") return
+                    const r = e.currentTarget.getBoundingClientRect()
+                    setZoom({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 })
+                  }}
+                  onPointerLeave={() => setZoom(null)}
+                >
+                  <Image
+                    src={it.url}
+                    alt={i === 0 ? title : `${title} — photo ${i + 1}`}
+                    fill
+                    priority={i === 0}
+                    sizes="(max-width: 1024px) 100vw, 640px"
+                    className="object-contain p-8 small:p-14 mix-blend-multiply transition-transform duration-200 ease-out"
+                    style={zoom && i === active ? { transform: "scale(2.2)", transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
+                  />
+                </div>
+              ) : playing === it.id ? (
+                it.video.kind === "file" ? (
+                  <video src={it.video.embed} controls autoPlay playsInline className="h-full w-full bg-black object-contain" />
+                ) : (
+                  <iframe src={it.video.embed} title={it.video.title || "Product video"} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="h-full w-full bg-black" />
+                )
+              ) : (
+                <button onClick={() => setPlaying(it.id)} className="group/play absolute inset-0 flex items-center justify-center bg-blk-ink" aria-label={`Play video: ${it.video.title || "product video"}`}>
+                  {it.video.thumb && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={it.video.thumb} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80 transition-transform duration-700 group-hover/play:scale-105" />
+                  )}
+                  <span className="relative flex h-20 w-20 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime shadow-[4px_4px_0_#10201A] transition-transform duration-300 group-hover/play:scale-110 motion-safe:animate-[kc-pulse-ring_2s_ease-out_infinite]">
+                    <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden><path d="M8 5v14l11-7z" fill="#10201A" /></svg>
+                  </span>
+                  {it.video.title && (
+                    <span className="absolute inset-x-4 bottom-4 rounded-2xl bg-white/95 px-4 py-2 text-left text-[15px] font-bold text-blk-ink">{it.video.title}</span>
+                  )}
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {badge && (
+          <span className="pointer-events-none absolute left-4 top-4 -rotate-6 rounded-full border-2 border-blk-ink bg-blk-lime px-3 py-1 text-[15px] font-black text-blk-ink motion-safe:animate-kc-wiggle">
+            {badge}
+          </span>
+        )}
+        {items.length > 1 && (
+          <>
+            <span className="pointer-events-none absolute right-4 top-4 rounded-full bg-blk-ink/85 px-3 py-1 text-[12px] font-bold text-white">
+              {active + 1} / {items.length}
+            </span>
+            {(["prev", "next"] as const).map((d) => (
+              <button
+                key={d}
+                onClick={() => go(active + (d === "next" ? 1 : -1))}
+                aria-label={d === "next" ? "Next photo" : "Previous photo"}
+                className={`absolute top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-blk-ink opacity-0 shadow-[3px_3px_0_#10201A] transition-all duration-300 hover:scale-110 group-hover/stage:opacity-100 small:flex ${d === "next" ? "right-4" : "left-4"}`}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden className={d === "prev" ? "rotate-180" : ""}><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </button>
+            ))}
+            {/* dots (phones) */}
+            <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5 small:hidden">
+              {items.map((it, i) => (
+                <span key={it.id} className={`h-2 rounded-full border border-blk-ink transition-all duration-300 ${i === active ? "w-6 bg-blk-ink" : "w-2 bg-white"}`} />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      {items.length > 1 && (
+        <ul className="hidden gap-3 overflow-x-auto pb-1 small:flex">
+          {items.map((it, i) => (
+            <li key={it.id} className="shrink-0">
+              <button
+                onClick={() => go(i)}
+                aria-label={it.type === "video" ? `Show video ${it.video.title || ""}` : `Show photo ${i + 1}`}
+                aria-current={i === active}
+                className={`relative h-20 w-20 overflow-hidden rounded-2xl border-2 transition-all duration-300 ${i === active ? "-rotate-3 scale-105 border-blk-ink shadow-[3px_3px_0_#10201A]" : "border-transparent hover:-translate-y-0.5 hover:border-blk-ink/40"}`}
+                style={{ background: tint }}
+              >
+                {it.type === "image" ? (
+                  <Image src={it.url} alt="" fill sizes="80px" className="object-contain p-2 mix-blend-multiply" />
+                ) : (
+                  <span className="absolute inset-0 flex items-center justify-center bg-blk-ink">
+                    {it.video.thumb && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={it.video.thumb} alt="" className="absolute inset-0 h-full w-full object-cover opacity-70" />
+                    )}
+                    <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-blk-lime">
+                      <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden><path d="M8 5v14l11-7z" fill="#10201A" /></svg>
+                    </span>
+                  </span>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}

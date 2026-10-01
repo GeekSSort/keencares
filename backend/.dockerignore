@@ -1,0 +1,6 @@
+node_modules
+.medusa
+static
+.env
+.env.*
+!.env.template

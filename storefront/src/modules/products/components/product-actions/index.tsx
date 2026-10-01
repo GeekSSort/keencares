@@ -1,0 +1,283 @@
+"use client"
+
+import { addToCart } from "@lib/data/cart"
+import { createStockAlert } from "@lib/data/pdp"
+import { flyToCart } from "@lib/util/fly-to-cart"
+import { getProductPrice } from "@lib/util/get-product-price"
+import { HttpTypes } from "@medusajs/types"
+import OptionSelect from "@modules/products/components/product-actions/option-select"
+import { isEqual } from "lodash"
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation"
+import { useEffect, useMemo, useRef, useState, useTransition } from "react"
+import ProductPrice from "../product-price"
+import MobileBuyBar from "./mobile-buy-bar"
+
+type ProductActionsProps = {
+  product: HttpTypes.StoreProduct
+  region: HttpTypes.StoreRegion
+  disabled?: boolean
+}
+
+const optionsAsKeymap = (variantOptions: HttpTypes.StoreProductVariant["options"]) =>
+  variantOptions?.reduce((acc: Record<string, string>, o: any) => {
+    acc[o.option_id] = o.value
+    return acc
+  }, {})
+
+const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || ""
+const PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE || ""
+
+export default function ProductActions({ product, disabled }: ProductActionsProps) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const countryCode = useParams().countryCode as string
+
+  const [options, setOptions] = useState<Record<string, string | undefined>>({})
+  const [qty, setQty] = useState(1)
+  const [adding, setAdding] = useState<"cart" | "buy" | null>(null)
+  const [added, setAdded] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const restricted = product.metadata?.kc_restricted === true || product.metadata?.kc_restricted === "true"
+
+  useEffect(() => {
+    if (product.variants?.length === 1) setOptions(optionsAsKeymap(product.variants[0].options) ?? {})
+  }, [product.variants])
+
+  const selectedVariant = useMemo(
+    () => product.variants?.find((v) => isEqual(optionsAsKeymap(v.options), options)),
+    [product.variants, options]
+  )
+  const isValidVariant = !!selectedVariant
+
+  useEffect(() => {
+    const params = new URLSearchParams(searchParams.toString())
+    const value = isValidVariant ? selectedVariant?.id : null
+    if (params.get("v_id") === value) return
+    if (value) params.set("v_id", value)
+    else params.delete("v_id")
+    router.replace(pathname + "?" + params.toString(), { scroll: false })
+  }, [selectedVariant, isValidVariant])
+
+  const stock = useMemo(() => {
+    const v: any = selectedVariant
+    if (!v) return { inStock: false, left: null as number | null }
+    if (!v.manage_inventory || v.allow_backorder) return { inStock: true, left: null }
+    const left = Number(v.inventory_quantity || 0)
+    return { inStock: left > 0, left }
+  }, [selectedVariant])
+  const maxQty = stock.left ?? 20
+  useEffect(() => setQty((q) => Math.min(Math.max(1, q), Math.max(1, maxQty))), [maxQty])
+
+  const actionsRef = useRef<HTMLDivElement>(null)
+  const [pastButtons, setPastButtons] = useState(false)
+  useEffect(() => {
+    const el = actionsRef.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => setPastButtons(!e.isIntersecting && e.boundingClientRect.top < 0))
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  const [pageUrl, setPageUrl] = useState("")
+  useEffect(() => setPageUrl(window.location.href.split("?")[0]), [])
+
+  const add = async (mode: "cart" | "buy") => {
+    if (!selectedVariant?.id) return
+    setError(null)
+    setAdding(mode)
+    if (mode === "cart") flyToCart(document.querySelector("[aria-roledescription=carousel] img") as HTMLImageElement | null)
+    try {
+      await addToCart({ variantId: selectedVariant.id, quantity: qty, countryCode })
+      if (mode === "buy") {
+        router.push(`/${countryCode}/checkout?step=address`)
+        return
+      }
+      setAdded(true)
+      setTimeout(() => setAdded(false), 1800)
+    } catch (e: any) {
+      setError(e?.message || "Couldn't add to bag. Please try again.")
+    } finally {
+      setAdding(null)
+    }
+  }
+
+  const price = getProductPrice({ product, variantId: selectedVariant?.id })
+  const current = price.variantPrice || price.cheapestPrice
+  const waText = encodeURIComponent(
+    `Hi KeenCares, I want to order: ${product.title}${selectedVariant?.title && selectedVariant.title !== "Default" ? ` (${selectedVariant.title})` : ""} × ${qty}\n${pageUrl}`
+  )
+  const canBuy = stock.inStock && isValidVariant && !disabled && !restricted
+
+  return (
+    <div className="flex flex-col gap-y-5" ref={actionsRef}>
+      {(product.variants?.length ?? 0) > 1 && (
+        <div className="flex flex-col gap-y-4">
+          {(product.options || []).map((option) => (
+            <OptionSelect
+              key={option.id}
+              option={option}
+              current={options[option.id]}
+              updateOption={(id, value) => setOptions((p) => ({ ...p, [id]: value }))}
+              title={option.title ?? ""}
+              data-testid="product-options"
+              disabled={!!disabled || !!adding}
+            />
+          ))}
+        </div>
+      )}
+
+      <div>
+        <ProductPrice product={product} variant={selectedVariant} mrp={Number(product.metadata?.kc_mrp) || undefined} />
+        <StockLine known={isValidVariant} inStock={stock.inStock} left={stock.left} />
+      </div>
+
+      {restricted ? (
+        <div className="rounded-3xl border-2 border-blk-ink bg-blk-sun p-5">
+          <p className="text-[17px] font-black">Prescription medicine</p>
+          <p className="mt-1 text-[15px] text-blk-ink/80">
+            This item can&apos;t be ordered online. Talk to our pharmacist and we&apos;ll help you with a valid prescription.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {PHONE && <a href={`tel:${PHONE}`} className="inline-flex h-11 items-center rounded-full border-2 border-blk-ink bg-white px-5 font-bold">Call {PHONE}</a>}
+            {WHATSAPP && <a href={`https://wa.me/${WHATSAPP}?text=${waText}`} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center rounded-full border-2 border-blk-ink bg-[#25D366] px-5 font-bold">WhatsApp us</a>}
+          </div>
+        </div>
+      ) : isValidVariant && !stock.inStock ? (
+        <NotifyMe productId={product.id} variantId={selectedVariant?.id} />
+      ) : (
+        <>
+          <div className="flex gap-3">
+            <QtyStepper value={qty} max={maxQty} onChange={setQty} disabled={!canBuy} />
+            <button
+              onClick={() => add("cart")}
+              disabled={!canBuy || !!adding}
+              data-testid="add-product-button"
+              className="relative h-14 flex-1 overflow-hidden rounded-full border-2 border-blk-ink bg-blk-ink text-[17px] font-bold text-white shadow-[4px_4px_0_rgba(16,32,26,0.25)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-blk-green active:translate-y-0.5 active:shadow-none disabled:opacity-50 disabled:hover:translate-y-0"
+            >
+              <span className={`flex items-center justify-center gap-2 transition-transform duration-300 ${added ? "-translate-y-12" : ""}`}>
+                {adding === "cart" ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : null}
+                {!isValidVariant ? "Choose an option" : "Add to bag"}
+              </span>
+              <span className={`absolute inset-0 flex items-center justify-center gap-2 bg-blk-green transition-transform duration-300 ${added ? "translate-y-0" : "translate-y-14"}`}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden><path d="m5 12 5 5 9-10" /></svg>
+                Added to bag
+              </span>
+            </button>
+          </div>
+          <button
+            onClick={() => add("buy")}
+            disabled={!canBuy || !!adding}
+            className="-mt-2 h-14 rounded-full border-2 border-blk-ink bg-blk-lime text-[17px] font-black text-blk-ink shadow-[4px_4px_0_#10201A] transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-50"
+          >
+            {adding === "buy" ? "Taking you to checkout…" : `Buy now${current ? ` — ${formatTotal(current.calculated_price_number * qty, current.currency_code)}` : ""}`}
+          </button>
+          {WHATSAPP && (
+            <a
+              href={`https://wa.me/${WHATSAPP}?text=${waText}`}
+              target="_blank"
+              rel="noreferrer"
+              className="-mt-2 inline-flex h-12 items-center justify-center gap-2 rounded-full border-2 border-blk-ink/15 text-[15px] font-bold text-blk-ink transition-colors hover:border-[#25D366] hover:bg-[#25D366]/10"
+            >
+              <WhatsAppIcon /> Order on WhatsApp
+            </a>
+          )}
+          {error && <p role="alert" className="-mt-2 text-[14px] font-semibold text-red-700">{error}</p>}
+        </>
+      )}
+
+      {!restricted && (
+        <MobileBuyBar
+          product={product}
+          price={current?.calculated_price}
+          canBuy={canBuy}
+          busy={!!adding}
+          show={pastButtons}
+          label={!isValidVariant ? "Choose option" : !stock.inStock ? "Notify me" : added ? "Added ✓" : "Add to bag"}
+          onAdd={() => (canBuy ? add("cart") : actionsRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }))}
+          onBuy={() => add("buy")}
+        />
+      )}
+    </div>
+  )
+}
+
+const formatTotal = (n: number, currency: string) =>
+  new Intl.NumberFormat("en-IN", { style: "currency", currency: currency.toUpperCase(), maximumFractionDigits: 0 }).format(n).replace("BDT", "৳").replace(/\s/g, "")
+
+function StockLine({ known, inStock, left }: { known: boolean; inStock: boolean; left: number | null }) {
+  if (!known) return null
+  const low = inStock && left !== null && left <= 5
+  return (
+    <p className="mt-2 flex items-center gap-2 text-[14px] font-bold">
+      <span className={`relative flex h-2.5 w-2.5`}>
+        <span className={`absolute inline-flex h-full w-full rounded-full opacity-60 motion-safe:animate-ping ${inStock ? (low ? "bg-blk-tangerine" : "bg-blk-green") : "bg-red-500"}`} />
+        <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${inStock ? (low ? "bg-blk-tangerine" : "bg-blk-green") : "bg-red-500"}`} />
+      </span>
+      {!inStock ? "Out of stock" : low ? `Only ${left} left — order soon` : "In stock, ready to ship"}
+    </p>
+  )
+}
+
+function QtyStepper({ value, max, onChange, disabled }: { value: number; max: number; onChange: (n: number) => void; disabled?: boolean }) {
+  const btn = "flex h-full w-11 items-center justify-center text-[22px] font-bold transition-colors hover:bg-blk-lime disabled:opacity-30 disabled:hover:bg-transparent"
+  return (
+    <div className="flex h-14 items-center overflow-hidden rounded-full border-2 border-blk-ink bg-white" role="group" aria-label="Quantity">
+      <button type="button" className={btn} onClick={() => onChange(value - 1)} disabled={disabled || value <= 1} aria-label="One less">−</button>
+      <span key={value} className="w-8 text-center text-[18px] font-black tabular-nums motion-safe:animate-kc-pop" aria-live="polite">{value}</span>
+      <button type="button" className={btn} onClick={() => onChange(value + 1)} disabled={disabled || value >= max} aria-label="One more">+</button>
+    </div>
+  )
+}
+
+function NotifyMe({ productId, variantId }: { productId: string; variantId?: string }) {
+  const [phone, setPhone] = useState("")
+  const [state, setState] = useState<"idle" | "done" | "error">("idle")
+  const [msg, setMsg] = useState("")
+  const [pending, start] = useTransition()
+  if (state === "done") {
+    return (
+      <div className="rounded-3xl border-2 border-blk-ink bg-blk-lime p-5 motion-safe:animate-kc-pop">
+        <p className="text-[17px] font-black">You&apos;re on the list ✓</p>
+        <p className="text-[15px]">We&apos;ll SMS you the moment it&apos;s back.</p>
+      </div>
+    )
+  }
+  return (
+    <form
+      className="rounded-3xl border-2 border-blk-ink bg-blk-sky p-5"
+      onSubmit={(e) => {
+        e.preventDefault()
+        start(async () => {
+          const r = await createStockAlert({ product_id: productId, variant_id: variantId, phone })
+          setState(r.ok ? "done" : "error")
+          setMsg(r.error || "")
+        })
+      }}
+    >
+      <p className="text-[17px] font-black">Sold out for now</p>
+      <p className="text-[15px] text-blk-ink/80">Get an SMS when it&apos;s back in stock.</p>
+      <div className="mt-3 flex gap-2">
+        <input
+          required
+          inputMode="tel"
+          placeholder="01XXXXXXXXX"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          className="h-12 min-w-0 flex-1 rounded-full border-2 border-blk-ink bg-white px-4 text-[16px] outline-none focus:ring-4 focus:ring-blk-ink/10"
+          aria-label="Mobile number"
+        />
+        <button disabled={pending} className="h-12 rounded-full border-2 border-blk-ink bg-blk-ink px-5 font-bold text-white disabled:opacity-60">
+          {pending ? "…" : "Notify me"}
+        </button>
+      </div>
+      {state === "error" && <p className="mt-2 text-[14px] font-semibold text-red-700">{msg}</p>}
+    </form>
+  )
+}
+
+export const WhatsAppIcon = ({ size = 20 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+    <path fill="#25D366" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Z" />
+    <path fill="#fff" d="M8.8 7.3c-.2-.5-.4-.5-.6-.5h-.5c-.2 0-.5.1-.7.3-.3.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.9 4.5 4 2.2.9 2.7.7 3.2.6.5 0 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.5-.3l-1.7-.8c-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.3-.1-1.1-.4-2-1.3-.8-.7-1.3-1.5-1.4-1.8-.2-.3 0-.4.1-.5l.4-.5.3-.4v-.5l-.8-1.9Z" />
+  </svg>
+)

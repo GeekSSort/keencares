@@ -1,0 +1,164 @@
+"use client"
+
+import { themeFor } from "@lib/util/category-theme"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import Image from "next/image"
+import { usePathname } from "next/navigation"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
+
+export type MegaCategory = {
+  name: string
+  handle: string
+  description?: string | null
+  count: number
+  products: { handle: string; title: string; thumbnail: string | null; price?: string }[]
+  brands: { title: string; handle: string }[]
+}
+
+export default function MegaMenu({ categories }: { categories: MegaCategory[] }) {
+  const [open, setOpen] = useState<number | null>(null)
+  const [pill, setPill] = useState<{ left: number; width: number } | null>(null)
+  const items = useRef<(HTMLAnchorElement | null)[]>([])
+  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pathname = usePathname()
+
+  useEffect(() => setOpen(null), [pathname])
+
+  useLayoutEffect(() => {
+    if (open === null) return
+    const el = items.current[open]
+    if (el) setPill({ left: el.offsetLeft, width: el.offsetWidth })
+  }, [open])
+
+  const clearTimers = () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current)
+    if (openTimer.current) clearTimeout(openTimer.current)
+  }
+  // Hover intent: don't flash the menu when the mouse only passes over
+  const show = (i: number, immediate = false) => {
+    clearTimers()
+    if (open !== null || immediate) setOpen(i)
+    else openTimer.current = setTimeout(() => setOpen(i), 110)
+  }
+  const hide = () => {
+    clearTimers()
+    closeTimer.current = setTimeout(() => setOpen(null), 160)
+  }
+
+  const current = open !== null ? categories[open] : null
+  const theme = themeFor(current?.handle)
+
+  return (
+    <div
+      className="relative hidden small:block"
+      onMouseLeave={hide}
+      onKeyDown={(e) => e.key === "Escape" && setOpen(null)}
+    >
+      <nav aria-label="Categories" className="content-container flex justify-center">
+        <ul className="relative flex items-center gap-1 h-14">
+          {/* Pill slides to the hovered category and takes its colour */}
+          <span
+            aria-hidden
+            className="absolute top-1/2 h-10 -translate-y-1/2 rounded-full transition-all duration-300 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)]"
+            style={{
+              left: pill?.left ?? 0,
+              width: pill?.width ?? 0,
+              opacity: open !== null ? 1 : 0,
+              background: theme.bg,
+            }}
+          />
+          {categories.map((c, i) => {
+            const t = themeFor(c.handle)
+            const on = open === i
+            return (
+              <li key={c.handle}>
+                <LocalizedClientLink
+                  ref={(el: HTMLAnchorElement | null) => {
+                    items.current[i] = el
+                  }}
+                  href={`/categories/${c.handle}`}
+                  onMouseEnter={() => show(i)}
+                  onFocus={() => show(i, true)}
+                  aria-expanded={on}
+                  aria-haspopup="true"
+                  className="relative z-10 flex h-10 items-center gap-2 rounded-full px-4 text-[15px] font-semibold transition-colors duration-200"
+                  style={{ color: on ? t.fg : "#10201A" }}
+                >
+                  <span
+                    aria-hidden
+                    className="h-2.5 w-2.5 rounded-full ring-2 ring-white/60 transition-transform duration-300"
+                    style={{ background: on ? t.fg : t.bg, transform: on ? "scale(0.8)" : "scale(1)" }}
+                  />
+                  {c.name}
+                </LocalizedClientLink>
+              </li>
+            )
+          })}
+        </ul>
+      </nav>
+
+      {/* Colour-block panel */}
+      <div
+        onMouseEnter={clearTimers}
+        className={`absolute inset-x-0 top-full z-40 transition-[opacity,transform,background-color] duration-300 ease-out ${
+          current ? "visible translate-y-0 opacity-100" : "invisible -translate-y-3 opacity-0 pointer-events-none"
+        }`}
+        style={{ background: theme.bg, color: theme.fg }}
+      >
+        {current && (
+          <div key={current.handle} className="content-container grid grid-cols-12 gap-10 py-10">
+            <div className="col-span-4 flex flex-col motion-safe:animate-kc-fade-up [animation-duration:0.35s]">
+              <p className="kc-shout text-[72px] leading-[0.85]">{current.name}</p>
+              {current.description && <p className="mt-4 max-w-sm text-[16px] leading-relaxed opacity-80">{current.description}</p>}
+              <LocalizedClientLink
+                href={`/categories/${current.handle}`}
+                className="mt-6 inline-flex h-12 w-fit items-center gap-2 rounded-full bg-blk-ink px-6 text-[15px] font-semibold text-white transition-transform hover:-translate-y-0.5"
+              >
+                Shop all {current.count > 0 ? `${current.count} ` : ""}products
+                <span aria-hidden>→</span>
+              </LocalizedClientLink>
+            </div>
+
+            <ul className="col-span-5 grid grid-cols-4 gap-3">
+              {current.products.slice(0, 4).map((p, i) => (
+                <li key={p.handle} className="motion-safe:animate-kc-pop" style={{ animationDelay: `${0.05 * i}s` }}>
+                  <LocalizedClientLink href={`/products/${p.handle}`} className="group block rounded-3xl bg-white p-2.5 text-blk-ink transition-transform duration-300 hover:-rotate-2 hover:-translate-y-1">
+                    <span className="relative block aspect-square overflow-hidden rounded-2xl" style={{ background: theme.tint }}>
+                      {p.thumbnail && (
+                        <Image src={p.thumbnail} alt="" fill sizes="140px" className="object-contain p-3 mix-blend-multiply" />
+                      )}
+                    </span>
+                    <span className="mt-2 px-1 text-[12px] leading-snug line-clamp-2">{p.title}</span>
+                    {p.price && <span className="mt-0.5 block px-1 text-[14px] font-bold">{p.price}</span>}
+                  </LocalizedClientLink>
+                </li>
+              ))}
+            </ul>
+
+            <div className="col-span-3">
+              {current.brands.length > 0 && (
+                <>
+                  <p className="text-[14px] font-semibold opacity-80">Brands</p>
+                  <ul className="mt-3 flex flex-wrap gap-2">
+                    {current.brands.map((b) => (
+                      <li key={b.handle}>
+                        <LocalizedClientLink
+                          href={`/collections/${b.handle}`}
+                          className="inline-flex h-9 items-center rounded-full border-2 px-3.5 text-[13px] font-bold transition-colors hover:bg-white hover:text-blk-ink"
+                          style={{ borderColor: theme.fg }}
+                        >
+                          {b.title}
+                        </LocalizedClientLink>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

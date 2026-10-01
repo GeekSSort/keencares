@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Build & (re)start the whole shop. Safe to run again after every `git pull`.
+#   First run:  ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='StrongPass123' bash deploy/deploy.sh
+#   Updates:    bash deploy/deploy.sh
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if [ ! -f .env ]; then
+  cp .env.example .env
+  for k in POSTGRES_PASSWORD JWT_SECRET COOKIE_SECRET REVALIDATE_SECRET; do
+    sed -i "s|^$k=.*|$k=$(openssl rand -hex 32)|" .env
+  done
+  echo "Created .env with random secrets. Set SHOP_DOMAIN and API_DOMAIN in .env, then run this again."
+  exit 1
+fi
+set -a; source .env; set +a
+
+echo "==> Building and starting database, redis, backend, caddy"
+docker compose up -d --build postgres redis backend caddy
+
+echo "==> Waiting for the Medusa backend to be healthy"
+for i in $(seq 1 90); do
+  curl -fs http://127.0.0.1:9000/health >/dev/null 2>&1 && break
+  sleep 2
+  [ "$i" = 90 ] && { echo "Backend did not start. Check: docker compose logs backend"; exit 1; }
+done
+
+psql_q() { docker compose exec -T postgres psql -U medusa -d medusa -tAc "$1"; }
+
+if [ "$(psql_q 'select count(*) from region')" = "0" ]; then
+  echo "==> Empty database: setting up KeenCares store (BDT, Bangladesh, delivery, COD, categories)"
+  docker compose exec -T backend npx medusa exec ./src/scripts/setup-store.js
+  echo "==> Importing products from ${SHOPIFY_URL:-https://keencares.com}"
+  docker compose exec -T -e SHOPIFY_URL="${SHOPIFY_URL:-https://keencares.com}" backend npx medusa exec ./src/scripts/import-shopify.js
+fi
+
+echo "==> Applying payment methods and free-delivery settings from .env"
+docker compose exec -T backend npx medusa exec ./src/scripts/sync-settings.js || true
+
+if [ -n "${ADMIN_EMAIL:-}" ] && [ -n "${ADMIN_PASSWORD:-}" ]; then
+  echo "==> Creating admin user $ADMIN_EMAIL"
+  docker compose exec -T backend npx medusa user -e "$ADMIN_EMAIL" -p "$ADMIN_PASSWORD" || true
+fi
+
+if [ -z "${MEDUSA_PUBLISHABLE_KEY:-}" ]; then
+  PK=$(psql_q "select token from api_key where type='publishable' and revoked_at is null order by created_at limit 1")
+  sed -i "s|^MEDUSA_PUBLISHABLE_KEY=.*|MEDUSA_PUBLISHABLE_KEY=$PK|" .env
+  export MEDUSA_PUBLISHABLE_KEY=$PK
+  echo "==> Saved publishable key to .env"
+fi
+
+echo "==> Building and starting the Next.js storefront"
+docker compose build storefront
+docker compose up -d storefront
+docker image prune -f >/dev/null
+
+echo
+echo "Shop:   https://$SHOP_DOMAIN"
+echo "Admin:  https://$API_DOMAIN/app"

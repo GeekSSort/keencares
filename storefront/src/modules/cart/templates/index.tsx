@@ -1,0 +1,61 @@
+import { itemCount } from "@lib/util/cart-groups"
+import { HttpTypes } from "@medusajs/types"
+import Breadcrumbs from "@modules/common/components/breadcrumbs"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import CartLines from "@modules/kc-cart/cart-lines"
+import FreeDeliveryBar from "@modules/kc-cart/free-delivery-bar"
+import PromoCode from "@modules/kc-cart/promo-code"
+import Totals from "@modules/kc-cart/totals"
+import EmptyCartMessage from "../components/empty-cart-message"
+
+const CartTemplate = ({ cart }: { cart: HttpTypes.StoreCart | null; customer: HttpTypes.StoreCustomer | null }) => {
+  const count = itemCount(cart)
+  return (
+    <div className="pb-16" data-testid="cart-container">
+      <section className="border-b-2 border-blk-ink bg-blk-sun">
+        <div className="content-container py-8 small:py-12">
+          <Breadcrumbs countryCode={cart?.region?.countries?.[0]?.iso_2 || "bd"} items={[{ label: "Bag" }]} className="mb-4" />
+          <h1 className="kc-shout text-[64px] small:text-[112px] leading-[0.85]">
+            Your bag {count > 0 && <span className="text-blk-green">({count})</span>}
+          </h1>
+        </div>
+      </section>
+
+      <div className="content-container pt-8 small:pt-12">
+        {cart?.items?.length ? (
+          <div className="grid grid-cols-1 gap-8 small:grid-cols-[1fr_400px] small:gap-12">
+            <div>
+              <FreeDeliveryBar subtotal={Number(cart.item_subtotal ?? cart.subtotal ?? 0)} currency={cart.currency_code} />
+              <div className="mt-4 rounded-[28px] border-2 border-blk-ink bg-white px-4 small:px-6">
+                <CartLines cart={cart} />
+              </div>
+              <LocalizedClientLink href="/store" className="mt-5 inline-flex items-center gap-2 text-[15px] font-bold underline underline-offset-4 hover:text-blk-green">
+                ← Continue shopping
+              </LocalizedClientLink>
+            </div>
+
+            <aside className="self-start small:sticky small:top-[160px]">
+              <div className="rounded-[28px] border-2 border-blk-ink bg-white p-6 shadow-[6px_6px_0_#10201A]">
+                <p className="kc-shout text-[34px]">Summary</p>
+                <div className="mt-3"><Totals cart={cart} /></div>
+                <div className="mt-5"><PromoCode cart={cart} /></div>
+                <LocalizedClientLink href="/checkout" className="mt-6 flex h-14 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-green text-[18px] font-black text-white shadow-[4px_4px_0_#10201A] transition-all hover:-translate-y-0.5 hover:bg-blk-ink" data-testid="checkout-button">
+                  Checkout →
+                </LocalizedClientLink>
+                <ul className="mt-5 grid grid-cols-3 gap-2 text-center text-[12px] font-bold leading-tight">
+                  <li className="rounded-2xl bg-blk-lime px-2 py-2.5">✔ 100% original</li>
+                  <li className="rounded-2xl bg-blk-sun px-2 py-2.5">💵 Cash on delivery</li>
+                  <li className="rounded-2xl bg-blk-sky px-2 py-2.5">📱 bKash &amp; card</li>
+                </ul>
+              </div>
+            </aside>
+          </div>
+        ) : (
+          <EmptyCartMessage />
+        )}
+      </div>
+    </div>
+  )
+}
+
+export default CartTemplate

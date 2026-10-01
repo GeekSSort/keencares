@@ -1,0 +1,103 @@
+# Production stack for one small VPS: Postgres + Redis + Medusa (API & admin) + Next.js + Caddy (auto HTTPS)
+# Usage: see README.md -> "Deploy to a VPS"
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: medusa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: medusa
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medusa"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+
+  backend:
+    build:
+      context: ./backend
+      args:
+        MEDUSA_BACKEND_URL: https://${API_DOMAIN}
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+    # payment, SMS and courier keys come straight from .env
+    env_file: [.env]
+    environment:
+      NODE_ENV: production
+      STOREFRONT_URL: https://${SHOP_DOMAIN}
+      STORE_COUNTRY: ${DEFAULT_REGION:-bd}
+      DATABASE_URL: postgres://medusa:${POSTGRES_PASSWORD}@postgres:5432/medusa
+      REDIS_URL: redis://redis:6379
+      MEDUSA_BACKEND_URL: https://${API_DOMAIN}
+      STORE_CORS: https://${SHOP_DOMAIN}
+      ADMIN_CORS: https://${API_DOMAIN}
+      AUTH_CORS: https://${API_DOMAIN},https://${SHOP_DOMAIN}
+      JWT_SECRET: ${JWT_SECRET}
+      COOKIE_SECRET: ${COOKIE_SECRET}
+      NODE_OPTIONS: --max-old-space-size=768
+    volumes:
+      - uploads:/server/static
+    # only reachable from the VPS itself (needed while building the storefront)
+    ports:
+      - "127.0.0.1:9000:9000"
+
+  storefront:
+    build:
+      context: ./storefront
+      # build on the host network so `next build` can reach the running backend
+      network: host
+      extra_hosts:
+        - "backend:127.0.0.1"
+      args:
+        MEDUSA_BACKEND_URL: http://backend:9000
+        NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${MEDUSA_PUBLISHABLE_KEY}
+        NEXT_PUBLIC_BASE_URL: https://${SHOP_DOMAIN}
+        NEXT_PUBLIC_DEFAULT_REGION: ${DEFAULT_REGION:-bd}
+        NEXT_PUBLIC_STRIPE_KEY: ${STRIPE_PUBLIC_KEY:-}
+        MEDUSA_IMAGE_HOSTNAME: ${API_DOMAIN}
+        NEXT_PUBLIC_WHATSAPP_NUMBER: ${WHATSAPP_NUMBER:-}
+        NEXT_PUBLIC_SUPPORT_PHONE: ${SUPPORT_PHONE:-}
+        NEXT_PUBLIC_FREE_DELIVERY_OVER: ${FREE_DELIVERY_OVER:-0}
+        NEXT_PUBLIC_INSIDE_DHAKA_FEE: ${INSIDE_DHAKA_FEE:-70}
+        NEXT_PUBLIC_OUTSIDE_DHAKA_FEE: ${OUTSIDE_DHAKA_FEE:-130}
+    restart: unless-stopped
+    depends_on: [backend]
+    environment:
+      MEDUSA_BACKEND_URL: http://backend:9000
+      NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${MEDUSA_PUBLISHABLE_KEY}
+      NEXT_PUBLIC_BASE_URL: https://${SHOP_DOMAIN}
+      NEXT_PUBLIC_DEFAULT_REGION: ${DEFAULT_REGION:-bd}
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET}
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [backend]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SHOP_DOMAIN: ${SHOP_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  redisdata:
+  uploads:
+  caddy_data:
+  caddy_config:

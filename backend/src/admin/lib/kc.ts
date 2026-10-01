@@ -1,0 +1,70 @@
+import { sdk } from "./sdk"
+
+export type Risk = {
+  level: "low" | "medium" | "high" | "new"
+  score: number
+  orders: number
+  delivered: number
+  cancelled: number
+  courier: { total: number; successful: number } | null
+  reasons: string[]
+}
+export type CourierInfo = {
+  name: "steadfast" | "pathao"
+  consignment_id: string
+  tracking_code: string
+  tracking_url?: string
+  status: string
+  courier_status?: string
+  booked_at?: string
+}
+export type OrderKc = {
+  id: string
+  display_id: number
+  created_at: string
+  stage: "placed" | "confirmed" | "shipped" | "delivered" | "cancelled"
+  paid: boolean
+  payment_label: string
+  confirmed_at: string | null
+  rider_note: string
+  customer: { name: string; phone: string | null; email: string | null; address: string; city: string }
+  money: { items: number; delivery: number; discount: number; total: number }
+  items: { id: string; title: string; variant: string | null; thumbnail: string | null; quantity: number; unit_price: number; bundle: string | null }[]
+  cod: boolean
+  confirmation: "pending" | "confirmed" | "cancelled"
+  confirmed_by: string | null
+  staff_note: string
+  courier: CourierInfo | null
+  couriers: { steadfast: boolean; pathao: boolean }
+  risk: Risk
+  phone: string | null
+}
+export type QueueRow = {
+  id: string
+  display_id: number
+  created_at: string
+  name: string
+  phone: string
+  city: string
+  total: number
+  confirmation: string
+  payment: string
+  courier: CourierInfo | null
+}
+
+export const getOrderKc = (id: string) => sdk.client.fetch<OrderKc>(`/admin/kc/orders/${id}/risk`)
+export const decide = (id: string, decision: "confirmed" | "cancelled", note?: string) =>
+  sdk.client.fetch(`/admin/kc/orders/${id}/confirmation`, { method: "POST", body: { decision, note } })
+export const bookCourier = (id: string, courier: "steadfast" | "pathao", note?: string) =>
+  sdk.client.fetch<{ courier: CourierInfo }>(`/admin/kc/orders/${id}/courier`, { method: "POST", body: { courier, note } })
+export const getQueue = () =>
+  sdk.client.fetch<{ to_confirm: QueueRow[]; to_ship: QueueRow[]; in_transit: QueueRow[] }>(`/admin/kc/cod-queue`)
+export const syncCouriers = () => sdk.client.fetch<{ changed: number }>(`/admin/kc/courier-sync`, { method: "POST" })
+
+export const RISK_COLOR = { low: "green", medium: "orange", high: "red", new: "blue" } as const
+export const RISK_LABEL = { low: "Low risk", medium: "Medium risk", high: "High risk", new: "New customer" } as const
+export const taka = (n: number) => "৳" + Math.round(Number(n) || 0).toLocaleString("en-IN")
+
+/** Opens the printable page in a new tab (admin session cookie authorises it). */
+export const openPrint = (doc: "invoice" | "slip" | "label", ids: string[]) =>
+  window.open(`${import.meta.env.VITE_BACKEND_URL || ""}/admin/kc/print?doc=${doc}&ids=${ids.join(",")}&auto=1`, "_blank", "noopener")

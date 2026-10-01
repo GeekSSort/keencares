@@ -1,0 +1,81 @@
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+import type { ParsedVideo } from "./video"
+
+/** "Watch before you buy": vertical reel cards, tap to play in a full-screen sheet. */
+export default function VideoReels({ videos, poster }: { videos: ParsedVideo[]; poster?: string | null }) {
+  const [open, setOpen] = useState<number | null>(null)
+  const track = useRef<HTMLUListElement>(null)
+  useEffect(() => {
+    if (open === null) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(null)
+      if (e.key === "ArrowRight") setOpen((i) => (i === null ? i : (i + 1) % videos.length))
+      if (e.key === "ArrowLeft") setOpen((i) => (i === null ? i : (i - 1 + videos.length) % videos.length))
+    }
+    document.addEventListener("keydown", onKey)
+    document.body.style.overflow = "hidden"
+    return () => {
+      document.removeEventListener("keydown", onKey)
+      document.body.style.overflow = ""
+    }
+  }, [open, videos.length])
+  if (!videos.length) return null
+  const colours = ["bg-blk-green", "bg-blk-cobalt", "bg-blk-rose", "bg-blk-tangerine", "bg-blk-violet"]
+  const v = open !== null ? videos[open] : null
+
+  return (
+    <>
+      <div className="relative">
+        <ul ref={track} className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {videos.map((vid, i) => (
+            <li key={i} className="snap-start shrink-0">
+              <button
+                onClick={() => setOpen(i)}
+                className={`group relative block aspect-[9/16] w-[200px] small:w-[230px] overflow-hidden rounded-[28px] border-2 border-blk-ink ${colours[i % colours.length]} text-left shadow-[5px_5px_0_#10201A] transition-all duration-500 hover:-translate-y-1.5 hover:-rotate-1 motion-safe:animate-kc-fade-up`}
+                style={{ animationDelay: `${i * 90}ms` }}
+                aria-label={`Play video: ${vid.title || `video ${i + 1}`}`}
+              >
+                {vid.thumb ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={vid.thumb} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" onError={(e) => ((e.currentTarget.style.display = "none"))} />
+                ) : poster ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={poster} alt="" loading="lazy" className="absolute inset-x-6 top-10 h-1/2 w-[calc(100%-3rem)] object-contain opacity-90 transition-transform duration-700 group-hover:scale-110" />
+                ) : null}
+                <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+                <span className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime transition-transform duration-300 group-hover:scale-110">
+                  <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden><path d="M8 5v14l11-7z" fill="#10201A" /></svg>
+                </span>
+                <span className="absolute inset-x-4 bottom-4 text-[16px] font-black leading-snug text-white">{vid.title || "Watch"}</span>
+                <span className="absolute left-4 top-4 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide text-blk-ink">
+                  {vid.kind === "youtube" ? (vid.vertical ? "Short" : "YouTube") : vid.kind === "facebook" ? "Facebook" : "Video"}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {v && (
+        <div role="dialog" aria-modal="true" aria-label={v.title || "Video"} className="fixed inset-0 z-[80] flex items-center justify-center bg-blk-ink/90 p-4 backdrop-blur-sm motion-safe:animate-[kc-fade-up_.3s_ease-out]" onClick={() => setOpen(null)}>
+          <div className={`relative w-full ${v.vertical ? "max-w-[400px] aspect-[9/16]" : "max-w-[960px] aspect-video"} overflow-hidden rounded-[28px] border-2 border-white bg-black motion-safe:animate-kc-pop`} onClick={(e) => e.stopPropagation()}>
+            {v.kind === "file" ? (
+              <video src={v.embed} controls autoPlay playsInline className="h-full w-full object-contain" />
+            ) : (
+              <iframe key={v.embed} src={v.embed} title={v.title || "Video"} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="h-full w-full" />
+            )}
+          </div>
+          <button onClick={() => setOpen(null)} className="absolute right-4 top-4 flex h-12 w-12 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-[22px] font-black" aria-label="Close video">✕</button>
+          {videos.length > 1 && (
+            <>
+              <button onClick={(e) => { e.stopPropagation(); setOpen((open! - 1 + videos.length) % videos.length) }} className="absolute left-3 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[20px] font-black" aria-label="Previous video">‹</button>
+              <button onClick={(e) => { e.stopPropagation(); setOpen((open! + 1) % videos.length) }} className="absolute right-3 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[20px] font-black" aria-label="Next video">›</button>
+            </>
+          )}
+        </div>
+      )}
+    </>
+  )
+}

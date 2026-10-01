@@ -1,0 +1,39 @@
+"use client"
+
+import { convertToLocale } from "@lib/util/money"
+import { FREE_DELIVERY_OVER } from "@lib/util/cart-groups"
+import { useEffect, useState } from "react"
+
+/** "Add ৳250 more for free delivery" with a bar that fills (and a little party when you get there). */
+export default function FreeDeliveryBar({ subtotal, currency = "bdt", tone = "light" }: { subtotal: number; currency?: string; tone?: "light" | "dark" }) {
+  const target = FREE_DELIVERY_OVER
+  const pct = target ? Math.min(100, (subtotal / target) * 100) : 0
+  const [shown, setShown] = useState(0)
+  useEffect(() => {
+    const t = requestAnimationFrame(() => setShown(pct))
+    return () => cancelAnimationFrame(t)
+  }, [pct])
+  if (!target) return null
+  const done = subtotal >= target
+  const left = Math.max(0, target - subtotal)
+  return (
+    <div className={`rounded-2xl border-2 border-blk-ink p-3.5 ${done ? "bg-blk-lime" : tone === "dark" ? "bg-white" : "bg-blk-paper"}`} aria-live="polite">
+      <p className="flex items-center gap-2 text-[14px] font-bold text-blk-ink">
+        <span key={String(done)} className={done ? "motion-safe:animate-kc-pop" : ""} aria-hidden>{done ? "🎉" : "🚚"}</span>
+        {done ? (
+          <>You&apos;ve unlocked <span className="underline decoration-2 underline-offset-2">free delivery</span>!</>
+        ) : (
+          <>Add <b className="text-blk-green">{convertToLocale({ amount: left, currency_code: currency })}</b> more for free delivery</>
+        )}
+      </p>
+      <div className="mt-2.5 h-3 overflow-hidden rounded-full border-2 border-blk-ink bg-white" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
+        <div
+          className="relative h-full rounded-full bg-blk-green transition-[width] duration-1000 [transition-timing-function:cubic-bezier(.2,.9,.25,1.1)]"
+          style={{ width: `${shown}%` }}
+        >
+          <span className="absolute inset-0 bg-[linear-gradient(110deg,transparent_25%,rgba(255,255,255,.45)_50%,transparent_75%)] bg-[length:200%_100%] motion-safe:animate-[kc-shine_1.8s_linear_infinite]" />
+        </div>
+      </div>
+    </div>
+  )
+}

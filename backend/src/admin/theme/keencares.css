@@ -1,0 +1,144 @@
+/* KeenCares admin theme — overrides Medusa UI tokens with the brand green.
+   Injected into the admin page by the vite hook in medusa-config.ts. */
+:root:root {
+  --kc-green: #009245;
+  --kc-green-dark: #00733a;
+  --kc-lime: #d4f53c;
+  --kc-ink: #10201a;
+  --kc-paper: #f3f6f1;
+
+  --bg-interactive: rgba(0, 146, 69, 1);
+  --fg-interactive: rgba(0, 146, 69, 1);
+  --fg-interactive-hover: rgba(0, 115, 58, 1);
+  --border-interactive: rgba(0, 146, 69, 1);
+  --bg-highlight: rgba(234, 245, 238, 1);
+  --bg-highlight-hover: rgba(211, 235, 220, 1);
+  --bg-subtle: rgba(246, 249, 246, 1);
+  --bg-subtle-hover: rgba(236, 243, 238, 1);
+  --button-inverted: rgba(0, 146, 69, 1);
+  --button-inverted-hover: rgba(0, 122, 58, 1);
+  --button-inverted-pressed: rgba(0, 99, 47, 1);
+  --contrast-bg-base: rgba(16, 32, 26, 1);
+  --contrast-bg-base-hover: rgba(26, 48, 39, 1);
+  --contrast-bg-base-pressed: rgba(36, 62, 51, 1);
+  --borders-focus: 0px 0px 0px 1px rgba(255, 255, 255, 1), 0px 0px 0px 3px rgba(0, 146, 69, 0.55);
+  --borders-interactive-with-active: 0px 0px 0px 4px rgba(0, 146, 69, 0.2), 0px 0px 0px 1px rgba(0, 146, 69, 1);
+  --borders-interactive-with-focus: 0px 1px 2px 0px rgba(0, 70, 33, 0.5), 0px 0px 0px 1px rgba(0, 146, 69, 1),
+    0px 0px 0px 2px rgba(255, 255, 255, 1), 0px 0px 0px 4px rgba(0, 146, 69, 0.6);
+  --borders-interactive-with-shadow: 0px 1px 2px 0px rgba(0, 70, 33, 0.5), 0px 0px 0px 1px rgba(0, 146, 69, 1);
+}
+:root.dark, .dark.dark {
+  --bg-interactive: rgba(52, 199, 112, 1);
+  --fg-interactive: rgba(92, 214, 140, 1);
+  --fg-interactive-hover: rgba(140, 230, 175, 1);
+  --border-interactive: rgba(52, 199, 112, 1);
+  --bg-highlight: rgba(10, 52, 32, 1);
+  --bg-highlight-hover: rgba(14, 70, 42, 1);
+  --button-inverted: rgba(0, 146, 69, 1);
+  --button-inverted-hover: rgba(0, 170, 82, 1);
+  --button-inverted-pressed: rgba(0, 190, 92, 1);
+  --borders-focus: 0px 0px 0px 1px rgba(24, 24, 27, 1), 0px 0px 0px 3px rgba(52, 199, 112, 0.8);
+  --borders-interactive-with-active: 0px 0px 0px 1px rgba(52, 199, 112, 1), 0px 0px 0px 4px rgba(0, 146, 69, 0.3);
+  --borders-interactive-with-shadow: 0px -1px 2px 0px rgba(200, 245, 215, 0.4), 0px 0px 0px 1px rgba(52, 199, 112, 1);
+}
+
+/* Primary buttons: solid green instead of charcoal */
+.bg-ui-button-inverted { background-color: var(--button-inverted) !important; }
+.shadow-buttons-inverted { box-shadow: 0 0 0 1px rgba(0, 110, 52, 1), 0 1px 2px rgba(0, 70, 33, 0.4) !important; }
+
+/* Checked checkboxes, switches and radios */
+[data-state="checked"].bg-ui-bg-interactive,
+button[role="switch"][data-state="checked"] { background-color: var(--kc-green) !important; }
+
+/* ---------------- Sidebar: deep KeenCares green ---------------- */
+aside, div:has(> aside) {
+  --bg-subtle: #0b3a24;
+  --bg-subtle-hover: rgba(255, 255, 255, 0.08);
+  --bg-subtle-pressed: rgba(255, 255, 255, 0.12);
+  --bg-base: #d4f53c;               /* active item = lime pill */
+  --bg-base-hover: #c8ec2a;
+  --bg-component-hover: #009245;
+  --fg-base: #ffffff;
+  --fg-subtle: rgba(226, 243, 232, 0.82);
+  --fg-muted: rgba(226, 243, 232, 0.55);
+  --border-base: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --borders-base: 0 0 0 1px rgba(255, 255, 255, 0.14);
+  --elevation-card-rest: 0 1px 2px rgba(0, 0, 0, 0.25);
+  background-color: #0b3a24 !important;
+}
+div:has(> aside) { border-color: #0b3a24 !important; }
+aside { color: #fff; }
+aside button p.font-medium { color: #fff !important; }
+/* extension (Blog etc.) icons get a white tile by default — blend them in */
+aside a:not(.bg-ui-bg-base) div.bg-ui-bg-base.rounded-\[4px\] { background: transparent !important; box-shadow: none !important; color: var(--fg-subtle); }
+/* the active (lime) item keeps dark text */
+aside a.bg-ui-bg-base, aside a.bg-ui-bg-base * , aside a[class*="bg-ui-bg-base"] p { color: #10201a !important; }
+aside a.bg-ui-bg-base svg { color: #009245 !important; }
+aside a { transition: background-color .2s, transform .2s cubic-bezier(.2,.9,.25,1.2); }
+aside a:hover { transform: translateX(2px); }
+/* store avatar: white K on green */
+aside span.rounded-md > span { background: #009245 !important; color: #fff !important; font-weight: 800; }
+aside span.rounded-md { box-shadow: 0 0 0 2px #d4f53c !important; }
+/* green accent bar under the top header */
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 100;
+  background: linear-gradient(90deg, #009245, #d4f53c 60%, #8fd3ff);
+}
+
+/* ---------------- Login page ---------------- */
+.min-h-dvh:has(.kc-login) {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(212, 245, 60, 0.9) 0 90px, transparent 91px),
+    radial-gradient(circle at 88% 82%, rgba(255, 126, 176, 0.85) 0 120px, transparent 121px),
+    radial-gradient(circle at 92% 12%, rgba(143, 211, 255, 0.9) 0 56px, transparent 57px),
+    linear-gradient(135deg, #009245 0%, #00733a 100%) !important;
+  position: relative;
+  overflow: hidden;
+}
+.min-h-dvh:has(.kc-login)::before {
+  content: "KeenCares";
+  position: absolute;
+  left: 50%;
+  bottom: -0.18em;
+  transform: translateX(-50%);
+  font: 900 min(22vw, 260px) / 1 system-ui, sans-serif;
+  letter-spacing: -0.06em;
+  color: rgba(255, 255, 255, 0.07);
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* the login card */
+div:has(> div > .kc-login) {
+  position: relative;
+  z-index: 1;
+  max-width: 380px !important;
+  background: #fff;
+  padding: 32px 28px 8px;
+  border-radius: 28px;
+  box-shadow: 0 30px 60px -20px rgba(4, 40, 22, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.4);
+  animation: kc-card-in 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+}
+.dark div:has(> div > .kc-login) { background: #18201c; }
+/* hide Medusa's avatar + "Welcome to Medusa" heading (our widget replaces them) */
+div:has(> div > .kc-login) > :nth-child(1),
+div:has(> div > .kc-login) > :nth-child(2) { display: none !important; }
+
+.kc-login { display: flex; flex-direction: column; align-items: center; text-align: center; margin-bottom: 8px; }
+.kc-login img { height: 46px; width: auto; animation: kc-logo-in 0.8s 0.15s cubic-bezier(0.2, 0.9, 0.25, 1.2) both; }
+.kc-login h1 { margin-top: 18px; font: 700 20px/1.2 Inter, system-ui, sans-serif; color: var(--fg-base); }
+.kc-login p { margin-top: 4px; font-size: 13px; color: var(--fg-subtle); }
+.kc-login .kc-chip {
+  margin-top: 12px; display: inline-flex; gap: 6px; align-items: center;
+  font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+  padding: 4px 10px; border-radius: 999px; background: var(--kc-lime); color: var(--kc-ink);
+}
+.kc-login .kc-chip i { width: 6px; height: 6px; border-radius: 99px; background: var(--kc-green); animation: kc-pulse 1.6s infinite; }
+.dark .kc-login img { filter: brightness(0) invert(1); }
+
+@keyframes kc-card-in { from { opacity: 0; transform: translateY(24px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes kc-logo-in { from { opacity: 0; transform: scale(0.7) rotate(-6deg); } to { opacity: 1; transform: none; } }
+@keyframes kc-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) {
+  div:has(> div > .kc-login), .kc-login img, .kc-login .kc-chip i { animation: none !important; }
+}

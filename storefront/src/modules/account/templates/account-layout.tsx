@@ -1,0 +1,49 @@
+import { HttpTypes } from "@medusajs/types"
+import React from "react"
+import AccountNav from "../components/account-nav"
+
+const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || ""
+
+const AccountLayout = ({ customer, children }: { customer: HttpTypes.StoreCustomer | null; children: React.ReactNode }) => {
+  if (!customer) return <div data-testid="account-page">{children}</div>
+  const name = customer.first_name || "there"
+  const since = customer.created_at ? new Date(customer.created_at).getFullYear() : null
+  return (
+    <div data-testid="account-page" className="pb-16">
+      <section className="relative overflow-hidden border-b-2 border-blk-ink bg-blk-green text-white">
+        <span className="absolute -right-10 -top-12 h-44 w-44 rounded-full bg-blk-lime motion-safe:animate-kc-float" aria-hidden />
+        <div className="content-container relative py-8 small:py-12">
+          <div className="flex items-center gap-4">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime text-[26px] font-black text-blk-ink motion-safe:animate-kc-pop small:h-20 small:w-20">
+              {customer.first_name?.[0]?.toUpperCase() || "🙂"}
+            </span>
+            <div>
+              <h1 className="kc-shout text-[44px] leading-none small:text-[72px]">Hi, {name}!</h1>
+              <p className="mt-1 text-[14px] font-semibold text-white/80">
+                {customer.phone || (!customer.email?.endsWith("@phone.invalid") ? customer.email : "")}
+                {since ? ` · Member since ${since}` : ""}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div className="content-container grid grid-cols-[minmax(0,1fr)] gap-6 pt-6 small:grid-cols-[240px_minmax(0,1fr)] small:gap-10 small:pt-10">
+        <AccountNav customer={customer} />
+        <div className="min-w-0">{children}</div>
+      </div>
+      <div className="content-container mt-12">
+        <div className="flex flex-col items-start justify-between gap-4 rounded-[28px] border-2 border-blk-ink bg-blk-sun p-6 small:flex-row small:items-center">
+          <div>
+            <p className="text-[20px] font-black">Need help with an order?</p>
+            <p className="text-[15px]">Our team replies on WhatsApp within the day.</p>
+          </div>
+          {WHATSAPP && (
+            <a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-white px-5 font-black">WhatsApp us</a>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default AccountLayout
