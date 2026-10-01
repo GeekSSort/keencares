@@ -29,12 +29,12 @@ export default function VideoReels({ videos, poster }: { videos: ParsedVideo[]; 
   return (
     <>
       <div className="relative">
-        <ul ref={track} className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <ul ref={track} className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] xsmall:-mx-6 xsmall:px-6 small:mx-0 small:scroll-px-0 small:gap-4 small:px-0 small:pb-4 [&::-webkit-scrollbar]:hidden">
           {videos.map((vid, i) => (
             <li key={i} className="snap-start shrink-0">
               <button
                 onClick={() => setOpen(i)}
-                className={`group relative block aspect-[9/16] w-[200px] small:w-[230px] overflow-hidden rounded-[28px] border-2 border-blk-ink ${colours[i % colours.length]} text-left shadow-[5px_5px_0_rgb(var(--kc-shadow))] transition-all duration-500 hover:-translate-y-1.5 hover:-rotate-1 motion-safe:animate-kc-fade-up`}
+                className={`group relative block aspect-[9/16] w-[150px] small:w-[230px] overflow-hidden rounded-[18px] small:rounded-[28px] border-2 border-blk-ink ${colours[i % colours.length]} text-left shadow-[5px_5px_0_rgb(var(--kc-shadow))] transition-all duration-500 hover:-translate-y-1.5 hover:-rotate-1 motion-safe:animate-kc-fade-up`}
                 style={{ animationDelay: `${i * 90}ms` }}
                 aria-label={`Play video: ${vid.title || `video ${i + 1}`}`}
               >
@@ -46,10 +46,10 @@ export default function VideoReels({ videos, poster }: { videos: ParsedVideo[]; 
                   <img src={poster} alt="" loading="lazy" className="absolute inset-x-6 top-10 h-1/2 w-[calc(100%-3rem)] object-contain opacity-90 transition-transform duration-700 group-hover:scale-110" />
                 ) : null}
                 <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
-                <span className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime transition-transform duration-300 group-hover:scale-110">
+                <span className="absolute left-1/2 top-1/2 flex h-12 w-12 small:h-16 small:w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime transition-transform duration-300 group-hover:scale-110">
                   <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden><path d="M8 5v14l11-7z" fill="#10201A" /></svg>
                 </span>
-                <span className="absolute inset-x-4 bottom-4 text-[16px] font-black leading-snug text-white">{vid.title || "Watch"}</span>
+                <span className="absolute inset-x-3 bottom-3 text-[14px] font-bold leading-snug text-white small:inset-x-4 small:bottom-4 small:text-[16px] small:font-black">{vid.title || "Watch"}</span>
                 <span className="absolute left-4 top-4 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide text-blk-ink">
                   {vid.kind === "youtube" ? (vid.vertical ? "Short" : "YouTube") : vid.kind === "facebook" ? "Facebook" : "Video"}
                 </span>

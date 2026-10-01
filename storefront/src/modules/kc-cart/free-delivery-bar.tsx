@@ -18,8 +18,8 @@ export default function FreeDeliveryBar({ subtotal, currency = "bdt", tone = "li
   const done = subtotal >= target
   const left = Math.max(0, target - subtotal)
   return (
-    <div className={`rounded-2xl border-2 border-blk-ink p-3.5 ${done ? "bg-blk-lime" : tone === "dark" ? "bg-white" : "bg-blk-paper"}`} aria-live="polite">
-      <p className="flex items-center gap-2 text-[14px] font-bold text-blk-ink">
+    <div className={`rounded-2xl p-3.5 small:border-2 small:border-blk-ink ${done ? "bg-blk-lime" : `bg-white ${tone === "dark" ? "" : "small:bg-blk-paper"}`}`} aria-live="polite">
+      <p className="flex items-center gap-2 text-[15px] font-semibold text-blk-ink small:text-[14px] small:font-bold">
         <span key={String(done)} className={`inline-flex shrink-0 ${done ? "motion-safe:animate-kc-pop" : ""}`} aria-hidden><Icon name={done ? "check" : "truck"} size={18} /></span>
         {done ? (
           <>You&apos;ve unlocked <span className="underline decoration-2 underline-offset-2">free delivery</span>!</>
@@ -27,7 +27,7 @@ export default function FreeDeliveryBar({ subtotal, currency = "bdt", tone = "li
           <>Add <b className="text-blk-green">{convertToLocale({ amount: left, currency_code: currency })}</b> more for free delivery</>
         )}
       </p>
-      <div className="mt-2.5 h-3 overflow-hidden rounded-full border-2 border-blk-ink bg-white" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
+      <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-blk-ink/10 small:h-3 small:border-2 small:border-blk-ink small:bg-white" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
         <div
           className="relative h-full rounded-full bg-blk-green transition-[width] duration-1000 [transition-timing-function:cubic-bezier(.2,.9,.25,1.1)]"
           style={{ width: `${shown}%` }}

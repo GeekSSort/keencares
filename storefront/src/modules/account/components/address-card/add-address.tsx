@@ -49,7 +49,7 @@ const AddAddress = ({
   return (
     <>
       <button
-        className="border border-ui-border-base rounded-rounded p-5 min-h-[220px] h-full w-full flex flex-col justify-between"
+        className="flex h-full min-h-[52px] w-full flex-row-reverse items-center justify-end gap-3 rounded-2xl bg-white px-4 py-3 text-[16px] text-blk-green active:bg-blk-paper small:min-h-[220px] small:flex-col small:items-stretch small:justify-between small:gap-0 small:rounded-rounded small:border small:border-ui-border-base small:bg-transparent small:p-5 small:text-inherit small:active:bg-transparent"
         onClick={open}
         data-testid="add-address-button"
       >

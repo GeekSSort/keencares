@@ -49,3 +49,30 @@ export default function OrderRow({ order, index = 0 }: { order: HttpTypes.StoreO
     </LocalizedClientLink>
   )
 }
+
+/** Phones: one order as an inset-grouped list row (photo, number + status, date, total). */
+export function OrderListRow({ order }: { order: HttpTypes.StoreOrder }) {
+  const stage = orderStage(order)
+  const items = order.items || []
+  const count = items.reduce((n, i) => n + Number(i.quantity), 0)
+  const first = items[0]
+  return (
+    <LocalizedClientLink href={`/account/orders/details/${order.id}`} className="flex min-h-[72px] items-center gap-3 px-4 py-3 transition-colors active:bg-blk-paper">
+      <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-kc-mint">
+        {first?.thumbnail && <Image src={first.thumbnail} alt="" fill sizes="48px" className="object-contain p-1 mix-blend-multiply" />}
+        {items.length > 1 && <span className="absolute bottom-0.5 right-0.5 rounded-full bg-blk-ink/80 px-1.5 text-[10px] font-bold leading-[16px] text-white">+{items.length - 1}</span>}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2">
+          <span className="text-[16px] font-semibold">Order #{order.display_id}</span>
+          <span className={`rounded-full px-2 py-px text-[11px] font-bold ${stage.colour}`}>{stage.label}</span>
+        </span>
+        <span className="mt-0.5 block text-[13px] text-blk-ink/55">
+          {new Date(order.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · {count} item{count === 1 ? "" : "s"}
+        </span>
+      </span>
+      <span className="shrink-0 text-[15px] font-semibold">{convertToLocale({ amount: Number(order.total), currency_code: order.currency_code })}</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-blk-ink/30" aria-hidden><path d="M9 6l6 6-6 6" /></svg>
+    </LocalizedClientLink>
+  )
+}

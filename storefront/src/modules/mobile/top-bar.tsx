@@ -1,0 +1,187 @@
+"use client"
+
+import { SITE } from "@lib/site"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { Icon } from "@modules/common/icons/kc-icons"
+import BrandLogo from "@modules/layout/components/theme/brand-logo"
+import { useParams, usePathname, useRouter } from "next/navigation"
+import { useEffect, useState } from "react"
+
+/** Tab roots: no back button there. */
+const ROOTS = ["", "/categories", "/store", "/cart", "/account"]
+
+/** The page's own large title: the first <h1> inside <main>. */
+const pageTitle = () => document.querySelector<HTMLElement>("main h1")
+
+/**
+ * Phones only. One app-style top bar that adapts to the route:
+ * - home: logo row + sticky search field
+ * - product: floating round buttons over the photo, solid once you scroll
+ * - everything else: back chevron + a small title that fades in when the
+ *   page's large title scrolls under the bar (iOS large-title behaviour)
+ */
+export default function MobileTopBar({ bagCount }: { bagCount: number }) {
+  const pathname = usePathname()
+  const { countryCode } = useParams() as { countryCode: string }
+  const rel = pathname.slice(`/${countryCode}`.length).replace(/\/$/, "")
+  useNavStack(pathname)
+
+  if (rel === "") return <HomeBar />
+  if (rel.startsWith("/products/")) return <ProductBar bagCount={bagCount} key={pathname} />
+  return <DefaultBar back={!ROOTS.includes(rel)} key={pathname} />
+}
+
+/* ------------------------------------------------------------------ */
+
+const STACK = "kc-nav-stack"
+const readStack = (): string[] => {
+  try { return JSON.parse(sessionStorage.getItem(STACK) || "[]") } catch { return [] }
+}
+
+/** Remembers the in-shop path history for this tab, so Back never leaves the shop by surprise. */
+function useNavStack(pathname: string) {
+  useEffect(() => {
+    const s = readStack()
+    if (s[s.length - 2] === pathname) s.pop() // we went back
+    else if (s[s.length - 1] !== pathname) s.push(pathname)
+    try { sessionStorage.setItem(STACK, JSON.stringify(s.slice(-30))) } catch {}
+  }, [pathname])
+}
+
+function useBack() {
+  const router = useRouter()
+  const { countryCode } = useParams() as { countryCode: string }
+  return () => {
+    navigator.vibrate?.(6)
+    if (readStack().length > 1) router.back()
+    else router.push(`/${countryCode}`, { transitionTypes: ["nav-back"] })
+  }
+}
+
+/** True once the page's large title has scrolled under the bar. */
+function useTitleCollapsed(offset = 52) {
+  const [state, setState] = useState<{ collapsed: boolean; title: string }>({ collapsed: false, title: "" })
+  useEffect(() => {
+    let io: IntersectionObserver | null = null
+    // the page renders after the bar; look for its title on the next frames
+    const t = setTimeout(() => {
+      const h1 = pageTitle()
+      if (!h1) return setState({ collapsed: true, title: document.title.split(" | ")[0] })
+      const title = (h1.innerText || "").replace(/\s+/g, " ").trim()
+      io = new IntersectionObserver(([e]) => setState({ collapsed: !e.isIntersecting, title }), {
+        rootMargin: `-${offset}px 0px 0px 0px`,
+      })
+      io.observe(h1)
+    }, 60)
+    return () => {
+      clearTimeout(t)
+      io?.disconnect()
+    }
+  }, [offset])
+  return state
+}
+
+const iconBtn =
+  "flex h-11 w-11 items-center justify-center rounded-full text-blk-ink transition-colors active:bg-blk-ink/10"
+
+function DefaultBar({ back }: { back: boolean }) {
+  const goBack = useBack()
+  const { collapsed, title } = useTitleCollapsed()
+  return (
+    <header
+      className={`sticky top-0 z-50 pt-[env(safe-area-inset-top)] transition-[background-color,border-color] duration-200 small:hidden ${
+        collapsed ? "border-b border-blk-ink/10 bg-white/85 backdrop-blur-xl backdrop-saturate-150" : "border-b border-transparent bg-white"
+      }`}
+    >
+      <div className="grid h-[52px] grid-cols-[52px_minmax(0,1fr)_52px] items-center px-1">
+        {back ? (
+          <button type="button" onClick={goBack} aria-label="Back" className={iconBtn}>
+            <Icon name="back" size={26} />
+          </button>
+        ) : (
+          <span />
+        )}
+        <p
+          className={`truncate text-center text-[17px] font-semibold transition-all duration-200 ${collapsed ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"}`}
+          aria-hidden={!collapsed}
+        >
+          {title}
+        </p>
+        <span />
+      </div>
+    </header>
+  )
+}
+
+function HomeBar() {
+  return (
+    <>
+      <div className="flex h-14 items-center justify-between px-4 pt-[env(safe-area-inset-top)] small:hidden">
+        <BrandLogo className="h-9 w-auto" />
+        <a href={`tel:${SITE.phone}`} aria-label={`Call KeenCares, ${SITE.hours}`} className={`${iconBtn} -mr-2`}>
+          <Icon name="phone" size={22} />
+        </a>
+      </div>
+      <div className="sticky top-0 z-50 bg-white/90 px-4 pb-2.5 pt-1.5 backdrop-blur-xl backdrop-saturate-150 small:hidden">
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event("kc:open-search"))}
+          className="flex h-11 w-full items-center gap-2.5 rounded-xl bg-blk-paper px-3.5 text-left text-[16px] text-blk-ink/50 transition-colors active:bg-blk-ink/10"
+        >
+          <Icon name="search" size={20} className="text-blk-ink/70" />
+          Search vitamin D, sunscreen, baby wipes…
+        </button>
+      </div>
+    </>
+  )
+}
+
+function ProductBar({ bagCount }: { bagCount: number }) {
+  const goBack = useBack()
+  const [solid, setSolid] = useState(false)
+  const [title, setTitle] = useState("")
+  useEffect(() => {
+    setTitle((pageTitle()?.innerText || document.title.split(" | ")[0]).replace(/\s+/g, " ").trim())
+    const onScroll = () => setSolid(window.scrollY > window.innerWidth * 0.85)
+    onScroll()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [])
+  const share = async () => {
+    const data = { title, url: window.location.href }
+    try {
+      if (navigator.share) await navigator.share(data)
+      else await navigator.clipboard.writeText(data.url)
+    } catch {}
+  }
+  const round = `flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+    solid ? "text-blk-ink active:bg-blk-ink/10" : "bg-white/90 text-[#10201A] shadow-[0_1px_6px_rgba(0,0,0,0.12)] backdrop-blur active:bg-white"
+  }`
+  return (
+    <header
+      className={`fixed inset-x-0 top-0 z-50 pt-[env(safe-area-inset-top)] transition-[background-color,border-color] duration-200 small:hidden ${
+        solid ? "border-b border-blk-ink/10 bg-white/85 backdrop-blur-xl backdrop-saturate-150" : "border-b border-transparent bg-transparent"
+      }`}
+    >
+      <div className="flex h-[52px] items-center gap-2 px-3">
+        <button type="button" onClick={goBack} aria-label="Back" className={round}>
+          <Icon name="back" size={22} />
+        </button>
+        <p className={`min-w-0 flex-1 truncate text-center text-[16px] font-semibold transition-opacity duration-200 ${solid ? "opacity-100" : "opacity-0"}`} aria-hidden={!solid}>
+          {title}
+        </p>
+        <button type="button" onClick={share} aria-label="Share this product" className={round}>
+          <Icon name="share" size={20} />
+        </button>
+        <LocalizedClientLink href="/cart" aria-label={`Bag, ${bagCount} items`} className={`${round} relative`}>
+          <Icon name="bag" size={21} />
+          {bagCount > 0 && (
+            <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-blk-green px-1 text-center text-[11px] font-bold leading-[18px] text-white">
+              {bagCount}
+            </span>
+          )}
+        </LocalizedClientLink>
+      </div>
+    </header>
+  )
+}

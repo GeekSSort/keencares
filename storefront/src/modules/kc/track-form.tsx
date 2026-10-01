@@ -11,14 +11,16 @@ export default function TrackForm() {
   const [order, setOrder] = useState<TrackView | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
-  const input = "h-14 w-full rounded-2xl border-2 border-blk-ink bg-white px-4 text-[17px] outline-none focus:shadow-[0_0_0_4px_rgba(0,146,69,0.25)]"
+  // phones: two rows in one inset group (iOS form); desktop: outlined fields in a card
+  const input = "h-[50px] w-full bg-transparent text-[16px] outline-none small:h-14 small:rounded-2xl small:border-2 small:border-blk-ink small:bg-white small:px-4 small:text-[17px] small:focus:shadow-[0_0_0_4px_rgba(0,146,69,0.25)]"
+  const row = "grid grid-cols-[110px_minmax(0,1fr)] items-center gap-2 px-4 text-[16px] small:grid-cols-1 small:items-stretch small:gap-1 small:px-0 small:text-[14px] small:font-bold"
   const fmt = (d: string | null) => (d ? new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "")
   const current = order ? order.steps.findIndex((s) => !s.done) : -1
 
   return (
-    <div className="grid gap-8 medium:grid-cols-[420px_1fr]">
+    <div className="grid gap-7 small:gap-8 medium:grid-cols-[420px_1fr]">
       <form
-        className="self-start rounded-[28px] border-2 border-blk-ink bg-white p-6 shadow-[6px_6px_0_rgb(var(--kc-shadow))]"
+        className="self-start small:rounded-[28px] small:border-2 small:border-blk-ink small:bg-white small:p-6 small:shadow-[6px_6px_0_rgb(var(--kc-shadow))]"
         onSubmit={(e) => {
           e.preventDefault()
           start(async () => {
@@ -28,19 +30,23 @@ export default function TrackForm() {
           })
         }}
       >
-        <label className="grid gap-1 text-[14px] font-bold">Mobile number<input required inputMode="tel" placeholder="01XXXXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} className={input} /></label>
-        <label className="mt-4 grid gap-1 text-[14px] font-bold">Order number<input required inputMode="numeric" placeholder="e.g. 1024" value={no} onChange={(e) => setNo(e.target.value)} className={input} /></label>
-        <button disabled={pending} className="mt-5 h-14 w-full rounded-full border-2 border-blk-ink bg-blk-green text-[17px] font-black text-white transition-all hover:-translate-y-0.5 hover:bg-blk-ink disabled:opacity-60">
+        <div className="overflow-hidden rounded-2xl bg-white small:overflow-visible small:rounded-none small:bg-transparent">
+          <label className={row}><span>Mobile<span className="hidden small:inline"> number</span></span><input required inputMode="tel" autoComplete="tel-national" placeholder="01XXXXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} className={input} /></label>
+          <div className="ml-4 h-px bg-blk-ink/10 small:hidden" />
+          <label className={`${row} small:mt-4`}><span>Order<span className="hidden small:inline"> number</span></span><input required inputMode="numeric" placeholder="e.g. 1024" value={no} onChange={(e) => setNo(e.target.value)} className={input} /></label>
+        </div>
+        <button disabled={pending} className="mt-5 h-[50px] w-full rounded-[14px] bg-blk-green text-[17px] font-semibold text-white transition-all active:opacity-80 disabled:opacity-60 small:h-14 small:rounded-full small:border-2 small:border-blk-ink small:font-black small:hover:-translate-y-0.5 small:hover:bg-blk-ink small:active:opacity-100">
           {pending ? "Checking…" : "Track"}
         </button>
         {error && <p role="alert" className="mt-3 text-[14px] font-semibold text-red-700 motion-safe:animate-kc-wiggle">{error}</p>}
       </form>
 
       {order ? (
-        <div key={order.display_id} className="rounded-[28px] border-2 border-blk-ink bg-white p-6 motion-safe:animate-kc-fade-up">
+        <div key={order.display_id} className="rounded-2xl bg-white p-4 motion-safe:animate-kc-fade-up small:rounded-[28px] small:border-2 small:border-blk-ink small:p-6">
           <div className="flex flex-wrap items-end justify-between gap-2">
-            <p className="kc-shout text-[44px] leading-none">Order #{order.display_id}</p>
-            <p className="text-[15px] font-bold">{convertToLocale({ amount: Number(order.total), currency_code: order.currency_code })} · {order.city}</p>
+            <p className="text-[22px] font-bold leading-tight small:hidden">Order #{order.display_id}</p>
+            <p className="kc-shout hidden text-[44px] leading-none small:block">Order #{order.display_id}</p>
+            <p className="text-[15px] font-semibold text-blk-ink/60 small:font-bold small:text-blk-ink">{convertToLocale({ amount: Number(order.total), currency_code: order.currency_code })} · {order.city}</p>
           </div>
           {order.cancelled ? (
             <p className="mt-6 rounded-2xl bg-blk-rose px-4 py-3 font-bold">This order was cancelled. Questions? Call or WhatsApp us.</p>

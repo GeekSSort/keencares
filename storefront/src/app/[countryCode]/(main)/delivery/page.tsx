@@ -93,19 +93,19 @@ export default async function DeliveryPage(props: { params: Promise<{ countryCod
       bangla={<p>সারা বাংলাদেশে ক্যাশ অন ডেলিভারি। ঢাকা সিটির ভিতরে ৳{D.insideFee} ({daysLabel(D.insideDays)} কর্মদিবস), ঢাকার বাইরে ৳{D.outsideFee} ({daysLabel(D.outsideDays)} কর্মদিবস)। পার্সেল রাইডারের সামনে দেখে নিন।</p>}
       sections={sections}
     >
-      <div className="mb-8 grid gap-3 xsmall:grid-cols-2">
+      <div className="mb-8 grid grid-cols-2 gap-3">
         {[
           { where: "Inside Dhaka City", fee: D.insideFee, days: D.insideDays, bg: "bg-blk-lime" },
           { where: "Outside Dhaka", fee: D.outsideFee, days: D.outsideDays, bg: "bg-blk-sky" },
         ].map((z) => (
-          <div key={z.where} className={`rounded-[24px] border-2 border-blk-ink p-5 shadow-[4px_4px_0_rgb(var(--kc-shadow))] ${z.bg}`}>
-            <p className="text-[13px] font-black uppercase tracking-[0.12em]">{z.where}</p>
-            <p className="kc-shout mt-1 text-[64px] leading-none">৳{z.fee}</p>
-            <p className="text-[16px] font-bold">{daysLabel(z.days)} · cash on delivery</p>
+          <div key={z.where} className={`min-w-0 rounded-2xl p-4 small:rounded-[24px] small:border-2 small:border-blk-ink small:p-5 small:shadow-[4px_4px_0_rgb(var(--kc-shadow))] ${z.bg}`}>
+            <p className="text-[13px] font-semibold small:font-black small:uppercase small:tracking-[0.12em]">{z.where}</p>
+            <p className="kc-shout mt-1 text-[40px] leading-none small:text-[64px]">৳{z.fee}</p>
+            <p className="text-[14px] font-semibold small:text-[16px] small:font-bold">{daysLabel(z.days)}<span className="hidden small:inline"> · cash on delivery</span></p>
           </div>
         ))}
         {D.freeOver > 0 && (
-          <p className="rounded-2xl border-2 border-dashed border-blk-ink/40 bg-white p-4 text-[16px] font-bold xsmall:col-span-2">
+          <p className="col-span-2 rounded-2xl border-2 border-dashed border-blk-ink/40 bg-white p-4 text-[16px] font-bold">
             Free delivery on orders over ৳{D.freeOver.toLocaleString("en-IN")}
           </p>
         )}

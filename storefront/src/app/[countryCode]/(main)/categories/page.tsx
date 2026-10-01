@@ -1,0 +1,123 @@
+import { Metadata } from "next"
+import Image from "next/image"
+import { notFound } from "next/navigation"
+
+import { listCategories } from "@lib/data/categories"
+import { listProducts } from "@lib/data/products"
+import { getRegion } from "@lib/data/regions"
+import { themeFor } from "@lib/util/category-theme"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { LargeTitle, ListGroup, ListRow } from "@modules/mobile/list"
+
+export const metadata: Metadata = {
+  title: "Categories | KeenCares",
+  description:
+    "Shop original supplements, healthcare, beauty, baby care and medical devices by category. Cash on delivery all over Bangladesh.",
+}
+
+type Tile = { id: string; name: string; handle: string; count: number; images: string[] }
+
+export default async function CategoriesPage(props: { params: Promise<{ countryCode: string }> }) {
+  const { countryCode } = await props.params
+  const region = await getRegion(countryCode)
+  if (!region) notFound()
+
+  const categories = await listCategories({ fields: "id,name,handle,rank,parent_category_id" }).catch(() => [])
+  const top = categories
+    .filter((c) => !c.parent_category_id)
+    .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
+
+  const tiles: Tile[] = await Promise.all(
+    top.map(async (c) => {
+      const r = await listProducts({
+        regionId: region.id,
+        queryParams: { category_id: [c.id], limit: 2, fields: "id,thumbnail" },
+      })
+        .then(({ response }) => response)
+        .catch(() => ({ products: [], count: 0 }))
+      return {
+        id: c.id,
+        name: c.name,
+        handle: c.handle,
+        count: r.count,
+        images: r.products.map((p) => p.thumbnail).filter(Boolean) as string[],
+      }
+    })
+  )
+  const shown = tiles.filter((t) => t.count > 0)
+  const list = shown.length ? shown : tiles
+
+  return (
+    <div className="bg-blk-paper pb-8 small:bg-transparent small:pb-24">
+      <LargeTitle title="Categories" sub={`${list.length} departments, all original`} />
+
+      {/* Desktop heading */}
+      <div className="content-container hidden pt-14 small:block">
+        <h1 className="kc-shout text-[96px] text-blk-ink">Categories</h1>
+        <p className="mt-2 text-[17px] text-blk-ink/60">Shop original healthcare, supplements, beauty and baby care by department.</p>
+      </div>
+
+      <div className="content-container pt-1 small:pt-10">
+        <ul className="grid grid-cols-2 gap-3 small:grid-cols-3 small:gap-6 medium:grid-cols-4" data-testid="category-tiles">
+          {list.map((t) => (
+            <li key={t.id} className="min-w-0 [&:last-child:nth-child(odd)]:col-span-2 small:[&:last-child:nth-child(odd)]:col-span-1">
+              <CategoryTile tile={t} />
+            </li>
+          ))}
+        </ul>
+
+        <ListGroup className="mt-7 small:hidden" title="Shop">
+          <ListRow href="/store" title="All products" icon="grid" tint="bg-blk-green text-white" />
+          <ListRow href="/bundles" title="Bundles & offers" subtitle="Save more when you buy together" icon="gift" tint="bg-blk-lime text-blk-ink" />
+          <ListRow href="/track" title="Track order" icon="truck" tint="bg-blk-sky text-blk-ink" />
+        </ListGroup>
+
+        {/* Desktop: the same shortcuts as plain links */}
+        <div className="mt-12 hidden flex-wrap gap-3 small:flex">
+          {[
+            { href: "/store", label: "All products" },
+            { href: "/bundles", label: "Bundles & offers" },
+            { href: "/track", label: "Track order" },
+          ].map((l) => (
+            <LocalizedClientLink
+              key={l.href}
+              href={l.href}
+              className="rounded-full border-2 border-blk-ink bg-white px-5 py-2.5 text-[15px] font-bold transition-colors hover:bg-blk-lime"
+            >
+              {l.label}
+            </LocalizedClientLink>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function CategoryTile({ tile }: { tile: Tile }) {
+  const theme = themeFor(tile.handle)
+  const imgs = tile.images.slice(0, 2)
+  return (
+    <LocalizedClientLink
+      href={`/categories/${tile.handle}`}
+      className="kc-light relative flex h-[168px] flex-col overflow-hidden rounded-[18px] p-3.5 transition-transform active:scale-[0.98] small:h-[230px] small:rounded-[28px] small:border-2 small:border-blk-ink small:p-6 small:hover:-translate-y-1"
+      style={{ background: theme.bg, color: theme.fg }}
+    >
+      <span className="line-clamp-2 text-[17px] font-extrabold leading-[1.15] tracking-[-0.01em] small:text-[26px]">{tile.name}</span>
+      <span className="mt-0.5 text-[13px] font-semibold opacity-75 small:text-[15px]">
+        {tile.count} {tile.count === 1 ? "product" : "products"}
+      </span>
+      <span className="pointer-events-none absolute bottom-3 right-3 flex items-end small:bottom-5 small:right-5" aria-hidden>
+        {imgs.map((src, i) => (
+          <span
+            key={src + i}
+            className={`relative block overflow-hidden rounded-full bg-white ${
+              i === 0 ? "z-10 h-[72px] w-[72px] small:h-[104px] small:w-[104px]" : "-ml-4 mb-6 h-[52px] w-[52px] small:-ml-6 small:mb-10 small:h-[76px] small:w-[76px]"
+            }`}
+          >
+            <Image src={src} alt="" fill sizes="104px" className="object-contain p-[16%] mix-blend-multiply" />
+          </span>
+        ))}
+      </span>
+    </LocalizedClientLink>
+  )
+}

@@ -74,7 +74,7 @@ export default function ProductSection({
     <section id={id} className={`scroll-mt-40 ${dark ? "kc-light bg-blk-ink py-16 small:py-24" : "py-16 small:py-24"}`}>
       <div className="content-container">
         <div className="mb-7 small:mb-9">{header}</div>
-        <ul className="-mx-6 px-6 flex gap-4 overflow-x-auto no-scrollbar snap-x scroll-px-6 small:mx-0 small:px-0 small:grid small:grid-cols-4 medium:grid-cols-5 small:gap-6 small:overflow-visible">
+        <ul className="-mx-4 px-4 xsmall:-mx-6 xsmall:px-6 flex gap-4 overflow-x-auto no-scrollbar snap-x scroll-px-4 xsmall:scroll-px-6 small:mx-0 small:px-0 small:grid small:grid-cols-4 medium:grid-cols-5 small:gap-6 small:overflow-visible">
           {shown.map((p) => (
             <li key={p.id} className="flex snap-start shrink-0 w-[46%] small:w-auto">
               <ProductPreview product={p} />

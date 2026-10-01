@@ -16,9 +16,9 @@ export const INFO_PAGES: { href: string; label: string; icon: IconName }[] = [
 export type InfoSection = { id: string; title: string; body: React.ReactNode }
 
 /**
- * Shared layout for About / Contact / FAQ / policies: colour hero, a Bangla summary,
- * the list of info pages (pills on phones, sticky list on desktop) and "On this page" links,
- * so nobody has to scroll a wall of text.
+ * Shared layout for About / Contact / FAQ / policies. Desktop: colour hero, a Bangla summary,
+ * the sticky list of info pages and "On this page" links. Phones: reading mode — a large
+ * title, the Bangla summary as a calm card and plain text sections.
  */
 export default function InfoPage({
   countryCode,
@@ -42,8 +42,15 @@ export default function InfoPage({
   children?: React.ReactNode
 }) {
   return (
-    <div className="pb-16">
-      <section className={`relative overflow-hidden border-b-2 border-blk-ink ${bg}`}>
+    <div className="pb-10 small:pb-16">
+      {/* phones: reading mode — large title + intro; no banner, breadcrumbs or page pills (the top bar handles Back) */}
+      <header className="px-4 pt-1 xsmall:px-6 small:hidden">
+        <h1 className="text-[34px] font-extrabold leading-[1.1] tracking-[-0.02em]">{title}</h1>
+        <div className="mt-3 text-[17px] leading-[1.5] text-blk-ink/75">{intro}</div>
+        {updated && <p className="mt-2 text-[13px] text-blk-ink/50">Last updated {updated}</p>}
+      </header>
+
+      <section className={`relative hidden overflow-hidden border-b-2 border-blk-ink small:block ${bg}`}>
         <span className="absolute -right-12 -top-16 h-56 w-56 rounded-full bg-white/25" aria-hidden />
         <div className="content-container relative py-10 small:py-14">
           <Breadcrumbs countryCode={countryCode} items={[{ label: title }]} className="mb-5" />
@@ -53,8 +60,8 @@ export default function InfoPage({
         </div>
       </section>
 
-      <div className="content-container grid grid-cols-[minmax(0,1fr)] gap-8 pt-8 small:grid-cols-[230px_minmax(0,1fr)] small:gap-12 small:pt-12">
-        <nav aria-label="Help & policies" className="min-w-0 self-start small:sticky small:top-[160px]">
+      <div className="content-container grid grid-cols-[minmax(0,1fr)] gap-8 pt-6 small:grid-cols-[230px_minmax(0,1fr)] small:gap-12 small:pt-12">
+        <nav aria-label="Help & policies" className="hidden min-w-0 self-start small:sticky small:top-[160px] small:block">
           <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] small:mx-0 small:flex-col small:overflow-visible small:px-0">
             {INFO_PAGES.map((p) => {
               const on = p.href === current
@@ -76,14 +83,14 @@ export default function InfoPage({
 
         <div className="min-w-0">
           {bangla && (
-            <div className="kc-bn mb-8 rounded-[24px] border-2 border-blk-ink bg-blk-paper p-5 text-[16px] leading-relaxed" lang="bn">
-              <p className="mb-1 text-[15px] font-bold text-blk-green">সংক্ষেপে</p>
+            <div className="kc-bn mb-7 rounded-2xl bg-blk-paper p-4 text-[16px] leading-relaxed small:mb-8 small:rounded-[24px] small:border-2 small:border-blk-ink small:p-5" lang="bn">
+              <p className="mb-1 text-[15px] font-semibold text-blk-green small:font-bold">সংক্ষেপে</p>
               {bangla}
             </div>
           )}
 
           {sections && sections.length > 2 && (
-            <div className="mb-8 rounded-[24px] border-2 border-dashed border-blk-ink/25 p-5">
+            <div className="mb-8 hidden rounded-[24px] border-2 border-dashed border-blk-ink/25 p-5 small:block">
               <p className="mb-3 text-[15px] font-bold">On this page</p>
               <ul className="grid gap-x-6 gap-y-1.5 text-[15px] font-semibold medium:grid-cols-2">
                 {sections.map((s) => (
@@ -100,15 +107,15 @@ export default function InfoPage({
           {children}
 
           {sections && (
-            <div className="grid gap-4">
+            <div className="grid gap-8 small:gap-4">
               {sections.map((s) => (
                 <section
                   key={s.id}
                   id={s.id}
-                  className="scroll-mt-[190px] rounded-[24px] border-2 border-blk-ink bg-white p-5 small:scroll-mt-[170px] small:p-7"
+                  className="scroll-mt-[72px] small:scroll-mt-[170px] small:rounded-[24px] small:border-2 small:border-blk-ink small:bg-white small:p-7"
                 >
-                  <h2 className="text-[22px] font-black leading-tight small:text-[26px]">{s.title}</h2>
-                  <div className="kc-prose-info mt-3 text-[16px] leading-relaxed text-blk-ink/85">{s.body}</div>
+                  <h2 className="text-[20px] font-extrabold leading-tight tracking-[-0.01em] small:text-[26px] small:font-black small:tracking-normal">{s.title}</h2>
+                  <div className="kc-prose-info mt-2 text-[17px] leading-[1.55] text-blk-ink/85 small:mt-3 small:text-[16px] small:leading-relaxed">{s.body}</div>
                 </section>
               ))}
             </div>

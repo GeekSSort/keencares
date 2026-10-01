@@ -54,7 +54,7 @@ export default function MediaGallery({
   useEffect(() => setPlaying(null), [active])
 
   if (!items.length) {
-    return <div className="aspect-square w-full rounded-[32px] border-2 border-blk-ink" style={{ background: tint }} />
+    return <div className="aspect-square w-full small:rounded-[32px] small:border-2 small:border-blk-ink" style={{ background: tint }} />
   }
 
   return (
@@ -62,7 +62,7 @@ export default function MediaGallery({
       <div className="group/stage relative">
         <div
           ref={track}
-          className="flex aspect-square w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden rounded-[32px] border-2 border-blk-ink [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex aspect-square w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] small:rounded-[32px] small:border-2 small:border-blk-ink [&::-webkit-scrollbar]:hidden"
           style={{ background: tint }}
           aria-roledescription="carousel"
           aria-label={`${title} photos and videos`}
@@ -85,7 +85,7 @@ export default function MediaGallery({
                     fill
                     priority={i === 0}
                     sizes="(max-width: 1024px) 100vw, 640px"
-                    className="object-contain p-8 small:p-14 mix-blend-multiply transition-transform duration-200 ease-out"
+                    className="object-contain px-10 pb-12 pt-[calc(env(safe-area-inset-top)+60px)] small:p-14 mix-blend-multiply transition-transform duration-200 ease-out"
                     style={zoom && i === active ? { transform: "scale(2.2)", transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
                   />
                 </div>
@@ -114,13 +114,13 @@ export default function MediaGallery({
         </div>
 
         {badge && (
-          <span className="pointer-events-none absolute left-4 top-4 -rotate-6 rounded-full border-2 border-blk-ink bg-blk-lime px-3 py-1 text-[15px] font-black text-blk-ink motion-safe:animate-kc-wiggle">
+          <span className="pointer-events-none absolute left-4 top-[calc(env(safe-area-inset-top)+64px)] rounded-full bg-blk-lime px-2.5 py-1 text-[13px] font-extrabold text-blk-ink small:top-4 small:-rotate-6 small:border-2 small:border-blk-ink small:px-3 small:text-[15px] small:font-black small:motion-safe:animate-kc-wiggle">
             {badge}
           </span>
         )}
         {items.length > 1 && (
           <>
-            <span className="pointer-events-none absolute right-4 top-4 rounded-full bg-blk-ink/85 px-3 py-1 text-[12px] font-bold text-white">
+            <span className="pointer-events-none absolute right-4 top-4 hidden rounded-full bg-blk-ink/85 px-3 py-1 text-[12px] font-bold text-white small:block">
               {active + 1} / {items.length}
             </span>
             {(["prev", "next"] as const).map((d) => (
@@ -134,9 +134,9 @@ export default function MediaGallery({
               </button>
             ))}
             {/* dots (phones) */}
-            <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5 small:hidden">
+            <div className="pointer-events-none absolute inset-x-0 bottom-9 flex items-center justify-center gap-1.5 small:hidden" aria-hidden>
               {items.map((it, i) => (
-                <span key={it.id} className={`h-2 rounded-full border border-blk-ink transition-all duration-300 ${i === active ? "w-6 bg-blk-ink" : "w-2 bg-white"}`} />
+                <span key={it.id} className={`h-[7px] rounded-full transition-all duration-300 ${i === active ? "w-[18px] bg-[#10201A]/80" : "w-[7px] bg-[#10201A]/25"}`} />
               ))}
             </div>
           </>

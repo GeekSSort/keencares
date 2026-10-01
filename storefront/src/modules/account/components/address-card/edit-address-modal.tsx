@@ -65,7 +65,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
     <>
       <div
         className={clx(
-          "border rounded-rounded p-5 min-h-[220px] h-full w-full flex flex-col justify-between transition-colors",
+          "rounded-2xl bg-white p-4 gap-4 h-full w-full flex flex-col justify-between transition-colors small:gap-0 small:bg-transparent small:border small:rounded-rounded small:p-5 small:min-h-[220px]",
           {
             "border-gray-900": isActive,
           }

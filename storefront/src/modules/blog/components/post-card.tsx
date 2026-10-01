@@ -13,6 +13,26 @@ export const formatDate = (iso: string, lang: "en" | "bn") =>
 export const minutesLabel = (m: number, lang: "en" | "bn") =>
   lang === "bn" ? `${m.toLocaleString("bn-BD")} মিনিট পড়া` : `${m} min read`
 
+/** Phones: a post as a compact list row (photo, title, date). */
+export function PostRow({ post }: { post: BlogPost }) {
+  return (
+    <LocalizedClientLink href={`/blog/${post.slug}`} className="flex items-center gap-3.5 px-4 py-3 transition-colors active:bg-blk-paper" lang={post.lang}>
+      <span className="relative h-[76px] w-[76px] shrink-0 overflow-hidden rounded-xl bg-blk-paper">
+        {post.cover_image ? (
+          <Image src={post.cover_image} alt="" fill sizes="76px" className="object-cover" />
+        ) : (
+          <span className="absolute inset-0 flex items-center justify-center bg-blk-green text-[11px] font-bold text-blk-lime">keencares</span>
+        )}
+      </span>
+      <span className="min-w-0 flex-1">
+        {!!post.tags?.length && <span className="block truncate text-[12px] font-semibold text-blk-green">{post.tags[0]}</span>}
+        <span className={`${post.lang === "bn" ? "kc-bn " : ""}block text-[16px] font-semibold leading-snug line-clamp-2`}>{post.title}</span>
+        <span className="mt-0.5 block text-[13px] text-blk-ink/55">{formatDate(post.published_at, post.lang)} · {minutesLabel(post.reading_minutes, post.lang)}</span>
+      </span>
+    </LocalizedClientLink>
+  )
+}
+
 export default function PostCard({ post, size = "md" }: { post: BlogPost; size?: "md" | "lg" }) {
   const big = size === "lg"
   return (
@@ -21,7 +41,7 @@ export default function PostCard({ post, size = "md" }: { post: BlogPost; size?:
       className={`group h-full ${big ? "grid grid-cols-1 small:grid-cols-12 small:items-center gap-6 small:gap-10" : "block"}`}
       lang={post.lang}
     >
-      <div className={`relative aspect-[16/10] overflow-hidden rounded-[28px] border-2 border-blk-ink bg-blk-paper transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-[6px_6px_0_rgb(var(--kc-shadow))] ${big ? "small:col-span-7" : ""}`}>
+      <div className={`relative aspect-[16/10] overflow-hidden rounded-2xl small:rounded-[28px] border-2 border-blk-ink bg-blk-paper transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-[6px_6px_0_rgb(var(--kc-shadow))] ${big ? "small:col-span-7" : ""}`}>
         {post.cover_image ? (
           <Image
             src={post.cover_image}
@@ -36,7 +56,7 @@ export default function PostCard({ post, size = "md" }: { post: BlogPost; size?:
           </div>
         )}
       </div>
-      <div className={big ? "small:col-span-5" : "pt-4"}>
+      <div className={big ? "-mt-2 small:col-span-5 small:mt-0" : "pt-4"}>
         {!!post.tags?.length && (
           <div className="mb-2 flex flex-wrap gap-1.5">
             {post.tags.slice(0, 3).map((t) => (
@@ -46,7 +66,7 @@ export default function PostCard({ post, size = "md" }: { post: BlogPost; size?:
             ))}
           </div>
         )}
-        <h3 className={`${post.lang === "bn" ? "kc-shout kc-bn" : "kc-shout"} ${big ? "text-[40px] small:text-[56px]" : "text-[30px] small:text-[34px]"} text-blk-ink group-hover:underline decoration-4 underline-offset-4`}>
+        <h3 className={`${post.lang === "bn" ? "kc-shout kc-bn" : "kc-shout"} ${big ? "text-[34px] small:text-[56px]" : "text-[28px] small:text-[34px]"} text-blk-ink group-hover:underline decoration-4 underline-offset-4`}>
           {post.title}
         </h3>
         {post.excerpt && <p className={`mt-2 text-blk-ink/70 ${big ? "text-[17px]" : "text-[15px] line-clamp-2"}`}>{post.excerpt}</p>}

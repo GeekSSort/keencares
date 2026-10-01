@@ -6,6 +6,7 @@ import { HttpTypes } from "@medusajs/types"
 import { orderStage } from "@modules/account/components/order-row"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon } from "@modules/common/icons/kc-icons"
+import { LargeTitle, ListGroup, ListRow } from "@modules/mobile/list"
 import Image from "next/image"
 import { useParams } from "next/navigation"
 import { useState } from "react"
@@ -30,8 +31,98 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
     window.dispatchEvent(new Event("kc:cart-bump"))
   }
 
+  const placed = new Date(order.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })
+
   return (
-    <div className="grid gap-6" data-testid="order-details-container">
+    <>
+    {/* phones: large title + grouped lists */}
+    <div className="grid gap-7 small:hidden">
+      <div className="-mx-4 -mb-3">
+        <LargeTitle title={`Order #${order.display_id}`} sub={`Placed ${placed}`} />
+      </div>
+
+      {stage.label === "Cancelled" ? (
+        <p className="rounded-2xl bg-blk-rose px-4 py-3 text-[15px] font-semibold">This order was cancelled.</p>
+      ) : (
+        <div className="rounded-2xl bg-white px-4 py-4">
+          <div className="flex items-center justify-between">
+            <p className="text-[17px] font-semibold">{stage.label}</p>
+            <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-bold ${stage.colour}`}>{at + 1} of {STEPS.length}</span>
+          </div>
+          <ol className="mt-4 grid grid-cols-4 gap-1.5" aria-label="Order progress">
+            {STEPS.map((s, i) => (
+              <li key={s} className="min-w-0">
+                <span className={`block h-1.5 rounded-full ${i <= at ? "bg-blk-green" : "bg-blk-ink/10"}`} />
+                <span className={`mt-1.5 block truncate text-[12px] ${i <= at ? "font-semibold" : "text-blk-ink/45"}`}>{s}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+
+      {courier && (
+        <ListGroup title="Courier">
+          <ListRow
+            title={courier.name === "pathao" ? "Pathao" : "Steadfast"}
+            subtitle={`Tracking ${courier.tracking_code}`}
+            icon="truck"
+            tint="bg-blk-sky text-blk-ink"
+            href={courier.tracking_url || undefined}
+            external
+          />
+        </ListGroup>
+      )}
+
+      <ListGroup title={`${(order.items || []).length} item${(order.items || []).length === 1 ? "" : "s"}`}>
+        {(order.items || []).map((i) => (
+          <LocalizedClientLink key={i.id} href={`/products/${i.product_handle}`} className="flex items-center gap-3 px-4 py-3 transition-colors active:bg-blk-paper">
+            <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-kc-mint">
+              {i.thumbnail && <Image src={i.thumbnail} alt="" fill sizes="48px" className="object-contain p-1 mix-blend-multiply" />}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] leading-snug line-clamp-2">{i.product_title || i.title}</span>
+              <span className="mt-0.5 block text-[13px] text-blk-ink/55">
+                {i.quantity} × {money(Number(i.unit_price))}
+                {(i.metadata as any)?.kc_bundle_title ? " · Bundle" : ""}
+              </span>
+            </span>
+            <span className="shrink-0 text-[15px] font-semibold">{money(Number(i.unit_price) * Number(i.quantity))}</span>
+          </LocalizedClientLink>
+        ))}
+      </ListGroup>
+
+      <ListGroup title="Summary">
+        <ListRow title="Items" value={money(Number(order.item_subtotal ?? order.subtotal))} />
+        {Number(order.discount_total) > 0 && <ListRow title="Discount" value={<span className="text-blk-green">−{money(Number(order.discount_total))}</span>} />}
+        <ListRow title="Delivery" value={Number(order.shipping_total) ? money(Number(order.shipping_total)) : "Free"} />
+        <ListRow title={<b>Total</b>} value={<span className="text-[17px] font-bold text-blk-ink">{money(Number(order.total))}</span>} />
+      </ListGroup>
+
+      <ListGroup title="Delivery & payment">
+        <ListRow
+          title={[a?.first_name, a?.last_name].filter(Boolean).join(" ") || "Delivery address"}
+          subtitle={<>{[a?.address_1, a?.address_2, a?.city].filter(Boolean).join(", ")}{a?.phone ? <><br />{a.phone}</> : null}</>}
+          icon="pin"
+          tint="bg-blk-rose text-blk-ink"
+        />
+        <ListRow title={PAY[provider] || provider} subtitle="Payment" icon={provider === "pp_system_default" ? "cash" : "card"} tint="bg-blk-sun text-blk-ink" />
+      </ListGroup>
+
+      <ListGroup>
+        <ListRow
+          title={again === "busy" ? "Adding…" : again === "done" ? "Added to bag" : "Buy again"}
+          icon={again === "done" ? "check" : "repeat"}
+          tint="bg-blk-lime text-blk-ink"
+          onClick={again === "busy" ? undefined : buyAgain}
+          chevron={false}
+        />
+        <ListRow title="Invoice" subtitle="Print or save as PDF" icon="receipt" tint="bg-blk-ink/10 text-blk-ink" href={`/${countryCode}/order/${order.id}/invoice`} external />
+        <ListRow title="Track this order" icon="pin" tint="bg-blk-sky text-blk-ink" href="/track" />
+        <ListRow title="Get help" icon="chat" tint="bg-blk-green text-white" href="/contact" />
+      </ListGroup>
+    </div>
+
+    <div className="hidden gap-6 small:grid" data-testid="order-details-container">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <h2 className="kc-shout text-[44px] leading-none">Order #{order.display_id}</h2>
@@ -103,5 +194,6 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
         <LocalizedClientLink href="/track" className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-ink bg-white px-6 font-bold"><Icon name="pin" size={18} className="shrink-0" />Track</LocalizedClientLink>
       </div>
     </div>
+    </>
   )
 }

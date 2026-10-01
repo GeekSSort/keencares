@@ -2,6 +2,7 @@ import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon } from "@modules/common/icons/kc-icons"
+import { ListGroup, ListRow } from "@modules/mobile/list"
 import Confetti from "@modules/order/components/confetti"
 import Image from "next/image"
 
@@ -26,9 +27,87 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
   ]
   const share = encodeURIComponent(`I just ordered from KeenCares — original supplements & skincare with cash on delivery ${process.env.NEXT_PUBLIC_BASE_URL || ""}`)
 
+  const current = steps.findIndex((x) => !x.done)
+  const countryCode = order.shipping_address?.country_code || "bd"
+
   return (
-    <div className="pb-16" data-testid="order-complete-container">
-      <section className="relative overflow-hidden border-b-2 border-blk-ink bg-blk-green text-white">
+    <div className="small:pb-16" data-testid="order-complete-container">
+      {/* phones: one calm screen with a single celebratory moment (the check) */}
+      <div className="grid gap-7 bg-blk-paper px-4 pb-10 pt-4 dark:bg-transparent small:hidden">
+        <div className="flex flex-col items-center px-2 pt-2 text-center">
+          <svg viewBox="0 0 52 52" className="h-[84px] w-[84px] motion-safe:animate-kc-pop" aria-hidden>
+            <circle cx="26" cy="26" r="25" fill="#009245" />
+            <path d="M15 27l7 7 15-16" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"
+              className="[stroke-dasharray:40] [stroke-dashoffset:40] motion-safe:animate-[kc-draw_.6s_.35s_ease-out_forwards] motion-reduce:[stroke-dashoffset:0]" />
+          </svg>
+          <h1 className="mt-4 text-[30px] font-extrabold leading-[1.1] tracking-[-0.02em]">Thank you, {name}!</h1>
+          <p className="mt-1.5 text-[15px] font-semibold text-blk-ink/55">Order #{order.display_id}</p>
+          <p className="mt-3 text-[16px] leading-[1.5] text-blk-ink/75">
+            {cod
+              ? "Your order is in. We've sent you an SMS — tap the link in it to confirm, or we'll give you a quick call."
+              : `Payment received with ${PAY_LABEL[provider] || "online payment"}. We're packing your order now.`}
+          </p>
+        </div>
+
+        <div className="rounded-2xl bg-white px-4 py-4">
+          <p className="text-[17px] font-semibold">{cod ? "Waiting for your confirmation" : "Packing your order"}</p>
+          <ol className="mt-3 grid grid-cols-4 gap-1.5" aria-label="Order progress">
+            {steps.map((s, i) => (
+              <li key={s.label} className="min-w-0">
+                <span className={`block h-1.5 rounded-full ${s.done ? "bg-blk-green" : i === current ? "bg-blk-lime" : "bg-blk-ink/10"}`} />
+                <span className={`mt-1.5 block text-[11px] leading-tight ${s.done ? "font-semibold" : "text-blk-ink/45"}`}>{s.label}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-4 flex gap-2 text-[14px] leading-snug text-blk-ink/65">
+            <Icon name="mobile" size={18} className="mt-px shrink-0 text-blk-green" />
+            <span>We&apos;ll text every update to <b className="text-blk-ink">{a?.phone}</b>.</span>
+          </p>
+        </div>
+
+        <ListGroup title={`${(order.items || []).length} item${(order.items || []).length === 1 ? "" : "s"}`}>
+          {(order.items || []).map((i) => (
+            <div key={i.id} className="flex items-center gap-3 px-4 py-3">
+              <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-kc-mint">
+                {i.thumbnail && <Image src={i.thumbnail} alt="" fill sizes="48px" className="object-contain p-1 mix-blend-multiply" />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] leading-snug line-clamp-2">{i.product_title || i.title}</span>
+                <span className="mt-0.5 block text-[13px] text-blk-ink/55">{i.quantity} × {money(Number(i.unit_price))}{(i.metadata as any)?.kc_bundle_title ? ` · Bundle: ${(i.metadata as any).kc_bundle_title}` : ""}</span>
+              </span>
+            </div>
+          ))}
+        </ListGroup>
+
+        <ListGroup title="Summary">
+          <ListRow title="Items" value={money(Number(order.item_subtotal ?? order.subtotal))} />
+          {Number(order.discount_total) > 0 && <ListRow title="Discount" value={<span className="text-blk-green">−{money(Number(order.discount_total))}</span>} />}
+          <ListRow title="Delivery" value={Number(order.shipping_total) ? money(Number(order.shipping_total)) : "Free"} />
+          <ListRow title={<b>{cod ? "Pay on delivery" : "Paid"}</b>} value={<span className="text-[17px] font-bold text-blk-ink">{money(Number(order.total))}</span>} />
+        </ListGroup>
+
+        <ListGroup title="Delivery & payment">
+          <ListRow
+            title={[a?.first_name, a?.last_name].filter(Boolean).join(" ") || "Delivering to"}
+            subtitle={<>{[a?.address_1, a?.address_2, a?.city].filter(Boolean).join(", ")}{a?.phone ? <><br />{a.phone}</> : null}</>}
+            icon="pin"
+            tint="bg-blk-rose text-blk-ink"
+          />
+          <ListRow title={PAY_LABEL[provider] || provider} subtitle="Payment" icon={cod ? "cash" : "card"} tint="bg-blk-sun text-blk-ink" />
+        </ListGroup>
+
+        <div className="grid gap-3">
+          <LocalizedClientLink href="/track" className="flex h-[50px] items-center justify-center rounded-[14px] bg-blk-green text-[17px] font-semibold text-white transition-opacity active:opacity-80">Track this order</LocalizedClientLink>
+          <LocalizedClientLink href="/store" className="flex h-[50px] items-center justify-center rounded-[14px] bg-white text-[17px] font-semibold text-blk-green transition-colors active:bg-blk-paper">Continue shopping</LocalizedClientLink>
+        </div>
+
+        <ListGroup>
+          <ListRow title="Invoice" subtitle="Print or save as PDF" icon="receipt" tint="bg-blk-ink/10 text-blk-ink" href={`/${countryCode}/order/${order.id}/invoice`} external />
+          <ListRow title="Share KeenCares on WhatsApp" icon="share" tint="bg-[#25D366] text-[#fff]" href={`https://wa.me/?text=${share}`} external />
+        </ListGroup>
+      </div>
+
+      <section className="relative hidden overflow-hidden border-b-2 border-blk-ink bg-blk-green text-white small:block">
         <Confetti />
         <div className="content-container relative flex flex-col items-center py-12 text-center small:py-20">
           <svg viewBox="0 0 52 52" className="h-24 w-24 motion-safe:animate-kc-pop small:h-28 small:w-28" aria-hidden>
@@ -46,7 +125,7 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
         </div>
       </section>
 
-      <div className="content-container -mt-8 grid gap-6 small:grid-cols-[1.4fr_1fr]">
+      <div className="content-container -mt-8 hidden gap-6 small:grid small:grid-cols-[1.4fr_1fr]">
         <div className="grid gap-6 self-start">
           <div className="relative rounded-[28px] border-2 border-blk-ink bg-white p-6 shadow-[6px_6px_0_rgb(var(--kc-shadow))]">
             <p className="text-[17px] font-black">Where&apos;s my order?</p>

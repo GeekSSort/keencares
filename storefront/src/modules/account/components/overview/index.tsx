@@ -1,7 +1,9 @@
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon } from "@modules/common/icons/kc-icons"
+import { ListGroup, ListRow, LargeTitle } from "@modules/mobile/list"
 import OrderRow, { orderStage } from "../order-row"
+import { HelpGroups, SignOutRow, ThemeRows } from "../phone-menu"
 
 const Overview = ({ customer, orders }: { customer: HttpTypes.StoreCustomer | null; orders: HttpTypes.StoreOrder[] | null }) => {
   const list = orders || []
@@ -14,7 +16,54 @@ const Overview = ({ customer, orders }: { customer: HttpTypes.StoreCustomer | nu
     { label: "Profile", value: `${completion}%`, bg: "bg-blk-sun", href: "/account/profile" },
   ]
   return (
-    <div data-testid="overview-page-wrapper" className="grid gap-8">
+    <>
+      <PhoneOverview customer={customer} orders={list} active={active} completion={completion} />
+      <DesktopOverview customer={customer} list={list} tiles={tiles} completion={completion} />
+    </>
+  )
+}
+
+/** Phones: an iOS settings-style Account screen. */
+function PhoneOverview({ customer, orders, active, completion }: { customer: HttpTypes.StoreCustomer | null; orders: HttpTypes.StoreOrder[]; active: number; completion: number }) {
+  const name = [customer?.first_name, customer?.last_name].filter(Boolean).join(" ") || "Your profile"
+  const email = customer?.email && !customer.email.endsWith("@phone.invalid") ? customer.email : ""
+  return (
+    <div className="grid gap-7 small:hidden">
+      <LargeTitle title="Account" className="-mx-4 -mb-3" />
+      <LocalizedClientLink href="/account/profile" className="flex items-center gap-3.5 rounded-2xl bg-white px-4 py-3.5 transition-colors active:bg-blk-paper">
+        <span className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full bg-blk-green text-[24px] font-bold text-white">
+          {customer?.first_name?.[0]?.toUpperCase() || <Icon name="user" size={26} />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[20px] font-semibold leading-tight">{name}</span>
+          <span className="mt-0.5 block truncate text-[15px] text-blk-ink/55">{customer?.phone || email || "Add your details"}</span>
+        </span>
+        <Icon name="forward" size={18} className="shrink-0 text-blk-ink/30" />
+      </LocalizedClientLink>
+
+      <ListGroup title="Orders">
+        <ListRow title="My orders" icon="box" tint="bg-blk-green text-white" href="/account/orders" value={orders.length || undefined} subtitle={active ? `${active} on the way` : undefined} />
+        <ListRow title="Track an order" icon="pin" tint="bg-blk-sky text-blk-ink" href="/track" />
+        <ListRow title="Bundle offers" icon="gift" tint="bg-blk-lime text-blk-ink" href="/bundles" />
+      </ListGroup>
+
+      <ListGroup title="Account" footer={completion < 100 ? "Add your name, e-mail and address to check out faster." : undefined}>
+        <ListRow title="Addresses" icon="pin" tint="bg-blk-rose text-blk-ink" href="/account/addresses" value={customer?.addresses?.length || undefined} />
+        <ListRow title="Profile" icon="user" tint="bg-blk-cobalt text-white" href="/account/profile" value={completion < 100 ? `${completion}%` : undefined} />
+      </ListGroup>
+
+      <ThemeRows />
+      <HelpGroups />
+      <SignOutRow />
+    </div>
+  )
+}
+
+type Tile = { label: string; value: number | string; bg: string; href: string }
+
+function DesktopOverview({ customer, list, tiles, completion }: { customer: HttpTypes.StoreCustomer | null; list: HttpTypes.StoreOrder[]; tiles: Tile[]; completion: number }) {
+  return (
+    <div data-testid="overview-page-wrapper" className="hidden gap-8 small:grid">
       <span className="sr-only" data-testid="welcome-message" data-value={customer?.first_name}>Hello {customer?.first_name}</span>
       <ul className="grid grid-cols-2 gap-3 medium:grid-cols-4">
         {tiles.map((t, i) => (

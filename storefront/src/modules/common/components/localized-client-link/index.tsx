@@ -11,6 +11,7 @@ import React from "react"
 const LocalizedClientLink = ({
   children,
   href,
+  transitionTypes = ["nav-forward"],
   ...props
 }: {
   children?: React.ReactNode
@@ -18,12 +19,14 @@ const LocalizedClientLink = ({
   className?: string
   onClick?: () => void
   passHref?: true
+  /** view-transition direction; links go "forward" unless told otherwise (tabs use "nav-tab") */
+  transitionTypes?: string[]
   [x: string]: any
 }) => {
   const { countryCode } = useParams()
 
   return (
-    <Link href={`/${countryCode}${href}`} {...props}>
+    <Link href={`/${countryCode}${href}`} transitionTypes={transitionTypes} {...props}>
       {children}
     </Link>
   )

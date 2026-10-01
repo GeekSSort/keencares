@@ -24,7 +24,7 @@ const AccountNav = ({ customer }: { customer: HttpTypes.StoreCustomer | null }) 
     return href === "/account" ? route === full : route.startsWith(full)
   }
   return (
-    <nav aria-label="Account" className="min-w-0 self-start small:sticky small:top-[160px]" data-testid="account-nav">
+    <nav aria-label="Account" className="hidden min-w-0 self-start small:sticky small:block small:top-[160px]" data-testid="account-nav">
       <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] small:mx-0 small:flex-col small:overflow-visible small:px-0">
         {LINKS.map((l) => (
           <li key={l.href} className="shrink-0">

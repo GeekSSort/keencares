@@ -51,7 +51,7 @@
 
 @layer components {
   .content-container {
-    @apply max-w-[1440px] w-full mx-auto px-6;
+    @apply max-w-[1440px] w-full mx-auto px-4 xsmall:px-6;
   }
 
   .contrast-btn {
@@ -235,9 +235,8 @@ html {
 }
 
 /* ---------- App-like feel on phones ---------- */
-:root { --kc-head: 115px; }
+:root { --kc-head: calc(52px + env(safe-area-inset-top)); }
 @media (min-width: 1024px) { :root { --kc-head: 143px; } }
-html.kc-head-hidden { --kc-head: 0px; }
 html { -webkit-tap-highlight-color: transparent; }
 a, button, [role="button"], label, summary, select { touch-action: manipulation; }
 @media (hover: none) {
@@ -246,9 +245,30 @@ a, button, [role="button"], label, summary, select { touch-action: manipulation;
   a, button, [role="button"], summary { transition: scale 0.18s cubic-bezier(0.16,1,0.3,1); }
 }
 @keyframes kc-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
-@keyframes kc-page { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-.kc-page { animation: kc-page 0.35s cubic-bezier(.2, .8, .2, 1) both; }
-@media (prefers-reduced-motion: reduce) { .kc-page { animation: none; } }
+/* ---- Screen transitions (React <ViewTransition>, see (main)/template.tsx) ----
+   Phones: iOS push / pop. The bars carry their own view-transition-name so they stay put.
+   Desktop: a quick crossfade only. */
+@keyframes kc-vt-fade-in { from { opacity: 0; } }
+@keyframes kc-vt-fade-out { to { opacity: 0; } }
+@keyframes kc-vt-from-right { from { translate: 100% 0; } }
+@keyframes kc-vt-to-left { to { translate: -28% 0; filter: brightness(0.92); } }
+@keyframes kc-vt-from-left { from { translate: -28% 0; filter: brightness(0.92); } }
+@keyframes kc-vt-to-right { to { translate: 100% 0; } }
+::view-transition-old(*), ::view-transition-new(*) { animation-duration: 0.2s; }
+::view-transition-group(kc-tabbar), ::view-transition-group(kc-topbar) { animation: none; z-index: 10; }
+::view-transition-old(.nav-forward), ::view-transition-old(.nav-back),
+::view-transition-old(.nav-tab), ::view-transition-old(.nav-fade) { animation: 160ms ease-out both kc-vt-fade-out; }
+::view-transition-new(.nav-forward), ::view-transition-new(.nav-back),
+::view-transition-new(.nav-tab), ::view-transition-new(.nav-fade) { animation: 200ms ease-out both kc-vt-fade-in; }
+@media (max-width: 1023px) {
+  ::view-transition-old(.nav-forward) { animation: 380ms cubic-bezier(0.32, 0.72, 0, 1) both kc-vt-to-left; }
+  ::view-transition-new(.nav-forward) { animation: 380ms cubic-bezier(0.32, 0.72, 0, 1) both kc-vt-from-right; box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12); }
+  ::view-transition-old(.nav-back) { animation: 340ms cubic-bezier(0.32, 0.72, 0, 1) both kc-vt-to-right; z-index: 2; box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12); }
+  ::view-transition-new(.nav-back) { animation: 340ms cubic-bezier(0.32, 0.72, 0, 1) both kc-vt-from-left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
 /* no rubber-band flash of white under the dark footer */
 body { overscroll-behavior-y: none; }
 
@@ -349,4 +369,24 @@ html {
 [data-testid="original-price"],
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+
+/* ------------------------------------------------------------------
+   Phones: calm app surfaces, bold accents.
+   The 2px ink outline + hard offset shadow is a desktop flourish; on a
+   phone it reads as a shrunk web page. Hairlines and flat fills instead —
+   colour blocks, prices and key buttons carry the brand.
+   ------------------------------------------------------------------ */
+@media (max-width: 1023px) {
+  [class*="_0_rgb(var(--kc-shadow))"] { box-shadow: none !important; }
+  .border-2 { border-width: 1px; }
+  .border-blk-ink { border-color: rgb(var(--kc-ink) / 0.13); }
+  /* form fields keep a clear edge */
+  input.border-blk-ink, select.border-blk-ink, textarea.border-blk-ink { border-color: rgb(var(--kc-ink) / 0.22); }
+  /* tap feedback everywhere instead of hover lifts */
+  a, button { -webkit-tap-highlight-color: transparent; }
+  [class*="hover:-translate-y"]:hover { transform: none; }
+  /* phones use system-like body copy size */
+  body { font-size: 16px; }
 }

@@ -2,6 +2,7 @@ import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import AddressBook from "@modules/account/components/address-book"
+import { LargeTitle } from "@modules/mobile/list"
 
 import { getRegion } from "@lib/data/regions"
 import { retrieveCustomer } from "@lib/data/customer"
@@ -25,7 +26,8 @@ export default async function Addresses(props: {
 
   return (
     <div className="w-full" data-testid="addresses-page-wrapper">
-      <div className="mb-8 flex flex-col gap-y-4">
+      <LargeTitle title="Addresses" sub="Saved addresses appear at checkout." className="-mx-4" />
+      <div className="mb-8 hidden flex-col gap-y-4 small:flex">
         <h1 className="text-2xl-semi">Shipping Addresses</h1>
         <p className="text-base-regular">
           View and update your shipping addresses, you can add as many as you

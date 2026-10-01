@@ -1,5 +1,6 @@
 import { SITE } from "@lib/site"
 import { Icon } from "@modules/common/icons/kc-icons"
+import { ListGroup, ListRow } from "@modules/mobile/list"
 /** Delivery promise: fee, estimated arrival dates (Dhaka time) and the free-delivery threshold. */
 const FREE_OVER = Number(process.env.NEXT_PUBLIC_FREE_DELIVERY_OVER || 0)
 const INSIDE = Number(process.env.NEXT_PUBLIC_INSIDE_DHAKA_FEE || 70)
@@ -22,8 +23,29 @@ export default function DeliveryBox({ price }: { price?: number }) {
     { where: "Inside Dhaka", fee: INSIDE, when: arrival(...SITE.delivery.insideDays) },
     { where: "Outside Dhaka", fee: OUTSIDE, when: arrival(...SITE.delivery.outsideDays) },
   ]
+  const fee = (n: number) =>
+    free ? (
+      <>
+        <s className="mr-1 text-blk-ink/35">৳{n}</s>
+        <span className="font-semibold text-blk-green">Free</span>
+      </>
+    ) : (
+      `৳${n}`
+    )
   return (
-    <div className="overflow-hidden rounded-3xl border-2 border-blk-ink bg-white">
+    <>
+      {/* phones: inset grouped list */}
+      <ListGroup
+        className="small:hidden [&>div]:bg-blk-paper"
+        title="Delivery"
+        footer={FREE_OVER > 0 ? (free ? "This item ships free." : `Free delivery on orders over ৳${FREE_OVER.toLocaleString("en-IN")}.`) : undefined}
+      >
+        <ListRow icon="truck" tint="bg-blk-sky text-blk-ink" title="Inside Dhaka" subtitle={`Arrives ${rows[0].when}`} value={fee(INSIDE)} />
+        <ListRow icon="pin" tint="bg-blk-sun text-blk-ink" title="Outside Dhaka" subtitle={`Arrives ${rows[1].when}`} value={fee(OUTSIDE)} />
+        <ListRow icon="cash" tint="bg-blk-lime text-blk-ink" title="Cash on delivery" subtitle="Or pay with bKash & card" />
+        <ListRow icon="shield" tint="bg-blk-green text-white" title="100% original" subtitle="Only genuine products" />
+      </ListGroup>
+    <div className="hidden overflow-hidden rounded-3xl border-2 border-blk-ink bg-white small:block">
       <div className="kc-light flex items-center justify-between bg-blk-ink px-5 py-3 text-white">
         <p className="inline-flex items-center gap-2 text-[15px] font-bold"><Icon name="truck" size={18} className="shrink-0" />Delivery</p>
         {FREE_OVER > 0 && (
@@ -51,5 +73,6 @@ export default function DeliveryBox({ price }: { price?: number }) {
         <span className="flex items-center justify-center gap-1.5 bg-blk-sky px-2 py-3"><Icon name="mobile" size={16} className="shrink-0" />bKash &amp; card</span>
       </div>
     </div>
+    </>
   )
 }

@@ -1,5 +1,6 @@
 import { listOrders } from "@lib/data/orders"
 import OrderOverview from "@modules/account/components/order-overview"
+import { LargeTitle } from "@modules/mobile/list"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
@@ -10,7 +11,8 @@ export default async function Orders() {
   if (!orders) notFound()
   return (
     <div className="w-full" data-testid="orders-page-wrapper">
-      <h2 className="kc-shout mb-4 text-[44px] leading-none">Your orders</h2>
+      <LargeTitle title="Orders" sub={orders.length ? `${orders.length} order${orders.length === 1 ? "" : "s"}` : undefined} className="-mx-4" />
+      <h2 className="kc-shout mb-4 hidden text-[44px] leading-none small:block">Your orders</h2>
       <OrderOverview orders={orders} />
     </div>
   )

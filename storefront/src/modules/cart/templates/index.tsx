@@ -7,13 +7,17 @@ import CartLines from "@modules/kc-cart/cart-lines"
 import FreeDeliveryBar from "@modules/kc-cart/free-delivery-bar"
 import PromoCode from "@modules/kc-cart/promo-code"
 import Totals from "@modules/kc-cart/totals"
+import { LargeTitle } from "@modules/mobile/list"
+import { PhoneCheckoutBar, PhonePromoRow, PhoneTotals } from "@modules/kc-cart/phone-bag"
 import EmptyCartMessage from "../components/empty-cart-message"
 
 const CartTemplate = ({ cart }: { cart: HttpTypes.StoreCart | null; customer: HttpTypes.StoreCustomer | null }) => {
   const count = itemCount(cart)
   return (
-    <div className="pb-16" data-testid="cart-container">
-      <section className="border-b-2 border-blk-ink bg-blk-sun">
+    <div className="min-h-[70vh] bg-blk-paper pb-[calc(84px+env(safe-area-inset-bottom))] pt-2 small:min-h-0 small:bg-transparent small:pb-16 small:pt-0" data-testid="cart-container">
+      {/* phones: iOS large title instead of the yellow banner + breadcrumbs */}
+      <LargeTitle title="Bag" sub={count > 0 ? `${count} ${count === 1 ? "item" : "items"}` : undefined} />
+      <section className="hidden border-b-2 border-blk-ink bg-blk-sun small:block">
         <div className="content-container py-8 small:py-12">
           <Breadcrumbs countryCode={cart?.region?.countries?.[0]?.iso_2 || "bd"} items={[{ label: "Bag" }]} className="mb-4" />
           <h1 className="kc-shout text-[64px] small:text-[112px] leading-[0.85]">
@@ -22,20 +26,27 @@ const CartTemplate = ({ cart }: { cart: HttpTypes.StoreCart | null; customer: Ht
         </div>
       </section>
 
-      <div className="content-container pt-8 small:pt-12">
+      <div className="content-container pt-1 small:pt-12">
         {cart?.items?.length ? (
-          <div className="grid grid-cols-1 gap-8 small:grid-cols-[1fr_400px] small:gap-12">
-            <div>
+          <div className="grid grid-cols-1 gap-6 small:grid-cols-[1fr_400px] small:gap-12">
+            <div className="min-w-0">
               <FreeDeliveryBar subtotal={Number(cart.item_subtotal ?? cart.subtotal ?? 0)} currency={cart.currency_code} />
-              <div className="mt-4 rounded-[28px] border-2 border-blk-ink bg-white px-4 small:px-6">
+              <div className="mt-4 rounded-2xl bg-white px-4 small:rounded-[28px] small:border-2 small:border-blk-ink small:px-6">
                 <CartLines cart={cart} />
               </div>
-              <LocalizedClientLink href="/store" className="mt-5 inline-flex items-center gap-2 text-[15px] font-bold underline underline-offset-4 hover:text-blk-green">
+              <LocalizedClientLink href="/store" className="mt-5 hidden items-center gap-2 text-[15px] font-bold small:inline-flex underline underline-offset-4 hover:text-blk-green">
                 ← Continue shopping
               </LocalizedClientLink>
             </div>
 
-            <aside className="self-start small:sticky small:top-[160px]">
+            <div className="grid gap-6 small:hidden">
+              <PhonePromoRow cart={cart} />
+              <PhoneTotals cart={cart} />
+              <p className="flex items-center justify-center gap-1.5 text-center text-[13px] text-blk-ink/55"><Icon name="shield" size={15} className="shrink-0" />100% original · Cash on delivery · bKash &amp; card</p>
+              <PhoneCheckoutBar cart={cart} />
+            </div>
+
+            <aside className="hidden self-start small:sticky small:top-[160px] small:block">
               <div className="rounded-[28px] border-2 border-blk-ink bg-white p-6 shadow-[6px_6px_0_rgb(var(--kc-shadow))]">
                 <p className="kc-shout text-[34px]">Summary</p>
                 <div className="mt-3"><Totals cart={cart} /></div>

@@ -1,12 +1,22 @@
 import { SITE } from "@lib/site"
 import InfoPage from "@modules/info/info-page"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { Icon, IconName } from "@modules/common/icons/kc-icons"
+import { ListGroup, ListRow } from "@modules/mobile/list"
 import { Metadata } from "next"
 
 export const metadata: Metadata = {
   title: "About us",
   description: "KeenCares brings original supplements, health care, beauty and baby care to every corner of Bangladesh — checked, fairly priced and delivered with cash on delivery.",
 }
+
+const PROMISE_ICONS: { icon: IconName; tint: string }[] = [
+  { icon: "shield", tint: "bg-blk-green text-white" },
+  { icon: "calendar", tint: "bg-blk-sun text-blk-ink" },
+  { icon: "cash", tint: "bg-blk-lime text-blk-ink" },
+  { icon: "phone", tint: "bg-blk-sky text-blk-ink" },
+]
+const STEP_ICONS: IconName[] = ["bag", "check", "box", "truck"]
 
 const PROMISES = [
   { title: "Original, or we don't sell it.", text: "We buy only from authorised importers and distributors. Every product page shows origin, importer, batch and expiry, so you can check for yourself." },
@@ -33,7 +43,47 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
       intro={<>KeenCares is a Dhaka shop with one simple job: get <b>original</b> health, supplement, beauty and baby-care products to people across Bangladesh — at a fair price, with fresh dates, and without the guesswork.</>}
       bangla={<p>কিনকেয়ার্স ঢাকার একটি দোকান। আমরা সারা বাংলাদেশে আসল সাপ্লিমেন্ট, স্বাস্থ্য, সৌন্দর্য ও শিশু-যত্নের পণ্য পৌঁছে দিই — ন্যায্য দামে, মেয়াদ দেখে, ক্যাশ অন ডেলিভারিতে।</p>}
     >
-      <div className="grid gap-8">
+      {/* phones: reading mode */}
+      <div className="grid gap-8 small:hidden">
+        <ul className="grid gap-5">
+          {PROMISES.map((p, i) => (
+            <li key={p.title} className="flex gap-3.5">
+              <span className={`mt-0.5 flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px] ${PROMISE_ICONS[i].tint}`}><Icon name={PROMISE_ICONS[i].icon} size={19} /></span>
+              <span className="min-w-0">
+                <span className="block text-[17px] font-semibold leading-snug">{p.title}</span>
+                <span className="mt-1 block text-[16px] leading-[1.5] text-blk-ink/70">{p.text}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <section>
+          <h2 className="text-[20px] font-extrabold leading-tight tracking-[-0.01em]">Why we started</h2>
+          <div className="kc-prose-info mt-2 text-[17px] leading-[1.55] text-blk-ink/85">
+            <p>Buying supplements and skin care online in Bangladesh too often means fakes, old stock or prices that change by the hour. We started KeenCares to be the shop we wanted ourselves: honest labels, real stock, clear prices and someone you can call.</p>
+            <p>Every product we list shows where it comes from, who imported it, its batch and its expiry. Reviews come from people who bought it — we mark them as <b>verified buyer</b> — and we never hide honest criticism.</p>
+          </div>
+        </section>
+        <section>
+          <h2 className="mb-3 text-[20px] font-extrabold leading-tight tracking-[-0.01em]">How an order works</h2>
+          <ol className="overflow-hidden rounded-2xl bg-blk-paper [&>*+*]:border-t [&>*+*]:border-blk-ink/10">
+            {STEPS.map(([t, d], i) => (
+              <li key={t} className="flex items-start gap-3 px-4 py-3">
+                <span className="mt-0.5 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-blk-green text-white"><Icon name={STEP_ICONS[i]} size={17} /></span>
+                <span className="min-w-0">
+                  <span className="block text-[16px] font-semibold">{t}</span>
+                  <span className="block text-[14px] leading-snug text-blk-ink/60">{d}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <ListGroup title="Come and see us" footer={SITE.hours} className="[&>div]:bg-blk-paper">
+          <ListRow title="Open in Maps" subtitle={SITE.address} icon="pin" tint="bg-blk-rose text-blk-ink" href={SITE.mapUrl} external />
+          <ListRow title="Contact us" icon="chat" tint="bg-blk-sky text-blk-ink" href="/contact" />
+        </ListGroup>
+      </div>
+
+      <div className="hidden gap-8 small:grid">
         <ul className="border-t-2 border-blk-ink">
           {PROMISES.map((p) => (
             <li key={p.title} className="grid gap-2 border-b-2 border-blk-ink py-6 medium:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] medium:gap-10">

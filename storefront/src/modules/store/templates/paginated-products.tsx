@@ -76,12 +76,12 @@ export default async function PaginatedProducts({
   return (
     <>
       <ul
-        className="grid grid-cols-2 w-full small:grid-cols-3 medium:grid-cols-4 gap-x-4 small:gap-x-6 gap-y-10"
+        className="grid grid-cols-2 w-full small:grid-cols-3 medium:grid-cols-4 gap-x-3 gap-y-6 small:gap-x-6 small:gap-y-10"
         data-testid="products-list"
       >
         {products.map((p) => {
           return (
-            <li key={p.id} className="flex">
+            <li key={p.id} className="flex min-w-0">
               <ProductPreview product={p} region={region} />
             </li>
           )

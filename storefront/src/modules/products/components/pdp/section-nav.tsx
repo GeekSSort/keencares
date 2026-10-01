@@ -19,7 +19,7 @@ export default function SectionNav({ sections }: { sections: { id: string; label
   }, [sections])
 
   return (
-    <nav aria-label="On this page" className="sticky top-[var(--kc-head)] transition-[top] duration-300 z-20 -mx-4 border-y-2 border-blk-ink bg-white/95 px-4 backdrop-blur small:mx-0 small:rounded-full small:border-2 small:px-2">
+    <nav aria-label="On this page" className="hidden small:block sticky top-[var(--kc-head)] transition-[top] duration-300 z-20 -mx-4 border-y-2 border-blk-ink bg-white/95 px-4 backdrop-blur small:mx-0 small:rounded-full small:border-2 small:px-2">
       <ul className="flex gap-1 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {sections.map((s) => (
           <li key={s.id}>

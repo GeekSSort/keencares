@@ -77,14 +77,42 @@ export default async function FaqPage(props: { params: Promise<{ countryCode: st
       bangla={<p>আসল পণ্য, ক্যাশ অন ডেলিভারি, ডেলিভারি সময়, রিটার্ন ও অ্যাকাউন্ট নিয়ে সাধারণ প্রশ্নের উত্তর। আরও জানতে কল করুন {SITE.phoneDisplay}।</p>}
     >
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <nav aria-label="FAQ topics" className="mb-6 flex flex-wrap gap-2">
+      {/* phones: grouped expandable rows */}
+      <div className="grid gap-7 small:hidden">
+        {GROUPS.map((g) => (
+          <section key={g.title}>
+            <h2 className="flex items-center gap-2 px-4 pb-1.5 text-[15px] font-semibold text-blk-ink/60">
+              <span className={`flex h-[22px] w-[22px] items-center justify-center rounded-[6px] text-blk-ink ${g.bg === "bg-white" ? "bg-blk-ink/10" : g.bg}`}><Icon name={g.icon} size={14} /></span>
+              {g.title}
+            </h2>
+            <div className="overflow-hidden rounded-2xl bg-blk-paper [&>*+*]:border-t [&>*+*]:border-blk-ink/10">
+              {g.items.map((i) => (
+                <details key={i.q} className="group">
+                  <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-3 px-4 py-3 text-[16px] font-medium leading-snug transition-colors active:bg-blk-ink/5 [&::-webkit-details-marker]:hidden">
+                    <span className="flex-1">{i.q}</span>
+                    <Icon name="down" size={18} className="shrink-0 text-blk-ink/35 transition-transform duration-300 group-open:rotate-180" />
+                  </summary>
+                  <div className="px-4 pb-4 text-[16px] leading-[1.55] text-blk-ink/75">
+                    <p>{i.a}</p>
+                    {i.link && (
+                      <LocalizedClientLink href={i.link.href} className="mt-2 inline-flex items-center gap-1 font-semibold text-blk-green">{i.link.label}<Icon name="forward" size={16} /></LocalizedClientLink>
+                    )}
+                  </div>
+                </details>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+
+      <nav aria-label="FAQ topics" className="mb-6 hidden flex-wrap gap-2 small:flex">
         {GROUPS.map((g) => (
           <a key={g.title} href={`#faq-${g.title.toLowerCase().replace(/\W+/g, "-")}`} className={`inline-flex h-10 items-center gap-1.5 rounded-full border-2 border-blk-ink px-4 text-[14px] font-bold transition-transform hover:-translate-y-0.5 ${g.bg}`}>
             <Icon name={g.icon} size={16} />{g.title}
           </a>
         ))}
       </nav>
-      <div className="grid gap-8">
+      <div className="hidden gap-8 small:grid">
         {GROUPS.map((g) => (
           <section key={g.title} id={`faq-${g.title.toLowerCase().replace(/\W+/g, "-")}`} className="scroll-mt-[190px] small:scroll-mt-[170px]">
             <h2 className="mb-3 flex items-center gap-2 text-[26px] font-black">

@@ -5,6 +5,7 @@ import { phoneLogin, phoneRegister, phoneReset, requestOtp, verifyOtp } from "@l
 import { normalizeBdPhone } from "@lib/util/bd-districts"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon } from "@modules/common/icons/kc-icons"
+import { HelpGroups, ThemeRows } from "@modules/account/components/phone-menu"
 import { useRouter } from "next/navigation"
 import { useActionState, useEffect, useRef, useState, useTransition } from "react"
 
@@ -15,10 +16,11 @@ export enum LOGIN_VIEW {
 
 type View = "signin" | "register" | "otp" | "forgot" | "email"
 
+// phones: 50px iOS fields with 16px text (no zoom on focus); desktop keeps the chunky 56px fields
 const input =
-  "h-14 w-full rounded-2xl border-2 border-blk-ink bg-white px-4 text-[17px] outline-none transition-shadow focus:shadow-[0_0_0_4px_rgba(0,146,69,0.25)]"
+  "h-[50px] w-full rounded-xl border-2 border-blk-ink bg-white px-4 text-[16px] outline-none small:h-14 small:rounded-2xl small:text-[17px] transition-shadow focus:shadow-[0_0_0_4px_rgba(0,146,69,0.25)]"
 const primary =
-  "flex h-14 w-full items-center justify-center gap-2 rounded-full border-2 border-blk-ink bg-blk-green text-[17px] font-black text-white shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all hover:-translate-y-0.5 hover:bg-blk-ink active:translate-y-0.5 active:shadow-none disabled:opacity-60"
+  "flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] border-2 border-blk-green bg-blk-green text-[17px] font-semibold text-white active:opacity-80 small:h-14 small:rounded-full small:border-blk-ink small:font-black small:active:opacity-100 shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all hover:-translate-y-0.5 hover:bg-blk-ink active:translate-y-0.5 active:shadow-none disabled:opacity-60"
 const linkBtn = "font-bold text-blk-green underline underline-offset-4 hover:text-blk-ink"
 const Spinner = () => <span className="h-5 w-5 animate-spin rounded-full border-[3px] border-white/40 border-t-white" />
 
@@ -35,25 +37,30 @@ const LoginTemplate = () => {
   const [view, setView] = useState<View>("signin")
   const [phone, setPhone] = useState("") // shared between views
   return (
-    <div className="grid min-h-[calc(100dvh-200px)] small:grid-cols-[1.05fr_1fr]" data-testid="login-page">
+    <div className="grid pb-8 small:min-h-[calc(100dvh-200px)] small:grid-cols-[1.05fr_1fr] small:pb-0" data-testid="login-page">
       <ArtPanel />
-      <div className="flex items-start justify-center px-5 py-10 small:items-center small:px-12">
+      <div className="flex items-start justify-center px-4 pt-1 small:items-center small:px-12 small:py-10">
         <div className="w-full max-w-[440px]">
+          {/* phones: iOS large title first, then the segmented control */}
+          <div className="mb-5 small:hidden">
+            <h1 className="text-[34px] font-extrabold leading-[1.1] tracking-[-0.02em]">{TITLES[view][0]}</h1>
+            <p className="mt-1 text-[15px] text-blk-ink/60">{TITLES[view][1]}</p>
+          </div>
           {(view === "signin" || view === "register") && (
-            <div className="mb-7 grid grid-cols-2 rounded-full border-2 border-blk-ink bg-blk-paper p-1" role="tablist">
+            <div className="mb-6 grid grid-cols-2 rounded-[10px] bg-blk-ink/[0.07] p-0.5 small:mb-7 small:rounded-full small:border-2 small:border-blk-ink small:bg-blk-paper small:p-1" role="tablist">
               {(["signin", "register"] as const).map((v) => (
                 <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}
-                  className={`h-11 rounded-full text-[15px] font-black transition-all duration-300 ${view === v ? "bg-blk-ink text-white shadow" : "text-blk-ink/60 hover:text-blk-ink"}`}
+                  className={`h-8 rounded-[8px] text-[14px] font-semibold transition-all duration-300 small:h-11 small:rounded-full small:text-[15px] small:font-black ${view === v ? "bg-white text-blk-ink shadow-[0_1px_4px_rgba(0,0,0,0.12)] small:bg-blk-ink small:text-white small:shadow" : "text-blk-ink/60 hover:text-blk-ink"}`}
                   data-testid={v === "signin" ? "tab-signin" : "tab-register"}>
                   {v === "signin" ? "Sign in" : "Create account"}
                 </button>
               ))}
             </div>
           )}
-          <h1 className="kc-shout text-[48px] leading-[0.9] small:text-[64px]">{TITLES[view][0]}</h1>
-          <p className="mt-2 text-[16px] text-blk-ink/70">{TITLES[view][1]}</p>
+          <h1 className="kc-shout hidden text-[48px] leading-[0.9] small:block small:text-[64px]">{TITLES[view][0]}</h1>
+          <p className="mt-2 hidden text-[16px] text-blk-ink/70 small:block">{TITLES[view][1]}</p>
 
-          <div key={view} className="mt-7 motion-safe:animate-kc-fade-up">
+          <div key={view} className="motion-safe:animate-kc-fade-up small:mt-7">
             {view === "signin" && <PasswordLogin phone={phone} setPhone={setPhone} go={setView} />}
             {view === "register" && <Register phone={phone} setPhone={setPhone} go={setView} />}
             {view === "otp" && <OtpLogin phone={phone} setPhone={setPhone} />}
@@ -62,13 +69,18 @@ const LoginTemplate = () => {
           </div>
 
           {view !== "signin" && view !== "register" && (
-            <button onClick={() => setView("signin")} className="mt-6 text-[15px] font-bold underline underline-offset-4">← Back to sign in</button>
+            <button onClick={() => setView("signin")} className="mt-6 text-[15px] font-semibold text-blk-green small:font-bold small:text-inherit small:underline small:underline-offset-4">← Back to sign in</button>
           )}
-          <p className="mt-8 text-center text-[13px] text-blk-ink/55">
+          <p className="mt-6 text-center text-[13px] text-blk-ink/55 small:mt-8">
             By continuing you agree to our <LocalizedClientLink href="/terms" className="underline">terms</LocalizedClientLink> and{" "}
             <LocalizedClientLink href="/privacy" className="underline">privacy policy</LocalizedClientLink>.
           </p>
         </div>
+      </div>
+      {/* phones: the Account tab stays useful before signing in */}
+      <div className="mt-8 grid gap-7 px-4 small:hidden">
+        <ThemeRows />
+        <HelpGroups />
       </div>
     </div>
   )
@@ -100,7 +112,7 @@ function PhoneField({ phone, setPhone, autoFocus = false }: { phone: string; set
     <label className="grid gap-1.5 text-[14px] font-bold">
       Mobile number
       <div className="flex">
-        <span className="flex h-14 items-center whitespace-nowrap rounded-l-2xl border-2 border-r-0 border-blk-ink bg-blk-paper px-3 text-[16px] font-bold">🇧🇩 +88</span>
+        <span className="flex h-[50px] items-center whitespace-nowrap rounded-l-xl border-2 border-r-0 border-blk-ink bg-blk-paper px-3 text-[16px] font-semibold small:h-14 small:rounded-l-2xl small:font-bold">🇧🇩 +88</span>
         <input autoFocus={autoFocus} inputMode="tel" autoComplete="tel-national" placeholder="01XXXXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} className={`${input} rounded-l-none`} data-testid="phone-input" />
       </div>
     </label>
@@ -148,11 +160,11 @@ function PasswordLogin({ phone, setPhone, go }: { phone: string; setPhone: (v: s
     >
       <PhoneField phone={phone} setPhone={(v) => { setPhone(v); setError(null) }} autoFocus />
       <PasswordField value={password} onChange={(v) => { setPassword(v); setError(null) }} />
-      <div className="-mt-1 text-right"><button type="button" onClick={() => go("forgot")} className="text-[14px] font-bold underline underline-offset-4">Forgot password?</button></div>
+      <div className="-mt-1 text-right"><button type="button" onClick={() => go("forgot")} className="py-1 text-[15px] font-semibold text-blk-green small:py-0 small:text-[14px] small:font-bold small:text-inherit small:underline small:underline-offset-4">Forgot password?</button></div>
       <ErrorLine error={error} />
       <button disabled={pending || !password} className={primary} data-testid="sign-in-button">{pending ? <Spinner /> : "Sign in"}</button>
       <div className="flex items-center gap-3 text-[13px] font-bold text-blk-ink/40"><span className="h-0.5 flex-1 bg-blk-ink/10" />OR<span className="h-0.5 flex-1 bg-blk-ink/10" /></div>
-      <button type="button" onClick={() => go("otp")} className="flex h-12 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-[15px] font-bold transition-colors hover:bg-blk-lime"><Icon name="mobile" size={18} className="mr-2 shrink-0" />Sign in with an SMS code</button>
+      <button type="button" onClick={() => go("otp")} className="flex h-[50px] items-center justify-center rounded-[14px] border-2 border-blk-ink bg-white text-[16px] font-semibold text-blk-green transition-colors hover:bg-blk-lime active:bg-blk-paper small:h-12 small:rounded-full small:text-[15px] small:font-bold small:text-inherit"><Icon name="mobile" size={18} className="mr-2 shrink-0" />Sign in with an SMS code</button>
       <button type="button" onClick={() => go("email")} className="text-[14px] font-bold text-blk-ink/60 underline underline-offset-4">Signed up with email? Use email</button>
     </form>
   )
@@ -197,7 +209,7 @@ function CodeBoxes({ onComplete, error, disabled }: { onComplete: (code: string)
           aria-label={`Digit ${i + 1}`}
           onChange={(e) => set(i, e.target.value)}
           onKeyDown={(e) => { if (e.key === "Backspace" && !digits[i] && i > 0) boxes.current[i - 1]?.focus() }}
-          className={`h-16 w-full min-w-0 rounded-2xl border-2 text-center text-[26px] font-black outline-none transition-all focus:-translate-y-1 focus:shadow-[0_4px_0_rgb(var(--kc-shadow))] ${d ? "border-blk-ink bg-blk-lime" : "border-blk-ink/40 bg-white"} ${error ? "border-red-600" : ""}`}
+          className={`h-14 w-full min-w-0 rounded-xl border-2 small:h-16 small:rounded-2xl text-center text-[26px] font-black outline-none transition-all focus:-translate-y-1 focus:shadow-[0_4px_0_rgb(var(--kc-shadow))] ${d ? "border-blk-ink bg-blk-lime" : "border-blk-ink/40 bg-white"} ${error ? "border-red-600" : ""}`}
           data-testid={`otp-${i}`}
         />
       ))}

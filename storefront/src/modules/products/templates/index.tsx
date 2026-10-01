@@ -12,7 +12,8 @@ import MediaGallery from "@modules/products/components/pdp/media-gallery"
 import ProductDetails from "@modules/products/components/pdp/product-details"
 import ProductRails from "@modules/products/components/pdp/product-rails"
 import RecentlyViewed from "@modules/products/components/pdp/recently-viewed"
-import Reviews from "@modules/products/components/pdp/reviews"
+import Reviews, { MobileReviews } from "@modules/products/components/pdp/reviews"
+import { SectionHead } from "@modules/mobile/list"
 import SectionNav from "@modules/products/components/pdp/section-nav"
 import { productVideos } from "@modules/products/components/pdp/video"
 import VideoReels from "@modules/products/components/pdp/video-reels"
@@ -82,7 +83,8 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
-      <div className="content-container pt-5">
+      {/* phones: the app top bar floats over the photo — no breadcrumbs */}
+      <div className="content-container hidden pt-5 small:block">
         <Breadcrumbs
           countryCode={countryCode}
           items={[
@@ -92,12 +94,14 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
         />
       </div>
 
-      <div className="content-container grid grid-cols-1 small:grid-cols-12 gap-8 small:gap-14 py-5 small:py-8" data-testid="product-container">
-        <div className="small:col-span-6 small:sticky small:top-[160px] self-start">
+      <div className="content-container grid grid-cols-1 gap-0 pb-2 small:grid-cols-12 small:gap-14 small:py-8" data-testid="product-container">
+        {/* phones: edge-to-edge photos under the floating bar */}
+        <div className="-mx-4 self-start xsmall:-mx-6 small:sticky small:top-[160px] small:col-span-6 small:mx-0">
           <MediaGallery images={images} videos={videos} tint={theme.tint} badge={pct > 0 ? `−${pct}%` : null} title={product.title} />
         </div>
 
-        <div className="small:col-span-6 flex flex-col gap-y-6 max-w-[580px]">
+        {/* phones: a white sheet that slides up over the bottom of the gallery */}
+        <div className="relative z-10 -mx-4 -mt-5 flex min-w-0 flex-col gap-y-6 rounded-t-[22px] bg-white px-4 pt-5 xsmall:-mx-6 xsmall:px-6 small:static small:col-span-6 small:mx-0 small:mt-0 small:max-w-[580px] small:rounded-none small:bg-transparent small:px-0 small:pt-0">
           <ProductInfo
             product={product}
             category={category ? { name: category.name, handle: category.handle, bg: theme.bg, fg: theme.fg } : undefined}
@@ -111,42 +115,52 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
         </div>
       </div>
 
-      <div className="content-container grid gap-8 pb-6">
-        <Suspense fallback={null}>
-          <BoughtTogetherServer product={product} countryCode={countryCode} />
-        </Suspense>
-        <Suspense fallback={null}>
-          <BundleOffers productId={product.id} countryCode={countryCode} />
-        </Suspense>
-      </div>
+      <div className="bg-white small:bg-transparent">
+        <div className="content-container grid gap-8 pb-2 pt-6 max-small:grid-cols-[minmax(0,1fr)] small:pb-6 small:pt-0">
+          <Suspense fallback={null}>
+            <BoughtTogetherServer product={product} countryCode={countryCode} />
+          </Suspense>
+          <Suspense fallback={null}>
+            <BundleOffers productId={product.id} countryCode={countryCode} />
+          </Suspense>
+        </div>
 
-      <div className="content-container pb-10">
-        <SectionNav sections={sections} />
+        <div className="content-container pb-4 small:pb-10">
+          <SectionNav sections={sections} />
 
-        <section id="details" className="scroll-mt-[190px] small:scroll-mt-[220px] pt-10 small:pt-14">
-          <ProductDetails product={product} />
-        </section>
-
-        {videos.length > 0 && (
-          <section id="videos" className="scroll-mt-[190px] small:scroll-mt-[220px] pt-14">
-            <h2 className="kc-shout mb-6 text-[40px] small:text-[56px] leading-none">Videos</h2>
-            <VideoReels videos={videos} poster={product.thumbnail} />
+          <section id="details" className="scroll-mt-[calc(var(--kc-head)+16px)] pt-6 small:scroll-mt-[220px] small:pt-14">
+            <ProductDetails product={product} />
           </section>
-        )}
 
-        <section id="reviews" className="scroll-mt-[190px] small:scroll-mt-[220px] pt-14">
-          <h2 className="kc-shout mb-6 text-[40px] small:text-[56px] leading-none">Reviews</h2>
-          <Reviews productId={product.id} productTitle={product.title} initial={reviews} />
-        </section>
+          {videos.length > 0 && (
+            <section id="videos" className="scroll-mt-[calc(var(--kc-head)+16px)] pt-8 small:scroll-mt-[220px] small:pt-14">
+              <div className="small:hidden">
+                <SectionHead title="Videos" />
+              </div>
+              <h2 className="kc-shout mb-6 hidden text-[56px] leading-none small:block">Videos</h2>
+              <VideoReels videos={videos} poster={product.thumbnail} />
+            </section>
+          )}
+
+          <section id="reviews" className="scroll-mt-[calc(var(--kc-head)+16px)] pt-8 small:scroll-mt-[220px] small:pt-14">
+            <div className="small:hidden">
+              <MobileReviews productId={product.id} productTitle={product.title} initial={reviews} />
+            </div>
+            <div className="hidden small:block">
+              <h2 className="kc-shout mb-6 text-[56px] leading-none">Reviews</h2>
+              <Reviews productId={product.id} productTitle={product.title} initial={reviews} />
+            </div>
+          </section>
+        </div>
+
+        <Suspense fallback={<div className="content-container py-16"><SkeletonRelatedProducts /></div>}>
+          <ProductRails product={product} countryCode={countryCode} />
+        </Suspense>
+
+        <RecentlyViewed
+          current={{ id: product.id, handle: product.handle!, title: product.title, thumbnail: product.thumbnail, price: cheapestPrice?.calculated_price }}
+        />
       </div>
-
-      <Suspense fallback={<div className="content-container py-16"><SkeletonRelatedProducts /></div>}>
-        <ProductRails product={product} countryCode={countryCode} />
-      </Suspense>
-
-      <RecentlyViewed
-        current={{ id: product.id, handle: product.handle!, title: product.title, thumbnail: product.thumbnail, price: cheapestPrice?.calculated_price }}
-      />
     </>
   )
 }

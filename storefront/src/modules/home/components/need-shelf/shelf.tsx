@@ -38,7 +38,7 @@ export default function Shelf({ tabs }: { tabs: Tab[] }) {
           role="tablist"
           aria-label="Categories"
           onKeyDown={onKeyDown}
-          className="-mx-6 px-6 mt-6 flex gap-2 overflow-x-auto no-scrollbar small:mx-0 small:px-0 small:flex-wrap"
+          className="-mx-4 px-4 xsmall:-mx-6 xsmall:px-6 mt-6 flex gap-2 overflow-x-auto no-scrollbar small:mx-0 small:px-0 small:flex-wrap"
         >
           {tabs.map((tab, i) => {
             const on = i === active

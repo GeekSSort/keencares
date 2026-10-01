@@ -7,7 +7,7 @@ export default async function PreviewPrice({ price }: { price: VariantPrice }) {
 
   return (
     <>
-      <span className="shrink-0 text-[18px] font-extrabold text-blk-ink" data-testid="price">
+      <span className="shrink-0 text-[17px] small:text-[18px] font-extrabold text-blk-ink" data-testid="price">
         {price.calculated_price}
       </span>
       {price.price_type === "sale" && (

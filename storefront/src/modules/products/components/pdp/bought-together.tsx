@@ -38,6 +38,7 @@ export default function BoughtTogether({
   const [picked, setPicked] = useState<Record<string, boolean>>(() => Object.fromEntries(lines.map((l) => [l.variantId, true])))
   const [state, setState] = useState<"idle" | "adding" | "done">("idle")
   const box = useRef<HTMLDivElement>(null)
+  const phoneBox = useRef<HTMLDivElement>(null)
 
   if (lines.length < 2 || lines[0].product.id !== product.id) return null
   const chosen = lines.filter((l) => picked[l.variantId])
@@ -46,7 +47,8 @@ export default function BoughtTogether({
 
   const addAll = async () => {
     setState("adding")
-    box.current?.querySelectorAll<HTMLImageElement>("[data-fbt-img] img").forEach((img, i) => {
+    const root = phoneBox.current?.offsetParent ? phoneBox.current : box.current
+    root?.querySelectorAll<HTMLImageElement>("[data-fbt-img] img").forEach((img, i) => {
       if (picked[lines[i]?.variantId]) setTimeout(() => flyToCart(img), i * 120)
     })
     for (const l of chosen) await addToCart({ variantId: l.variantId, quantity: 1, countryCode })
@@ -54,8 +56,68 @@ export default function BoughtTogether({
     setTimeout(() => setState("idle"), 2200)
   }
 
+  const toggle = (id: string) => setPicked((p) => ({ ...p, [id]: !p[id] }))
+  const label = state === "adding" ? "Adding…" : state === "done" ? "Added to bag" : chosen.length === 1 ? "Add to bag" : `Add all ${chosen.length}`
+
   return (
-    <section ref={box} aria-labelledby="fbt-title" className="rounded-[32px] border-2 border-blk-ink bg-blk-paper p-5 small:p-8">
+    <>
+    {/* phones: horizontal cards + one clear action */}
+    <section ref={phoneBox} aria-labelledby="fbt-title-m" className="small:hidden">
+      <div className="mb-3">
+        <h2 id="fbt-title-m" className="text-[21px] font-extrabold leading-tight tracking-[-0.01em]">Bought together</h2>
+        {fromOrders && <p className="text-[13px] text-blk-ink/55">Based on real KeenCares orders</p>}
+      </div>
+      <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 no-scrollbar xsmall:-mx-6 xsmall:px-6">
+        {lines.map((l, i) => {
+          const on = !!picked[l.variantId]
+          return (
+            <li key={l.variantId} className="w-[132px] shrink-0 snap-start">
+              <label className={`block cursor-pointer transition-opacity duration-200 ${on ? "" : "opacity-45"}`}>
+                <input
+                  type="checkbox"
+                  className="peer sr-only"
+                  checked={on}
+                  disabled={i === 0}
+                  onChange={() => toggle(l.variantId)}
+                  aria-label={`${i === 0 ? "This item: " : ""}${l.product.title}`}
+                />
+                <span data-fbt-img className="relative block aspect-square overflow-hidden rounded-2xl bg-blk-paper transition-transform active:scale-[0.97] peer-focus-visible:ring-2 peer-focus-visible:ring-blk-green">
+                  {l.product.thumbnail && <Image src={l.product.thumbnail} alt="" fill sizes="132px" className="object-contain p-3 mix-blend-multiply" />}
+                  <span
+                    className={`absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full transition-colors duration-200 ${
+                      on ? "bg-blk-green text-white" : "bg-white text-transparent ring-1 ring-inset ring-blk-ink/20"
+                    }`}
+                  >
+                    <Icon name="check" size={14} />
+                  </span>
+                  {i === 0 && <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-blk-ink">This item</span>}
+                </span>
+                <span className="mt-2 block text-[13px] leading-snug line-clamp-2">{l.product.title}</span>
+                <span className="mt-0.5 block text-[15px] font-bold tabular-nums">{money(l.price)}</span>
+              </label>
+            </li>
+          )
+        })}
+      </ul>
+      <div className="mt-3 flex items-center gap-3 rounded-2xl bg-blk-paper p-3 pl-4">
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] text-blk-ink/55">
+            Total for {chosen.length} item{chosen.length === 1 ? "" : "s"}
+          </p>
+          <p key={total} className="text-[19px] font-extrabold tabular-nums leading-tight">{money(total)}</p>
+        </div>
+        <button
+          type="button"
+          onClick={addAll}
+          disabled={state === "adding"}
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-blk-green px-5 text-[15px] font-bold text-white transition-transform active:scale-[0.97] disabled:opacity-60"
+        >
+          {state === "done" && <Icon name="check" size={18} className="shrink-0" />}
+          {label}
+        </button>
+      </div>
+    </section>
+    <section ref={box} aria-labelledby="fbt-title" className="hidden rounded-[32px] border-2 border-blk-ink bg-blk-paper p-5 small:block small:p-8">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <h2 id="fbt-title" className="kc-shout text-[36px] small:text-[52px] leading-none">Frequently bought together</h2>
         {fromOrders && <p className="text-[14px] font-bold text-blk-ink/60">Based on real KeenCares orders</p>}
@@ -107,5 +169,6 @@ export default function BoughtTogether({
         </div>
       </div>
     </section>
+    </>
   )
 }

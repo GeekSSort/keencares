@@ -5,6 +5,7 @@ import Image from "next/image"
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 import { createPortal } from "react-dom"
+import { Icon } from "@modules/common/icons/kc-icons"
 
 const SearchGlyph = ({ className = "" }: { className?: string }) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden className={className}>
@@ -144,20 +145,261 @@ export function SearchBox({ autoFocus = false, onDone }: { autoFocus?: boolean; 
   )
 }
 
-/** Phone header: a search icon that opens a full-screen search sheet. */
+const RECENT_KEY = "kc:recent-searches"
+const POPULAR = ["Vitamin D3", "Collagen", "Omega 3", "Melatonin", "Baby lotion", "BP monitor", "The Ordinary", "Biotin"]
+
+const readRecent = (): string[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]")
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string").slice(0, 8) : []
+  } catch {
+    return []
+  }
+}
+const writeRecent = (list: string[]) => {
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 8)))
+  } catch {
+    /* private mode / blocked storage: recent searches just aren't kept */
+  }
+}
+
+/** Full-screen iOS search screen (phones): field + Cancel, recent & popular, result rows. */
+function SearchScreen({ onClose }: { onClose: () => void }) {
+  const { countryCode } = useParams() as { countryCode: string }
+  const router = useRouter()
+  const [q, setQ] = useState("")
+  const [hits, setHits] = useState<SearchHit[]>([])
+  const [searched, setSearched] = useState("")
+  const [recent, setRecent] = useState<string[]>([])
+  const [pending, startTransition] = useTransition()
+  const reqId = useRef(0)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const input = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    setRecent(readRecent())
+    input.current?.focus()
+    return () => {
+      if (timer.current) clearTimeout(timer.current)
+    }
+  }, [])
+
+  const run = (value: string, delay = 220) => {
+    const id = ++reqId.current
+    if (timer.current) clearTimeout(timer.current)
+    if (value.trim().length < 2) {
+      setHits([])
+      setSearched("")
+      return
+    }
+    timer.current = setTimeout(() => {
+      if (id !== reqId.current) return
+      startTransition(async () => {
+        const res = await searchProducts(value, countryCode)
+        if (id === reqId.current) {
+          setHits(res)
+          setSearched(value.trim())
+        }
+      })
+    }, delay)
+  }
+
+  const onChange = (value: string) => {
+    setQ(value)
+    run(value)
+  }
+
+  const remember = (term: string) => {
+    const t = term.trim()
+    if (!t) return
+    const next = [t, ...recent.filter((r) => r.toLowerCase() !== t.toLowerCase())].slice(0, 8)
+    setRecent(next)
+    writeRecent(next)
+  }
+
+  const go = (href: string) => {
+    onClose()
+    router.push(`/${countryCode}${href}`)
+  }
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const t = q.trim()
+    if (!t) return
+    remember(t)
+    input.current?.blur()
+    go(`/store?q=${encodeURIComponent(t)}`)
+  }
+
+  const pick = (term: string) => {
+    setQ(term)
+    run(term, 0)
+  }
+
+  const clearRecent = () => {
+    setRecent([])
+    writeRecent([])
+  }
+
+  const typing = q.trim().length >= 2
+  const chip =
+    "inline-flex h-9 items-center rounded-full bg-blk-paper px-3.5 text-[15px] text-blk-ink transition active:scale-[0.97] active:bg-blk-ink/10"
+
+  return (
+    <div
+      className="fixed inset-0 z-[85] flex flex-col bg-white pt-[env(safe-area-inset-top)] motion-safe:animate-[kc-sheet_.25s_cubic-bezier(0.16,1,0.3,1)]"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Search"
+    >
+      <form role="search" onSubmit={submit} className="flex shrink-0 items-center gap-2 border-b border-blk-ink/10 py-2 pl-4 pr-2">
+        <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl bg-blk-paper pl-3 pr-1">
+          <Icon name="search" size={18} className="shrink-0 text-blk-ink/50" />
+          <span className="sr-only">Search products</span>
+          <input
+            ref={input}
+            type="search"
+            value={q}
+            autoFocus
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            onChange={(e) => onChange(e.target.value)}
+            placeholder="Search products, brands"
+            className="h-full w-full min-w-0 bg-transparent text-[17px] text-blk-ink outline-none placeholder:text-blk-ink/45 focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
+            data-testid="search-screen-input"
+          />
+          {pending && <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-blk-ink/15 border-t-blk-green" aria-hidden />}
+          {q && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => {
+                onChange("")
+                input.current?.focus()
+              }}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-blk-ink/45 active:opacity-60"
+            >
+              <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-blk-ink/35 text-white">
+                <Icon name="x" size={12} />
+              </span>
+            </button>
+          )}
+        </label>
+        <button type="button" onClick={onClose} className="h-11 shrink-0 px-2 text-[17px] font-medium text-blk-green active:opacity-60">
+          Cancel
+        </button>
+      </form>
+
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[max(env(safe-area-inset-bottom),16px)]">
+        {!typing && (
+          <div className="px-4 pt-5">
+            {recent.length > 0 && (
+              <section className="mb-7">
+                <div className="mb-1 flex items-center justify-between">
+                  <h2 className="text-[21px] font-extrabold tracking-[-0.01em]">Recent</h2>
+                  <button type="button" onClick={clearRecent} className="-mr-2 rounded-lg px-2 py-1 text-[15px] font-semibold text-blk-green active:bg-blk-green/10">
+                    Clear
+                  </button>
+                </div>
+                <ul className="[&>*+*]:border-t [&>*+*]:border-blk-ink/10">
+                  {recent.map((r) => (
+                    <li key={r}>
+                      <button type="button" onClick={() => pick(r)} className="flex min-h-[48px] w-full items-center gap-3 text-left text-[17px] active:opacity-60">
+                        <Icon name="clock" size={18} className="shrink-0 text-blk-ink/40" />
+                        <span className="min-w-0 flex-1 truncate">{r}</span>
+                        <Icon name="forward" size={16} className="shrink-0 text-blk-ink/25" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            <section>
+              <h2 className="mb-3 text-[21px] font-extrabold tracking-[-0.01em]">Popular</h2>
+              <div className="flex flex-wrap gap-2">
+                {POPULAR.map((t) => (
+                  <button key={t} type="button" onClick={() => pick(t)} className={chip}>
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
+
+        {typing && hits.length > 0 && (
+          <ul className="pt-1" data-testid="search-screen-results">
+            {hits.map((h) => (
+              <li key={h.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    remember(q)
+                    go(`/products/${h.handle}`)
+                  }}
+                  className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors active:bg-blk-paper"
+                >
+                  <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-blk-ink/10">
+                    {h.thumbnail && <Image src={h.thumbnail} alt="" fill sizes="48px" className="object-contain p-1 mix-blend-multiply" />}
+                  </span>
+                  <span className="min-w-0 flex-1 border-b border-blk-ink/10 pb-2.5 pt-0.5">
+                    {h.brand && <span className="block truncate text-[12px] font-semibold uppercase tracking-wide text-blk-ink/50">{h.brand}</span>}
+                    <span className="line-clamp-2 text-[15px] leading-snug text-blk-ink">{h.title}</span>
+                    {h.price && <span className="mt-0.5 block text-[15px] font-bold text-blk-ink">{h.price}</span>}
+                  </span>
+                </button>
+              </li>
+            ))}
+            <li className="px-4 pt-3">
+              <button
+                type="button"
+                onClick={() => {
+                  remember(q)
+                  go(`/store?q=${encodeURIComponent(q.trim())}`)
+                }}
+                className="flex h-12 w-full items-center justify-center gap-1.5 rounded-xl bg-blk-paper text-[16px] font-semibold text-blk-green active:opacity-60"
+              >
+                See all results for “{q.trim()}”
+                <Icon name="forward" size={16} />
+              </button>
+            </li>
+          </ul>
+        )}
+
+        {typing && !hits.length && !pending && searched && (
+          <div className="px-8 pt-16 text-center">
+            <Icon name="search" size={34} className="mx-auto text-blk-ink/25" />
+            <p className="mt-3 text-[19px] font-bold">No results for “{searched}”</p>
+            <p className="mt-1 text-[15px] text-blk-ink/55">Check the spelling, or try a brand or ingredient.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** Phone header: a search icon that opens a full-screen search screen. */
 export function MobileSearch() {
   const [open, setOpen] = useState(false)
-  // the bottom tab bar's "Search" tab opens this sheet
+  // the bottom tab bar's "Search" tab opens this screen
   useEffect(() => {
     const on = () => setOpen(true)
     window.addEventListener("kc:open-search", on)
     return () => window.removeEventListener("kc:open-search", on)
   }, [])
   useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : ""
+    if (!open) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = "hidden"
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false)
     window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    return () => {
+      document.body.style.overflow = prev
+      window.removeEventListener("keydown", onKey)
+    }
   }, [open])
 
   return (
@@ -165,17 +407,7 @@ export function MobileSearch() {
       <button onClick={() => setOpen(true)} aria-label="Search products" className="text-blk-ink">
         <SearchGlyph className="h-[22px] w-[22px]" />
       </button>
-      {open && createPortal(
-        <div className="fixed inset-0 z-[80] bg-white motion-safe:animate-kc-fade-up [animation-duration:0.25s]" role="dialog" aria-label="Search">
-          <div className="flex items-center gap-3 border-b border-kc-line p-4">
-            <SearchBox autoFocus onDone={() => setOpen(false)} />
-            <button onClick={() => setOpen(false)} className="shrink-0 text-[15px] font-semibold text-blk-ink">
-              Close
-            </button>
-          </div>
-        </div>,
-        document.body
-      )}
+      {open && createPortal(<SearchScreen onClose={() => setOpen(false)} />, document.body)}
     </>
   )
 }

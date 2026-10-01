@@ -11,6 +11,9 @@ import { useParams, usePathname, useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
+/** The drawer is desktop-only: on phones the Bag tab goes to /cart instead. */
+const isPhone = () => typeof window !== "undefined" && !window.matchMedia("(min-width: 1024px)").matches
+
 /** Header bag button + slide-in cart drawer. Opens by itself when something is added. */
 const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
   const [open, setOpen] = useState(false)
@@ -27,7 +30,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
   useEffect(() => setMounted(true), [])
   useEffect(() => {
     const onBump = () => setBump((n) => n + 1)
-    const onOpen = () => setOpen(true)
+    const onOpen = () => !isPhone() && setOpen(true)
     window.addEventListener("kc:cart-bump", onBump)
     window.addEventListener("kc:open-bag", onOpen)
     return () => {
@@ -40,7 +43,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
   const sheet = useRef<HTMLElement>(null)
   // pop the drawer open when the count goes up (not on cart/checkout pages)
   useEffect(() => {
-    if (total > prev.current && !onCheckout) setTimeout(() => setOpen(true), 650)
+    if (total > prev.current && !onCheckout) setTimeout(() => !isPhone() && setOpen(true), 650)
     prev.current = total
   }, [total, onCheckout])
   useEffect(() => setOpen(false), [pathname])
@@ -63,7 +66,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
     <>
       <button
         type="button"
-        onClick={() => (onCheckout ? router.push(`/${countryCode}/cart`) : setOpen(true))}
+        onClick={() => (onCheckout || isPhone() ? router.push(`/${countryCode}/cart`) : setOpen(true))}
         className="relative flex h-11 items-center gap-x-2 rounded-full bg-blk-ink pl-3.5 pr-4 text-[15px] font-semibold text-white transition-colors hover:bg-blk-green"
         data-testid="nav-cart-link"
         data-cart-target
@@ -79,7 +82,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
         </span>
       </button>
 
-      {mounted && open &&
+      {mounted && open && !isPhone() &&
         createPortal(
           <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label="Your bag" data-testid="nav-cart-dropdown">
             <div className="absolute inset-0 bg-[#0A110D]/50 motion-safe:animate-[kc-fade-up_.25s_ease-out]" onClick={() => setOpen(false)} />

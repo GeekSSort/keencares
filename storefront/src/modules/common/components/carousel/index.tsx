@@ -105,7 +105,7 @@ export default function Carousel({
         onPointerLeave={endDrag}
         onClickCapture={onClickCapture}
         onDragStart={(e) => e.preventDefault()}
-        className="-mx-6 px-6 flex gap-4 small:gap-6 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-px-6 cursor-grab select-none"
+        className="-mx-4 px-4 xsmall:-mx-6 xsmall:px-6 flex gap-4 small:gap-6 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-px-4 xsmall:scroll-px-6 cursor-grab select-none"
       >
         {children}
       </ul>

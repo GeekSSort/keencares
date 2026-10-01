@@ -1,6 +1,7 @@
 "use client"
 
 import { clx } from "@medusajs/ui"
+import { Icon } from "@modules/common/icons/kc-icons"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 
 export function Pagination({
@@ -105,10 +106,29 @@ export function Pagination({
     return buttons
   }
 
+  const step =
+    "flex h-12 min-w-[112px] items-center justify-center gap-1 rounded-full px-4 text-[16px] font-semibold transition active:scale-[0.97] disabled:opacity-35 disabled:active:scale-100"
+
   // Render the component
   return (
-    <div className="flex justify-center w-full mt-12">
-      <div className="flex gap-3 items-end" data-testid={dataTestid}>{renderPageButtons()}</div>
-    </div>
+    <>
+      {/* Phones: big previous / next buttons */}
+      <nav className="mt-8 flex w-full items-center justify-between gap-3 small:hidden" aria-label="Pagination">
+        <button type="button" className={`${step} bg-blk-paper text-blk-ink`} disabled={page <= 1} onClick={() => handlePageChange(page - 1)}>
+          <Icon name="back" size={18} />
+          Previous
+        </button>
+        <span className="text-[14px] tabular-nums text-blk-ink/60">
+          {page} of {totalPages}
+        </span>
+        <button type="button" className={`${step} bg-blk-ink text-white`} disabled={page >= totalPages} onClick={() => handlePageChange(page + 1)}>
+          Next
+          <Icon name="forward" size={18} />
+        </button>
+      </nav>
+      <div className="hidden justify-center w-full mt-12 small:flex">
+        <div className="flex gap-3 items-end" data-testid={dataTestid}>{renderPageButtons()}</div>
+      </div>
+    </>
   )
 }

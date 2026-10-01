@@ -25,10 +25,10 @@ export default function ProductPrice({
   const pct = was ? Math.round(((was - selectedPrice.calculated_price_number) / was) * 100) : 0
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span className="kc-shout text-[56px] text-blk-ink">
+    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 small:gap-x-3">
+      <span className="kc-shout text-[34px] text-blk-ink small:text-[56px]">
         {!variant && (product.variants?.length ?? 0) > 1 && (
-          <span className="text-[16px] font-sans font-normal text-blk-ink/60 mr-1">From</span>
+          <span className="mr-1 font-sans text-[14px] font-normal text-blk-ink/60 small:text-[16px]">From</span>
         )}
         <span data-testid="product-price" data-value={selectedPrice.calculated_price_number}>
           {selectedPrice.calculated_price}
@@ -36,11 +36,11 @@ export default function ProductPrice({
       </span>
       {was && pct > 0 && (
         <>
-          <span className="text-[18px] font-semibold text-blk-ink/50" data-testid="original-product-price" data-value={was}>
-            {!onSale && <span className="mr-1 text-[13px] font-bold uppercase no-underline">MRP</span>}
+          <span className="text-[15px] font-semibold text-blk-ink/50 small:text-[18px]" data-testid="original-product-price" data-value={was}>
+            {!onSale && <span className="mr-1 text-[12px] font-bold uppercase no-underline small:text-[13px]">MRP</span>}
             <span className="line-through">{wasText}</span>
           </span>
-          <span className="-rotate-3 rounded-full border-2 border-blk-ink bg-blk-lime px-3 py-0.5 text-[14px] font-extrabold text-blk-ink motion-safe:animate-kc-wiggle">
+          <span className="rounded-full bg-blk-lime px-2.5 py-0.5 text-[13px] font-extrabold text-blk-ink small:-rotate-3 small:border-2 small:border-blk-ink small:px-3 small:text-[14px] small:motion-safe:animate-kc-wiggle">
             Save {pct}%
           </span>
         </>

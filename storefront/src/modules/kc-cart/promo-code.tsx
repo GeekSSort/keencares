@@ -6,9 +6,9 @@ import { Icon } from "@modules/common/icons/kc-icons"
 import { useState, useTransition } from "react"
 
 /** Promo code box: apply / remove codes. */
-export default function PromoCode({ cart }: { cart: HttpTypes.StoreCart }) {
+export default function PromoCode({ cart, startOpen = false }: { cart: HttpTypes.StoreCart; startOpen?: boolean }) {
   const codes = (cart.promotions || []).filter((p) => p.code && !p.is_automatic).map((p) => p.code!) as string[]
-  const [open, setOpen] = useState(codes.length > 0)
+  const [open, setOpen] = useState(startOpen || codes.length > 0)
   const [code, setCode] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
@@ -25,7 +25,8 @@ export default function PromoCode({ cart }: { cart: HttpTypes.StoreCart }) {
   return (
     <div>
       {!open ? (
-        <button onClick={() => setOpen(true)} className="text-[14px] font-bold underline underline-offset-4 hover:text-blk-green" data-testid="add-discount-button">
+        <button onClick={() => setOpen(true)} className="flex min-h-[44px] items-center gap-1.5 text-[15px] font-semibold text-blk-green active:opacity-60 small:inline-block small:min-h-0 small:text-[14px] small:font-bold small:text-blk-ink small:underline small:underline-offset-4 small:hover:text-blk-green" data-testid="add-discount-button">
+          <Icon name="tag" size={17} className="shrink-0 small:hidden" />
           Have a promo code?
         </button>
       ) : (
@@ -37,8 +38,9 @@ export default function PromoCode({ cart }: { cart: HttpTypes.StoreCart }) {
           }}
         >
           <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Promo code" aria-label="Promo code" data-testid="discount-input"
-            className="h-11 min-w-0 flex-1 rounded-full border-2 border-blk-ink bg-white px-4 text-[15px] uppercase outline-none focus:shadow-[0_0_0_4px_rgba(0,146,69,0.25)]" />
-          <button disabled={pending || !code.trim()} className="h-11 rounded-full border-2 border-blk-ink bg-blk-ink px-4 text-[14px] font-bold text-white disabled:opacity-50" data-testid="discount-apply-button">
+            autoComplete="off" autoCapitalize="characters" enterKeyHint="go" autoFocus={startOpen}
+            className="h-12 min-w-0 flex-1 rounded-xl border-2 border-blk-ink bg-white px-4 text-[16px] uppercase small:h-11 small:rounded-full small:text-[15px] outline-none focus:shadow-[0_0_0_4px_rgba(0,146,69,0.25)]" />
+          <button disabled={pending || !code.trim()} className="h-12 rounded-xl border-2 border-blk-ink bg-blk-ink px-5 text-[16px] font-semibold text-white active:opacity-60 disabled:opacity-50 small:h-11 small:rounded-full small:px-4 small:text-[14px] small:font-bold" data-testid="discount-apply-button">
             {pending ? "…" : "Apply"}
           </button>
         </form>

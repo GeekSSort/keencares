@@ -9,8 +9,11 @@ import PaginatedProducts from "@modules/store/templates/paginated-products"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { HttpTypes } from "@medusajs/types"
 import { themeFor } from "@lib/util/category-theme"
+import { listProducts } from "@lib/data/products"
+import { LargeTitle } from "@modules/mobile/list"
+import MobileSortBar from "@modules/store/components/refinement-list/mobile-sort-bar"
 
-export default function CategoryTemplate({
+export default async function CategoryTemplate({
   category,
   sortBy,
   page,
@@ -38,10 +41,21 @@ export default function CategoryTemplate({
   getParents(category)
   const theme = themeFor(category.handle)
 
+  // product count for the phone large title
+  const count = await listProducts({ countryCode, queryParams: { category_id: [category.id], limit: 1, fields: "id" } })
+    .then(({ response }) => response.count)
+    .catch(() => null)
+  const children = category.category_children ?? []
+
   return (
     <>
-    {/* Colour-block banner in the category's colour */}
-    <section className="border-b-2 border-blk-ink" style={{ background: theme.bg, color: theme.fg }}>
+    {/* Phone: large title (the top bar has the back button) */}
+    <LargeTitle
+      title={category.name}
+      sub={count != null ? `${count} ${count === 1 ? "product" : "products"}` : undefined}
+    />
+    {/* Desktop: colour-block banner in the category's colour */}
+    <section className="hidden border-b-2 border-blk-ink small:block" style={{ background: theme.bg, color: theme.fg }}>
       <div className="content-container py-12 small:py-16">
         {parents.length > 0 && (
           <p className="mb-3 text-[14px] font-bold opacity-80">
@@ -61,13 +75,17 @@ export default function CategoryTemplate({
       </div>
     </section>
     <div
-      className="flex flex-col small:flex-row small:items-start py-6 content-container"
+      className="flex flex-col small:flex-row small:items-start pb-6 small:py-6 content-container"
       data-testid="category-container"
     >
+      <MobileSortBar
+        sortBy={sort}
+        links={children.map((c) => ({ href: `/categories/${c.handle}`, label: c.name }))}
+      />
       <RefinementList sortBy={sort} data-testid="sort-by-container" />
       <div className="w-full">
         {category.category_children && (
-          <div className="mb-8 text-base-large">
+          <div className="mb-8 hidden text-base-large small:block">
             <ul className="grid grid-cols-1 gap-2">
               {category.category_children?.map((c) => (
                 <li key={c.id}>

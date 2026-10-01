@@ -4,9 +4,14 @@ import SkeletonProductGrid from "@modules/skeletons/templates/skeleton-product-g
 import RefinementList from "@modules/store/components/refinement-list"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 
+import { listCategories } from "@lib/data/categories"
+import { listProducts } from "@lib/data/products"
+import { LargeTitle } from "@modules/mobile/list"
+import MobileSortBar from "@modules/store/components/refinement-list/mobile-sort-bar"
+
 import PaginatedProducts from "./paginated-products"
 
-const StoreTemplate = ({
+const StoreTemplate = async ({
   sortBy,
   page,
   q,
@@ -19,15 +24,36 @@ const StoreTemplate = ({
 }) => {
   const pageNumber = page ? parseInt(page) : 1
   const sort = sortBy || "created_at"
+  const title = q ? `Results for “${q}”` : "All products"
+
+  // phone: product count under the large title + category chips
+  const [count, categories] = await Promise.all([
+    listProducts({ countryCode, queryParams: { limit: 1, fields: "id", ...(q ? { q } : {}) } })
+      .then(({ response }) => response.count)
+      .catch(() => null),
+    q
+      ? Promise.resolve([])
+      : listCategories({ fields: "id,name,handle,rank,parent_category_id" }).catch(() => []),
+  ])
+  const chips = categories
+    .filter((c) => !c.parent_category_id)
+    .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
+    .map((c) => ({ href: `/categories/${c.handle}`, label: c.name }))
 
   return (
+    <>
+    <LargeTitle
+      title={<span className="line-clamp-2 break-words">{title}</span>}
+      sub={count != null ? `${count} ${count === 1 ? "product" : "products"}` : undefined}
+    />
     <div
-      className="flex flex-col small:flex-row small:items-start py-6 content-container"
+      className="flex flex-col small:flex-row small:items-start pb-6 small:py-6 content-container"
       data-testid="category-container"
     >
+      <MobileSortBar sortBy={sort} links={chips} />
       <RefinementList sortBy={sort} />
       <div className="w-full">
-        <div className="mb-8">
+        <div className="mb-8 hidden small:block">
           <h1
             className="kc-shout text-[56px] small:text-[96px] text-blk-ink"
             data-testid="store-page-title"
@@ -45,6 +71,7 @@ const StoreTemplate = ({
         </Suspense>
       </div>
     </div>
+    </>
   )
 }
 

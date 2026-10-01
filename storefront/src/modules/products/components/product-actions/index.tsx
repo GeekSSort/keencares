@@ -4,6 +4,7 @@ import { addToCart } from "@lib/data/cart"
 import { createStockAlert } from "@lib/data/pdp"
 import { flyToCart } from "@lib/util/fly-to-cart"
 import { getProductPrice } from "@lib/util/get-product-price"
+import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import { Icon } from "@modules/common/icons/kc-icons"
 import OptionSelect from "@modules/products/components/product-actions/option-select"
@@ -71,14 +72,6 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
   useEffect(() => setQty((q) => Math.min(Math.max(1, q), Math.max(1, maxQty))), [maxQty])
 
   const actionsRef = useRef<HTMLDivElement>(null)
-  const [pastButtons, setPastButtons] = useState(false)
-  useEffect(() => {
-    const el = actionsRef.current
-    if (!el) return
-    const io = new IntersectionObserver(([e]) => setPastButtons(!e.isIntersecting && e.boundingClientRect.top < 0))
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
   const [pageUrl, setPageUrl] = useState("")
   useEffect(() => setPageUrl(window.location.href.split("?")[0]), [])
 
@@ -108,11 +101,26 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
     `Hi KeenCares, I want to order: ${product.title}${selectedVariant?.title && selectedVariant.title !== "Default" ? ` (${selectedVariant.title})` : ""} × ${qty}\n${pageUrl}`
   )
   const canBuy = stock.inStock && isValidVariant && !disabled && !restricted
+  const mrp = Number(product.metadata?.kc_mrp) || 0
+  const wasText = !current
+    ? null
+    : current.price_type === "sale"
+      ? current.original_price
+      : mrp > current.calculated_price_number
+        ? convertToLocale({ amount: mrp, currency_code: current.currency_code })
+        : null
+  /** phones: bring a section into view under the floating top bar */
+  const reveal = (id: string, focus?: string) => {
+    const el = document.getElementById(id)
+    if (!el) return
+    el.scrollIntoView({ behavior: "smooth", block: "center" })
+    if (focus) setTimeout(() => el.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true }), 400)
+  }
 
   return (
     <div className="flex flex-col gap-y-5" ref={actionsRef}>
       {(product.variants?.length ?? 0) > 1 && (
-        <div className="flex flex-col gap-y-4">
+        <div id="kc-options" className="-order-1 flex scroll-mt-24 flex-col gap-y-4 small:order-none">
           {(product.options || []).map((option) => (
             <OptionSelect
               key={option.id}
@@ -127,7 +135,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
         </div>
       )}
 
-      <div>
+      <div className="-order-2 small:order-none">
         <ProductPrice product={product} variant={selectedVariant} mrp={Number(product.metadata?.kc_mrp) || undefined} />
         <StockLine known={isValidVariant} inStock={stock.inStock} left={stock.left} />
       </div>
@@ -147,7 +155,26 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
         <NotifyMe productId={product.id} variantId={selectedVariant?.id} />
       ) : (
         <>
-          <div className="flex gap-3">
+          {/* phones: compact grouped rows — the buy buttons live in the sticky bar */}
+          <div className="overflow-hidden rounded-2xl bg-blk-paper small:hidden">
+            <div className="flex min-h-[52px] items-center justify-between gap-3 px-4 py-2">
+              <span className="text-[16px]">Quantity</span>
+              <QtyStepper value={qty} max={maxQty} onChange={setQty} disabled={!canBuy} compact />
+            </div>
+            {WHATSAPP && (
+              <a
+                href={`https://wa.me/${WHATSAPP}?text=${waText}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex min-h-[52px] items-center gap-3 border-t border-blk-ink/10 px-4 py-2 transition-colors active:bg-blk-ink/5"
+              >
+                <WhatsAppIcon size={22} />
+                <span className="flex-1 text-[16px]">Order on WhatsApp</span>
+                <Icon name="forward" size={18} className="shrink-0 text-blk-ink/30" />
+              </a>
+            )}
+          </div>
+          <div className="hidden gap-3 small:flex">
             <QtyStepper value={qty} max={maxQty} onChange={setQty} disabled={!canBuy} />
             <button
               onClick={() => add("cart")}
@@ -168,7 +195,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
           <button
             onClick={() => add("buy")}
             disabled={!canBuy || !!adding}
-            className="-mt-2 h-14 rounded-full border-2 border-blk-ink bg-blk-lime text-[17px] font-black text-blk-ink shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-50"
+            className="-mt-2 hidden h-14 rounded-full border-2 border-blk-ink bg-blk-lime small:block text-[17px] font-black text-blk-ink shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-50"
           >
             {adding === "buy" ? "Taking you to checkout…" : `Buy now${current ? ` — ${formatTotal(current.calculated_price_number * qty, current.currency_code)}` : ""}`}
           </button>
@@ -177,7 +204,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
               href={`https://wa.me/${WHATSAPP}?text=${waText}`}
               target="_blank"
               rel="noreferrer"
-              className="-mt-2 inline-flex h-12 items-center justify-center gap-2 rounded-full border-2 border-blk-ink/15 text-[15px] font-bold text-blk-ink transition-colors hover:border-[#25D366] hover:bg-[#25D366]/10"
+              className="-mt-2 hidden h-12 items-center justify-center gap-2 rounded-full border-2 border-blk-ink/15 small:inline-flex text-[15px] font-bold text-blk-ink transition-colors hover:border-[#25D366] hover:bg-[#25D366]/10"
             >
               <WhatsAppIcon /> Order on WhatsApp
             </a>
@@ -186,18 +213,20 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
         </>
       )}
 
-      {!restricted && (
-        <MobileBuyBar
-          product={product}
-          price={current?.calculated_price}
-          canBuy={canBuy}
-          busy={!!adding}
-          show={pastButtons}
-          label={!isValidVariant ? "Choose option" : !stock.inStock ? "Notify me" : added ? "Added" : "Add to bag"}
-          onAdd={() => (canBuy ? add("cart") : actionsRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }))}
-          onBuy={() => add("buy")}
-        />
-      )}
+      <MobileBuyBar
+        price={current?.calculated_price}
+        was={wasText}
+        mode={restricted ? "restricted" : !isValidVariant && !disabled ? "choose" : isValidVariant && !stock.inStock ? "notify" : "buy"}
+        canBuy={canBuy}
+        busy={adding}
+        added={added}
+        phone={PHONE}
+        whatsapp={WHATSAPP ? `https://wa.me/${WHATSAPP}?text=${waText}` : undefined}
+        onAdd={() => add("cart")}
+        onBuy={() => add("buy")}
+        onChoose={() => reveal("kc-options")}
+        onNotify={() => reveal("kc-notify", "input")}
+      />
     </div>
   )
 }
@@ -219,7 +248,21 @@ function StockLine({ known, inStock, left }: { known: boolean; inStock: boolean;
   )
 }
 
-function QtyStepper({ value, max, onChange, disabled }: { value: number; max: number; onChange: (n: number) => void; disabled?: boolean }) {
+function QtyStepper({ value, max, onChange, disabled, compact }: { value: number; max: number; onChange: (n: number) => void; disabled?: boolean; compact?: boolean }) {
+  if (compact) {
+    const b = "flex h-full w-10 items-center justify-center text-blk-ink transition-colors active:bg-blk-ink/10 disabled:opacity-30"
+    return (
+      <div className="flex h-9 items-center overflow-hidden rounded-full bg-white" role="group" aria-label="Quantity">
+        <button type="button" className={b} onClick={() => onChange(value - 1)} disabled={disabled || value <= 1} aria-label="One less">
+          <Icon name="minus" size={18} />
+        </button>
+        <span key={value} className="w-7 text-center text-[16px] font-bold tabular-nums motion-safe:animate-kc-pop" aria-live="polite">{value}</span>
+        <button type="button" className={b} onClick={() => onChange(value + 1)} disabled={disabled || value >= max} aria-label="One more">
+          <Icon name="plus" size={18} />
+        </button>
+      </div>
+    )
+  }
   const btn = "flex h-full w-11 items-center justify-center text-[22px] font-bold transition-colors hover:bg-blk-lime disabled:opacity-30 disabled:hover:bg-transparent"
   return (
     <div className="flex h-14 items-center overflow-hidden rounded-full border-2 border-blk-ink bg-white" role="group" aria-label="Quantity">
@@ -245,7 +288,8 @@ function NotifyMe({ productId, variantId }: { productId: string; variantId?: str
   }
   return (
     <form
-      className="rounded-3xl border-2 border-blk-ink bg-blk-sky p-5"
+      id="kc-notify"
+      className="scroll-mt-24 rounded-3xl border-2 border-blk-ink bg-blk-sky p-5"
       onSubmit={(e) => {
         e.preventDefault()
         start(async () => {

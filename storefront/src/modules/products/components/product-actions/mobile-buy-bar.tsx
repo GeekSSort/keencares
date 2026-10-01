@@ -1,44 +1,114 @@
 "use client"
 
-import { HttpTypes } from "@medusajs/types"
+import { SITE } from "@lib/site"
+import { Icon } from "@modules/common/icons/kc-icons"
 
-/** Sticky bottom bar on phones once the main buttons scroll away. */
+type Mode = "buy" | "choose" | "notify" | "restricted"
+
+const base =
+  "flex h-[50px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[16px] font-bold transition-[transform,opacity,background-color] duration-150 active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100"
+const primary = `${base} bg-blk-green text-white`
+const secondary = `${base} bg-blk-paper text-blk-green`
+
+/**
+ * Phones only. iOS-style sticky action bar at the very bottom (the tab bar is
+ * hidden on product pages): price on the left, the screen's primary actions on
+ * the right. Visible from the first frame.
+ */
 export default function MobileBuyBar({
-  product, price, canBuy, busy, show, label, onAdd, onBuy,
+  price,
+  was,
+  mode,
+  canBuy,
+  busy,
+  added,
+  phone,
+  whatsapp,
+  onAdd,
+  onBuy,
+  onChoose,
+  onNotify,
 }: {
-  product: HttpTypes.StoreProduct
   price?: string
+  was?: string | null
+  mode: Mode
   canBuy: boolean
-  busy: boolean
-  show: boolean
-  label: string
+  busy: "cart" | "buy" | null
+  added: boolean
+  phone?: string
+  whatsapp?: string
   onAdd: () => void
   onBuy: () => void
+  onChoose: () => void
+  onNotify: () => void
 }) {
+  const tel = phone || SITE.phone
   return (
     <div
-      className={`fixed inset-x-0 bottom-0 z-40 border-t-2 border-blk-ink bg-white px-3 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 transition-transform duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] small:hidden ${show ? "translate-y-0" : "translate-y-full"}`}
-      aria-hidden={!show}
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-blk-ink/10 bg-white/85 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-2.5 backdrop-blur-xl backdrop-saturate-150 motion-safe:animate-[kc-sheet-up_.45s_cubic-bezier(0.16,1,0.3,1)_both] small:hidden"
+      data-testid="mobile-buy-bar"
     >
       <div className="flex items-center gap-3">
-        {product.thumbnail && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={product.thumbnail} alt="" className="h-12 w-12 shrink-0 rounded-xl bg-kc-mint object-contain p-1" />
+        {mode === "restricted" ? (
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-bold leading-tight">Prescription item</p>
+            <p className="text-[13px] leading-tight text-blk-ink/55">Order by phone</p>
+          </div>
+        ) : (
+          <div className="min-w-0 shrink-0">
+            {price ? (
+              <p className="text-[19px] font-extrabold leading-tight tabular-nums">{price}</p>
+            ) : (
+              <span className="block h-5 w-16 rounded bg-blk-paper motion-safe:animate-pulse" />
+            )}
+            {was && <p className="text-[13px] leading-tight text-blk-ink/45 line-through tabular-nums">{was}</p>}
+          </div>
         )}
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-semibold text-blk-ink/70">{product.title}</p>
-          <p className="text-[18px] font-black leading-tight">{price}</p>
+
+        <div className="flex min-w-0 flex-1 justify-end gap-2">
+          {mode === "restricted" ? (
+            <>
+              {whatsapp && (
+                <a href={whatsapp} target="_blank" rel="noreferrer" className={`${secondary} max-w-[130px]`}>
+                  WhatsApp
+                </a>
+              )}
+              {tel && (
+                <a href={`tel:${tel}`} className={`${primary} max-w-[170px]`}>
+                  <Icon name="phone" size={18} className="shrink-0" />
+                  Call to order
+                </a>
+              )}
+            </>
+          ) : mode === "notify" ? (
+            <button type="button" onClick={onNotify} className={primary}>
+              <Icon name="alert" size={18} className="shrink-0" />
+              Notify me
+            </button>
+          ) : mode === "choose" ? (
+            <button type="button" onClick={onChoose} className={primary}>
+              Choose an option
+            </button>
+          ) : (
+            <>
+              <button type="button" onClick={onAdd} disabled={!canBuy || !!busy} className={secondary} aria-live="polite">
+                {busy === "cart" ? (
+                  <span className="h-5 w-5 animate-spin rounded-full border-2 border-blk-green/30 border-t-blk-green" aria-label="Adding" />
+                ) : added ? (
+                  <span className="inline-flex items-center gap-1 motion-safe:animate-kc-pop">
+                    <Icon name="check" size={18} className="shrink-0" />
+                    Added
+                  </span>
+                ) : (
+                  "Add to bag"
+                )}
+              </button>
+              <button type="button" onClick={onBuy} disabled={!canBuy || !!busy} className={primary}>
+                {busy === "buy" ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-label="Going to checkout" /> : "Buy now"}
+              </button>
+            </>
+          )}
         </div>
-        <button onClick={onAdd} disabled={busy} tabIndex={show ? 0 : -1}
-          className="h-12 rounded-full border-2 border-blk-ink bg-blk-ink px-4 text-[15px] font-bold text-white disabled:opacity-60">
-          {label}
-        </button>
-        {canBuy && (
-          <button onClick={onBuy} disabled={busy} tabIndex={show ? 0 : -1}
-            className="h-12 rounded-full border-2 border-blk-ink bg-blk-lime px-4 text-[15px] font-black text-blk-ink disabled:opacity-60">
-            Buy
-          </button>
-        )}
       </div>
     </div>
   )

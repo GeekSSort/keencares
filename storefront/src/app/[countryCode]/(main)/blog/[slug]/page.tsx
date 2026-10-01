@@ -1,7 +1,7 @@
 import { getBlogPost, listBlogPosts } from "@lib/data/blog"
 import { getBaseURL } from "@lib/util/env"
 import { renderMarkdown } from "@lib/util/markdown"
-import PostCard, { formatDate, minutesLabel, tagColour } from "@modules/blog/components/post-card"
+import PostCard, { PostRow, formatDate, minutesLabel, tagColour } from "@modules/blog/components/post-card"
 import Share from "@modules/blog/components/share"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Metadata } from "next"
@@ -58,17 +58,17 @@ export default async function BlogPostPage(props: Props) {
     <article lang={post.lang}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      <header className="content-container pt-10 small:pt-14">
-        <LocalizedClientLink href="/blog" className="inline-flex items-center gap-2 text-[15px] font-bold hover:underline">
+      <header className="content-container pt-1 small:pt-14">
+        <LocalizedClientLink href="/blog" className="hidden items-center gap-2 text-[15px] font-bold hover:underline small:inline-flex">
           <span aria-hidden>←</span> Blog
         </LocalizedClientLink>
         {!!post.tags?.length && (
-          <div className="mt-6 flex flex-wrap gap-2">
+          <div className="mt-0 flex flex-wrap gap-2 small:mt-6">
             {post.tags.map((t) => (
               <LocalizedClientLink
                 key={t}
                 href={`/blog?tag=${encodeURIComponent(t)}`}
-                className="rounded-full border-2 border-blk-ink px-3 py-1 text-[13px] font-bold transition-transform hover:-translate-y-0.5"
+                className="rounded-full px-3 py-1 text-[13px] font-semibold text-blk-ink transition-transform hover:-translate-y-0.5 small:border-2 small:border-blk-ink small:font-bold"
                 style={{ background: tagColour(t) }}
               >
                 {t}
@@ -76,11 +76,11 @@ export default async function BlogPostPage(props: Props) {
             ))}
           </div>
         )}
-        <h1 className={`${bn ? "kc-shout kc-bn" : "kc-shout"} mt-5 max-w-5xl text-[52px] small:text-[96px] motion-safe:animate-kc-fade-up`}>
+        <h1 className={`${bn ? "kc-shout kc-bn" : "kc-shout"} mt-3 max-w-5xl text-[36px] small:mt-5 small:text-[96px] motion-safe:animate-kc-fade-up`}>
           {post.title}
         </h1>
-        {post.excerpt && <p className="mt-5 max-w-3xl text-[19px] small:text-[22px] font-medium leading-relaxed text-blk-ink/75">{post.excerpt}</p>}
-        <p className="mt-6 flex flex-wrap gap-x-6 gap-y-1 text-[14px] font-semibold text-blk-ink/60">
+        {post.excerpt && <p className="mt-3 max-w-3xl text-[17px] leading-[1.5] small:mt-5 small:text-[22px] small:font-medium small:leading-relaxed text-blk-ink/75">{post.excerpt}</p>}
+        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-medium text-blk-ink/55 small:mt-6 small:gap-x-6 small:text-[14px] small:font-semibold small:text-blk-ink/60">
           {post.author && <span>{post.author}</span>}
           <span>{formatDate(post.published_at, post.lang)}</span>
           <span>{minutesLabel(post.reading_minutes, post.lang)}</span>
@@ -88,16 +88,16 @@ export default async function BlogPostPage(props: Props) {
       </header>
 
       {post.cover_image && (
-        <div className="content-container mt-10">
-          <div className="relative aspect-[16/8] overflow-hidden rounded-[32px] border-2 border-blk-ink">
+        <div className="content-container mt-5 small:mt-10">
+          <div className="relative aspect-[16/10] overflow-hidden rounded-2xl small:aspect-[16/8] small:rounded-[32px] small:border-2 small:border-blk-ink">
             <Image src={post.cover_image} alt="" fill priority sizes="(max-width: 1440px) 100vw, 1440px" className="object-cover" />
           </div>
         </div>
       )}
 
-      <div className="content-container grid grid-cols-1 small:grid-cols-12 gap-10 py-12 small:py-16">
+      <div className="content-container grid grid-cols-1 small:grid-cols-12 gap-10 py-6 small:py-16">
         {headings.length >= 2 && (
-          <aside className="small:col-span-3 order-first">
+          <aside className="hidden small:col-span-3 order-first small:block">
             <nav aria-label="On this page" className="small:sticky small:top-44 rounded-[24px] border-2 border-blk-ink bg-blk-paper p-5">
               <p className="mb-3 text-[13px] font-bold uppercase tracking-wide">{bn ? "এই লেখায়" : "In this article"}</p>
               <ol className="flex flex-col gap-2 text-[15px]">
@@ -112,17 +112,23 @@ export default async function BlogPostPage(props: Props) {
         )}
         <div className={headings.length >= 2 ? "small:col-span-8 small:col-start-5" : "small:col-span-8 small:col-start-3"}>
           <div className={`kc-prose ${bn ? "kc-prose-bn" : ""}`} dangerouslySetInnerHTML={{ __html: html }} />
-          <div className="mt-12 border-t-2 border-blk-ink pt-6">
+          <div className="mt-8 border-t-2 border-blk-ink pt-6 small:mt-12">
             <Share title={post.title} />
           </div>
         </div>
       </div>
 
       {fallback.length > 0 && (
-        <section className="border-t-2 border-blk-ink bg-blk-paper py-14 small:py-20">
+        <section className="bg-blk-paper py-7 dark:bg-transparent small:border-t-2 small:border-blk-ink small:py-20 small:dark:bg-blk-paper">
           <div className="content-container">
-            <h2 className="kc-shout mb-8 text-[48px] small:text-[72px]">Keep reading</h2>
-            <ul className="grid grid-cols-1 xsmall:grid-cols-2 medium:grid-cols-3 gap-x-6 gap-y-12">
+            <h2 className="mb-3 px-4 text-[15px] font-semibold text-blk-ink/60 small:hidden">Keep reading</h2>
+            <ul className="overflow-hidden rounded-2xl bg-white small:hidden [&>*+*]:border-t [&>*+*]:border-blk-ink/10">
+              {fallback.map((p) => (
+                <li key={p.id}><PostRow post={p} /></li>
+              ))}
+            </ul>
+            <h2 className="kc-shout mb-8 hidden text-[48px] small:block small:text-[72px]">Keep reading</h2>
+            <ul className="hidden grid-cols-1 gap-x-6 gap-y-12 xsmall:grid-cols-2 small:grid medium:grid-cols-3">
               {fallback.map((p) => (
                 <li key={p.id}><PostCard post={p} /></li>
               ))}

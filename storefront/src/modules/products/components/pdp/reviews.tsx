@@ -5,6 +5,7 @@ import { useEffect, useState, useTransition } from "react"
 import ReviewForm from "./review-form"
 import Stars from "./stars"
 import { Icon } from "@modules/common/icons/kc-icons"
+import Sheet from "@modules/mobile/sheet"
 
 type Filter = { rating?: number; with_photos?: boolean; sort: string }
 const PAGE = 5
@@ -245,5 +246,170 @@ function Lightbox({ photos, index, onClose, onIndex }: { photos: ReviewPhoto[]; 
         </>
       )}
     </div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Phones: App Store-style summary, a short card scroller and a sheet. */
+
+export function MobileReviews({ productId, productTitle, initial }: { productId: string; productTitle: string; initial: ReviewPage }) {
+  const { summary } = initial
+  const [data, setData] = useState(initial)
+  const [pending, start] = useTransition()
+  const [writing, setWriting] = useState(false)
+  const [all, setAll] = useState(false)
+  const [lightbox, setLightbox] = useState<{ photos: ReviewPhoto[]; index: number } | null>(null)
+  const max = Math.max(1, ...Object.values(summary.histogram))
+  const more = () =>
+    start(async () => {
+      const next = await getReviews(productId, { sort: "recent", limit: PAGE, offset: data.reviews.length }, true)
+      setData((d) => ({ ...next, reviews: [...d.reviews, ...next.reviews] }))
+    })
+  const photoOf = (r: Review, idx: number) =>
+    setLightbox({ photos: r.images.map((url) => ({ url, review_id: r.id, rating: r.rating, name: r.name })), index: idx })
+  const write = () => {
+    setAll(false)
+    setWriting(true)
+  }
+
+  const summaryCard = (
+    <div className="flex items-center gap-5 rounded-2xl bg-blk-paper px-4 py-3.5">
+      <div className="shrink-0 text-center">
+        <p className="kc-shout text-[44px] leading-none">{summary.count ? summary.average.toFixed(1) : "–"}</p>
+        <p className="mt-1 text-[12px] text-blk-ink/55">out of 5</p>
+      </div>
+      <div className="min-w-0 flex-1">
+        <ul className="grid gap-[3px]" aria-label="Rating breakdown">
+          {[5, 4, 3, 2, 1].map((r) => {
+            const n = summary.histogram[String(r) as "5"] || 0
+            return (
+              <li key={r} className="flex items-center gap-2 text-[11px] leading-none text-blk-ink/55">
+                <span className="w-2 text-right tabular-nums">{r}</span>
+                <span className="relative h-[5px] flex-1 overflow-hidden rounded-full bg-blk-ink/10">
+                  <span className="absolute inset-y-0 left-0 rounded-full bg-blk-ink/70" style={{ width: `${(n / max) * 100}%` }} />
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+        <p className="mt-1.5 text-right text-[12px] text-blk-ink/55">
+          {summary.count} rating{summary.count === 1 ? "" : "s"}
+        </p>
+      </div>
+    </div>
+  )
+
+  return (
+    <div>
+      <div className="mb-3 flex items-end justify-between gap-3">
+        <h2 className="text-[21px] font-extrabold leading-tight tracking-[-0.01em]">Ratings &amp; reviews</h2>
+        {summary.count > 0 && (
+          <button type="button" onClick={() => setAll(true)} className="-mr-2 shrink-0 rounded-lg px-2 py-1 text-[15px] font-semibold text-blk-green active:bg-blk-green/10">
+            See all
+          </button>
+        )}
+      </div>
+
+      {summary.count > 0 ? (
+        <>
+          {summaryCard}
+          <ul className="-mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 no-scrollbar xsmall:-mx-6 xsmall:px-6">
+            {initial.reviews.slice(0, 6).map((r) => (
+              <li key={r.id} className="w-[85%] max-w-[340px] shrink-0 snap-start">
+                <MobileReviewCard r={r} clamp onOpen={() => setAll(true)} onPhoto={(i) => photoOf(r, i)} />
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <div className="rounded-2xl bg-blk-paper px-4 py-6 text-center">
+          <Stars value={0} size={20} className="mx-auto" />
+          <p className="mt-2 text-[17px] font-bold">No reviews yet</p>
+          <p className="text-[14px] text-blk-ink/55">Bought {productTitle}? Tell others what you think.</p>
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={write}
+        className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-blk-green/10 text-[16px] font-semibold text-blk-green transition-transform active:scale-[0.98]"
+      >
+        <Icon name="pencil" size={18} />
+        Write a review
+      </button>
+
+      <Sheet
+        open={all}
+        onClose={() => setAll(false)}
+        title="Reviews"
+        footer={
+          <button type="button" onClick={write} className="flex h-[50px] w-full items-center justify-center gap-2 rounded-full bg-blk-green text-[16px] font-bold text-white active:scale-[0.98]">
+            <Icon name="pencil" size={18} />
+            Write a review
+          </button>
+        }
+      >
+        {summaryCard}
+        <ul className={`mt-3 grid gap-3 transition-opacity ${pending ? "opacity-60" : ""}`} aria-busy={pending}>
+          {data.reviews.map((r) => (
+            <li key={r.id}>
+              <MobileReviewCard r={r} onPhoto={(i) => photoOf(r, i)} />
+            </li>
+          ))}
+        </ul>
+        {data.reviews.length < data.count && (
+          <button type="button" onClick={more} disabled={pending} className="mt-3 h-11 w-full rounded-full bg-blk-paper text-[15px] font-semibold active:bg-blk-ink/10">
+            {pending ? "Loading…" : `Show more (${data.count - data.reviews.length})`}
+          </button>
+        )}
+      </Sheet>
+
+      {writing && <ReviewForm productId={productId} productTitle={productTitle} onClose={() => setWriting(false)} />}
+      {lightbox && (
+        <div className="relative z-[95]">
+          <Lightbox {...lightbox} onClose={() => setLightbox(null)} onIndex={(index) => setLightbox({ ...lightbox, index })} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function MobileReviewCard({ r, clamp, onOpen, onPhoto }: { r: Review; clamp?: boolean; onOpen?: () => void; onPhoto: (i: number) => void }) {
+  return (
+    <article className="flex h-full flex-col rounded-2xl bg-blk-paper p-4">
+      <button type="button" onClick={onOpen} disabled={!onOpen} className="block text-left disabled:cursor-auto">
+        <div className="flex items-start justify-between gap-3">
+          <p className="min-w-0 text-[16px] font-bold leading-snug line-clamp-1">{r.title || r.name}</p>
+          <span className="shrink-0 pt-0.5 text-[12px] text-blk-ink/50">{ago(r.created_at)}</span>
+        </div>
+        <div className="mt-1 flex items-center gap-2 text-[13px] text-blk-ink/55">
+          <Stars value={r.rating} size={13} />
+          <span className="truncate">{r.name}</span>
+          {r.verified && (
+            <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-blk-green">
+              <Icon name="check" size={13} className="shrink-0" />
+              Verified
+            </span>
+          )}
+        </div>
+        {r.body && <p className={`mt-2 whitespace-pre-line text-[15px] leading-snug text-blk-ink/85 ${clamp ? "line-clamp-4" : ""}`}>{r.body}</p>}
+      </button>
+      {r.images.length > 0 && (
+        <div className="mt-3 flex gap-2">
+          {r.images.slice(0, clamp ? 3 : 6).map((u, i) => (
+            <button key={u} type="button" onClick={() => onPhoto(i)} className="h-14 w-14 overflow-hidden rounded-xl active:opacity-70" aria-label={`Open photo ${i + 1}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={u} alt="" loading="lazy" className="h-full w-full object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
+      {r.reply && (
+        <div className={`mt-3 border-l-2 border-blk-green pl-3 ${clamp ? "line-clamp-2" : ""}`}>
+          <p className="text-[12px] font-semibold text-blk-green">Reply from KeenCares</p>
+          <p className="text-[14px] text-blk-ink/80">{r.reply}</p>
+        </div>
+      )}
+    </article>
   )
 }

@@ -17,9 +17,22 @@ const ProductInfo = ({ product, category, rating, sold = 0 }: ProductInfoProps) 
     .filter(Boolean)
     .slice(0, 6)
 
+  const soldText = sold >= 5 ? `${sold >= 100 ? `${Math.floor(sold / 50) * 50}+` : `${sold}+`} sold` : null
+  const brand = product.collection
+    ? { label: product.collection.title, href: `/collections/${product.collection.handle}` }
+    : category
+      ? { label: category.name, href: `/categories/${category.handle}` }
+      : null
+
   return (
-    <div id="product-info" className="flex flex-col gap-y-4">
-      <div className="flex flex-wrap items-center gap-2">
+    <div id="product-info" className="flex flex-col gap-y-1.5 small:gap-y-4">
+      {/* phones: quiet brand line above the title */}
+      {brand && (
+        <LocalizedClientLink href={brand.href} className="-my-1 self-start py-1 text-[13px] font-semibold text-blk-green active:opacity-60 small:hidden">
+          {brand.label}
+        </LocalizedClientLink>
+      )}
+      <div className="hidden flex-wrap items-center gap-2 small:flex">
         {category && (
           <LocalizedClientLink
             href={`/categories/${category.handle}`}
@@ -44,11 +57,49 @@ const ProductInfo = ({ product, category, rating, sold = 0 }: ProductInfoProps) 
         ) : null}
       </div>
 
-      <h1 className="kc-shout text-[40px] small:text-[56px] leading-[0.95]" data-testid="product-title">
+      <h1
+        className="kc-shout text-[40px] leading-[0.95] max-small:!text-[23px] max-small:!font-sans max-small:!leading-[1.22] max-small:!tracking-[-0.015em] max-small:![font-stretch:100%] max-small:![word-spacing:normal] small:text-[56px]"
+        data-testid="product-title"
+      >
         {product.title}
       </h1>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] font-bold">
+      {/* phones: one quiet line — stars, count, sold */}
+      <div className="flex flex-wrap items-center gap-x-1.5 text-[14px] text-blk-ink/55 small:hidden">
+        <a href="#reviews" className="-my-1 inline-flex items-center gap-1.5 py-1 active:opacity-60">
+          {rating && rating.count > 0 ? (
+            <>
+              <Stars value={rating.average} size={14} />
+              <span className="font-semibold text-blk-ink">{rating.average.toFixed(1)}</span>
+              <span>
+                ({rating.count} review{rating.count === 1 ? "" : "s"})
+              </span>
+            </>
+          ) : (
+            <>
+              <Stars value={0} size={14} />
+              <span>No reviews yet</span>
+            </>
+          )}
+        </a>
+        {soldText && (
+          <>
+            <span aria-hidden>·</span>
+            <span className="inline-flex items-center gap-1">
+              <Icon name="flame" size={14} className="shrink-0 text-blk-tangerine" />
+              {soldText}
+            </span>
+          </>
+        )}
+        {product.metadata?.kc_net_qty ? (
+          <>
+            <span aria-hidden>·</span>
+            <span>{String(product.metadata.kc_net_qty)}</span>
+          </>
+        ) : null}
+      </div>
+
+      <div className="hidden flex-wrap items-center gap-x-4 gap-y-2 text-[14px] font-bold small:flex">
         {rating && rating.count > 0 ? (
           <a href="#reviews" className="group inline-flex items-center gap-2">
             <Stars value={rating.average} size={18} />
@@ -70,7 +121,7 @@ const ProductInfo = ({ product, category, rating, sold = 0 }: ProductInfoProps) 
       </div>
 
       {highlights.length > 0 && (
-        <ul className="grid gap-2 pt-1">
+        <ul className="hidden gap-2 pt-1 small:grid">
           {highlights.map((h, i) => (
             <li key={i} className="flex items-start gap-2.5 text-[16px] leading-snug motion-safe:animate-kc-fade-up" style={{ animationDelay: `${150 + i * 70}ms` }}>
               <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blk-green text-white">

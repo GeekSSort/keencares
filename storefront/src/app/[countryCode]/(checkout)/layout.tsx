@@ -6,8 +6,21 @@ const STEPS = ["Bag", "Details & payment", "Done"]
 
 export default function CheckoutLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative w-full bg-blk-paper small:min-h-screen">
-      <header className="border-b-2 border-blk-ink bg-white">
+    <div className="relative min-h-screen w-full bg-blk-paper">
+      {/* phones: iOS navigation bar (the (main) top bar / tab bar don't exist here) */}
+      <header className="sticky top-0 z-40 border-b border-blk-ink/10 bg-white/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 small:hidden">
+        <nav className="grid h-[52px] grid-cols-[1fr_auto_1fr] items-center px-2">
+          <LocalizedClientLink href="/cart" aria-label="Back to bag" className="flex h-11 items-center gap-0.5 justify-self-start rounded-lg pr-2 text-[17px] text-blk-green active:opacity-60">
+            <Icon name="back" size={26} className="shrink-0" />
+            Bag
+          </LocalizedClientLink>
+          <p className="text-[17px] font-semibold">Checkout</p>
+          <span className="flex h-11 w-11 items-center justify-center justify-self-end text-blk-ink/60" role="img" aria-label="Secure checkout">
+            <Icon name="lock" size={20} />
+          </span>
+        </nav>
+      </header>
+      <header className="hidden border-b-2 border-blk-ink bg-white small:block">
         <nav className="content-container flex h-16 items-center justify-between gap-4 small:h-20">
           <LocalizedClientLink href="/cart" className="flex flex-1 basis-0 items-center gap-2 text-[14px] font-bold hover:text-blk-green" data-testid="back-to-cart-link">
             <span aria-hidden>←</span>
@@ -32,7 +45,7 @@ export default function CheckoutLayout({ children }: { children: React.ReactNode
         </ol>
       </header>
       <div className="relative" data-testid="checkout-container">{children}</div>
-      <footer className="border-t-2 border-blk-ink/10 py-6 text-center text-[13px] text-blk-ink/60">
+      <footer className="hidden border-t-2 border-blk-ink/10 py-6 small:block text-center text-[13px] text-blk-ink/60">
         Cash on delivery all over Bangladesh · bKash · Cards · 100% original products
       </footer>
     </div>

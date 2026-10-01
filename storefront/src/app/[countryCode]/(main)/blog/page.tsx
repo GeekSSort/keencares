@@ -1,5 +1,6 @@
 import { listBlogPosts } from "@lib/data/blog"
-import PostCard, { tagColour } from "@modules/blog/components/post-card"
+import PostCard, { PostRow, tagColour } from "@modules/blog/components/post-card"
+import { LargeTitle } from "@modules/mobile/list"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Metadata } from "next"
 
@@ -31,8 +32,22 @@ export default async function BlogIndex(props: { searchParams: Promise<{ tag?: s
 
   return (
     <>
-      <section className="border-b-2 border-blk-ink bg-blk-green text-white">
-        <div className="content-container py-12 small:py-16">
+      {/* phones: large title + a sideways topic scroller */}
+      <div className="small:hidden">
+        <LargeTitle title={tag ? `#${tag}` : "Blog"} sub="Guides on supplements, skincare, baby care and everyday health." />
+        {tags.length > 0 && (
+          <nav aria-label="Topics" className="no-scrollbar flex snap-x gap-2 overflow-x-auto scroll-px-4 px-4 pb-1 pt-1">
+            <LocalizedClientLink href={href()} className={`inline-flex h-9 shrink-0 snap-start items-center rounded-full px-4 text-[14px] font-semibold ${!tag ? "bg-blk-ink text-white" : "bg-blk-paper"}`}>All</LocalizedClientLink>
+            {tags.map((t) => (
+              <LocalizedClientLink key={t} href={href(t)} aria-current={tag === t ? "page" : undefined} className={`inline-flex h-9 shrink-0 snap-start items-center rounded-full px-4 text-[14px] font-semibold ${tag === t ? "bg-blk-ink text-white" : "bg-blk-paper"}`}>
+                {t}
+              </LocalizedClientLink>
+            ))}
+          </nav>
+        )}
+      </div>
+      <section className="hidden border-b-2 border-blk-ink bg-blk-green text-white small:block">
+        <div className="content-container pb-10 pt-4 small:py-16">
           <h1 className="kc-shout text-[80px] small:text-[160px]">Blog</h1>
           <p className="mt-3 max-w-xl text-[17px] small:text-[19px] font-medium text-white/85">
             Guides on supplements, skincare, baby care and everyday health, written by the KeenCares team.
@@ -63,10 +78,10 @@ export default async function BlogIndex(props: { searchParams: Promise<{ tag?: s
         </div>
       </section>
 
-      <div className="content-container py-12 small:py-16">
+      <div className="content-container pb-10 pt-4 small:py-16">
         {posts.length === 0 ? (
           <div className="py-16 text-center">
-            <p className="kc-shout text-[48px]">No posts yet</p>
+            <p className="kc-shout text-[36px] small:text-[48px]">No posts yet</p>
             <p className="mt-2 text-blk-ink/70">{tag ? "Nothing in this topic yet." : "New articles are on the way."}</p>
             <LocalizedClientLink href="/store" className="mt-6 inline-flex h-12 items-center rounded-full bg-blk-ink px-6 font-bold text-white">
               Shop products
@@ -74,17 +89,22 @@ export default async function BlogIndex(props: { searchParams: Promise<{ tag?: s
           </div>
         ) : (
           <>
-            {tag && <p className="kc-shout mb-8 text-[44px] small:text-[64px]">#{tag}</p>}
+            {tag && <p className="kc-shout mb-8 hidden text-[44px] small:block small:text-[64px]">#{tag}</p>}
             {featured && (
-              <div className="mb-14">
+              <div className="mb-7 small:mb-14">
                 <PostCard post={featured} size="lg" />
               </div>
             )}
-            <ul className="grid grid-cols-1 xsmall:grid-cols-2 medium:grid-cols-3 gap-x-6 gap-y-12">
+            {rest.some(Boolean) && (
+              <ul className="-mx-4 overflow-hidden bg-white small:hidden [&>*+*]:border-t [&>*+*]:border-blk-ink/10">
+                {rest.map((p) => (p ? <li key={p.id}><PostRow post={p} /></li> : null))}
+              </ul>
+            )}
+            <ul className="hidden grid-cols-1 gap-x-6 gap-y-12 xsmall:grid-cols-2 small:grid medium:grid-cols-3">
               {rest.map((p) => (p ? <li key={p.id}><PostCard post={p} /></li> : null))}
             </ul>
             {pages > 1 && (
-              <nav aria-label="Pages" className="mt-14 flex items-center justify-center gap-2">
+              <nav aria-label="Pages" className="mt-8 small:mt-14 flex items-center justify-center gap-2">
                 {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
                   <LocalizedClientLink
                     key={n}

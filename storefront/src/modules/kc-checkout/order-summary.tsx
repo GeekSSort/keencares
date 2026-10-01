@@ -7,6 +7,7 @@ import CartLines from "@modules/kc-cart/cart-lines"
 import FreeDeliveryBar from "@modules/kc-cart/free-delivery-bar"
 import PromoCode from "@modules/kc-cart/promo-code"
 import Totals from "@modules/kc-cart/totals"
+import { Icon } from "@modules/common/icons/kc-icons"
 import { useState } from "react"
 
 /** Right column on desktop; a collapsible bar on phones. */
@@ -22,13 +23,21 @@ export default function OrderSummary({ cart }: { cart: HttpTypes.StoreCart }) {
   )
   return (
     <>
-      <div className="small:hidden">
-        <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center justify-between rounded-3xl border-2 border-blk-ink bg-blk-paper px-5 py-4 text-left">
-          <span className="text-[15px] font-bold">{open ? "Hide" : "Show"} order summary ({itemCount(cart)}) <span className={`inline-block transition-transform ${open ? "rotate-180" : ""}`}>▾</span></span>
-          <span className="text-[18px] font-black">{convertToLocale({ amount: Number(cart.total), currency_code: cart.currency_code })}</span>
+      {/* phones: one collapsible row at the top of the form */}
+      <div className="overflow-hidden rounded-2xl bg-white small:hidden">
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors active:bg-blk-paper">
+          <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] bg-blk-lime text-blk-ink"><Icon name="bag" size={18} /></span>
+          <span className="min-w-0 flex-1 text-[16px]">
+            {open ? "Hide" : "Show"} order summary
+            <span className="block text-[13px] text-blk-ink/55">{itemCount(cart)} {itemCount(cart) === 1 ? "item" : "items"}</span>
+          </span>
+          <span className="shrink-0 text-[17px] font-bold tabular-nums">{convertToLocale({ amount: Number(cart.total), currency_code: cart.currency_code })}</span>
+          <Icon name="down" size={18} className={`shrink-0 text-blk-ink/40 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
         </button>
-        <div className={`grid transition-all duration-500 ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
-          <div className="overflow-hidden"><div className="pt-4">{body}</div></div>
+        <div className={`grid transition-all duration-300 ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`} aria-hidden={!open}>
+          <div className="overflow-hidden">
+            <div className="border-t border-blk-ink/10 px-4 pb-4 pt-3" inert={!open}>{body}</div>
+          </div>
         </div>
       </div>
       <aside className="hidden self-start rounded-[28px] border-2 border-blk-ink bg-white p-6 shadow-[6px_6px_0_rgb(var(--kc-shadow))] small:sticky small:top-24 small:block">

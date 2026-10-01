@@ -7,6 +7,7 @@ import { daysLabel, SITE } from "@lib/site"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon, type IconName } from "@modules/common/icons/kc-icons"
+import Sheet from "@modules/mobile/sheet"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useMemo, useRef, useState, useTransition } from "react"
 
@@ -99,7 +100,8 @@ export default function CheckoutForm({
     if (f.address.trim().length < 5) er.address = "House, road and area"
     setErrors(er)
     const first = Object.keys(er)[0]
-    if (first) document.getElementById(`co-${first}`)?.focus()
+    // focus the visible control (phones use a sheet row for the district)
+    if (first) [`co-${first}-m`, `co-${first}`].map((id) => document.getElementById(id)).find((el) => el && el.offsetParent !== null)?.focus()
     return !first
   }
 
@@ -123,50 +125,72 @@ export default function CheckoutForm({
     })
   }
 
+  // phones: district sheet + bring server errors into view
+  const [districtOpen, setDistrictOpen] = useState(false)
+  const [districtQuery, setDistrictQuery] = useState("")
+  const pickDistrict = (v: string) => {
+    setF((x) => ({ ...x, district: v }))
+    if (errors.district) setErrors((er) => ({ ...er, district: "" }))
+    setDistrictOpen(false)
+    setDistrictQuery("")
+  }
+  const alertRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (formError) alertRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })
+  }, [formError])
+
   const fee = option ? Number((option as any).amount ?? 0) : null
   const money = (n: number) => convertToLocale({ amount: n, currency_code: cart.currency_code })
   const input = (err?: string) =>
-    `h-[52px] w-full rounded-2xl border-2 bg-white px-4 text-[16px] outline-none transition-all focus:shadow-[0_0_0_4px_rgba(0,146,69,0.22)] ${err ? "border-red-600 motion-safe:animate-kc-wiggle" : "border-blk-ink"}`
-  const label = "text-[14px] font-bold"
+    `mt-1.5 h-[50px] w-full rounded-xl border-2 bg-white px-4 text-[16px] outline-none transition-all focus:border-blk-green focus:shadow-[0_0_0_3px_rgba(0,146,69,0.18)] small:mt-0 small:h-[52px] small:rounded-2xl small:focus:border-blk-ink small:focus:shadow-[0_0_0_4px_rgba(0,146,69,0.22)] ${err ? "!border-red-600 motion-safe:animate-kc-wiggle" : "border-blk-ink"}`
+  const label = "text-[13px] font-semibold text-blk-ink/60 small:text-[14px] small:font-bold small:text-blk-ink"
   const err = (k: string) => (errors[k] ? <p className="mt-1 text-[13px] font-semibold text-red-700">{errors[k]}</p> : null)
   const cta = PAY[provider]?.cta || "Place order"
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-6" aria-busy={pending}>
+    <form onSubmit={submit} noValidate className="grid gap-4 small:gap-6" aria-busy={pending}>
       {formError && (
-        <div role="alert" className="flex items-start gap-3 rounded-3xl border-2 border-red-700 bg-red-50 p-4 text-[15px] font-semibold text-red-800 motion-safe:animate-kc-fade-up">
+        <div ref={alertRef} role="alert" className="flex scroll-mt-[72px] items-start gap-3 rounded-2xl border-2 border-red-700 small:rounded-3xl bg-red-50 p-4 text-[15px] font-semibold text-red-800 motion-safe:animate-kc-fade-up">
           <Icon name="alert" size={20} className="mt-0.5 shrink-0" />
           <span className="flex-1">{formError}</span>
           <button type="button" onClick={() => setFormError(null)} aria-label="Dismiss"><Icon name="x" size={18} /></button>
         </div>
       )}
 
-      <Section n={1} title="Your details">
+      <Section n={1} title="Your details" phoneTitle="Contact">
         <div className="grid gap-4 small:grid-cols-2">
           <div className="small:col-span-2">
             <label htmlFor="co-name" className={label}>Full name</label>
-            <input id="co-name" autoComplete="name" value={f.name} onChange={set("name")} className={input(errors.name)} data-testid="shipping-first-name-input" />
+            <input id="co-name" autoComplete="name" autoCapitalize="words" enterKeyHint="next" value={f.name} onChange={set("name")} className={input(errors.name)} data-testid="shipping-first-name-input" />
             {err("name")}
           </div>
           <div>
             <label htmlFor="co-phone" className={label}>Mobile number</label>
-            <input id="co-phone" inputMode="tel" autoComplete="tel" placeholder="01XXXXXXXXX" value={f.phone} onChange={set("phone")} className={input(errors.phone)} data-testid="shipping-phone-input" />
+            <input id="co-phone" type="tel" inputMode="tel" autoComplete="tel" enterKeyHint="next" placeholder="01XXXXXXXXX" value={f.phone} onChange={set("phone")} className={input(errors.phone)} data-testid="shipping-phone-input" />
             {err("phone")}
           </div>
           <div>
             <label htmlFor="co-email" className={label}>Email <span className="font-normal text-blk-ink/50">(optional)</span></label>
-            <input id="co-email" type="email" autoComplete="email" value={f.email} onChange={set("email")} className={input(errors.email)} data-testid="shipping-email-input" />
+            <input id="co-email" type="email" inputMode="email" autoComplete="email" autoCapitalize="off" spellCheck={false} value={f.email} onChange={set("email")} className={input(errors.email)} data-testid="shipping-email-input" />
             {err("email")}
           </div>
         </div>
         <p className="mt-2 text-[13px] text-blk-ink/60">We&apos;ll text your order updates to this number.</p>
       </Section>
 
-      <Section n={2} title="Delivery address">
+      <Section n={2} title="Delivery address" phoneTitle="Delivery">
         <div className="grid gap-4 small:grid-cols-2">
           <div>
-            <label htmlFor="co-district" className={label}>District</label>
-            <select id="co-district" value={f.district} onChange={set("district")} className={`${input(errors.district)} appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2214%22 height=%2214%22 viewBox=%220 0 24 24%22><path d=%22M6 9l6 6 6-6%22 fill=%22none%22 stroke=%22%2310201A%22 stroke-width=%223%22/></svg>')] bg-[right_16px_center] bg-no-repeat pr-10`} data-testid="shipping-city-input">
+            {/* phones: a row that opens a searchable sheet */}
+            <div className="small:hidden">
+              <span className={label}>District</span>
+              <button type="button" id="co-district-m" onClick={() => setDistrictOpen(true)} aria-haspopup="dialog" className={`${input(errors.district)} flex items-center justify-between gap-2 text-left active:bg-blk-paper`}>
+                <span className={`min-w-0 truncate ${f.district ? "" : "text-blk-ink/45"}`}>{f.district ? (isInsideDhaka(f.district) ? "Dhaka City (inside Dhaka)" : f.district) : "Choose district"}</span>
+                <Icon name="forward" size={18} className="shrink-0 text-blk-ink/35" />
+              </button>
+            </div>
+            <label htmlFor="co-district" className={`${label} hidden small:inline`}>District</label>
+            <select id="co-district" value={f.district} onChange={set("district")} className={`${input(errors.district)} hidden appearance-none small:block bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2214%22 height=%2214%22 viewBox=%220 0 24 24%22><path d=%22M6 9l6 6 6-6%22 fill=%22none%22 stroke=%22%2310201A%22 stroke-width=%223%22/></svg>')] bg-[right_16px_center] bg-no-repeat pr-10`} data-testid="shipping-city-input">
               <option value="">Choose district…</option>
               <optgroup label="Inside Dhaka">
                 <option value={INSIDE_DHAKA}>Dhaka City (inside Dhaka)</option>
@@ -181,55 +205,55 @@ export default function CheckoutForm({
           </div>
           <div>
             <label htmlFor="co-area" className={label}>Area / Thana</label>
-            <input id="co-area" placeholder={isInsideDhaka(f.district) ? "e.g. Dhanmondi, Mirpur 10" : "e.g. Sadar, Upazila"} value={f.area} onChange={set("area")} className={input()} />
+            <input id="co-area" autoComplete="address-level3" enterKeyHint="next" placeholder={isInsideDhaka(f.district) ? "e.g. Dhanmondi, Mirpur 10" : "e.g. Sadar, Upazila"} value={f.area} onChange={set("area")} className={input()} />
           </div>
           <div className="small:col-span-2">
             <label htmlFor="co-address" className={label}>Full address</label>
-            <textarea id="co-address" rows={2} autoComplete="street-address" placeholder="House, road, block, landmark" value={f.address} onChange={set("address")} className={`${input(errors.address)} h-auto py-3`} data-testid="shipping-address-input" />
+            <textarea id="co-address" rows={2} autoComplete="street-address" enterKeyHint="next" placeholder="House, road, block, landmark" value={f.address} onChange={set("address")} className={`${input(errors.address)} h-auto min-h-[88px] py-3 small:min-h-0`} data-testid="shipping-address-input" />
             {err("address")}
           </div>
         </div>
         {!noteOpen ? (
-          <button type="button" onClick={() => setNoteOpen(true)} className="mt-3 text-[14px] font-bold underline underline-offset-4">+ Add a note for the rider</button>
+          <button type="button" onClick={() => setNoteOpen(true)} className="-ml-1 mt-2 flex min-h-[44px] items-center gap-1.5 rounded-lg px-1 text-[15px] font-semibold text-blk-green active:opacity-60 small:ml-0 small:mt-3 small:block small:min-h-0 small:px-0 small:text-[14px] small:font-bold small:text-blk-ink small:underline small:underline-offset-4"><Icon name="plus" size={18} className="shrink-0 small:hidden" /><span className="hidden small:inline">+ </span>Add a note for the rider</button>
         ) : (
           <div className="mt-4 motion-safe:animate-kc-fade-up">
             <label htmlFor="co-note" className={label}>Note for the rider</label>
-            <input id="co-note" maxLength={300} placeholder="e.g. Call before coming, 3rd floor" value={f.note} onChange={set("note")} className={input()} />
+            <input id="co-note" maxLength={300} autoComplete="off" enterKeyHint="done" placeholder="e.g. Call before coming, 3rd floor" value={f.note} onChange={set("note")} className={input()} />
           </div>
         )}
 
-        <div className={`mt-5 overflow-hidden rounded-3xl border-2 transition-all duration-500 ${option ? "border-blk-ink bg-blk-lime" : "border-dashed border-blk-ink/30 bg-blk-paper"}`} aria-live="polite">
+        <div className={`mt-4 overflow-hidden rounded-xl border-2 transition-all duration-500 small:mt-5 small:rounded-3xl ${option ? "border-blk-ink bg-blk-lime" : "border-dashed border-blk-ink/30 bg-blk-paper"}`} aria-live="polite">
           {option ? (
-            <div key={option.id} className="flex items-center justify-between gap-3 p-4 motion-safe:animate-kc-fade-up">
-              <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-[20px]" aria-hidden><Icon name="truck" size={20} /></span>
+            <div key={option.id} className="flex items-center justify-between gap-3 p-3 motion-safe:animate-kc-fade-up small:p-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-[20px] small:h-11 small:w-11" aria-hidden><Icon name="truck" size={20} /></span>
                 <div>
-                  <p className="text-[16px] font-black">{option.name}</p>
+                  <p className="text-[15px] font-bold small:text-[16px] small:font-black">{option.name}</p>
                   <p className="text-[13px] font-semibold text-blk-ink/70">{`Usually ${daysLabel(isInsideDhaka(f.district) ? SITE.delivery.insideDays : SITE.delivery.outsideDays)}`} · Cash, bKash or card</p>
                 </div>
               </div>
-              <p className="text-[18px] font-black" data-testid="delivery-option-price">{fee === 0 ? <span className="rounded-full bg-blk-green px-3 py-1 text-[14px] text-white">Free</span> : fee !== null ? money(fee) : ""}</p>
+              <p className="shrink-0 text-[17px] font-bold small:text-[18px] small:font-black" data-testid="delivery-option-price">{fee === 0 ? <span className="rounded-full bg-blk-green px-3 py-1 text-[14px] text-white">Free</span> : fee !== null ? money(fee) : ""}</p>
             </div>
           ) : (
-            <p className="p-4 text-[14px] font-semibold text-blk-ink/60">Choose your district to see the delivery charge.</p>
+            <p className="p-3 text-[14px] font-semibold text-blk-ink/60 small:p-4">Choose your district to see the delivery charge.</p>
           )}
         </div>
       </Section>
 
       <Section n={3} title="Payment">
-        <div className="grid gap-3" role="radiogroup" aria-label="Payment method">
+        <div className="-mx-4 grid divide-y divide-blk-ink/10 small:mx-0 small:gap-3 small:divide-y-0" role="radiogroup" aria-label="Payment method">
           {known.map((id) => {
             const p = PAY[id]
             const on = provider === id
             return (
-              <label key={id} className={`group relative flex cursor-pointer items-center gap-4 rounded-3xl border-2 p-4 transition-all duration-300 ${on ? "border-blk-ink bg-white shadow-[5px_5px_0_rgb(var(--kc-shadow))] -translate-y-0.5" : "border-blk-ink/20 bg-white hover:border-blk-ink/60"}`} data-testid="radio-button">
+              <label key={id} className={`group relative flex min-h-[60px] cursor-pointer items-center gap-3 bg-white px-4 py-3 transition-all duration-300 active:bg-blk-paper small:gap-4 small:rounded-3xl small:border-2 small:p-4 small:active:bg-white ${on ? "small:-translate-y-0.5 small:border-blk-ink small:shadow-[5px_5px_0_rgb(var(--kc-shadow))]" : "small:border-blk-ink/20 small:hover:border-blk-ink/60"}`} data-testid="radio-button">
                 <input type="radio" name="provider" value={id} checked={on} onChange={() => setProvider(id)} className="peer sr-only" />
-                <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-blk-ink text-[22px] ${p.colour} transition-transform duration-300 ${on ? "-rotate-6 scale-110" : ""}`} aria-hidden><Icon name={p.icon} size={22} /></span>
+                <span className={`flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] text-[22px] small:h-12 small:w-12 small:rounded-2xl small:border-2 small:border-blk-ink ${p.colour} transition-transform duration-300 ${on ? "small:-rotate-6 small:scale-110" : ""}`} aria-hidden><Icon name={p.icon} size={18} className="small:hidden" /><Icon name={p.icon} size={22} className="hidden small:block" /></span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[16px] font-black">{p.title}</span>
-                  <span className="block text-[13px] text-blk-ink/65">{p.sub}</span>
+                  <span className="block text-[16px] font-semibold small:font-black">{p.title}</span>
+                  <span className="block text-[13px] leading-snug text-blk-ink/55 small:leading-normal small:text-blk-ink/65">{p.sub}</span>
                 </span>
-                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink transition-all ${on ? "bg-blk-green" : "bg-white"} peer-focus-visible:ring-4 peer-focus-visible:ring-blk-green/40`}>
+                <span className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-2 transition-all small:h-6 small:w-6 small:border-blk-ink ${on ? "border-blk-green bg-blk-green" : "border-blk-ink/25 bg-white"} peer-focus-visible:ring-4 peer-focus-visible:ring-blk-green/40`}>
                   {on && <span className="h-2.5 w-2.5 rounded-full bg-white motion-safe:animate-kc-pop" />}
                 </span>
               </label>
@@ -237,48 +261,112 @@ export default function CheckoutForm({
           })}
         </div>
         {provider !== "pp_system_default" && (
-          <p className="mt-3 flex items-center gap-2 text-[13px] font-semibold text-blk-ink/65 motion-safe:animate-kc-fade-up"><Icon name="lock" size={16} className="shrink-0" />You&apos;ll finish paying on the secure {PAY[provider]?.title.split(",")[0]} page, then come straight back here.</p>
+          <p className="mt-3 flex items-start gap-2 text-[13px] font-semibold text-blk-ink/65 small:items-center motion-safe:animate-kc-fade-up"><Icon name="lock" size={16} className="shrink-0" />You&apos;ll finish paying on the secure {PAY[provider]?.title.split(",")[0]} page, then come straight back here.</p>
         )}
       </Section>
 
-      <label className="flex items-start gap-3 text-[14px]">
+      <label className="flex items-start gap-3 px-1 text-[14px] leading-snug text-blk-ink/80 small:px-0 small:leading-normal small:text-blk-ink">
         <input type="checkbox" checked={f.sms_ok} onChange={set("sms_ok")} className="mt-0.5 h-5 w-5 accent-[#009245]" />
         <span>Text me offers and a reminder if I leave items in my bag. <span className="text-blk-ink/50">(Order updates are always sent.)</span></span>
       </label>
 
-      <div className="sticky bottom-0 z-10 -mx-4 border-t-2 border-blk-ink bg-white/95 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur small:static small:mx-0 small:border-0 small:bg-transparent small:p-0">
+      <p className="px-1 text-[13px] leading-snug text-blk-ink/55 small:hidden">
+        By placing your order you agree to our <LocalizedClientLink href="/terms" className="underline">terms</LocalizedClientLink> and{" "}
+        <LocalizedClientLink href="/returns" className="underline">return policy</LocalizedClientLink>.
+      </p>
+
+      {/* phones: fixed action bar (total + button); desktop: in-flow button */}
+      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-4 border-t border-blk-ink/10 bg-white/85 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur-xl backdrop-saturate-150 small:static small:z-10 small:block small:border-0 small:bg-transparent small:p-0 small:backdrop-blur-none">
+        <div className="shrink-0 small:hidden">
+          <p className="text-[13px] leading-tight text-blk-ink/55">Total</p>
+          <p key={Number(cart.total)} className="text-[20px] font-extrabold leading-tight tabular-nums motion-safe:animate-kc-pop" data-testid="checkout-bar-total">{money(Number(cart.total))}</p>
+        </div>
         <button
           type="submit"
           disabled={pending || leaving}
-          className="relative flex h-16 w-full items-center justify-center gap-3 overflow-hidden rounded-full border-2 border-blk-ink bg-blk-green text-[19px] font-black text-white shadow-[5px_5px_0_rgb(var(--kc-shadow))] transition-all hover:-translate-y-0.5 hover:bg-blk-ink active:translate-y-0.5 active:shadow-none disabled:cursor-wait"
+          className="relative flex h-[50px] min-w-0 flex-1 items-center justify-center gap-2 overflow-hidden rounded-[14px] bg-blk-green text-[17px] font-semibold text-white transition-all active:scale-[0.98] disabled:cursor-wait disabled:opacity-80 small:h-16 small:w-full small:gap-3 small:rounded-full small:border-2 small:border-blk-ink small:text-[19px] small:font-black small:shadow-[5px_5px_0_rgb(var(--kc-shadow))] small:hover:-translate-y-0.5 small:hover:bg-blk-ink small:active:translate-y-0.5 small:active:scale-100 small:active:shadow-none small:disabled:opacity-100"
           data-testid="submit-order-button"
         >
           {pending || leaving ? (
             <>
-              <span className="h-5 w-5 animate-spin rounded-full border-[3px] border-white/40 border-t-white" />
-              {provider === "pp_system_default" ? "Placing your order…" : "Opening secure payment…"}
+              <span className="h-5 w-5 shrink-0 animate-spin rounded-full border-[3px] border-white/40 border-t-white" />
+              <span className="truncate">{provider === "pp_system_default" ? "Placing your order…" : "Opening secure payment…"}</span>
             </>
           ) : (
             <>
-              {cta} · <span key={Number(cart.total)} className="motion-safe:animate-kc-pop">{money(Number(cart.total))}</span>
+              <span className="truncate">{cta}<span className="hidden small:inline"> ·</span></span>
+              <span key={Number(cart.total)} className="hidden motion-safe:animate-kc-pop small:inline">{money(Number(cart.total))}</span>
             </>
           )}
         </button>
-        <p className="mt-2 text-center text-[12px] text-blk-ink/55">
+        <p className="mt-2 hidden text-center text-[12px] text-blk-ink/55 small:block">
           By placing your order you agree to our <LocalizedClientLink href="/terms" className="underline">terms</LocalizedClientLink> and{" "}
           <LocalizedClientLink href="/returns" className="underline">return policy</LocalizedClientLink>.
         </p>
       </div>
+
+      <Sheet open={districtOpen} onClose={() => { setDistrictOpen(false); setDistrictQuery("") }} title="District">
+        <DistrictList query={districtQuery} setQuery={setDistrictQuery} value={f.district} onPick={pickDistrict} />
+      </Sheet>
     </form>
   )
 }
 
-function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+/** Searchable list of the 64 districts (phones). */
+function DistrictList({ query, setQuery, value, onPick }: { query: string; setQuery: (q: string) => void; value: string; onPick: (v: string) => void }) {
+  const q = query.trim().toLowerCase()
+  const groups = [{ division: "Inside Dhaka", districts: [INSIDE_DHAKA] }, ...DIVISIONS.map((d) => ({ division: `${d.division} division`, districts: d.districts }))]
+    .map((g) => ({ ...g, districts: q ? g.districts.filter((x) => x.toLowerCase().includes(q) || g.division.toLowerCase().includes(q)) : g.districts }))
+    .filter((g) => g.districts.length)
   return (
-    <section className="rounded-[28px] border-2 border-blk-ink bg-white p-5 small:p-7 motion-safe:animate-kc-fade-up" style={{ animationDelay: `${n * 80}ms` }}>
-      <h2 className="mb-4 flex items-center gap-3 text-[22px] font-black">
-        <span className="flex h-9 w-9 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime text-[16px]">{n}</span>
-        {title}
+    <div>
+      <div className="sticky top-0 z-10 -mx-4 bg-white px-4 pb-3">
+        <label className="flex h-11 items-center gap-2 rounded-xl bg-blk-paper px-3 text-blk-ink/50">
+          <Icon name="search" size={18} className="shrink-0" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search districts"
+            aria-label="Search districts"
+            autoComplete="off"
+            enterKeyHint="search"
+            className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-blk-ink outline-none placeholder:text-blk-ink/45"
+          />
+        </label>
+      </div>
+      {groups.length === 0 && <p className="py-10 text-center text-[15px] text-blk-ink/55">No district matches “{query}”.</p>}
+      <div className="grid gap-5">
+        {groups.map((g) => (
+          <section key={g.division}>
+            <h3 className="px-1 pb-1.5 text-[13px] font-semibold text-blk-ink/55">{g.division}</h3>
+            <ul className="overflow-hidden rounded-xl bg-blk-paper">
+              {g.districts.map((d) => {
+                const on = d === value
+                return (
+                  <li key={d} className="[&+&]:border-t [&+&]:border-blk-ink/10">
+                    <button type="button" onClick={() => onPick(d)} className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 text-left text-[16px] active:bg-blk-ink/5" aria-pressed={on}>
+                      <span>{d === INSIDE_DHAKA ? "Dhaka City (inside Dhaka)" : d}</span>
+                      {on && <Icon name="check" size={20} className="shrink-0 text-blk-green" />}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Section({ n, title, phoneTitle, children }: { n: number; title: string; phoneTitle?: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-2xl bg-white p-4 motion-safe:animate-kc-fade-up small:rounded-[28px] small:border-2 small:border-blk-ink small:p-7" style={{ animationDelay: `${n * 80}ms` }}>
+      <h2 className="mb-3 flex items-center gap-3 text-[17px] font-bold small:mb-4 small:text-[22px] small:font-black">
+        <span className="hidden h-9 w-9 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime text-[16px] small:flex">{n}</span>
+        <span className="small:hidden">{phoneTitle || title}</span>
+        <span className="hidden small:inline">{title}</span>
       </h2>
       {children}
     </section>
