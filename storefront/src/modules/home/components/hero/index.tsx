@@ -4,7 +4,7 @@ import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import MobileHero from "./mobile-hero"
 import { themeFor } from "@lib/util/category-theme"
-import HeroStage, { BundleTileData, CatSlide, DealTileData } from "./hero-stage"
+import HeroStage, { BundleTileData, CatSlide, DealTileData, HeroProduct } from "./hero-stage"
 
 /** The product with the biggest discount right now (single-variant products can be added straight from the tile). */
 function pickDeal(products: HttpTypes.StoreProduct[]): DealTileData | null {
@@ -48,12 +48,21 @@ function pickBundle(bundles: Bundle[]): BundleTileData | null {
   }
 }
 
+const spotlightOk = (p: HttpTypes.StoreProduct) =>
+  !!p.thumbnail &&
+  p.metadata?.kc_restricted !== true &&
+  p.metadata?.kc_restricted !== "true" &&
+  !p.categories?.some((c) => c.handle === "sexual-wellness")
+const heroProduct = (p: HttpTypes.StoreProduct): HeroProduct => ({ handle: p.handle, title: p.title, thumbnail: p.thumbnail!, price: getProductPrice({ product: p }).cheapestPrice?.calculated_price })
+
 /** Today's deal. The page keeps it out of the rails below so nothing shows twice. */
 export function pickHero(pool: HttpTypes.StoreProduct[]) {
   const seen = new Set<string>()
   const unique = pool.filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)))
   const deal = pickDeal(unique)
-  return { deal }
+  // the first slide is about products: the first three of the pool (best sellers come first), minus today's deal
+  const featured = unique.filter((p) => spotlightOk(p) && p.handle !== deal?.handle).slice(0, 3).map(heroProduct)
+  return { deal, featured }
 }
 
 export default function Hero({
@@ -66,7 +75,7 @@ export default function Hero({
   categories: { handle: string; name: string; description?: string | null; products: HttpTypes.StoreProduct[] }[]
   bundles: Bundle[]
 }) {
-  const { deal } = pickHero(pool)
+  const { deal, featured } = pickHero(pool)
   const bun = pickBundle(bundles)
   const cats: CatSlide[] = categories
     .filter((c) => c.handle !== "supplements" && c.products.filter((p) => p.thumbnail).length >= 3)
@@ -76,16 +85,17 @@ export default function Hero({
       name: c.name,
       description: c.description,
       theme: themeFor(c.handle),
-      products: c.products.filter((p) => p.thumbnail).slice(0, 3).map((p) => ({ handle: p.handle, title: p.title, thumbnail: p.thumbnail!, price: getProductPrice({ product: p }).cheapestPrice?.calculated_price })),
+      products: c.products.filter((p) => p.thumbnail).slice(0, 3).map(heroProduct),
     }))
   return (
     <>
       <MobileHero
+        featured={featured}
         deal={deal}
         bundle={bun}
       />
       <div className="hidden small:block">
-        <HeroStage cats={cats} deal={deal} bundle={bun} />
+        <HeroStage featured={featured} cats={cats} deal={deal} bundle={bun} />
       </div>
     </>
   )

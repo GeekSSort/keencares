@@ -4,7 +4,6 @@ import { CategoryTheme } from "@lib/util/category-theme"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon, IconName } from "@modules/common/icons/kc-icons"
 import { SITE, daysLabel } from "@lib/site"
-import DeliveryClock from "./delivery-clock"
 import QuickAdd from "@modules/products/components/quick-add"
 import Image from "next/image"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -22,12 +21,14 @@ export type DealTileData = {
 }
 export type BundleTileData = { title: string; percent: number; total: string; original: string; images: string[]; count: number }
 
+export type HeroProduct = { handle: string; title: string; thumbnail: string; price?: string }
+
 export type CatSlide = {
   handle: string
   name: string
   description?: string | null
   theme: { bg: string; fg: string; accent: string }
-  products: { handle: string; title: string; thumbnail: string; price?: string }[]
+  products: HeroProduct[]
 }
 
 const DURATION = 6500
@@ -53,7 +54,7 @@ const circle = "relative block rounded-full border-2 border-blk-ink bg-white sha
 
 /* ------------------------------------------------------------------ */
 
-export default function HeroStage({ cats, deal, bundle }: { cats: CatSlide[]; deal: DealTileData | null; bundle: BundleTileData | null }) {
+export default function HeroStage({ featured, cats, deal, bundle }: { featured: HeroProduct[]; cats: CatSlide[]; deal: DealTileData | null; bundle: BundleTileData | null }) {
   const [i, setI] = useState(0)
   const [paused, setPaused] = useState(false)
   const [reduced, setReduced] = useState(false)
@@ -84,6 +85,22 @@ export default function HeroStage({ cats, deal, bundle }: { cats: CatSlide[]; de
   const outline = (light: boolean) =>
     `inline-flex h-14 items-center rounded-full border-2 px-6 text-[16px] font-bold transition-colors ${light ? "border-white hover:bg-white hover:text-blk-ink" : "border-blk-ink hover:bg-blk-ink hover:text-white"}`
 
+  // product photos as round stickers with their price: the picture of every slide
+  const stickers = (products: HeroProduct[]) => (
+    <div className="relative mx-auto h-[300px] w-full max-w-[380px] small:h-[440px] small:max-w-none">
+      {products.map((p, n) => (
+        <LocalizedClientLink key={p.handle} href={`/products/${p.handle}`} aria-label={`${p.title}${p.price ? `, ${p.price}` : ""}`} className={`group absolute ${STICKERS[n].cls}`} style={par(STICKERS[n].depth)}>
+          <span className="block motion-safe:animate-kc-pop" style={{ animationDelay: `${0.12 + n * 0.12}s` }}>
+            <span className={`${circle} aspect-square transition-transform duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] group-hover:rotate-3 group-hover:scale-[1.06]`}>
+              <Image src={p.thumbnail} alt="" fill sizes="280px" className="rounded-full object-contain p-[16%] mix-blend-multiply" />
+              {p.price && <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-blk-ink bg-blk-lime px-3 py-0.5 text-[14px] font-black text-blk-ink">{p.price}</span>}
+            </span>
+          </span>
+        </LocalizedClientLink>
+      ))}
+    </div>
+  )
+
   const slides: Slide[] = []
 
   slides.push({
@@ -100,13 +117,7 @@ export default function HeroStage({ cats, deal, bundle }: { cats: CatSlide[]; de
           <LocalizedClientLink href="/store" className={outline(true)}>Browse all</LocalizedClientLink>
         </>
       ),
-      visual: (
-        <div className="mx-auto w-full max-w-[380px] py-4 small:max-w-none">
-          <div className="rotate-[-3deg] motion-safe:animate-kc-pop" style={{ animationDelay: "0.2s", ...par(14) }}>
-            <DeliveryClock />
-          </div>
-        </div>
-      ),
+      visual: stickers(featured),
     })
 
   for (const c of cats) {
@@ -126,20 +137,7 @@ export default function HeroStage({ cats, deal, bundle }: { cats: CatSlide[]; de
           <LocalizedClientLink href="/store" className={outline(dark)}>Browse all</LocalizedClientLink>
         </>
       ),
-      visual: (
-        <div className="relative mx-auto h-[300px] w-full max-w-[380px] small:h-[440px] small:max-w-none">
-          {c.products.map((p, n) => (
-            <LocalizedClientLink key={p.handle} href={`/products/${p.handle}`} aria-label={`${p.title}${p.price ? `, ${p.price}` : ""}`} className={`group absolute ${STICKERS[n].cls}`} style={par(STICKERS[n].depth)}>
-              <span className="block motion-safe:animate-kc-pop" style={{ animationDelay: `${0.12 + n * 0.12}s` }}>
-                <span className={`${circle} aspect-square transition-transform duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] group-hover:rotate-3 group-hover:scale-[1.06]`}>
-                  <Image src={p.thumbnail} alt="" fill sizes="280px" className="rounded-full object-contain p-[16%] mix-blend-multiply" />
-                  {p.price && <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-blk-ink bg-blk-lime px-3 py-0.5 text-[14px] font-black text-blk-ink">{p.price}</span>}
-                </span>
-              </span>
-            </LocalizedClientLink>
-          ))}
-        </div>
-      ),
+      visual: stickers(c.products),
     })
   }
 

@@ -5,8 +5,7 @@ import { Icon, IconName } from "@modules/common/icons/kc-icons"
 import QuickAdd from "@modules/products/components/quick-add"
 import Image from "next/image"
 import { ReactNode, useEffect, useRef, useState } from "react"
-import DeliveryClock from "./delivery-clock"
-import type { BundleTileData, DealTileData } from "./hero-stage"
+import type { BundleTileData, DealTileData, HeroProduct } from "./hero-stage"
 
 const bleed = "-mx-4 px-4 xsmall:-mx-6 xsmall:px-6 scroll-px-4 xsmall:scroll-px-6"
 // fills the screen between the header (128px), the tab bar (56px + safe area) and the dots row
@@ -72,9 +71,11 @@ const circle = "relative block rounded-full border-2 border-blk-ink bg-white sha
 const pill = "absolute rounded-full border-2 border-blk-ink bg-blk-lime px-3.5 py-1 text-[17px] font-black text-blk-ink"
 
 export default function MobileHero({
+  featured,
   deal,
   bundle,
 }: {
+  featured: HeroProduct[]
   deal: DealTileData | null
   bundle: BundleTileData | null
 }) {
@@ -90,7 +91,14 @@ export default function MobileHero({
       <Shell bg="#00873F" fg="#FFFFFF" blob="#BDEB3B" label="KeenCares">
         <Head first lines={["সঠিক পণ্য,", "সঠিক যত্ন"]} sub="Original supplements, health care and beauty from the USA, UK and Korea." />
         <div className="relative flex min-h-[200px] flex-1 items-center justify-center py-4">
-          <div className="w-full max-w-[340px] rotate-[-2deg] motion-safe:animate-kc-pop"><DeliveryClock /></div>
+          <div className="flex -space-x-5">
+            {featured.map((p, n) => (
+              <LocalizedClientLink key={p.handle} href={`/products/${p.handle}`} aria-label={`${p.title}${p.price ? `, ${p.price}` : ""}`} className={`${circle} h-[min(30vw,124px)] w-[min(30vw,124px)] motion-safe:animate-kc-pop active:scale-95`} style={{ rotate: `${(n - 1) * 8}deg`, zIndex: n === 1 ? 3 : 2 - n, marginTop: n === 1 ? -18 : 18, animationDelay: `${0.1 + n * 0.1}s` }}>
+                <Image src={p.thumbnail} alt="" fill sizes="140px" className="rounded-full object-contain p-[16%] mix-blend-multiply" />
+                {p.price && <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-blk-ink bg-blk-lime px-2.5 py-0.5 text-[13px] font-black text-blk-ink">{p.price}</span>}
+              </LocalizedClientLink>
+            ))}
+          </div>
         </div>
         <Cta href="#best-sellers" label="Shop best sellers" />
       </Shell>
