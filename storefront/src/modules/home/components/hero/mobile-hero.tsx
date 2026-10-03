@@ -5,7 +5,7 @@ import { Icon, IconName } from "@modules/common/icons/kc-icons"
 import QuickAdd from "@modules/products/components/quick-add"
 import Image from "next/image"
 import { ReactNode, useEffect, useRef, useState } from "react"
-import type { BundleTileData, DealTileData, HeroProduct } from "./hero-stage"
+import type { BundleTileData, DealTileData, FeaturedProduct } from "./hero-stage"
 
 const bleed = "-mx-4 px-4 xsmall:-mx-6 xsmall:px-6 scroll-px-4 xsmall:scroll-px-6"
 // fills the screen between the header (128px), the tab bar (56px + safe area) and the dots row
@@ -75,7 +75,7 @@ export default function MobileHero({
   deal,
   bundle,
 }: {
-  featured: HeroProduct[]
+  featured: FeaturedProduct[]
   deal: DealTileData | null
   bundle: BundleTileData | null
 }) {
@@ -85,21 +85,56 @@ export default function MobileHero({
 
   const slides: { key: string; node: ReactNode }[] = []
 
+  // one best seller per slide: photo, name, price and a way to buy, like the deal slide
+  featured.slice(0, 3).forEach((p, n) =>
+    slides.push({
+      key: p.handle,
+      node: (
+        <Shell bg={p.theme.bg} fg={p.theme.fg} blob={p.theme.accent} label={p.title}>
+          <span data-product-card className="contents">
+            {n === 0 && <h1 className="sr-only">KeenCares: original supplements, health care and beauty in Bangladesh</h1>}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full border-2 border-blk-ink bg-white px-2.5 py-0.5 text-[12px] font-black uppercase tracking-wide text-blk-ink">Best seller</span>
+              {p.percent > 0 && <span className="rounded-full border-2 border-blk-ink bg-blk-lime px-2.5 py-0.5 text-[12px] font-black text-blk-ink">−{p.percent}%</span>}
+            </div>
+            <h2 className="kc-shout mt-3 line-clamp-3 text-[32px] leading-[0.98] xsmall:text-[36px]">{p.title}</h2>
+            <div className="relative flex min-h-[180px] flex-1 items-center justify-center py-3">
+              <LocalizedClientLink href={`/products/${p.handle}`} aria-label={p.title} className="relative block aspect-square w-[min(58vw,230px)] active:scale-95 motion-safe:animate-kc-pop">
+                <span className={`${circle} h-full w-full`}>
+                  <Image src={p.thumbnail} alt="" fill sizes="230px" priority={n === 0} className="rounded-full object-contain p-[16%] mix-blend-multiply" />
+                </span>
+              </LocalizedClientLink>
+            </div>
+            <p className="flex flex-wrap items-baseline gap-x-2">
+              <span className="kc-shout text-[40px] leading-none">{p.price}</span>
+              {p.percent > 0 && <s className="text-[15px] font-semibold">{p.original}</s>}
+              {p.percent > 0 && <span className="text-[14px] font-bold">save {p.save}</span>}
+            </p>
+            <div className="mt-3 flex gap-2">
+              {p.variantId ? (
+                <div className="flex h-14 flex-1 items-center justify-between rounded-full border-2 border-blk-ink bg-blk-ink pl-5 pr-1.5 text-[16px] font-bold text-white">
+                  Add to bag
+                  <QuickAdd variantId={p.variantId} title={p.title} />
+                </div>
+              ) : (
+                <LocalizedClientLink href={`/products/${p.handle}`} className="flex h-14 flex-1 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-ink text-[16px] font-bold text-white">Choose options →</LocalizedClientLink>
+              )}
+              <LocalizedClientLink href={`/products/${p.handle}`} className="flex h-14 shrink-0 items-center rounded-full border-2 border-current px-5 text-[16px] font-bold active:opacity-70">View</LocalizedClientLink>
+            </div>
+          </span>
+        </Shell>
+      ),
+    })
+  )
+
+  // nothing to feature (an empty catalogue): the brand line stands in
+  if (!featured.length)
   slides.push({
     key: "brand",
     node: (
       <Shell bg="#00873F" fg="#FFFFFF" blob="#BDEB3B" label="KeenCares">
         <Head first lines={["সঠিক পণ্য,", "সঠিক যত্ন"]} sub="Original supplements, health care and beauty from the USA, UK and Korea." />
-        <div className="relative flex min-h-[200px] flex-1 items-center justify-center py-4">
-          <div className="flex -space-x-5">
-            {featured.map((p, n) => (
-              <LocalizedClientLink key={p.handle} href={`/products/${p.handle}`} aria-label={`${p.title}${p.price ? `, ${p.price}` : ""}`} className={`${circle} h-[min(30vw,124px)] w-[min(30vw,124px)] motion-safe:animate-kc-pop active:scale-95`} style={{ rotate: `${(n - 1) * 8}deg`, zIndex: n === 1 ? 3 : 2 - n, marginTop: n === 1 ? -18 : 18, animationDelay: `${0.1 + n * 0.1}s` }}>
-                <Image src={p.thumbnail} alt="" fill sizes="140px" className="rounded-full object-contain p-[16%] mix-blend-multiply" />
-                {p.price && <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-blk-ink bg-blk-lime px-2.5 py-0.5 text-[13px] font-black text-blk-ink">{p.price}</span>}
-              </LocalizedClientLink>
-            ))}
-          </div>
-        </div>
+        <div className="flex-1" />
         <Cta href="#best-sellers" label="Shop best sellers" />
       </Shell>
     ),
