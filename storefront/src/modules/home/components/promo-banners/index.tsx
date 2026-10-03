@@ -4,7 +4,8 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 
 /**
  * Promotional banners set up in Admin > Banners. One banner is a plain image; several become a swipeable,
- * auto-advancing row. Renders nothing when no banner is live for this spot.
+ * auto-advancing row. Images keep their own shape (never cropped), so banners in one slot should share a ratio.
+ * Renders nothing when no banner is live for this spot.
  */
 export default function PromoBanners({ banners }: { banners: PromoBanner[] }) {
   if (!banners.length) return null
@@ -18,7 +19,7 @@ export default function PromoBanners({ banners }: { banners: PromoBanner[] }) {
         alt={b.title}
         loading="lazy"
         draggable={false}
-        className={`w-full object-cover small:aspect-[4/1] ${b.image_mobile ? "aspect-[4/3]" : "aspect-[16/7]"}`}
+        className="h-auto w-full"
       />
     </picture>
   )

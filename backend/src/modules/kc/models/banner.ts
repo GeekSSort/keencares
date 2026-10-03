@@ -5,7 +5,7 @@ const Banner = model.define("kc_banner", {
   id: model.id({ prefix: "ban" }).primaryKey(),
   // admin label, also read out as the image's alt text
   title: model.text(),
-  // wide image for desktop (1600x400, shown 4:1); phones use image_mobile (800x600, 4:3) when set, else a crop of this one
+  // wide image (1600x400 suggested; shown whole at its own ratio); phones use image_mobile when set, else the same image smaller
   image: model.text(),
   image_mobile: model.text().nullable(),
   // where a tap goes: "/categories/beauty", "/products/handle" or a full https:// address; empty = not clickable

@@ -158,8 +158,8 @@ const BannersPage = () => {
             </div>
           </div>
           <div className="space-y-4">
-            {picker("image", "Banner image", "Wide image, 1600 x 400 px (4:1). Keep text away from the edges.")}
-            {picker("image_mobile", "Phone image (optional)", "800 x 600 px (4:3). Without it, phones show the middle of the wide image.")}
+            {picker("image", "Banner image", "Wide image, 1600 x 400 px (4:1) works best. It is shown whole, never cropped; banners in the same spot should be the same shape.")}
+            {picker("image_mobile", "Phone image (optional)", "About 800 x 600 px. Without it, phones show the whole wide image, just smaller.")}
           </div>
           <div className="flex gap-2 md:col-span-2">
             <Button size="small" isLoading={save.isPending} disabled={!form.title.trim() || !form.image || badDates || !!uploading} onClick={() => save.mutate(form)}>Save banner</Button>
