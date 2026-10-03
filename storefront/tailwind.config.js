@@ -112,10 +112,6 @@ module.exports = {
           "0%": { transform: "translateY(0) rotate(-1.5deg)" },
           "100%": { transform: "translateY(-14px) rotate(1.5deg)" },
         },
-        "kc-marquee": {
-          "0%": { transform: "translateX(0)" },
-          "100%": { transform: "translateX(-50%)" },
-        },
         "kc-spin-slow": {
           "0%": { transform: "rotate(0deg)" },
           "100%": { transform: "rotate(360deg)" },
@@ -213,7 +209,6 @@ module.exports = {
         "kc-rise": "kc-rise 1s cubic-bezier(0.2, 0.8, 0.2, 1) both",
         "kc-fade-up": "kc-fade-up 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both",
         "kc-float": "kc-float 5s ease-in-out infinite alternate",
-        "kc-marquee": "kc-marquee 40s linear infinite",
         "kc-spin-slow": "kc-spin-slow 90s linear infinite",
         "kc-bump": "kc-bump 0.5s ease-out",
         "kc-pop": "kc-pop 0.7s cubic-bezier(0.16,1,0.3,1) both",

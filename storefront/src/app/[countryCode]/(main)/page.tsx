@@ -4,13 +4,11 @@ import { listBundles } from "@lib/data/bundles"
 import { getBaseURL } from "@lib/util/env"
 import { SITE } from "@lib/site"
 import { listCategories } from "@lib/data/categories"
-import { listCollections } from "@lib/data/collections"
 import { getBanners, getHomeHighlights } from "@lib/data/kc"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { getTagIds } from "@lib/data/tags"
 import BlogTeaser from "@modules/home/components/blog-teaser"
-import BrandMarquee from "@modules/home/components/brand-marquee"
 import CategoryBento from "@modules/home/components/category-bento"
 import Hero, { pickHero } from "@modules/home/components/hero"
 import OrderStory from "@modules/home/components/order-story"
@@ -36,10 +34,9 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       .then(({ response }) => response)
       .catch(() => ({ products: [], count: 0 }))
 
-  const [tagIds, categories, { collections }] = await Promise.all([
+  const [tagIds, categories] = await Promise.all([
     getTagIds(["best-seller", "trending"]),
     listCategories({ fields: "id,name,handle,description,rank,parent_category_id" }),
-    listCollections({ fields: "id,handle,title", limit: "50" }),
   ])
 
   const topCategories = categories
@@ -104,7 +101,6 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
         bundles={bundles}
       />
       {slot("after_hero")}
-      <BrandMarquee brands={collections.map((c) => ({ title: c.title, handle: c.handle }))} />
       <ProductSection
         id="best-sellers"
         title="Best sellers"
