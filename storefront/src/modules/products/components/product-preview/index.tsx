@@ -71,17 +71,17 @@ export default async function ProductPreview({
         </div>
 
         <div className="flex flex-1 flex-col pr-1 pt-2.5 small:pt-3">
-          <p className="h-[16px] small:h-[18px] truncate text-[12px] font-bold uppercase leading-[16px] small:leading-[18px] tracking-wide text-blk-ink/70">
+          <p className="h-[16px] small:h-[18px] truncate text-[12px] font-bold uppercase max-small:text-center leading-[16px] small:leading-[18px] tracking-wide text-blk-ink/70">
             {product.collection?.title || "\u00a0"}
           </p>
           <h3
-            className="mt-0.5 line-clamp-2 h-[2.6em] text-[14px] small:text-[16px] font-medium leading-[1.3] text-blk-ink"
+            className="mt-0.5 line-clamp-2 h-[2.6em] text-[14px] small:text-[16px] font-medium leading-[1.3] text-blk-ink max-small:text-center"
             data-testid="product-title"
           >
             {product.title}
           </h3>
           <p
-            className="mt-0.5 small:mt-1 flex h-[16px] small:h-[18px] items-center gap-1 text-[12px] small:text-[14px] font-bold leading-none"
+            className="mt-0.5 small:mt-1 flex h-[16px] small:h-[18px] items-center gap-1 text-[12px] small:text-[14px] font-bold leading-none max-small:justify-center"
             aria-label={rating?.count ? `Rated ${rating.average} out of 5 from ${rating.count} reviews` : undefined}
           >
             {rating?.count ? (
@@ -92,7 +92,7 @@ export default async function ProductPreview({
               </>
             ) : null}
           </p>
-          <div className="mt-auto flex items-baseline gap-x-2 overflow-hidden whitespace-nowrap pt-1.5">
+          <div className="mt-auto flex items-baseline gap-x-2 overflow-hidden whitespace-nowrap pt-1.5 max-small:justify-center">
             {cheapestPrice && <PreviewPrice price={cheapestPrice} />}
           </div>
         </div>

@@ -464,3 +464,8 @@ html {
   from { transform: translateX(-100%); }
   to { transform: translateX(300%); }
 }
+
+/* phones: the tab bar stays on screen, above the full-screen search */
+body:has(.kc-search-screen) nav[aria-label="App navigation"] {
+  z-index: 86;
+}

@@ -19,9 +19,9 @@ export function ListGroup({
 }) {
   return (
     <section className={className}>
-      {title && <h2 className="kc-shout px-1 pb-2 text-[24px] text-blk-ink">{title}</h2>}
+      {title && <h2 className="kc-shout px-1 pb-2 text-center text-[24px] text-blk-ink">{title}</h2>}
       <div className="overflow-hidden rounded-[20px] border-2 border-blk-ink bg-white [&>*+*]:border-t [&>*+*]:border-blk-ink/10">{children}</div>
-      {footer && <p className="px-4 pt-1.5 text-[14px] leading-snug text-blk-ink/70">{footer}</p>}
+      {footer && <p className="px-4 pt-1.5 text-center text-[14px] leading-snug text-blk-ink/70">{footer}</p>}
     </section>
   )
 }
@@ -86,20 +86,20 @@ const bn = (t: React.ReactNode) => (typeof t === "string" && /[ঀ-৿]/.test(t)
 /** Phone page title in the shop's shout type, with an optional line under it. Desktop pages keep their own heroes. */
 export function LargeTitle({ title, sub, className = "" }: { title: React.ReactNode; sub?: React.ReactNode; className?: string }) {
   return (
-    <div className={`px-4 pb-3 pt-2 small:hidden ${className}`}>
+    <div className={`px-4 pb-3 pt-2 text-center small:hidden ${className}`}>
       <h1 className={`kc-shout${bn(title)} text-[48px] leading-[0.95]`}>{title}</h1>
       {sub && <p className="mt-1 text-[16px] text-blk-ink/70">{sub}</p>}
     </div>
   )
 }
 
-/** Section heading for phone screens: shout title on the left, optional "See all" on the right. */
+/** Section heading for phone screens: centred shout title, with an optional "See all" under it. */
 export function SectionHead({ title, href, action = "See all" }: { title: React.ReactNode; href?: string; action?: string }) {
   return (
-    <div className="mb-3 flex items-end justify-between gap-3">
-      <h2 className={`kc-shout${bn(title)} min-w-0 text-[32px] leading-[0.95]`}>{title}</h2>
+    <div className="mb-3 flex flex-col items-center text-center">
+      <h2 className={`kc-shout${bn(title)} text-[32px] leading-[0.95]`}>{title}</h2>
       {href && (
-        <LocalizedClientLink href={href} className="-mr-2 flex min-h-[44px] shrink-0 items-center rounded-lg px-2 text-[16px] font-bold text-blk-leaf underline underline-offset-4 active:bg-blk-green/10">
+        <LocalizedClientLink href={href} className="flex min-h-[44px] items-center rounded-lg px-2 text-[16px] font-bold text-blk-leaf underline underline-offset-4 active:bg-blk-green/10">
           {action}
         </LocalizedClientLink>
       )}

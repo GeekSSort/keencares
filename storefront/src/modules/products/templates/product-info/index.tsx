@@ -25,10 +25,10 @@ const ProductInfo = ({ product, category, rating, sold = 0 }: ProductInfoProps) 
       : null
 
   return (
-    <div id="product-info" className="flex flex-col gap-y-1.5 small:gap-y-4">
+    <div id="product-info" className="flex flex-col gap-y-1.5 max-small:items-center max-small:text-center small:gap-y-4">
       {/* phones: quiet brand line above the title */}
       {brand && (
-        <LocalizedClientLink href={brand.href} className="-my-1 self-start py-1 text-[14px] font-semibold text-blk-leaf active:opacity-60 small:hidden">
+        <LocalizedClientLink href={brand.href} className="-my-1 py-1 text-[14px] font-semibold text-blk-leaf active:opacity-60 small:hidden">
           {brand.label}
         </LocalizedClientLink>
       )}
@@ -65,7 +65,7 @@ const ProductInfo = ({ product, category, rating, sold = 0 }: ProductInfoProps) 
       </h1>
 
       {/* phones: one quiet line — stars, count, sold */}
-      <div className="flex flex-wrap items-center gap-x-1.5 text-[14px] text-blk-ink/70 small:hidden">
+      <div className="flex flex-wrap items-center justify-center gap-x-1.5 text-[14px] text-blk-ink/70 small:hidden">
         <a href="#reviews" className="-my-1 inline-flex items-center gap-1.5 py-1 active:opacity-60">
           {rating && rating.count > 0 ? (
             <>

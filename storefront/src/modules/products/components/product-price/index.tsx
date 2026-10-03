@@ -25,7 +25,7 @@ export default function ProductPrice({
   const pct = was ? Math.round(((was - selectedPrice.calculated_price_number) / was) * 100) : 0
 
   return (
-    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 small:gap-x-3">
+    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 max-small:justify-center small:gap-x-3">
       <span className="kc-shout text-[36px] text-blk-ink small:text-[56px]">
         {!variant && (product.variants?.length ?? 0) > 1 && (
           <span className="mr-1 font-sans text-[14px] font-normal text-blk-ink/70 small:text-[16px]">From</span>

@@ -10,8 +10,12 @@ import { useEffect, useState } from "react"
 /** Tab roots: no back button there. */
 const ROOTS = ["", "/categories", "/store", "/cart", "/account"]
 
-/** The page's own large title: the first <h1> inside <main>. */
-const pageTitle = () => document.querySelector<HTMLElement>("main h1")
+/** The page's own large title: the first <h1> inside <main>, else the first visible <h1>. */
+const pageTitle = () =>
+  document.querySelector<HTMLElement>("main h1") ||
+  // pages without a <main> (the bag): the first heading that is actually shown
+  Array.from(document.querySelectorAll<HTMLElement>("h1")).find((h) => h.offsetParent !== null) ||
+  null
 
 /**
  * Phones only. One app-style top bar that adapts to the route:
@@ -66,7 +70,7 @@ function useTitleCollapsed(offset = 52) {
     // the page renders after the bar; look for its title on the next frames
     const t = setTimeout(() => {
       const h1 = pageTitle()
-      if (!h1) return setState({ collapsed: true, title: document.title.split(" | ")[0] })
+      if (!h1) return setState({ collapsed: false, title: document.title.split(" | ")[0] }) // no title to wait for: keep the logo
       const title = (h1.innerText || "").replace(/\s+/g, " ").trim()
       io = new IntersectionObserver(([e]) => setState({ collapsed: !e.isIntersecting, title }), {
         rootMargin: `-${offset}px 0px 0px 0px`,

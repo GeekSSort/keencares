@@ -2,7 +2,7 @@
 
 import { searchProducts, SearchHit } from "@lib/data/search"
 import Image from "next/image"
-import { useParams, useRouter } from "next/navigation"
+import { useParams, useRouter, usePathname } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 import { createPortal } from "react-dom"
 import { Icon } from "@modules/common/icons/kc-icons"
@@ -248,7 +248,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-[85] flex flex-col bg-white pt-[env(safe-area-inset-top)] motion-safe:animate-[kc-sheet_.25s_cubic-bezier(0.16,1,0.3,1)]"
+      className="kc-search-screen fixed inset-0 z-[85] flex flex-col bg-white pb-[calc(54px+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] motion-safe:animate-[kc-sheet_.25s_cubic-bezier(0.16,1,0.3,1)]"
       role="dialog"
       aria-modal="true"
       aria-label="Search"
@@ -390,6 +390,9 @@ export function MobileSearch() {
     window.addEventListener("kc:open-search", on)
     return () => window.removeEventListener("kc:open-search", on)
   }, [])
+  // the tab bar stays usable above the search screen: going to another tab closes the search
+  const pathname = usePathname()
+  useEffect(() => setOpen(false), [pathname])
   useEffect(() => {
     if (!open) return
     const prev = document.body.style.overflow

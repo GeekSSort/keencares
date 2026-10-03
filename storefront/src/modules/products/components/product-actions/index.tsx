@@ -142,7 +142,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
         </div>
       )}
 
-      <div className="-order-2 small:order-none">
+      <div className="-order-2 max-small:text-center small:order-none">
         <ProductPrice product={product} variant={selectedVariant} mrp={Number(product.metadata?.kc_mrp) || undefined} />
         <StockLine known={isValidVariant} inStock={stock.inStock} left={stock.left} />
         {!restricted && (
@@ -250,7 +250,7 @@ function StockLine({ known, inStock, left }: { known: boolean; inStock: boolean;
   if (!known) return null
   const low = inStock && left !== null && left <= 5
   return (
-    <p className="mt-2 flex items-center gap-2 text-[14px] font-bold">
+    <p className="mt-2 flex items-center gap-2 text-[14px] font-bold max-small:justify-center">
       <span className={`relative flex h-2.5 w-2.5`}>
         <span className={`absolute inline-flex h-full w-full rounded-full opacity-60 motion-safe:animate-ping ${inStock ? (low ? "bg-amber-500" : "bg-blk-green") : "bg-red-500"}`} />
         <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${inStock ? (low ? "bg-amber-500" : "bg-blk-green") : "bg-red-500"}`} />

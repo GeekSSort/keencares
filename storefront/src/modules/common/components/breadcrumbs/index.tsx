@@ -20,7 +20,7 @@ export default function Breadcrumbs({ items, countryCode, className = "", schema
   }
   return (
     <nav aria-label="Breadcrumb" className={`text-[14px] font-semibold text-blk-ink/70 ${className}`}>
-      <ol className="flex flex-wrap items-center gap-1.5">
+      <ol className="flex flex-wrap items-center gap-1.5 max-small:justify-center">
         {all.map((c, i) => (
           <li key={i} className="flex items-center gap-1.5 min-w-0">
             {i > 0 && <span aria-hidden className="text-blk-ink/70">/</span>}

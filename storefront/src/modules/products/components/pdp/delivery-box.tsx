@@ -6,7 +6,7 @@ const FREE_OVER = Number(process.env.NEXT_PUBLIC_FREE_DELIVERY_OVER || 0)
 const INSIDE = Number(process.env.NEXT_PUBLIC_INSIDE_DHAKA_FEE || 70)
 const OUTSIDE = Number(process.env.NEXT_PUBLIC_OUTSIDE_DHAKA_FEE || 130)
 
-function arrival(minDays: number, maxDays: number) {
+function arrival(minDays: number, maxDays: number, short = false) {
   const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Dhaka" }))
   // orders after 5pm ship next day
   const start = new Date(now)
@@ -14,7 +14,11 @@ function arrival(minDays: number, maxDays: number) {
   const fmt = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })
   const a = new Date(start); a.setDate(a.getDate() + minDays)
   const b = new Date(start); b.setDate(b.getDate() + maxDays)
-  return minDays === maxDays ? fmt(a) : `${fmt(a)} - ${fmt(b)}`
+  if (!short) return minDays === maxDays ? fmt(a) : `${fmt(a)} - ${fmt(b)}`
+  // phones: "5-6 Oct" (or "30 Sep - 2 Oct"), short enough to share a line with the place and the fee
+  const dm = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+  if (minDays === maxDays) return dm(a)
+  return a.getMonth() === b.getMonth() ? `${a.getDate()}-${dm(b)}` : `${dm(a)} - ${dm(b)}`
 }
 
 export default function DeliveryBox({ price, online = "" }: { price?: number; /** online payment methods switched on, e.g. "bKash & card" */ online?: string }) {
@@ -40,11 +44,11 @@ export default function DeliveryBox({ price, online = "" }: { price?: number; /*
         title="Delivery"
         footer={FREE_OVER > 0 ? (free ? "This item ships free." : `Free delivery on orders over ৳${FREE_OVER.toLocaleString("en-IN")}.`) : undefined}
       >
-        <ListRow icon="truck" tint="bg-blk-green text-white" title="Inside Dhaka" subtitle={`Arrives ${rows[0].when}`} value={fee(INSIDE)} />
-        <ListRow icon="pin" tint="bg-blk-lime text-blk-ink" title="Outside Dhaka" subtitle={`Arrives ${rows[1].when}`} value={fee(OUTSIDE)} />
-        <ListRow icon="cash" tint="bg-blk-lime text-blk-ink" title="Cash on delivery" subtitle={online ? `Or pay with ${online}` : "Pay the rider when it arrives"} />
-        <ListRow icon="box" tint="bg-blk-green text-white" title="Check before you pay" subtitle="Open the parcel in front of the rider" />
-        <ListRow icon="return" tint="bg-blk-lime text-blk-ink" title="Easy returns" subtitle={`Unused and sealed? Ask within ${SITE.returns.requestDays} days`} />
+        <ListRow icon="truck" tint="bg-blk-green text-white" title="Inside Dhaka" value={<>{arrival(...SITE.delivery.insideDays, true)} · {fee(INSIDE)}</>} />
+        <ListRow icon="pin" tint="bg-blk-lime text-blk-ink" title="Outside Dhaka" value={<>{arrival(...SITE.delivery.outsideDays, true)} · {fee(OUTSIDE)}</>} />
+        <ListRow icon="cash" tint="bg-blk-lime text-blk-ink" title="Cash on delivery" value={online ? `or ${online}` : undefined} />
+        <ListRow icon="box" tint="bg-blk-green text-white" title="Check before you pay" />
+        <ListRow icon="return" tint="bg-blk-lime text-blk-ink" title="Easy returns" value={`within ${SITE.returns.requestDays} days`} />
       </ListGroup>
     <div className="hidden overflow-hidden rounded-3xl border-2 border-blk-ink bg-white small:block">
       <div className="kc-light flex items-center justify-between bg-blk-ink px-5 py-3 text-white">
