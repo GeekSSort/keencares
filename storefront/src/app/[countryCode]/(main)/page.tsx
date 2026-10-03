@@ -93,15 +93,18 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
     },
   ]
 
+  // Promotional banners (Admin > Banners) can go after any section. There is deliberately no slot above the hero.
+  const slot = (name: string) => <PromoBanners banners={banners.filter((b) => b.placement === name)} />
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
-      <PromoBanners banners={banners.filter((b) => b.placement === "home_top")} priority />
       <Hero
         pool={heroPool}
         categories={perCategory}
         bundles={bundles}
       />
+      {slot("after_hero")}
       <BrandMarquee brands={collections.map((c) => ({ title: c.title, handle: c.handle }))} />
       <ProductSection
         id="best-sellers"
@@ -111,7 +114,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
         products={bestSellerRail}
         layout="carousel"
       />
-      <PromoBanners banners={banners.filter((b) => b.placement === "home_middle")} />
+      {slot("after_best_sellers")}
       <CategoryBento
         categories={perCategory
           .filter((c) => c.count > 0)
@@ -122,6 +125,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
             images: c.products.map((p) => p.thumbnail).filter(Boolean) as string[],
           }))}
       />
+      {slot("after_categories")}
       <ProductSection
         title="Trending now"
         subtitle="Popular picks this week"
@@ -131,6 +135,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
         layout="carousel"
         autoplay
       />
+      {slot("after_trending")}
       {/* one shelf per category; a thin shelf looks broken, and more than five makes the page endless */}
       {perCategory
         .filter((c) => c.products.length >= 4)
@@ -138,12 +143,19 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
         .map((c) => (
           <ProductSection key={c.handle} title={c.name} subtitle={c.description || undefined} href={`/categories/${c.handle}`} products={c.products} layout="carousel" />
         ))}
+      {slot("after_shelves")}
       <ProductSection title="New arrivals" href="/store?sortBy=created_at" products={newest} layout="carousel" />
+      {slot("after_new_arrivals")}
       <VideoHighlights videos={highlights.videos} />
+      {slot("after_videos")}
       <ReviewHighlights reviews={highlights.reviews} />
+      {slot("after_reviews")}
       <OrderStory />
+      {slot("after_order_story")}
       <WhyKeenCares />
+      {slot("after_why")}
       <BlogTeaser />
+      {slot("after_blog")}
     </>
   )
 }

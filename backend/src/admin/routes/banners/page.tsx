@@ -8,12 +8,26 @@ import { sdk } from "../../lib/sdk"
 
 type Banner = {
   id: string; title: string; image: string; image_mobile: string | null; link: string | null
-  placement: "home_top" | "home_middle"; active: boolean; starts_at: string | null; ends_at: string | null; rank: number
+  placement: Place; active: boolean; starts_at: string | null; ends_at: string | null; rank: number
 }
 type Form = Omit<Banner, "id" | "starts_at" | "ends_at"> & { id?: string; starts_at: string; ends_at: string }
 
-const PLACES: Record<Banner["placement"], string> = { home_top: "Home page, top", home_middle: "Home page, after Best sellers" }
-const EMPTY: Form = { title: "", image: "", image_mobile: null, link: "", placement: "home_top", active: true, starts_at: "", ends_at: "", rank: 0 }
+// home page slots, top to bottom (the same list as the API validator); a banner shows after the named section
+const PLACES = {
+  after_hero: "After the hero",
+  after_best_sellers: "After Best sellers",
+  after_categories: "After Shop by category",
+  after_trending: "After Trending now",
+  after_shelves: "After the category shelves",
+  after_new_arrivals: "After New arrivals",
+  after_videos: "After the videos",
+  after_reviews: "After customer reviews",
+  after_order_story: "After the order story",
+  after_why: "After Why KeenCares and Quick answers",
+  after_blog: "After the blog (above the footer)",
+} as const
+type Place = keyof typeof PLACES
+const EMPTY: Form = { title: "", image: "", image_mobile: null, link: "", placement: "after_hero", active: true, starts_at: "", ends_at: "", rank: 0 }
 
 // <input type="datetime-local"> works in local time; the API stores UTC
 const toLocal = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16) : "")
@@ -95,7 +109,7 @@ const BannersPage = () => {
       <div className="flex items-center justify-between gap-4 px-6 py-4">
         <div>
           <Heading level="h1">Banners</Heading>
-          <Text size="small" className="text-ui-fg-subtle">Promotional images on the shop's home page. Set a start and end time and a banner goes live and comes down by itself; the shop updates within a minute.</Text>
+          <Text size="small" className="text-ui-fg-subtle">Promotional images on the shop's home page, placed between any two sections. Set a start and end time and a banner goes live and comes down by itself; the shop updates within a minute.</Text>
         </div>
         {!form && <Button size="small" onClick={() => setForm(EMPTY)}>Add banner</Button>}
       </div>
@@ -127,7 +141,7 @@ const BannersPage = () => {
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label>Where</Label>
-                <Select size="small" value={form.placement} onValueChange={(v) => set("placement", v as Banner["placement"])}>
+                <Select size="small" value={form.placement} onValueChange={(v) => set("placement", v as Place)}>
                   <Select.Trigger><Select.Value /></Select.Trigger>
                   <Select.Content>
                     {Object.entries(PLACES).map(([k, v]) => <Select.Item key={k} value={k}>{v}</Select.Item>)}
@@ -168,7 +182,7 @@ const BannersPage = () => {
                 <Badge size="2xsmall" color={s.color}>{s.label}</Badge>
               </div>
               <Text size="xsmall" className="text-ui-fg-muted">
-                {PLACES[b.placement]} · {when(b.starts_at) ? `from ${when(b.starts_at)}` : "from now"} · {when(b.ends_at) ? `until ${when(b.ends_at)}` : "no end date"}
+                {PLACES[b.placement] ?? b.placement} · {when(b.starts_at) ? `from ${when(b.starts_at)}` : "from now"} · {when(b.ends_at) ? `until ${when(b.ends_at)}` : "no end date"}
               </Text>
               {b.link && <Text size="xsmall" className="truncate text-ui-fg-subtle">→ {b.link}</Text>}
             </div>

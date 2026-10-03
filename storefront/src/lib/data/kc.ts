@@ -93,7 +93,7 @@ export async function getHomeHighlights() {
     .catch(() => ({ reviews: [] as HomeReview[], videos: [] as HomeVideo[] }))
 }
 
-export type PromoBanner = { id: string; title: string; image: string; image_mobile: string | null; link: string | null; placement: "home_top" | "home_middle" }
+export type PromoBanner = { id: string; title: string; image: string; image_mobile: string | null; link: string | null; placement: string } // placement: a home page slot such as "after_hero" (see the admin Banners page for the list)
 
 /** Banners that are live right now. Cached for a minute, so a scheduled banner appears or comes down within that time. */
 export async function getBanners() {

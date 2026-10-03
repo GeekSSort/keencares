@@ -10,7 +10,8 @@ const Banner = model.define("kc_banner", {
   image_mobile: model.text().nullable(),
   // where a tap goes: "/categories/beauty", "/products/handle" or a full https:// address; empty = not clickable
   link: model.text().nullable(),
-  placement: model.enum(["home_top", "home_middle"]).default("home_top"),
+  // which home page section the banner follows (never above the hero); the slots are listed in api/admin/kc/banners/validators.ts
+  placement: model.text().default("after_hero"),
   active: model.boolean().default(true),
   starts_at: model.dateTime().nullable(),
   ends_at: model.dateTime().nullable(),

@@ -97,13 +97,10 @@
           "length": null,
           "precision": null,
           "scale": null,
-          "default": "'home_top'",
+          "default": "'after_hero'",
           "comment": null,
-          "enumItems": [
-            "home_top",
-            "home_middle"
-          ],
-          "mappedType": "enum"
+          "enumItems": [],
+          "mappedType": "text"
         },
         "active": {
           "name": "active",
