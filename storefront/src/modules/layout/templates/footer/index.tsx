@@ -70,7 +70,7 @@ export default async function Footer() {
 
       <div className="content-container grid grid-cols-1 gap-7 pt-8 small:grid-cols-12 small:gap-10 small:pt-16">
         <div className="text-center small:col-span-4 small:text-left">
-          <p className="kc-shout kc-bn text-balance text-[36px] text-blk-green small:text-[60px]">সঠিক পণ্য, সঠিক যত্ন</p>
+          <p className="kc-shout kc-bn kc-glow text-balance text-[36px] text-blk-green small:text-[60px]">সঠিক পণ্য, সঠিক যত্ন</p>
           <p className="mx-auto mt-3 max-w-sm text-[15px] small:mx-0 small:mt-4 small:text-[16px] font-medium leading-relaxed">
             Original supplements, health care, beauty and baby care - imported, checked and delivered across Bangladesh with cash on delivery.
           </p>
@@ -165,7 +165,7 @@ export default async function Footer() {
       </div>
 
       {/* giant wordmark */}
-      <p aria-hidden className="kc-shout mt-6 select-none small:mt-10 whitespace-nowrap text-center text-[22vw] leading-[0.78] text-blk-green">
+      <p aria-hidden className="kc-shout kc-glow kc-glow-shine mt-6 select-none small:mt-10 whitespace-nowrap text-center text-[22vw] leading-[0.78] text-blk-green">
         keencares
       </p>
       <div className="border-t border-blk-ink/15">
