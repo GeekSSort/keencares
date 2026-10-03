@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">KeenCares</string>
+    <string name="title_activity_main">KeenCares</string>
+    <string name="package_name">com.keencares.app</string>
+    <string name="custom_url_scheme">com.keencares.app</string>
+</resources>

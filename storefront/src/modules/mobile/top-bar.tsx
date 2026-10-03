@@ -126,13 +126,15 @@ function DefaultBar({ back }: { back: boolean }) {
 function HomeBar() {
   return (
     <>
-      <div className="flex h-14 items-center justify-between px-4 pt-[env(safe-area-inset-top)] small:hidden">
+      {/* installed app / web view: keeps the page from showing through behind the phone's status bar */}
+      <div aria-hidden className="fixed inset-x-0 top-0 z-[51] h-[env(safe-area-inset-top)] bg-white small:hidden" />
+      <div className="flex h-[calc(56px+env(safe-area-inset-top))] items-center justify-between px-4 pt-[env(safe-area-inset-top)] small:hidden">
         <BrandLogo className="h-9 w-auto" />
         <a href={`tel:${SITE.phone}`} aria-label={`Call KeenCares, ${SITE.hours}`} className={`${iconBtn} -mr-2`}>
           <Icon name="phone" size={22} />
         </a>
       </div>
-      <div className="sticky top-0 z-50 bg-white/90 px-4 pb-2.5 pt-1.5 backdrop-blur-xl backdrop-saturate-150 small:hidden">
+      <div className="sticky top-[env(safe-area-inset-top)] z-50 bg-white/90 px-4 pb-2.5 pt-1.5 backdrop-blur-xl backdrop-saturate-150 small:hidden">
         <button
           type="button"
           onClick={() => window.dispatchEvent(new Event("kc:open-search"))}
