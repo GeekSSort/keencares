@@ -13,6 +13,7 @@ import BrandMarquee from "@modules/home/components/brand-marquee"
 import CategoryBento from "@modules/home/components/category-bento"
 import Hero, { pickHero } from "@modules/home/components/hero"
 import ProductSection from "@modules/home/components/product-section"
+import WhyKeenCares from "@modules/home/components/why-keencares"
 
 export const metadata: Metadata = {
   title: { absolute: "KeenCares | Original Healthcare, Supplements & Beauty in Bangladesh" },
@@ -120,7 +121,15 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
         layout="carousel"
         autoplay
       />
+      {/* one shelf per category; a thin shelf looks broken, and more than five makes the page endless */}
+      {perCategory
+        .filter((c) => c.products.length >= 4)
+        .slice(0, 5)
+        .map((c) => (
+          <ProductSection key={c.handle} title={c.name} subtitle={c.description || undefined} href={`/categories/${c.handle}`} products={c.products} layout="carousel" />
+        ))}
       <ProductSection title="New arrivals" href="/store?sortBy=created_at" products={newest} layout="carousel" />
+      <WhyKeenCares />
       <BlogTeaser />
     </>
   )
