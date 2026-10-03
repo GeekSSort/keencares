@@ -42,7 +42,7 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
             <path d="M15 27l7 7 15-16" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"
               className="[stroke-dasharray:40] [stroke-dashoffset:40] motion-safe:animate-[kc-draw_.6s_.35s_ease-out_forwards] motion-reduce:[stroke-dashoffset:0]" />
           </svg>
-          <h1 className="mt-4 text-[32px] font-extrabold leading-[1.1] tracking-[-0.02em]">Thank you, {name}!</h1>
+          <h1 className="mt-4 kc-shout text-[44px] leading-[0.95]">Thank you, {name}!</h1>
           <p className="mt-1.5 text-[16px] font-semibold text-blk-ink/70">Order #{order.display_id}</p>
           <p className="mt-3 text-[16px] leading-[1.5] text-blk-ink/75">
             {cod

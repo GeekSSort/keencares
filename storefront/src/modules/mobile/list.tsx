@@ -3,8 +3,8 @@ import { Icon, IconName } from "@modules/common/icons/kc-icons"
 import React from "react"
 
 /**
- * iOS "inset grouped" list: a rounded white group on the paper background,
- * hairline separators, optional heading and footnote.
+ * Phone grouped list: a white group with the shop's ink outline on the paper background,
+ * hairline separators inside, optional heading and footnote.
  */
 export function ListGroup({
   title,
@@ -19,8 +19,8 @@ export function ListGroup({
 }) {
   return (
     <section className={className}>
-      {title && <h2 className="px-4 pb-1.5 text-[16px] font-semibold text-blk-ink/70">{title}</h2>}
-      <div className="overflow-hidden rounded-2xl bg-white [&>*+*]:border-t [&>*+*]:border-blk-ink/10">{children}</div>
+      {title && <h2 className="kc-shout px-1 pb-2 text-[24px] text-blk-ink">{title}</h2>}
+      <div className="overflow-hidden rounded-[20px] border-2 border-blk-ink bg-white [&>*+*]:border-t [&>*+*]:border-blk-ink/10">{children}</div>
       {footer && <p className="px-4 pt-1.5 text-[14px] leading-snug text-blk-ink/70">{footer}</p>}
     </section>
   )
@@ -46,7 +46,7 @@ export function ListRow({ title, subtitle, value, icon, tint = "bg-blk-green tex
   const body = (
     <span className="flex min-h-[52px] items-center gap-3 px-4 py-2.5">
       {icon && (
-        <span className={`flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] ${tint}`}>
+        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink ${tint}`}>
           <Icon name={icon} size={18} />
         </span>
       )}
@@ -81,23 +81,25 @@ export function ListRow({ title, subtitle, value, icon, tint = "bg-blk-green tex
   return <div>{body}</div>
 }
 
-/** Phone large title (34px) with an optional line under it. Desktop pages keep their own heroes. */
+const bn = (t: React.ReactNode) => (typeof t === "string" && /[ঀ-৿]/.test(t) ? " kc-bn" : "")
+
+/** Phone page title in the shop's shout type, with an optional line under it. Desktop pages keep their own heroes. */
 export function LargeTitle({ title, sub, className = "" }: { title: React.ReactNode; sub?: React.ReactNode; className?: string }) {
   return (
-    <div className={`px-4 pb-3 pt-1 text-center small:hidden ${className}`}>
-      <h1 className="text-[36px] font-extrabold leading-[1.1] tracking-[-0.02em]">{title}</h1>
+    <div className={`px-4 pb-3 pt-2 small:hidden ${className}`}>
+      <h1 className={`kc-shout${bn(title)} text-[48px] leading-[0.95]`}>{title}</h1>
       {sub && <p className="mt-1 text-[16px] text-blk-ink/70">{sub}</p>}
     </div>
   )
 }
 
-/** Section heading for phone screens: 20px title, optional "See all" on the right. */
+/** Section heading for phone screens: shout title on the left, optional "See all" on the right. */
 export function SectionHead({ title, href, action = "See all" }: { title: React.ReactNode; href?: string; action?: string }) {
   return (
-    <div className="relative mb-3 text-center">
-      <h2 className={`text-[20px] font-extrabold leading-tight tracking-[-0.01em] ${href ? "px-16" : ""}`}>{title}</h2>
+    <div className="mb-3 flex items-end justify-between gap-3">
+      <h2 className={`kc-shout${bn(title)} min-w-0 text-[32px] leading-[0.95]`}>{title}</h2>
       {href && (
-        <LocalizedClientLink href={href} className="absolute -right-2 bottom-0 shrink-0 rounded-lg px-2 py-1 text-[16px] font-semibold text-blk-leaf active:bg-blk-green/10">
+        <LocalizedClientLink href={href} className="-mr-2 flex min-h-[44px] shrink-0 items-center rounded-lg px-2 text-[16px] font-bold text-blk-leaf underline underline-offset-4 active:bg-blk-green/10">
           {action}
         </LocalizedClientLink>
       )}

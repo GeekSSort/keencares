@@ -444,18 +444,14 @@ html {
 
 
 /* ------------------------------------------------------------------
-   Phones: calm app surfaces, bold accents.
-   The 2px ink outline + hard offset shadow is a desktop flourish; on a
-   phone it reads as a shrunk web page. Hairlines and flat fills instead —
-   colour blocks, prices and key buttons carry the brand.
+   Phones: the same brand, scaled for a small screen.
+   The ink outline and the hard offset shadow stay (hairlines and flat
+   fills made every phone page look like a settings screen), but lighter
+   than on desktop: 1.5px lines and a 3px shadow.
    ------------------------------------------------------------------ */
 @media (max-width: 1023px) {
-  [class*="_0_rgb(var(--kc-shadow))"] { box-shadow: none !important; }
-  .border-2 { border-width: 1px; }
-  .border-blk-ink { border-color: rgb(var(--kc-ink) / 0.13); }
-  /* form fields keep a clear edge */
-  /* 0.6 keeps the hairline calm but clears 3:1 against the surface; 0.22 was about 1.5:1 */
-  input.border-blk-ink, select.border-blk-ink, textarea.border-blk-ink, button[aria-haspopup].border-blk-ink { border-color: rgb(var(--kc-ink) / 0.6); }
+  [class*="_0_rgb(var(--kc-shadow))"]:not(:active) { box-shadow: 3px 3px 0 rgb(var(--kc-shadow)) !important; }
+  .border-2 { border-width: 1.5px; }
   /* tap feedback everywhere instead of hover lifts */
   a, button { -webkit-tap-highlight-color: transparent; }
   [class*="hover:-translate-y"]:hover { transform: none; }

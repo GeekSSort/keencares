@@ -26,7 +26,7 @@ export default function RecentlyViewed({ current }: { current: Seen }) {
     {/* phones: compact rail, ~2.2 cards in view */}
     <section className="content-container pb-6 pt-4 small:hidden" aria-labelledby="rv-title-m">
       <div className="mb-3 flex items-end justify-between gap-3">
-        <h2 id="rv-title-m" className="text-[20px] font-extrabold leading-tight tracking-[-0.01em]">Recently viewed</h2>
+        <h2 id="rv-title-m" className="kc-shout text-[32px] leading-[0.95]">Recently viewed</h2>
         <button type="button" onClick={clear} className="-mr-2 shrink-0 rounded-lg px-2 py-1 text-[16px] font-semibold text-blk-leaf active:bg-blk-green/10">
           Clear
         </button>

@@ -53,13 +53,27 @@ const spotlightOk = (p: HttpTypes.StoreProduct) =>
   p.metadata?.kc_restricted !== true &&
   p.metadata?.kc_restricted !== "true" &&
   !p.categories?.some((c) => c.handle === "sexual-wellness")
-const heroProduct = (p: HttpTypes.StoreProduct): HeroProduct => ({ handle: p.handle, title: p.title, thumbnail: p.thumbnail!, price: getProductPrice({ product: p }).cheapestPrice?.calculated_price })
+const heroProduct = (p: HttpTypes.StoreProduct): HeroProduct => ({
+  handle: p.handle,
+  title: p.title,
+  thumbnail: p.thumbnail!,
+  price: getProductPrice({ product: p }).cheapestPrice?.calculated_price,
+  // only single-variant products in stock can be added straight from the hero
+  variantId:
+    p.variants?.length === 1 && [p.variants[0] as any].some((v) => !v.manage_inventory || v.allow_backorder || (v.inventory_quantity ?? 0) > 0)
+      ? p.variants[0].id
+      : null,
+})
 
-/** Today's deal. The page keeps it out of the rails below so nothing shows twice. */
-export function pickHero(pool: HttpTypes.StoreProduct[]) {
+/**
+ * Today's deal. The page keeps it out of the rails below so nothing shows twice.
+ * `lead` = how many products at the front of the pool are the shop's own picks (best sellers, trending):
+ * a discounted pick beats a bigger discount on something nobody was looking for.
+ */
+export function pickHero(pool: HttpTypes.StoreProduct[], lead = 0) {
   const seen = new Set<string>()
   const unique = pool.filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)))
-  const deal = pickDeal(unique)
+  const deal = pickDeal(pool.slice(0, lead)) || pickDeal(unique)
   // the first slide is about products: the first three of the pool (best sellers come first), minus today's deal
   const featured = unique.filter((p) => spotlightOk(p) && p.handle !== deal?.handle).slice(0, 3).map(heroProduct)
   return { deal, featured }
@@ -67,15 +81,18 @@ export function pickHero(pool: HttpTypes.StoreProduct[]) {
 
 export default function Hero({
   pool,
+  lead = 0,
   categories,
   bundles,
 }: {
+  /** how many products at the front of the pool are best sellers / trending */
+  lead?: number
   /** every product loaded for the home page, used to find today's deal */
   pool: HttpTypes.StoreProduct[]
   categories: { handle: string; name: string; description?: string | null; products: HttpTypes.StoreProduct[] }[]
   bundles: Bundle[]
 }) {
-  const { deal, featured } = pickHero(pool)
+  const { deal, featured } = pickHero(pool, lead)
   const bun = pickBundle(bundles)
   const cats: CatSlide[] = categories
     .filter((c) => c.handle !== "supplements" && c.products.filter((p) => p.thumbnail).length >= 3)
@@ -93,6 +110,10 @@ export default function Hero({
         featured={featured}
         deal={deal}
         bundle={bun}
+        categories={categories.flatMap((c) => {
+          const thumbnail = c.products.find((p) => p.thumbnail)?.thumbnail
+          return thumbnail ? [{ handle: c.handle, name: c.name, thumbnail, tint: themeFor(c.handle).tint }] : []
+        })}
       />
       <div className="hidden small:block">
         <HeroStage featured={featured} cats={cats} deal={deal} bundle={bun} />

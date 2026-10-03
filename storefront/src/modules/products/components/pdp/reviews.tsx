@@ -305,7 +305,7 @@ export function MobileReviews({ productId, productTitle, initial }: { productId:
   return (
     <div>
       <div className="relative mb-3 text-center small:flex small:items-end small:justify-between small:gap-3 small:text-left">
-        <h2 className={`text-[20px] font-extrabold leading-tight tracking-[-0.01em] ${summary.count > 0 ? "px-16 small:px-0" : ""}`}>Ratings &amp; reviews</h2>
+        <h2 className={`kc-shout text-[32px] leading-[0.95] ${summary.count > 0 ? "px-16 small:px-0" : ""}`}>Ratings &amp; reviews</h2>
         {summary.count > 0 && (
           <button type="button" onClick={() => setAll(true)} className="absolute -right-2 bottom-0 shrink-0 small:static small:-mr-2 rounded-lg px-2 py-1 text-[16px] font-semibold text-blk-leaf active:bg-blk-green/10">
             See all

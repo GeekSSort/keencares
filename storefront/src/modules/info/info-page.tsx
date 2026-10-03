@@ -45,7 +45,7 @@ export default function InfoPage({
     <div className="pb-10 small:pb-16">
       {/* phones: reading mode — large title + intro; no banner, breadcrumbs or page pills (the top bar handles Back) */}
       <header className="px-4 pt-1 xsmall:px-6 small:hidden">
-        <h1 className="text-[36px] font-extrabold leading-[1.1] tracking-[-0.02em]">{title}</h1>
+        <h1 className={`kc-shout text-[48px] leading-[0.95] ${typeof title === "string" && /[ঀ-৿]/.test(title) ? "kc-bn" : ""}`}>{title}</h1>
         <div className="mt-3 text-[16px] leading-[1.5] text-blk-ink/75">{intro}</div>
         {updated && <p className="mt-2 text-[14px] text-blk-ink/70">Last updated {updated}</p>}
       </header>

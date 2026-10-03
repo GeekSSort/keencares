@@ -126,10 +126,10 @@ function HomeBar() {
         <button
           type="button"
           onClick={() => window.dispatchEvent(new Event("kc:open-search"))}
-          className="flex h-11 w-full items-center gap-2.5 rounded-xl bg-blk-paper px-3.5 text-left text-[16px] text-blk-ink/70 transition-colors active:bg-blk-ink/10"
+          className="flex h-12 w-full items-center gap-2 rounded-full border-2 border-blk-ink bg-white pl-4 pr-1 text-left text-[16px] text-blk-ink/70 transition-colors active:bg-blk-paper"
         >
-          <Icon name="search" size={20} className="text-blk-ink/70" />
-          Search vitamin D, sunscreen, baby wipes…
+          <span className="min-w-0 flex-1 truncate">Search vitamin D, sunscreen…</span>
+          <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blk-green text-white"><Icon name="search" size={18} /></span>
         </button>
       </div>
     </>

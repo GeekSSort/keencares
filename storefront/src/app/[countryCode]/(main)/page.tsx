@@ -71,7 +71,8 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
   }
   const heroPool = [...bestSellers, ...trending, ...newest, ...perCategory.flatMap((c) => c.products)]
   // the hero already features today's deal, so the rails below skip it
-  const { deal } = pickHero(heroPool)
+  const heroLead = bestSellers.length + trending.length
+  const { deal } = pickHero(heroPool, heroLead)
   const inHero = new Set([deal?.handle])
   const bestSellerRail = featured.filter((p) => !inHero.has(p.handle))
 
@@ -107,6 +108,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <Hero
         pool={heroPool}
+        lead={heroLead}
         categories={perCategory}
         bundles={bundles}
       />

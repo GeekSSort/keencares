@@ -39,7 +39,7 @@ export default function CategoryBento({ categories }: { categories: BentoCategor
   const mobile = (i: number) => (hero && i === 0 ? "col-span-2 row-span-2" : (hero ? n - 1 : n) % 2 === 1 && i === n - 1 ? "col-span-2" : "")
 
   return (
-    <section className="kc-screen py-7 small:py-[clamp(24px,5vh,96px)]">
+    <section className="kc-screen py-7 max-small:hidden small:py-[clamp(24px,5vh,96px)]">
       <div className="content-container w-full small:flex small:flex-1 small:flex-col">
         <div className="small:hidden"><SectionHead title="Shop by category" href="/categories" /></div>
         <h2 className="hidden small:block kc-shout text-[clamp(52px,10vh,96px)] text-blk-ink">Shop by category</h2>

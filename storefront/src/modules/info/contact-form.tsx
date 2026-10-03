@@ -67,7 +67,7 @@ export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: str
       }}
     >
       <div>
-        <h2 className="text-[20px] font-extrabold leading-tight tracking-[-0.01em] small:hidden">Send us a message</h2>
+        <h2 className="kc-shout text-[32px] leading-[0.95] small:hidden">Send us a message</h2>
         <p className="kc-shout hidden text-[36px] leading-none small:block small:text-[40px]">Send us a message</p>
         <p className="mt-1 text-[16px] text-blk-ink/70 small:text-blk-ink/70">We reply within 72 hours, by phone or SMS. In a hurry? Call <a href={`tel:${phone}`} className="font-bold text-blk-leaf underline underline-offset-2">{phoneDisplay}</a>.</p>
       </div>

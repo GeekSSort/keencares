@@ -64,7 +64,7 @@ export default function BoughtTogether({
     {/* phones: horizontal cards + one clear action */}
     <section ref={phoneBox} aria-labelledby="fbt-title-m" className="small:hidden">
       <div className="mb-3 text-center">
-        <h2 id="fbt-title-m" className="text-[20px] font-extrabold leading-tight tracking-[-0.01em]">Bought together</h2>
+        <h2 id="fbt-title-m" className="kc-shout text-[32px] leading-[0.95]">Bought together</h2>
         {fromOrders && <p className="text-[14px] text-blk-ink/70">Based on real KeenCares orders</p>}
       </div>
       <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 no-scrollbar xsmall:-mx-6 xsmall:px-6">

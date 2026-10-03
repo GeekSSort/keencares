@@ -21,7 +21,26 @@ export type DealTileData = {
 }
 export type BundleTileData = { title: string; percent: number; total: string; original: string; images: string[]; count: number }
 
-export type HeroProduct = { handle: string; title: string; thumbnail: string; price?: string }
+export type HeroProduct = { handle: string; title: string; thumbnail: string; price?: string; variantId?: string | null }
+
+/** The hero's buy action: the lead best seller with its price and an Add button, so the first screen can sell. */
+export function BuyChip({ product, className = "" }: { product: HeroProduct; className?: string }) {
+  if (!product.variantId) return null
+  return (
+    <div data-product-card className={`flex h-14 min-w-0 items-center gap-2.5 rounded-full border-2 border-blk-ink bg-white pl-1.5 pr-1.5 text-blk-ink ${className}`}>
+      <LocalizedClientLink href={`/products/${product.handle}`} className="flex min-w-0 flex-1 items-center gap-2.5">
+        <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full bg-white">
+          <Image src={product.thumbnail} alt="" fill sizes="44px" className="object-contain p-1 mix-blend-multiply" />
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-[14px] font-bold leading-tight">{product.title}</span>
+          {product.price && <span className="block text-[14px] font-black leading-tight text-blk-leaf">{product.price}</span>}
+        </span>
+      </LocalizedClientLink>
+      <QuickAdd variantId={product.variantId} title={product.title} />
+    </div>
+  )
+}
 
 export type CatSlide = {
   handle: string
@@ -46,6 +65,8 @@ type Slide = {
   theme: { bg: string; fg: string; accent: string }
   lines: string[]
   sub: string
+  /** a product to sell right in the slide */
+  buy?: HeroProduct
   actions: React.ReactNode
   visual: React.ReactNode
 }
@@ -112,6 +133,7 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
       theme: GREEN,
       lines: ["সঠিক পণ্য,", "সঠিক যত্ন"],
       sub: "Original supplements, health care and beauty from the USA, UK and Korea.",
+      buy: featured.find((p) => p.variantId),
       actions: (
         <>
           <LocalizedClientLink href="#best-sellers" className={solid}>
@@ -198,7 +220,8 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
                 ))}
               </h1>
               {slide.sub && <p className="mt-4 line-clamp-2 max-w-[30rem] text-[16px] font-semibold leading-relaxed group-data-[moved=true]/hero:motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.25s" }}>{slide.sub}</p>}
-              <div className="mt-6 flex flex-wrap gap-2.5 group-data-[moved=true]/hero:motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.35s" }}>{slide.actions}</div>
+              {slide.buy && <BuyChip product={slide.buy} className="mt-5 max-w-[26rem]" />}
+              <div className={`${slide.buy ? "mt-3" : "mt-6"} flex flex-wrap gap-2.5 group-data-[moved=true]/hero:motion-safe:animate-kc-fade-up`} style={{ animationDelay: "0.35s" }}>{slide.actions}</div>
             </div>
             <div key={`${slide.key}-v`}>{slide.visual}</div>
           </div>

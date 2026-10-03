@@ -43,7 +43,7 @@ const LoginTemplate = () => {
         <div className="w-full max-w-[440px]">
           {/* phones: iOS large title first, then the segmented control */}
           <div className="mb-5 text-center small:hidden">
-            <h1 className="text-[36px] font-extrabold leading-[1.1] tracking-[-0.02em]">{TITLES[view][0]}</h1>
+            <h1 className="kc-shout text-[48px] leading-[0.95]">{TITLES[view][0]}</h1>
             <p className="mt-1 text-[16px] text-blk-ink/70">{TITLES[view][1]}</p>
           </div>
           {(view === "signin" || view === "register") && (

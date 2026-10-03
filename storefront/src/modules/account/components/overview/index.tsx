@@ -28,9 +28,9 @@ function PhoneOverview({ customer, orders, active, completion }: { customer: Htt
   const name = [customer?.first_name, customer?.last_name].filter(Boolean).join(" ") || "Your profile"
   const email = customer?.email && !customer.email.endsWith("@phone.invalid") ? customer.email : ""
   return (
-    <div className="grid gap-7 small:hidden">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-7 small:hidden">
       <LargeTitle title="Account" className="-mx-4 -mb-3" />
-      <LocalizedClientLink href="/account/profile" className="flex items-center gap-3.5 rounded-2xl bg-white px-4 py-3.5 transition-colors active:bg-blk-paper">
+      <LocalizedClientLink href="/account/profile" className="flex items-center gap-3.5 rounded-[20px] border-2 border-blk-ink bg-white px-4 py-3.5 shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-colors active:bg-blk-paper">
         <span className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full bg-blk-green text-[24px] font-bold text-white">
           {customer?.first_name?.[0]?.toUpperCase() || <Icon name="user" size={26} />}
         </span>
