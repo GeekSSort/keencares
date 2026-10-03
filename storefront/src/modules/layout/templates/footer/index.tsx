@@ -41,7 +41,7 @@ export default async function Footer() {
   const lastOfRest = contact.indexOf(rest[rest.length - 1])
 
   return (
-    <footer className="overflow-hidden border-t-2 border-blk-ink bg-blk-green text-white">
+    <footer className="kc-light overflow-hidden bg-blk-ink text-white">
       {/* contact cards */}
       <div className="content-container pt-8 small:pt-16">
         <ul className={`grid grid-cols-2 gap-2.5 small:gap-3 ${contact.length === 4 ? "medium:grid-cols-4" : "medium:grid-cols-3"}`}>
@@ -70,7 +70,7 @@ export default async function Footer() {
 
       <div className="content-container grid grid-cols-1 gap-7 pt-8 small:grid-cols-12 small:gap-10 small:pt-16">
         <div className="text-center small:col-span-4 small:text-left">
-          <p className="kc-shout kc-bn text-balance text-[36px] small:text-[60px]">সঠিক পণ্য, সঠিক যত্ন</p>
+          <p className="kc-shout kc-bn text-balance text-[36px] text-blk-green [-webkit-text-stroke:2px_#fff] [paint-order:stroke_fill] small:text-[60px] small:[-webkit-text-stroke:3px_#fff]">সঠিক পণ্য, সঠিক যত্ন</p>
           <p className="mx-auto mt-3 max-w-sm text-[15px] small:mx-0 small:mt-4 small:text-[16px] font-medium leading-relaxed text-white">
             Original supplements, health care, beauty and baby care - imported, checked and delivered across Bangladesh with cash on delivery.
           </p>
@@ -93,10 +93,10 @@ export default async function Footer() {
                 <li key={c.id}>
                   <LocalizedClientLink
                     href={`/categories/${c.handle}`}
-                    className="inline-flex h-11 items-center gap-2 rounded-full bg-[#0A110D]/20 px-3.5 small:h-9 text-[14px] font-semibold transition-colors hover:bg-white hover:text-blk-ink"
+                    className="inline-flex h-11 items-center gap-2 rounded-full bg-white/10 px-3.5 small:h-9 text-[14px] font-semibold transition-colors hover:bg-white hover:text-blk-ink"
                     data-testid="category-link"
                   >
-                    <span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: t.bg === "#00873F" ? "#D4F53C" : t.bg }} />
+                    <span aria-hidden className="h-2.5 w-2.5 rounded-full ring-1 ring-white/40" style={{ background: t.bg === "#00873F" ? "#D4F53C" : t.bg }} />
                     {c.name}
                   </LocalizedClientLink>
                 </li>
@@ -165,10 +165,10 @@ export default async function Footer() {
       </div>
 
       {/* giant wordmark */}
-      <p aria-hidden className="kc-shout mt-6 select-none small:mt-10 whitespace-nowrap text-center text-[22vw] leading-[0.78] text-blk-lime">
+      <p aria-hidden className="kc-shout mt-6 select-none small:mt-10 whitespace-nowrap text-center text-[22vw] leading-[0.78] text-blk-green [-webkit-text-stroke:max(3px,0.5vw)_#fff] [paint-order:stroke_fill]">
         keencares
       </p>
-      <div className="kc-light bg-blk-ink">
+      <div className="relative border-t border-white/15 bg-blk-ink">
         <div className="content-container flex flex-col gap-2 py-5 text-[13px] text-white medium:flex-row medium:items-center medium:justify-between">
           <span>© {new Date().getFullYear()} KeenCares. All rights reserved.{licences.length ? ` · ${licences.join(" · ")}` : ""}</span>
           <span className="flex flex-wrap gap-x-4 gap-y-1">
