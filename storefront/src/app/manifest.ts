@@ -12,6 +12,7 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: `/${COUNTRY}?source=pwa`,
     scope: "/",
     display: "standalone",
+    display_override: ["standalone", "minimal-ui"],
     orientation: "portrait",
     background_color: "#FFFFFF",
     theme_color: "#00873F",
