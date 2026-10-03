@@ -1,9 +1,11 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ANALYTICS_MODULE } from "../../../modules/analytics"
+import type AnalyticsModuleService from "../../../modules/analytics/service"
 import type { AnalyticsEventInput } from "../../../modules/analytics/service"
 
+// "analytics" is also the key of Medusa's own analytics module, so resolve() needs our service type spelled out
 export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
-  const analytics = req.scope.resolve(ANALYTICS_MODULE)
+  const analytics = req.scope.resolve<AnalyticsModuleService>(ANALYTICS_MODULE)
   const body = req.body as { events: AnalyticsEventInput[] }
 
   if (!body?.events?.length) {
@@ -15,7 +17,7 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
 }
 
 export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
-  const analytics = req.scope.resolve(ANALYTICS_MODULE)
+  const analytics = req.scope.resolve<AnalyticsModuleService>(ANALYTICS_MODULE)
   
   res.setHeader("Content-Type", "text/event-stream")
   res.setHeader("Cache-Control", "no-cache")
