@@ -41,9 +41,9 @@ export default async function Footer() {
   const lastOfRest = contact.indexOf(rest[rest.length - 1])
 
   return (
-    <footer className="overflow-hidden border-t-2 border-blk-ink bg-white text-blk-ink">
+    <footer className="overflow-hidden border-t-2 border-blk-ink bg-white text-blk-ink small:flex small:min-h-[calc(100dvh-var(--kc-head))] small:flex-col small:justify-between">
       {/* contact cards */}
-      <div className="content-container pt-8 small:pt-16">
+      <div className="content-container w-full pt-8 small:pt-[clamp(20px,4vh,64px)]">
         <ul className={`grid grid-cols-2 gap-2.5 small:gap-3 ${contact.length === 4 ? "medium:grid-cols-4" : "medium:grid-cols-3"}`}>
           {contact.map((c, i) => (
             // phones: the long e-mail address gets its own full-width row; the rest pair up (an odd one out spans both columns)
@@ -68,9 +68,9 @@ export default async function Footer() {
         </ul>
       </div>
 
-      <div className="content-container grid grid-cols-1 gap-7 pt-8 small:grid-cols-12 small:gap-10 small:pt-16">
+      <div className="content-container grid w-full grid-cols-1 gap-7 pt-8 small:grid-cols-12 small:gap-10 small:pt-[clamp(20px,4vh,64px)]">
         <div className="text-center small:col-span-4 small:text-left">
-          <p className="kc-shout kc-bn text-balance text-[36px] text-blk-green small:text-[60px]">সঠিক পণ্য, সঠিক যত্ন</p>
+          <p className="kc-shout kc-bn text-balance text-[36px] text-blk-green small:text-[clamp(40px,6vh,60px)]">সঠিক পণ্য, সঠিক যত্ন</p>
           <p className="mx-auto mt-3 max-w-sm text-[15px] small:mx-0 small:mt-4 small:text-[16px] font-medium leading-relaxed">
             Original supplements, health care, beauty and baby care - imported, checked and delivered across Bangladesh with cash on delivery.
           </p>
@@ -125,7 +125,7 @@ export default async function Footer() {
       </div>
 
       {/* payments + delivery */}
-      <div className="content-container mt-8 flex flex-col gap-6 border-t border-blk-ink/15 pt-6 medium:flex-row medium:items-center medium:justify-between">
+      <div className="content-container mt-8 flex w-full flex-col gap-6 border-t border-blk-ink/15 pt-6 small:mt-[clamp(16px,3vh,32px)] small:pt-[clamp(12px,2vh,24px)] medium:flex-row medium:items-center medium:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 basis-full text-[13px] font-bold uppercase tracking-wide medium:basis-auto">We accept</span>
           <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border-2 border-blk-ink bg-blk-lime px-2 small:h-11 small:px-3 text-[12px] font-black text-blk-ink">
@@ -165,11 +165,11 @@ export default async function Footer() {
       </div>
 
       {/* giant wordmark */}
-      <p aria-hidden className="kc-shout mt-6 select-none small:mt-10 whitespace-nowrap text-center text-[22vw] leading-[0.78] text-blk-green">
+      <p aria-hidden className="kc-shout mt-6 select-none whitespace-nowrap text-center text-[22vw] leading-[0.78] small:mt-[clamp(8px,2vh,40px)] small:text-[min(22vw,17vh)] text-blk-green">
         keencares
       </p>
       <div className="border-t border-blk-ink/15">
-        <div className="content-container flex flex-col gap-2 py-5 text-[13px] medium:flex-row medium:items-center medium:justify-between">
+        <div className="content-container flex flex-col gap-2 py-5 text-[13px] small:py-[clamp(10px,1.6vh,20px)] medium:flex-row medium:items-center medium:justify-between">
           <span>© {new Date().getFullYear()} KeenCares. All rights reserved.{licences.length ? ` · ${licences.join(" · ")}` : ""}</span>
           <span className="flex flex-wrap gap-x-4 gap-y-1">
             <LocalizedClientLink href="/privacy" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-0">Privacy</LocalizedClientLink>
