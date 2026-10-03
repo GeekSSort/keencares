@@ -81,3 +81,14 @@ export async function sendContactMessage(input: ContactInput) {
     }
   }
 }
+
+export type HomeProduct = { id: string; title: string; handle: string; thumbnail: string | null }
+export type HomeReview = { id: string; name: string; rating: number; title: string | null; body: string; images: string[]; verified: boolean; created_at: string; product: HomeProduct }
+export type HomeVideo = { product: HomeProduct; video: { url: string; title?: string } }
+
+/** Newest good reviews and product videos for the home page carousels (cached for five minutes). */
+export async function getHomeHighlights() {
+  return sdk.client
+    .fetch<{ reviews: HomeReview[]; videos: HomeVideo[] }>("/store/home-highlights", { next: { revalidate: 300, tags: ["home-highlights"] }, cache: "force-cache" })
+    .catch(() => ({ reviews: [] as HomeReview[], videos: [] as HomeVideo[] }))
+}

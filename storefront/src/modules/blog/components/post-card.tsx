@@ -38,7 +38,7 @@ export default function PostCard({ post, size = "md" }: { post: BlogPost; size?:
   return (
     <LocalizedClientLink
       href={`/blog/${post.slug}`}
-      className={`group h-full ${big ? "grid grid-cols-1 small:grid-cols-12 small:items-center gap-6 small:gap-10" : "block"}`}
+      className={`group h-full ${big ? "grid grid-cols-1 small:grid-cols-12 small:items-center gap-6 small:gap-10" : "flex flex-col"}`}
       lang={post.lang}
     >
       <div className={`relative aspect-[16/10] overflow-hidden rounded-2xl small:rounded-[28px] border-2 border-blk-ink bg-blk-paper transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-[6px_6px_0_rgb(var(--kc-shadow))] ${big ? "small:col-span-7" : ""}`}>
@@ -56,21 +56,21 @@ export default function PostCard({ post, size = "md" }: { post: BlogPost; size?:
           </div>
         )}
       </div>
-      <div className={big ? "-mt-2 small:col-span-5 small:mt-0" : "pt-4"}>
-        {!!post.tags?.length && (
-          <div className="mb-2 flex flex-wrap gap-1.5">
-            {post.tags.slice(0, 3).map((t) => (
-              <span key={t} className="kc-light rounded-full border-2 border-blk-ink px-2.5 py-0.5 text-[12px] font-bold" style={{ background: tagColour(t) }}>
+      <div className={big ? "-mt-2 small:col-span-5 small:mt-0" : "flex flex-1 flex-col pt-4"}>
+        {(!!post.tags?.length || !big) && (
+          <div className={`mb-2 flex gap-1.5 ${big ? "flex-wrap" : "h-[26px] overflow-hidden"}`}>
+            {(post.tags || []).slice(0, 3).map((t) => (
+              <span key={t} className="kc-light shrink-0 rounded-full border-2 border-blk-ink px-2.5 py-0.5 text-[12px] font-bold" style={{ background: tagColour(t) }}>
                 {t}
               </span>
             ))}
           </div>
         )}
-        <h3 className={`${post.lang === "bn" ? "kc-shout kc-bn" : "kc-shout"} ${big ? "text-[34px] small:text-[56px]" : "text-[28px] small:text-[34px]"} text-blk-ink group-hover:underline decoration-4 underline-offset-4`}>
+        <h3 className={`${post.lang === "bn" ? "kc-shout kc-bn" : "kc-shout"} ${big ? "text-[34px] small:text-[56px]" : "line-clamp-2 min-h-[2lh] text-[28px] small:text-[34px]"} text-blk-ink group-hover:underline decoration-4 underline-offset-4`}>
           {post.title}
         </h3>
-        {post.excerpt && <p className={`mt-2 text-blk-ink/70 ${big ? "text-[17px]" : "text-[15px] line-clamp-2"}`}>{post.excerpt}</p>}
-        <p className="mt-3 flex gap-4 text-[13px] font-semibold text-blk-ink/70">
+        {(post.excerpt || !big) && <p className={`mt-2 text-blk-ink/70 ${big ? "text-[17px]" : "line-clamp-2 min-h-[2lh] text-[15px]"}`}>{post.excerpt}</p>}
+        <p className={`flex gap-4 text-[13px] font-semibold text-blk-ink/70 ${big ? "mt-3" : "mt-auto pt-3"}`}>
           <span>{formatDate(post.published_at, post.lang)}</span>
           <span>{minutesLabel(post.reading_minutes, post.lang)}</span>
         </p>

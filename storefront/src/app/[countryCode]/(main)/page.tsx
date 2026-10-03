@@ -5,6 +5,7 @@ import { getBaseURL } from "@lib/util/env"
 import { SITE } from "@lib/site"
 import { listCategories } from "@lib/data/categories"
 import { listCollections } from "@lib/data/collections"
+import { getHomeHighlights } from "@lib/data/kc"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { getTagIds } from "@lib/data/tags"
@@ -13,6 +14,8 @@ import BrandMarquee from "@modules/home/components/brand-marquee"
 import CategoryBento from "@modules/home/components/category-bento"
 import Hero, { pickHero } from "@modules/home/components/hero"
 import ProductSection from "@modules/home/components/product-section"
+import ReviewHighlights from "@modules/home/components/review-highlights"
+import VideoHighlights from "@modules/home/components/video-highlights"
 import WhyKeenCares from "@modules/home/components/why-keencares"
 
 export const metadata: Metadata = {
@@ -42,7 +45,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
     .filter((c) => !c.parent_category_id)
     .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
 
-  const [bestSellers, trending, newest, perCategory, bundles] = await Promise.all([
+  const [bestSellers, trending, newest, perCategory, bundles, highlights] = await Promise.all([
     tagIds["best-seller"] ? list({ tag_id: [tagIds["best-seller"]], limit: 10 }).then((r) => r.products) : [],
     tagIds["trending"] ? list({ tag_id: [tagIds["trending"]], limit: 12 }).then((r) => r.products) : [],
     list({ limit: 12, order: "-created_at" }).then((r) => r.products),
@@ -53,6 +56,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       })
     ),
     listBundles(countryCode),
+    getHomeHighlights(),
   ])
 
   const featured = bestSellers.length ? bestSellers : newest
@@ -130,6 +134,8 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
           <ProductSection key={c.handle} title={c.name} subtitle={c.description || undefined} href={`/categories/${c.handle}`} products={c.products} layout="carousel" />
         ))}
       <ProductSection title="New arrivals" href="/store?sortBy=created_at" products={newest} layout="carousel" />
+      <VideoHighlights videos={highlights.videos} />
+      <ReviewHighlights reviews={highlights.reviews} />
       <WhyKeenCares />
       <BlogTeaser />
     </>
