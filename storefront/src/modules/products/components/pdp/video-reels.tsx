@@ -1,13 +1,31 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { Fragment, useEffect, useRef, useState } from "react"
 import type { ParsedVideo } from "./video"
 import { Icon } from "@modules/common/icons/kc-icons"
 
-/** "Watch before you buy": vertical reel cards, tap to play in a full-screen sheet. */
-export default function VideoReels({ videos, poster }: { videos: ParsedVideo[]; poster?: string | null }) {
+/**
+ * "Watch before you buy": vertical reel cards, tap to play in a full-screen sheet.
+ * `extras` are other cards blended into the same row, one before each video (the home page puts written reviews there).
+ * `autoplay` moves the row on by one card every few seconds and starts over at the end; it waits while the visitor
+ * hovers, touches or tabs into the row or has a video open, and is off when they prefer reduced motion.
+ */
+export default function VideoReels({ videos, poster, extras = [], autoplay = false }: { videos: ParsedVideo[]; poster?: string | null; extras?: React.ReactNode[]; autoplay?: boolean }) {
   const [open, setOpen] = useState<number | null>(null)
   const track = useRef<HTMLUListElement>(null)
+  const held = useRef(false)
+  useEffect(() => {
+    if (!autoplay || open !== null || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const id = setInterval(() => {
+      const el = track.current
+      if (!el || held.current) return
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 8
+      // the next card that is not yet fully in view from the left edge
+      const next = [...el.children].find((c) => (c as HTMLElement).offsetLeft - el.offsetLeft > el.scrollLeft + 8) as HTMLElement | undefined
+      el.scrollTo({ left: atEnd || !next ? 0 : next.offsetLeft - el.offsetLeft, behavior: "smooth" })
+    }, 3500)
+    return () => clearInterval(id)
+  }, [autoplay, open])
   useEffect(() => {
     if (open === null) return
     const onKey = (e: KeyboardEvent) => {
@@ -22,16 +40,28 @@ export default function VideoReels({ videos, poster }: { videos: ParsedVideo[]; 
       document.body.style.overflow = ""
     }
   }, [open, videos.length])
-  if (!videos.length) return null
+  if (!videos.length && !extras.length) return null
   const colours = ["bg-blk-green", "kc-light bg-blk-ink"]
   const v = open !== null ? videos[open] : null
 
   return (
     <>
-      <div className="relative">
+      <div
+        className="relative"
+        onPointerEnter={(e) => e.pointerType === "mouse" && (held.current = true)}
+        onPointerLeave={(e) => e.pointerType === "mouse" && (held.current = false)}
+        onTouchStart={() => (held.current = true)}
+        onFocusCapture={() => (held.current = true)}
+        onBlurCapture={() => (held.current = false)}
+      >
         <ul ref={track} className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] xsmall:-mx-6 xsmall:px-6 small:mx-0 small:scroll-px-0 small:gap-4 small:px-0 small:pb-4 [&::-webkit-scrollbar]:hidden">
-          {videos.map((vid, i) => (
-            <li key={i} className="snap-start shrink-0">
+          {Array.from({ length: Math.max(videos.length, extras.length) }, (_, i) => i).map((i) => {
+            const vid = videos[i]
+            return (
+            <Fragment key={i}>
+            {extras[i] != null && <li className="flex shrink-0 snap-start">{extras[i]}</li>}
+            {vid && (
+            <li className="snap-start shrink-0">
               <button
                 onClick={() => setOpen(i)}
                 className={`group relative block aspect-[9/16] w-[150px] small:w-[230px] overflow-hidden rounded-[18px] small:rounded-[28px] border-2 border-blk-ink ${colours[i % colours.length]} text-left shadow-[5px_5px_0_rgb(var(--kc-shadow))] transition-all duration-500 hover:-translate-y-1.5 hover:-rotate-1 motion-safe:animate-kc-fade-up`}
@@ -55,7 +85,10 @@ export default function VideoReels({ videos, poster }: { videos: ParsedVideo[]; 
                 </span>
               </button>
             </li>
-          ))}
+            )}
+            </Fragment>
+            )
+          })}
         </ul>
       </div>
 
