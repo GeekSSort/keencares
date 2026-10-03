@@ -17,7 +17,6 @@ import OrderStory from "@modules/home/components/order-story"
 import ProductSection from "@modules/home/components/product-section"
 import PromoBanners from "@modules/home/components/promo-banners"
 import ReviewHighlights from "@modules/home/components/review-highlights"
-import VideoHighlights from "@modules/home/components/video-highlights"
 import WhyKeenCares from "@modules/home/components/why-keencares"
 
 export const metadata: Metadata = {
@@ -146,9 +145,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       {slot("after_shelves")}
       <ProductSection title="New arrivals" href="/store?sortBy=created_at" products={newest} layout="carousel" />
       {slot("after_new_arrivals")}
-      <VideoHighlights videos={highlights.videos} />
-      {slot("after_videos")}
-      <ReviewHighlights reviews={highlights.reviews} />
+      <ReviewHighlights reviews={highlights.reviews} videos={highlights.videos} />
       {slot("after_reviews")}
       <OrderStory />
       {slot("after_order_story")}
