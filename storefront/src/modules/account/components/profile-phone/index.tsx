@@ -7,6 +7,7 @@ import Input from "@modules/common/components/input"
 import AccountInfo from "../account-info"
 import { HttpTypes } from "@medusajs/types"
 import { updateCustomer } from "@lib/data/customer"
+import { normalizeBdPhone } from "@lib/util/bd-districts"
 
 type MyInformationProps = {
   customer: HttpTypes.StoreCustomer
@@ -18,23 +19,19 @@ const ProfileEmail: React.FC<MyInformationProps> = ({ customer }) => {
   const updateCustomerPhone = async (
     _currentState: Record<string, unknown>,
     formData: FormData
-  ) => {
-    const customer = {
-      phone: formData.get("phone") as string,
-    }
+  ): Promise<{ success: boolean; error: string | null }> => {
+    const phone = normalizeBdPhone(formData.get("phone") as string)
+    if (!phone) return { success: false, error: "Enter an 11-digit mobile number, e.g. 01712345678." }
 
     try {
-      await updateCustomer(customer)
+      await updateCustomer({ phone })
       return { success: true, error: null }
-    } catch (error: any) {
-      return { success: false, error: error.toString() }
+    } catch {
+      return { success: false, error: "Couldn't save your number. Please try again." }
     }
   }
 
-  const [state, formAction] = useActionState(updateCustomerPhone, {
-    error: false,
-    success: false,
-  })
+  const [state, formAction] = useActionState(updateCustomerPhone, { error: null, success: false })
 
   const clearState = () => {
     setSuccessState(false)
@@ -48,10 +45,10 @@ const ProfileEmail: React.FC<MyInformationProps> = ({ customer }) => {
     <form action={formAction} className="w-full">
       <AccountInfo
         label="Phone"
-        currentInfo={`${customer.phone}`}
+        currentInfo={customer.phone || "Not added yet"}
         isSuccess={successState}
         isError={!!state.error}
-        errorMessage={state.error}
+        errorMessage={state.error || undefined}
         clearState={clearState}
         data-testid="account-phone-editor"
       >
@@ -59,8 +56,9 @@ const ProfileEmail: React.FC<MyInformationProps> = ({ customer }) => {
           <Input
             label="Phone"
             name="phone"
-            type="phone"
-            autoComplete="phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
             required
             defaultValue={customer.phone ?? ""}
             data-testid="phone-input"

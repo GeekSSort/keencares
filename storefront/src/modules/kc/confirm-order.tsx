@@ -43,7 +43,7 @@ export default function ConfirmOrder({ initial, token }: { initial: ConfirmView;
         <h1 className="kc-shout mt-2 text-[56px] small:text-[96px]">
           {state === "confirmed" ? "Confirmed!" : state === "cancelled" ? "Cancelled" : "Confirm your order"}
         </h1>
-        <p className="kc-bn mt-3 max-w-lg text-[18px] font-medium opacity-85">
+        <p className="kc-bn mt-3 max-w-lg text-[18px] font-medium leading-[1.6] opacity-85">
           {state === "confirmed"
             ? "ধন্যবাদ! আমরা এখনই প্যাক করছি। কুরিয়ারে দিলে SMS-এ ট্র্যাকিং নম্বর পাবেন।"
             : state === "cancelled"

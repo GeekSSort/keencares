@@ -12,7 +12,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const pi = await phoneIdentity(req.scope, phone)
   if (!pi?.provider_metadata?.password_hash) {
     // account made with SMS codes only (or no account yet)
-    return res.status(401).json({ message: pi ? "This account has no password yet. Sign in with an SMS code, then set one." : "No account with this number. Create one below.", code: pi ? "no_password" : "no_account" })
+    return res.status(401).json({ message: pi ? "This account has no password yet. Sign in with an SMS code, then set one." : "No account with this number. Choose Create account to make one.", code: pi ? "no_password" : "no_account" })
   }
   if (!checkPassword(b.password, pi.provider_metadata.password_hash)) return fail()
   const auth = req.scope.resolve(Modules.AUTH)

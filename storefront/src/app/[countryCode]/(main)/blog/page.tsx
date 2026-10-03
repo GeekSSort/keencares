@@ -89,7 +89,7 @@ export default async function BlogIndex(props: { searchParams: Promise<{ tag?: s
           </div>
         ) : (
           <>
-            {tag && <p className="kc-shout mb-8 hidden text-[44px] small:block small:text-[64px]">#{tag}</p>}
+            <h2 className={tag ? "kc-shout mb-8 text-[44px] max-small:sr-only small:text-[64px]" : "sr-only"}>{tag ? `#${tag}` : "Latest posts"}</h2>
             {featured && (
               <div className="mb-7 small:mb-14">
                 <PostCard post={featured} size="lg" />

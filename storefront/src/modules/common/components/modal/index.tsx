@@ -34,7 +34,7 @@ const Modal = ({
           leaveFrom="opacity-100"
           leaveTo="opacity-0"
         >
-          <div className="fixed inset-0 bg-opacity-75 backdrop-blur-md  h-screen" />
+          <div className="fixed inset-0 h-screen bg-[#0A110D]/50 backdrop-blur-sm" />
         </Transition.Child>
 
         <div className="fixed inset-0 overflow-y-hidden">
@@ -59,13 +59,13 @@ const Modal = ({
               <Dialog.Panel
                 data-testid={dataTestId}
                 className={clx(
-                  "flex flex-col justify-start w-full transform p-5 text-left align-middle transition-all max-h-[75vh] h-fit",
+                  "flex flex-col justify-start w-full transform overflow-y-auto p-5 text-left align-middle transition-all max-h-[85svh] h-fit",
                   {
                     "max-w-md": size === "small",
                     "max-w-xl": size === "medium",
                     "max-w-3xl": size === "large",
                     "bg-transparent shadow-none": search,
-                    "bg-white shadow-xl border rounded-rounded": !search,
+                    "rounded-[28px] border-2 border-blk-ink bg-white text-blk-ink shadow-[4px_4px_0_rgb(var(--kc-shadow))]": !search,
                   }
                 )}
               >
@@ -83,10 +83,10 @@ const Title: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { close } = useModal()
 
   return (
-    <Dialog.Title className="flex items-center justify-between">
-      <div className="text-large-semi">{children}</div>
+    <Dialog.Title className="mb-3 flex items-center justify-between">
+      <div className="text-[20px] font-black">{children}</div>
       <div>
-        <button onClick={close} data-testid="close-modal-button">
+        <button type="button" onClick={close} aria-label="Close" className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full active:bg-blk-paper" data-testid="close-modal-button">
           <X size={20} />
         </button>
       </div>
@@ -103,7 +103,7 @@ const Description: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 }
 
 const Body: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  return <div className="flex justify-center">{children}</div>
+  return <div className="flex justify-center">{children}</div> // the form inside sets its own width
 }
 
 const Footer: React.FC<{ children: React.ReactNode }> = ({ children }) => {

@@ -1,6 +1,7 @@
 "use client"
 
 import { Fragment, useEffect, useRef, useState } from "react"
+import { useFocusTrap } from "@lib/hooks/use-focus-trap"
 import type { ParsedVideo } from "./video"
 import { Icon } from "@modules/common/icons/kc-icons"
 
@@ -13,6 +14,8 @@ import { Icon } from "@modules/common/icons/kc-icons"
 export default function VideoReels({ videos, poster, extras = [], autoplay = false }: { videos: ParsedVideo[]; poster?: string | null; extras?: React.ReactNode[]; autoplay?: boolean }) {
   const [open, setOpen] = useState<number | null>(null)
   const track = useRef<HTMLUListElement>(null)
+  const trap = useRef<HTMLDivElement>(null)
+  useFocusTrap(trap, open !== null)
   const held = useRef(false)
   useEffect(() => {
     if (!autoplay || open !== null || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
@@ -93,7 +96,7 @@ export default function VideoReels({ videos, poster, extras = [], autoplay = fal
       </div>
 
       {v && (
-        <div role="dialog" aria-modal="true" aria-label={v.title || "Video"} className="fixed inset-0 z-[80] flex items-center justify-center bg-[#0A110D]/90 p-4 backdrop-blur-sm motion-safe:animate-[kc-fade-up_.3s_ease-out]" onClick={() => setOpen(null)}>
+        <div ref={trap} tabIndex={-1} role="dialog" aria-modal="true" aria-label={v.title || "Video"} className="fixed inset-0 z-[80] flex items-center justify-center bg-[#0A110D]/90 p-4 backdrop-blur-sm motion-safe:animate-[kc-fade-up_.3s_ease-out]" onClick={() => setOpen(null)}>
           <div className={`relative w-full ${v.vertical ? "max-w-[400px] aspect-[9/16]" : "max-w-[960px] aspect-video"} overflow-hidden rounded-[28px] border-2 border-white bg-black motion-safe:animate-kc-pop`} onClick={(e) => e.stopPropagation()}>
             {v.kind === "file" ? (
               <video src={v.embed} controls autoPlay playsInline className="h-full w-full object-contain" />

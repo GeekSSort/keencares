@@ -43,7 +43,7 @@ export default async function FaqPage(props: { params: Promise<{ countryCode: st
                     <Icon name="down" size={18} className="shrink-0 text-blk-ink/70 transition-transform duration-300 group-open:rotate-180" />
                   </summary>
                   <div className="px-4 pb-4 text-[16px] leading-[1.55] text-blk-ink/75">
-                    <p>{i.a}</p>
+                    <p className="max-w-[68ch]">{i.a}</p>
                     {i.link && (
                       <LocalizedClientLink href={i.link.href} className="mt-2 inline-flex items-center gap-1 font-semibold text-blk-leaf">{i.link.label}<Icon name="forward" size={16} /></LocalizedClientLink>
                     )}
@@ -79,7 +79,7 @@ export default async function FaqPage(props: { params: Promise<{ countryCode: st
                     <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blk-paper text-[20px] leading-none transition-transform duration-300 group-open:rotate-45 group-open:bg-blk-lime">+</span>
                   </summary>
                   <div className="px-5 pb-5 text-[16px] leading-relaxed text-blk-ink/85">
-                    <p>{i.a}</p>
+                    <p className="max-w-[68ch]">{i.a}</p>
                     {i.link && (
                       <LocalizedClientLink href={i.link.href} className="mt-2 inline-block font-bold text-blk-leaf underline underline-offset-4">{i.link.label} →</LocalizedClientLink>
                     )}

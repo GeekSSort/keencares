@@ -2,6 +2,7 @@
 
 import { addToCart } from "@lib/data/cart"
 import { createStockAlert } from "@lib/data/pdp"
+import { SITE } from "@lib/site"
 import { flyToCart } from "@lib/util/fly-to-cart"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { convertToLocale } from "@lib/util/money"
@@ -39,6 +40,8 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
   const [qty, setQty] = useState(1)
   const [adding, setAdding] = useState<"cart" | "buy" | null>(null)
   const [added, setAdded] = useState(false)
+  // which variant (at which quantity) this page has already put in the bag, so Buy now right after Add to bag does not add it twice
+  const inBag = useRef<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const restricted = product.metadata?.kc_restricted === true || product.metadata?.kc_restricted === "true"
 
@@ -81,7 +84,11 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
     setAdding(mode)
     if (mode === "cart") flyToCart(document.querySelector("[aria-roledescription=carousel] img") as HTMLImageElement | null)
     try {
-      await addToCart({ variantId: selectedVariant.id, quantity: qty, countryCode })
+      const key = `${selectedVariant.id}:${qty}`
+      if (!(mode === "buy" && inBag.current === key)) {
+        await addToCart({ variantId: selectedVariant.id, quantity: qty, countryCode })
+        inBag.current = key
+      }
       if (mode === "buy") {
         router.push(`/${countryCode}/checkout?step=address`)
         return
@@ -138,6 +145,11 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
       <div className="-order-2 small:order-none">
         <ProductPrice product={product} variant={selectedVariant} mrp={Number(product.metadata?.kc_mrp) || undefined} />
         <StockLine known={isValidVariant} inStock={stock.inStock} left={stock.left} />
+        {!restricted && (
+          <p className="mt-1.5 text-[14px] leading-snug text-blk-ink/70">
+            Cash on delivery. Open the parcel before you pay. Returns within {SITE.returns.requestDays} days.
+          </p>
+        )}
       </div>
 
       {restricted ? (

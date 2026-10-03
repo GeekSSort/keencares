@@ -154,8 +154,9 @@ function ProductBar({ bagCount }: { bagCount: number }) {
       else await navigator.clipboard.writeText(data.url)
     } catch {}
   }
-  const round = `flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
-    solid ? "text-blk-ink active:bg-blk-ink/10" : "bg-white/90 text-[#10201A] shadow-[0_1px_6px_rgba(0,0,0,0.12)] backdrop-blur active:bg-white"
+  // over the photo the buttons are fixed white discs with ink icons: the photo well stays white in dark mode too
+  const round = `flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
+    solid ? "text-blk-ink active:bg-blk-ink/10" : "bg-[#FFFFFF]/90 text-[#10201A] shadow-[0_1px_6px_rgba(0,0,0,0.12)] backdrop-blur active:bg-[#FFFFFF]"
   }`
   return (
     <header

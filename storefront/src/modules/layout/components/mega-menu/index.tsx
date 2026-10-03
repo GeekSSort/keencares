@@ -56,7 +56,7 @@ export default function MegaMenu({ categories }: { categories: MegaCategory[] })
       onKeyDown={(e) => e.key === "Escape" && setOpen(null)}
     >
       <nav aria-label="Categories" className="content-container flex justify-center">
-        <ul className="relative flex items-center gap-1 h-14">
+        <ul className="no-scrollbar relative flex h-14 max-w-full items-center overflow-x-auto medium:gap-1">
           {/* Pill slides to the hovered category and takes its colour */}
           <span
             aria-hidden
@@ -82,12 +82,12 @@ export default function MegaMenu({ categories }: { categories: MegaCategory[] })
                   onFocus={() => show(i, true)}
                   aria-expanded={on}
                   aria-haspopup="true"
-                  className="relative z-10 flex h-10 items-center gap-2 rounded-full px-4 text-[16px] font-semibold transition-colors duration-200"
+                  className="relative z-10 flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[14px] font-semibold transition-colors duration-200 large:gap-2 large:px-4 large:text-[16px]"
                   style={{ color: on ? t.fg : "rgb(var(--kc-ink))" }}
                 >
                   <span
                     aria-hidden
-                    className="h-2.5 w-2.5 rounded-full ring-2 ring-white/60 transition-transform duration-300"
+                    className="hidden h-2.5 w-2.5 rounded-full ring-2 ring-white/60 transition-transform duration-300 medium:block"
                     style={{ background: on ? t.fg : t.bg, transform: on ? "scale(0.8)" : "scale(1)" }}
                   />
                   {c.name}

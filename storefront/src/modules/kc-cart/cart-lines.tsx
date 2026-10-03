@@ -1,26 +1,59 @@
 "use client"
 
-import { deleteLineItem } from "@lib/data/cart"
+import { addToCart, deleteLineItem } from "@lib/data/cart"
 import { groupCartItems } from "@lib/util/cart-groups"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
-import { useState, useTransition } from "react"
-import LineItem from "./line-item"
+import { useParams } from "next/navigation"
+import { useEffect, useState, useTransition } from "react"
+import LineItem, { RemovedLine } from "./line-item"
 
 /** Cart lines with bundle items grouped into one card. */
 export default function CartLines({ cart, compact = false }: { cart: HttpTypes.StoreCart; compact?: boolean }) {
   const groups = groupCartItems(cart.items || [])
   const currency = cart.currency_code
+  const countryCode = useParams().countryCode as string
+  // the line just removed, offered back for a few seconds
+  // ponytail: lives in this list, so it is lost when the last line goes and the empty-bag screen replaces the list; move to a page-level toast if that matters
+  const [removed, setRemoved] = useState<RemovedLine | null>(null)
+  const [restoring, restore] = useTransition()
+  useEffect(() => {
+    if (!removed) return
+    const t = setTimeout(() => setRemoved(null), 8000)
+    return () => clearTimeout(t)
+  }, [removed])
   return (
-    <ul className="divide-y divide-blk-ink/10 small:divide-y-2 small:divide-dashed">
-      {groups.map((g) =>
-        g.kind === "item" ? (
-          <LineItem key={g.key} item={g.item} currency={currency} compact={compact} />
-        ) : (
-          <BundleGroup key={g.key} group={g} currency={currency} compact={compact} />
-        )
-      )}
-    </ul>
+    <>
+      <ul className="divide-y divide-blk-ink/10 small:divide-y-2 small:divide-dashed">
+        {groups.map((g) =>
+          g.kind === "item" ? (
+            <LineItem key={g.key} item={g.item} currency={currency} compact={compact} onRemoved={setRemoved} />
+          ) : (
+            <BundleGroup key={g.key} group={g} currency={currency} compact={compact} />
+          )
+        )}
+      </ul>
+      <div role="status">
+        {removed && (
+          <p className="mt-2 flex items-center gap-3 rounded-2xl bg-blk-paper py-1 pl-4 pr-1 text-[14px] motion-safe:animate-kc-fade-up" data-testid="line-removed">
+            <span className="min-w-0 flex-1 truncate">Removed {removed.title}</span>
+            <button
+              type="button"
+              disabled={restoring}
+              onClick={() =>
+                restore(async () => {
+                  await addToCart({ variantId: removed.variantId, quantity: removed.quantity, countryCode }).catch(() => null)
+                  setRemoved(null)
+                })
+              }
+              className="h-11 shrink-0 rounded-full px-4 font-bold text-blk-leaf underline underline-offset-4 disabled:opacity-60"
+            >
+              {restoring ? "Putting it back…" : "Undo"}
+            </button>
+          </p>
+        )}
+      </div>
+    </>
   )
 }
 

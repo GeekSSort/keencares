@@ -12,17 +12,21 @@ const variantLabel = (item: HttpTypes.StoreCartLineItem) => {
   return t && !["Default", "Default variant", item.product_title].includes(t) ? t : null
 }
 
+export type RemovedLine = { variantId: string; quantity: number; title: string }
+
 /** One product line: photo, name, price (with the "was" price), quantity stepper and remove. */
 export default function LineItem({
   item,
   currency,
   compact = false,
   locked = false,
+  onRemoved,
 }: {
   item: HttpTypes.StoreCartLineItem
   currency: string
   compact?: boolean
   locked?: boolean // bundle items: no stepper / remove
+  onRemoved?: (line: RemovedLine) => void
 }) {
   const [pending, start] = useTransition()
   const [removing, setRemoving] = useState(false)
@@ -47,6 +51,7 @@ export default function LineItem({
     start(async () => {
       try {
         await deleteLineItem(item.id)
+        if (item.variant_id) onRemoved?.({ variantId: item.variant_id, quantity: Number(item.quantity), title: item.product_title || item.title || "Item" })
       } catch (e: any) {
         setRemoving(false)
         setError(e?.message || "Couldn't remove")
@@ -86,14 +91,14 @@ export default function LineItem({
           <div className="min-w-0 small:hidden">{price}</div>
           {!locked && (
             <div className="flex shrink-0 items-center gap-1 small:contents">
-              <div className="flex h-8 items-center overflow-hidden rounded-full bg-blk-paper small:h-9 small:border-2 small:border-blk-ink small:bg-white" role="group" aria-label={`Quantity for ${item.product_title}`}>
-                <button onClick={() => (Number(item.quantity) <= 1 ? remove() : setQty(Number(item.quantity) - 1))} disabled={pending} className="flex h-full w-8 items-center justify-center text-[18px] font-bold transition-colors active:bg-blk-ink/10 hover:bg-blk-lime disabled:opacity-40 small:w-9" aria-label={Number(item.quantity) <= 1 ? "Remove" : "One less"}>
+              <div className="flex h-11 items-center overflow-hidden rounded-full bg-blk-paper small:border-2 small:border-blk-ink small:bg-white" role="group" aria-label={`Quantity for ${item.product_title}`}>
+                <button onClick={() => (Number(item.quantity) <= 1 ? remove() : setQty(Number(item.quantity) - 1))} disabled={pending} className="flex h-full w-11 items-center justify-center text-[18px] font-bold transition-colors active:bg-blk-ink/10 hover:bg-blk-lime disabled:opacity-40" aria-label={Number(item.quantity) <= 1 ? "Remove" : "One less"}>
                   {Number(item.quantity) <= 1 ? trash : "−"}
                 </button>
                 <span key={String(item.quantity)} className="w-7 text-center text-[16px] font-black tabular-nums motion-safe:animate-kc-pop" data-testid="product-quantity">{item.quantity}</span>
-                <button onClick={() => setQty(Number(item.quantity) + 1)} disabled={pending || Number(item.quantity) >= max} className="flex h-full w-8 items-center justify-center text-[18px] font-bold transition-colors active:bg-blk-ink/10 hover:bg-blk-lime disabled:opacity-40 small:w-9" aria-label="One more">+</button>
+                <button onClick={() => setQty(Number(item.quantity) + 1)} disabled={pending || Number(item.quantity) >= max} className="flex h-full w-11 items-center justify-center text-[18px] font-bold transition-colors active:bg-blk-ink/10 hover:bg-blk-lime disabled:opacity-40" aria-label="One more">+</button>
               </div>
-              <button onClick={remove} disabled={pending} aria-label="Remove" className={`order-first h-8 w-8 ${Number(item.quantity) <= 1 ? "hidden" : "flex"} items-center justify-center rounded-full text-blk-ink/70 active:bg-blk-paper small:order-none small:block small:h-auto small:w-auto small:rounded-none small:text-[14px] small:font-bold small:text-blk-ink/70 small:underline-offset-4 small:hover:text-red-700 small:hover:underline`} data-testid="product-delete-button">
+              <button onClick={remove} disabled={pending} aria-label="Remove" className={`order-first h-11 w-11 ${Number(item.quantity) <= 1 ? "hidden" : "flex"} items-center justify-center rounded-full text-blk-ink/70 active:bg-blk-paper small:order-none small:block small:h-11 small:w-auto small:px-2 small:rounded-none small:text-[14px] small:font-bold small:text-blk-ink/70 small:underline-offset-4 small:hover:text-red-700 small:hover:underline`} data-testid="product-delete-button">
                 <span className="small:hidden">{trash}</span>
                 <span className="hidden small:inline">Remove</span>
               </button>

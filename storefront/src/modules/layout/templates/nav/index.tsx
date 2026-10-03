@@ -62,14 +62,14 @@ export default async function Nav() {
     <HideOnScroll>
       <header className="relative bg-white border-b-2 border-blk-ink">
         {/* Logo | search | account + bag */}
-        <nav className="content-container grid grid-cols-[1fr_auto_1fr] small:grid-cols-[1fr_minmax(0,560px)_1fr] items-center h-16 small:h-[84px] gap-x-6">
+        <nav className="content-container grid grid-cols-[1fr_auto_1fr] small:grid-cols-[auto_minmax(0,1fr)_auto] medium:grid-cols-[1fr_minmax(0,560px)_1fr] items-center h-16 small:h-[84px] gap-x-4 medium:gap-x-6">
           <div className="flex items-center gap-4">
             <div className="small:hidden flex items-center gap-4">
               <SideMenu categories={menu.map((c) => ({ name: c.name, handle: c.handle }))} />
               <MobileSearch />
             </div>
-            <LocalizedClientLink href="/" className="group hidden small:block" data-testid="nav-store-link" aria-label="KeenCares home">
-              <BrandLogo className="h-12 w-auto origin-left transition-transform duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] motion-safe:group-hover:-rotate-3 motion-safe:group-hover:scale-105" />
+            <LocalizedClientLink href="/" className="group hidden shrink-0 small:block" data-testid="nav-store-link" aria-label="KeenCares home">
+              <BrandLogo className="h-12 w-auto max-w-none origin-left transition-transform duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] motion-safe:group-hover:-rotate-3 motion-safe:group-hover:scale-105" />
             </LocalizedClientLink>
           </div>
 
@@ -81,7 +81,7 @@ export default async function Nav() {
             <SearchBox />
           </div>
 
-          <div className="flex items-center justify-end gap-x-3 small:gap-x-5 text-blk-ink">
+          <div className="flex items-center justify-end gap-x-3 whitespace-nowrap text-blk-ink medium:gap-x-5">
             <LocalizedClientLink
               href="/bundles"
               className="hidden small:inline-flex -rotate-2 items-center rounded-full bg-blk-lime px-3 py-1 text-[14px] font-black transition-transform hover:rotate-2 hover:scale-105 motion-safe:hover:animate-kc-wiggle"

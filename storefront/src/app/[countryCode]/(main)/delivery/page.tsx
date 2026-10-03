@@ -1,4 +1,4 @@
-import { daysLabel, SITE } from "@lib/site"
+import { daysLabel, daysRange, SITE } from "@lib/site"
 import InfoPage, { InfoSection } from "@modules/info/info-page"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Metadata } from "next"
@@ -90,7 +90,7 @@ export default async function DeliveryPage(props: { params: Promise<{ countryCod
       bg="bg-blk-lime"
       updated={UPDATED}
       intro={<>We deliver to all 64 districts of Bangladesh, with cash on delivery everywhere. Here&apos;s what it costs, how long it takes and how to follow your parcel.</>}
-      bangla={<p>সারা বাংলাদেশে ক্যাশ অন ডেলিভারি। ঢাকা সিটির ভিতরে ৳{D.insideFee} ({daysLabel(D.insideDays)} কর্মদিবস), ঢাকার বাইরে ৳{D.outsideFee} ({daysLabel(D.outsideDays)} কর্মদিবস)। পার্সেল রাইডারের সামনে দেখে নিন।</p>}
+      bangla={<p>সারা বাংলাদেশে ক্যাশ অন ডেলিভারি। ঢাকা সিটির ভিতরে ৳{D.insideFee} ({daysRange(D.insideDays)} কর্মদিবস), ঢাকার বাইরে ৳{D.outsideFee} ({daysRange(D.outsideDays)} কর্মদিবস)। পার্সেল রাইডারের সামনে দেখে নিন।</p>}
       sections={sections}
     >
       <div className="mb-8 grid grid-cols-2 gap-3">

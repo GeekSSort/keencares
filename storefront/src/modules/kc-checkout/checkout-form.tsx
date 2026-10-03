@@ -145,7 +145,9 @@ export default function CheckoutForm({
   const input = (err?: string) =>
     `mt-1.5 h-[50px] w-full rounded-xl border-2 bg-white px-4 text-[16px] outline-none transition-all focus:border-blk-green focus:shadow-[0_0_0_3px_rgba(0,135,63,0.18)] small:mt-0 small:h-[52px] small:rounded-2xl small:focus:border-blk-ink small:focus:shadow-[0_0_0_4px_rgba(0,135,63,0.22)] ${err ? "!border-red-600 motion-safe:animate-kc-wiggle" : "border-blk-ink"}`
   const label = "text-[14px] font-semibold text-blk-ink/70 small:text-[14px] small:font-bold small:text-blk-ink"
-  const err = (k: string) => (errors[k] ? <p className="mt-1 text-[14px] font-semibold text-red-700">{errors[k]}</p> : null)
+  const err = (k: string) => (errors[k] ? <p id={`co-${k}-err`} className="mt-1 text-[14px] font-semibold text-red-700">{errors[k]}</p> : null)
+  /** ties a field to its error message for screen readers */
+  const aria = (k: string) => (errors[k] ? { "aria-invalid": true, "aria-describedby": `co-${k}-err` } : {})
   const cta = PAY[provider]?.cta || "Place order"
 
   return (
@@ -162,17 +164,17 @@ export default function CheckoutForm({
         <div className="grid gap-4 small:grid-cols-2">
           <div className="small:col-span-2">
             <label htmlFor="co-name" className={label}>Full name</label>
-            <input id="co-name" autoComplete="name" autoCapitalize="words" enterKeyHint="next" value={f.name} onChange={set("name")} className={input(errors.name)} data-testid="shipping-first-name-input" />
+            <input id="co-name" autoComplete="name" autoCapitalize="words" enterKeyHint="next" value={f.name} onChange={set("name")} {...aria("name")} className={input(errors.name)} data-testid="shipping-first-name-input" />
             {err("name")}
           </div>
           <div>
             <label htmlFor="co-phone" className={label}>Mobile number</label>
-            <input id="co-phone" type="tel" inputMode="tel" autoComplete="tel" enterKeyHint="next" placeholder="01XXXXXXXXX" value={f.phone} onChange={set("phone")} className={input(errors.phone)} data-testid="shipping-phone-input" />
+            <input id="co-phone" type="tel" inputMode="tel" autoComplete="tel" enterKeyHint="next" placeholder="01XXXXXXXXX" value={f.phone} onChange={set("phone")} {...aria("phone")} className={input(errors.phone)} data-testid="shipping-phone-input" />
             {err("phone")}
           </div>
           <div>
             <label htmlFor="co-email" className={label}>Email <span className="font-normal text-blk-ink/70">(optional)</span></label>
-            <input id="co-email" type="email" inputMode="email" autoComplete="email" autoCapitalize="off" spellCheck={false} value={f.email} onChange={set("email")} className={input(errors.email)} data-testid="shipping-email-input" />
+            <input id="co-email" type="email" inputMode="email" autoComplete="email" autoCapitalize="off" spellCheck={false} value={f.email} onChange={set("email")} {...aria("email")} className={input(errors.email)} data-testid="shipping-email-input" />
             {err("email")}
           </div>
         </div>
@@ -184,14 +186,14 @@ export default function CheckoutForm({
           <div>
             {/* phones: a row that opens a searchable sheet */}
             <div className="small:hidden">
-              <span className={label}>District</span>
-              <button type="button" id="co-district-m" onClick={() => setDistrictOpen(true)} aria-haspopup="dialog" className={`${input(errors.district)} flex items-center justify-between gap-2 text-left active:bg-blk-paper`}>
-                <span className={`min-w-0 truncate ${f.district ? "" : "text-blk-ink/70"}`}>{f.district ? (isInsideDhaka(f.district) ? "Dhaka City (inside Dhaka)" : f.district) : "Choose district"}</span>
+              <span id="co-district-m-label" className={label}>District</span>
+              <button type="button" id="co-district-m" aria-labelledby="co-district-m-label co-district-m-value" {...aria("district")} onClick={() => setDistrictOpen(true)} aria-haspopup="dialog" className={`${input(errors.district)} flex items-center justify-between gap-2 text-left active:bg-blk-paper`}>
+                <span id="co-district-m-value" className={`min-w-0 truncate ${f.district ? "" : "text-blk-ink/70"}`}>{f.district ? (isInsideDhaka(f.district) ? "Dhaka City (inside Dhaka)" : f.district) : "Choose district"}</span>
                 <Icon name="forward" size={18} className="shrink-0 text-blk-ink/70" />
               </button>
             </div>
             <label htmlFor="co-district" className={`${label} hidden small:inline`}>District</label>
-            <select id="co-district" value={f.district} onChange={set("district")} className={`${input(errors.district)} hidden appearance-none small:block bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2214%22 height=%2214%22 viewBox=%220 0 24 24%22><path d=%22M6 9l6 6 6-6%22 fill=%22none%22 stroke=%22%2310201A%22 stroke-width=%223%22/></svg>')] bg-[right_16px_center] bg-no-repeat pr-10`} data-testid="shipping-city-input">
+            <select id="co-district" {...aria("district")} value={f.district} onChange={set("district")} className={`${input(errors.district)} hidden appearance-none small:block bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2214%22 height=%2214%22 viewBox=%220 0 24 24%22><path d=%22M6 9l6 6 6-6%22 fill=%22none%22 stroke=%22%2310201A%22 stroke-width=%223%22/></svg>')] bg-[right_16px_center] bg-no-repeat pr-10`} data-testid="shipping-city-input">
               <option value="">Choose district…</option>
               <optgroup label="Inside Dhaka">
                 <option value={INSIDE_DHAKA}>Dhaka City (inside Dhaka)</option>
@@ -210,7 +212,7 @@ export default function CheckoutForm({
           </div>
           <div className="small:col-span-2">
             <label htmlFor="co-address" className={label}>Full address</label>
-            <textarea id="co-address" rows={2} autoComplete="street-address" enterKeyHint="next" placeholder="House, road, block, landmark" value={f.address} onChange={set("address")} className={`${input(errors.address)} h-auto min-h-[88px] py-3 small:min-h-0`} data-testid="shipping-address-input" />
+            <textarea id="co-address" rows={2} autoComplete="street-address" enterKeyHint="next" placeholder="House, road, block, landmark" value={f.address} onChange={set("address")} {...aria("address")} className={`${input(errors.address)} h-auto min-h-[88px] py-3 small:min-h-0`} data-testid="shipping-address-input" />
             {err("address")}
           </div>
         </div>

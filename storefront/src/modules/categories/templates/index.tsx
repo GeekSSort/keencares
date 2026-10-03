@@ -88,6 +88,8 @@ export default async function CategoryTemplate({
       <MobileSortBar
         sortBy={sort}
         links={children.map((c) => ({ href: `/categories/${c.handle}`, label: c.name }))}
+        brands={brands}
+        activeBrand={activeBrand?.handle}
       />
       <RefinementList sortBy={sort} brands={brands} activeBrand={activeBrand?.handle} data-testid="sort-by-container" />
       <div className="w-full">

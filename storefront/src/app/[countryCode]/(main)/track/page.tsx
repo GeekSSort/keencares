@@ -5,8 +5,9 @@ import { Metadata } from "next"
 
 export const metadata: Metadata = { title: "Track your order", description: "Check where your KeenCares order is with your phone number and order number.", robots: { index: false, follow: false }, }
 
-export default async function TrackPage(props: { params: Promise<{ countryCode: string }> }) {
+export default async function TrackPage(props: { params: Promise<{ countryCode: string }>; searchParams: Promise<{ phone?: string; order?: string }> }) {
   const { countryCode } = await props.params
+  const { phone, order } = await props.searchParams
   return (
     <div className="min-h-[70dvh] bg-blk-paper pb-10 dark:bg-transparent small:min-h-0 small:bg-transparent small:pb-0">
       <LargeTitle title="Track order" sub="Use the mobile number you ordered with and the order number from your SMS." />
@@ -18,7 +19,7 @@ export default async function TrackPage(props: { params: Promise<{ countryCode: 
         </div>
       </section>
       <div className="content-container pt-3 small:py-10">
-        <TrackForm />
+        <TrackForm initial={{ phone, order }} />
       </div>
     </div>
   )

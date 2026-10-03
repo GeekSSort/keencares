@@ -61,7 +61,7 @@ export function QuickAnswers() {
                   <span className="flex-1">{i.q}</span>
                   <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blk-paper text-[20px] leading-none transition-transform duration-300 group-open:rotate-45 group-open:bg-blk-lime">+</span>
                 </summary>
-                <p className="px-4 pb-4 text-[16px] leading-relaxed text-blk-ink/85 small:px-5 small:pb-5">{i.a}</p>
+                <p className="max-w-[68ch] px-4 pb-4 text-[16px] leading-relaxed text-blk-ink/85 small:px-5 small:pb-5">{i.a}</p>
               </details>
             ))}
           </div>

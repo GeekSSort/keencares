@@ -2,9 +2,8 @@
 
 import { useState } from "react"
 
-export default function Share({ title }: { title: string }) {
+export default function Share({ title, url }: { title: string; url: string }) {
   const [copied, setCopied] = useState(false)
-  const url = typeof window !== "undefined" ? window.location.href : ""
   const enc = encodeURIComponent
 
   const btn = "inline-flex h-10 items-center gap-2 rounded-full border-2 border-blk-ink px-4 text-[14px] font-bold transition-transform hover:-translate-y-0.5"
@@ -21,7 +20,7 @@ export default function Share({ title }: { title: string }) {
         type="button"
         className={`${btn} ${copied ? "bg-blk-lime" : "bg-white"}`}
         onClick={async () => {
-          await navigator.clipboard.writeText(window.location.href)
+          await navigator.clipboard.writeText(url)
           setCopied(true)
           setTimeout(() => setCopied(false), 1800)
         }}

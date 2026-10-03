@@ -1,5 +1,6 @@
 "use server"
 
+import { friendlyError } from "@lib/util/friendly-error"
 import { sdk } from "@lib/config"
 import { revalidateTag } from "next/cache"
 
@@ -119,6 +120,6 @@ export async function createStockAlert(input: { product_id: string; variant_id?:
     await sdk.client.fetch("/store/stock-alerts", { method: "POST", body: input })
     return { ok: true, error: null as string | null }
   } catch (e: any) {
-    return { ok: false, error: e?.message || "Please try again" }
+    return { ok: false, error: friendlyError(e?.message || "", "Please try again") }
   }
 }

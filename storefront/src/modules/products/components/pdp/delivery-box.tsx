@@ -43,7 +43,8 @@ export default function DeliveryBox({ price, online = "" }: { price?: number; /*
         <ListRow icon="truck" tint="bg-blk-green text-white" title="Inside Dhaka" subtitle={`Arrives ${rows[0].when}`} value={fee(INSIDE)} />
         <ListRow icon="pin" tint="bg-blk-lime text-blk-ink" title="Outside Dhaka" subtitle={`Arrives ${rows[1].when}`} value={fee(OUTSIDE)} />
         <ListRow icon="cash" tint="bg-blk-lime text-blk-ink" title="Cash on delivery" subtitle={online ? `Or pay with ${online}` : "Pay the rider when it arrives"} />
-        <ListRow icon="shield" tint="bg-blk-green text-white" title="100% original" subtitle="Only genuine products" />
+        <ListRow icon="box" tint="bg-blk-green text-white" title="Check before you pay" subtitle="Open the parcel in front of the rider" />
+        <ListRow icon="return" tint="bg-blk-lime text-blk-ink" title="Easy returns" subtitle={`Unused and sealed? Ask within ${SITE.returns.requestDays} days`} />
       </ListGroup>
     <div className="hidden overflow-hidden rounded-3xl border-2 border-blk-ink bg-white small:block">
       <div className="kc-light flex items-center justify-between bg-blk-ink px-5 py-3 text-white">

@@ -50,7 +50,7 @@ const LoginTemplate = () => {
             <div className="mb-6 grid grid-cols-2 rounded-[10px] bg-blk-ink/[0.07] p-0.5 small:mb-7 small:rounded-full small:border-2 small:border-blk-ink small:bg-blk-paper small:p-1" role="tablist">
               {(["signin", "register"] as const).map((v) => (
                 <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}
-                  className={`h-8 rounded-[8px] text-[14px] font-semibold transition-all duration-300 small:h-11 small:rounded-full small:text-[16px] small:font-black ${view === v ? "bg-white text-blk-ink shadow-[0_1px_4px_rgba(0,0,0,0.12)] small:bg-blk-ink small:text-white small:shadow" : "text-blk-ink/70 hover:text-blk-ink"}`}
+                  className={`h-11 rounded-[8px] text-[14px] font-semibold transition-all duration-300 small:rounded-full small:text-[16px] small:font-black ${view === v ? "bg-white text-blk-ink shadow-[0_1px_4px_rgba(0,0,0,0.12)] small:bg-blk-ink small:text-white small:shadow" : "text-blk-ink/70 hover:text-blk-ink"}`}
                   data-testid={v === "signin" ? "tab-signin" : "tab-register"}>
                   {v === "signin" ? "Sign in" : "Create account"}
                 </button>

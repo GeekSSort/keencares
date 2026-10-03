@@ -1,6 +1,6 @@
 "use client"
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { useListNav } from "@modules/store/components/list-nav"
 
 import { SortOptions } from "./sort-products"
 
@@ -25,24 +25,17 @@ const group = "text-[12px] font-black uppercase tracking-[0.14em] text-blk-leaf"
 
 /** Desktop filter panel: a sticky card in the shop's colour-block style. Phones use MobileSortBar. */
 const RefinementList = ({ sortBy, brands = [], activeBrand, "data-testid": dataTestId }: RefinementListProps) => {
-  const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
+  const { go, busy } = useListNav()
 
-  const update = (name: string, value?: string) => {
-    const params = new URLSearchParams(searchParams)
-    if (value) params.set(name, value)
-    else params.delete(name)
-    params.delete("page")
-    router.push(`${pathname}?${params.toString()}`, { scroll: false })
-  }
+  const update = (name: string, value?: string) =>
+    go((params) => {
+      if (value) params.set(name, value)
+      else params.delete(name)
+      params.delete("page")
+    })
   const setSort = (value: SortOptions) => update("sortBy", value)
   const dirty = sortBy !== "created_at" || !!activeBrand
-  const clear = () => {
-    const params = new URLSearchParams(searchParams)
-    ;["sortBy", "brand", "page"].forEach((k) => params.delete(k))
-    router.push(`${pathname}${params.size ? `?${params}` : ""}`, { scroll: false })
-  }
+  const clear = () => go((params) => ["sortBy", "brand", "page"].forEach((k) => params.delete(k)))
 
   return (
     <aside
@@ -50,6 +43,7 @@ const RefinementList = ({ sortBy, brands = [], activeBrand, "data-testid": dataT
       className="sticky top-[calc(var(--kc-head)+16px)] mb-8 max-h-[calc(100svh-var(--kc-head)-32px)] overflow-y-auto mr-8 hidden w-[264px] shrink-0 self-start rounded-[28px] border-2 border-blk-ink bg-white p-5 shadow-[4px_4px_0_rgb(var(--kc-shadow))] small:block"
       data-testid={dataTestId}
     >
+      {busy}
       <div className="flex items-center justify-between">
         <h2 className="kc-shout text-[32px] leading-none">Filter</h2>
         {dirty && (

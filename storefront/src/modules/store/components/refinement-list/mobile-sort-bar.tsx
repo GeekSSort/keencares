@@ -3,7 +3,7 @@
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon } from "@modules/common/icons/kc-icons"
 import Sheet from "@modules/mobile/sheet"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { useListNav } from "@modules/store/components/list-nav"
 import { useCallback, useState } from "react"
 
 import { SortOptions } from "./sort-products"
@@ -19,30 +19,44 @@ const chip =
 
 /**
  * Phone-only sticky chip row under the top bar: a Sort chip that opens a bottom
- * sheet (same `sortBy` URL param as the desktop list), then optional link chips
- * (subcategories). Hidden on desktop.
+ * sheet (same `sortBy` URL param as the desktop list), a Brand chip with its own
+ * sheet (same `brand` param), then optional link chips (subcategories). Hidden on desktop.
  */
 export default function MobileSortBar({
   sortBy,
   links = [],
+  brands = [],
+  activeBrand,
 }: {
   sortBy: SortOptions
   links?: { href: string; label: string }[]
+  brands?: { handle: string; title: string }[]
+  activeBrand?: string
 }) {
-  const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
+  const { go, busy } = useListNav()
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
+  const [brandOpen, setBrandOpen] = useState(false)
+  const closeBrand = useCallback(() => setBrandOpen(false), [])
+  const brand = brands.find((b) => b.handle === activeBrand)
+  const chooseBrand = (handle: string) => {
+    setBrandOpen(false)
+    if (handle === (activeBrand ?? "")) return
+    go((params) => {
+      if (handle) params.set("brand", handle)
+      else params.delete("brand")
+      params.delete("page")
+    })
+  }
   const current = PHONE_SORT_OPTIONS.find((o) => o.value === sortBy) ?? PHONE_SORT_OPTIONS[0]
 
   const choose = (value: SortOptions) => {
     setOpen(false)
     if (value === sortBy) return
-    const params = new URLSearchParams(searchParams)
-    params.set("sortBy", value)
-    params.delete("page")
-    router.push(`${pathname}?${params.toString()}`, { scroll: false })
+    go((params) => {
+      params.set("sortBy", value)
+      params.delete("page")
+    })
   }
 
   return (
@@ -59,6 +73,19 @@ export default function MobileSortBar({
           {current.short}
           <Icon name="down" size={14} className="opacity-70" />
         </button>
+        {brands.length > 1 && (
+          <button
+            type="button"
+            onClick={() => setBrandOpen(true)}
+            className={`${chip} ${brand ? "bg-blk-lime text-blk-ink" : "bg-blk-paper text-blk-ink"}`}
+            aria-haspopup="dialog"
+            data-testid="mobile-brand-chip"
+          >
+            <Icon name="sliders" size={16} />
+            <span className="max-w-[140px] truncate">{brand ? brand.title : "Brand"}</span>
+            <Icon name="down" size={14} className="opacity-70" />
+          </button>
+        )}
         {links.map((l) => (
           <LocalizedClientLink key={l.href} href={l.href} className={`${chip} bg-blk-paper text-blk-ink`}>
             {l.label}
@@ -86,6 +113,28 @@ export default function MobileSortBar({
           })}
         </div>
       </Sheet>
+
+      <Sheet open={brandOpen} onClose={closeBrand} title="Brand">
+        <div role="radiogroup" aria-label="Brand" className="max-h-[60svh] overflow-y-auto rounded-2xl bg-blk-paper [&>*+*]:border-t [&>*+*]:border-blk-ink/10">
+          {[{ handle: "", title: "All brands" }, ...brands].map((b) => {
+            const on = (activeBrand ?? "") === b.handle
+            return (
+              <button
+                key={b.handle || "all"}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => chooseBrand(b.handle)}
+                className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left text-[16px] transition-colors active:bg-blk-ink/5"
+              >
+                <span className={`min-w-0 flex-1 truncate ${on ? "font-semibold" : ""}`}>{b.title}</span>
+                {on && <Icon name="check" size={20} className="shrink-0 text-blk-leaf" />}
+              </button>
+            )
+          })}
+        </div>
+      </Sheet>
+      {busy}
     </div>
   )
 }

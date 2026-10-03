@@ -101,7 +101,7 @@ export default async function ProductPreview({
       {singleVariant && !soldOut && (
         // Same square as the photo, so the button always sits on its corner
         <div className="pointer-events-none absolute inset-x-0 top-0 aspect-square">
-          <div className="pointer-events-auto absolute bottom-2.5 right-2.5 transition-all duration-300 ease-out small:translate-y-2 small:opacity-0 small:group-hover:translate-y-0 small:group-hover:opacity-100 small:group-focus-within:translate-y-0 small:group-focus-within:opacity-100 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100">
+          <div className="pointer-events-auto absolute bottom-2.5 right-2.5">
             <QuickAdd variantId={singleVariant.id} title={product.title} />
           </div>
         </div>

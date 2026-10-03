@@ -122,9 +122,16 @@
   --fg-interactive: #00733a;
   --fg-interactive-hover: #10201a;
   --border-interactive: #00873F;
-  --bg-subtle: #f3f6f1;
-  --fg-base: #10201a;
-  --fg-subtle: #4a5a51;
+  /* these follow the theme: fixed hexes here used to beat Medusa UI's own dark values and left dark text on dark surfaces */
+  --bg-subtle: rgb(var(--kc-paper));
+  --fg-base: rgb(var(--kc-ink));
+  --fg-subtle: rgb(var(--kc-muted));
+}
+:root:root.dark {
+  --button-inverted: #00873F;
+  --button-inverted-hover: #00733a;
+  --fg-interactive: rgb(var(--kc-leaf));
+  --fg-interactive-hover: rgb(var(--kc-ink));
 }
 
 html {
@@ -149,6 +156,9 @@ html {
   font-stretch: 90%;
   letter-spacing: -0.01em;
   word-spacing: 0.22em;
+}
+/* tight by default for one-line display text; zero specificity so a leading-* class on running text wins */
+:where(.kc-bn) {
   line-height: 1.02;
 }
 
@@ -444,10 +454,17 @@ html {
   .border-2 { border-width: 1px; }
   .border-blk-ink { border-color: rgb(var(--kc-ink) / 0.13); }
   /* form fields keep a clear edge */
-  input.border-blk-ink, select.border-blk-ink, textarea.border-blk-ink { border-color: rgb(var(--kc-ink) / 0.22); }
+  /* 0.6 keeps the hairline calm but clears 3:1 against the surface; 0.22 was about 1.5:1 */
+  input.border-blk-ink, select.border-blk-ink, textarea.border-blk-ink, button[aria-haspopup].border-blk-ink { border-color: rgb(var(--kc-ink) / 0.6); }
   /* tap feedback everywhere instead of hover lifts */
   a, button { -webkit-tap-highlight-color: transparent; }
   [class*="hover:-translate-y"]:hover { transform: none; }
   /* phones use system-like body copy size */
   body { font-size: 16px; }
+}
+
+/* product list: bar that slides across the top while a sort, filter or page change loads */
+@keyframes kc-list-busy {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
 }

@@ -36,3 +36,5 @@ export const SITE = {
 }
 
 export const daysLabel = ([a, b]: [number, number]) => (a === b ? `${a} day${a === 1 ? "" : "s"}` : `${a}-${b} days`)
+/** the bare range ("1-2"), for text that brings its own unit, e.g. Bangla */
+export const daysRange = ([a, b]: [number, number]) => (a === b ? `${a}` : `${a}-${b}`)

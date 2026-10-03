@@ -1,7 +1,8 @@
 "use client"
 
 import { getReviews, markHelpful, Review, ReviewPage, ReviewPhoto } from "@lib/data/pdp"
-import { useEffect, useState, useTransition } from "react"
+import { useFocusTrap } from "@lib/hooks/use-focus-trap"
+import { useEffect, useRef, useState, useTransition } from "react"
 import ReviewForm from "./review-form"
 import Stars from "./stars"
 import { Icon } from "@modules/common/icons/kc-icons"
@@ -223,6 +224,8 @@ function ReviewCard({ r, index, onPhoto }: { r: Review; index: number; onPhoto: 
 
 function Lightbox({ photos, index, onClose, onIndex }: { photos: ReviewPhoto[]; index: number; onClose: () => void; onIndex: (i: number) => void }) {
   const p = photos[index]
+  const trap = useRef<HTMLDivElement>(null)
+  useFocusTrap(trap)
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose()
@@ -234,7 +237,7 @@ function Lightbox({ photos, index, onClose, onIndex }: { photos: ReviewPhoto[]; 
     return () => { document.removeEventListener("keydown", k); document.body.style.overflow = "" }
   }, [index, photos.length, onClose, onIndex])
   return (
-    <div role="dialog" aria-modal="true" aria-label="Customer photo" className="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-4 bg-[#0A110D]/90 p-4 backdrop-blur-sm" onClick={onClose}>
+    <div ref={trap} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Customer photo" className="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-4 bg-[#0A110D]/90 p-4 backdrop-blur-sm" onClick={onClose}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img key={p.url} src={p.url} alt={`Photo from ${p.name}`} className="max-h-[75vh] max-w-full rounded-[24px] border-2 border-white object-contain motion-safe:animate-kc-pop" onClick={(e) => e.stopPropagation()} />
       <p className="rounded-full bg-white px-4 py-1.5 text-[14px] font-bold">{p.rating}★ · {p.name} · {index + 1}/{photos.length}</p>

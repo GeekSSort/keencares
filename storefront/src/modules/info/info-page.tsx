@@ -83,19 +83,19 @@ export default function InfoPage({
 
         <div className="min-w-0">
           {bangla && (
-            <div className="kc-bn mb-7 rounded-2xl bg-blk-paper p-4 text-[16px] leading-relaxed small:mb-8 small:rounded-[24px] small:border-2 small:border-blk-ink small:p-5" lang="bn">
+            <div className="mb-7 rounded-2xl bg-blk-paper p-4 text-[16px] leading-[1.7] small:mb-8 small:rounded-[24px] small:border-2 small:border-blk-ink small:p-5" lang="bn">
               <p className="mb-1 text-[16px] font-semibold text-blk-leaf small:font-bold">সংক্ষেপে</p>
               {bangla}
             </div>
           )}
 
           {sections && sections.length > 2 && (
-            <div className="mb-8 hidden rounded-[24px] border-2 border-dashed border-blk-ink/25 p-5 small:block">
+            <div className="mb-8 rounded-2xl border-2 border-dashed border-blk-ink/25 p-4 small:rounded-[24px] small:p-5">
               <p className="mb-3 text-[16px] font-bold">On this page</p>
-              <ul className="grid gap-x-6 gap-y-1.5 text-[16px] font-semibold medium:grid-cols-2">
+              <ul className="grid gap-x-6 text-[16px] font-semibold small:gap-y-1.5 medium:grid-cols-2">
                 {sections.map((s) => (
                   <li key={s.id}>
-                    <a href={`#${s.id}`} className="underline-offset-4 hover:text-blk-leaf hover:underline">
+                    <a href={`#${s.id}`} className="flex min-h-[44px] items-center underline-offset-4 hover:text-blk-leaf hover:underline small:min-h-0">
                       {s.title}
                     </a>
                   </li>
@@ -115,11 +115,27 @@ export default function InfoPage({
                   className="scroll-mt-[72px] small:scroll-mt-[170px] small:rounded-[24px] small:border-2 small:border-blk-ink small:bg-white small:p-7"
                 >
                   <h2 className="text-[20px] font-extrabold leading-tight tracking-[-0.01em] small:text-[28px] small:font-black small:tracking-normal">{s.title}</h2>
-                  <div className="kc-prose-info mt-2 text-[16px] leading-[1.55] text-blk-ink/85 small:mt-3 small:text-[16px] small:leading-relaxed">{s.body}</div>
+                  <div className="kc-prose-info mt-2 max-w-[68ch] text-[16px] leading-[1.55] text-blk-ink/85 small:mt-3 small:text-[16px] small:leading-relaxed">{s.body}</div>
                 </section>
               ))}
             </div>
           )}
+
+          {/* phones: the other help pages, at the end of the read */}
+          <nav aria-label="More help" className="mt-10 small:hidden">
+            <p className="mb-2 text-[16px] font-bold">More help</p>
+            <ul className="overflow-hidden rounded-2xl bg-blk-paper [&>*+*]:border-t [&>*+*]:border-blk-ink/10">
+              {INFO_PAGES.filter((p) => p.href !== current).map((p) => (
+                <li key={p.href}>
+                  <LocalizedClientLink href={p.href} className="flex min-h-[52px] items-center gap-3 px-4 text-[16px] active:bg-blk-ink/5">
+                    <Icon name={p.icon} size={18} className="shrink-0 text-blk-leaf" />
+                    <span className="flex-1">{p.label}</span>
+                    <Icon name="forward" size={18} className="shrink-0 text-blk-ink/70" />
+                  </LocalizedClientLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
       </div>
     </div>

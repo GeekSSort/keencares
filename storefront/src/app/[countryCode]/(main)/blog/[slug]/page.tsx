@@ -115,7 +115,7 @@ export default async function BlogPostPage(props: Props) {
         <div className={headings.length >= 2 ? "small:col-span-8 small:col-start-5" : "small:col-span-8 small:col-start-3"}>
           <div className={`kc-prose ${bn ? "kc-prose-bn" : ""}`} dangerouslySetInnerHTML={{ __html: html }} />
           <div className="mt-8 border-t-2 border-blk-ink pt-6 small:mt-12">
-            <Share title={post.title} />
+            <Share title={post.title} url={`${getBaseURL()}/${countryCode}/blog/${post.slug}`} />
           </div>
         </div>
       </div>

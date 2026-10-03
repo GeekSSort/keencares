@@ -1,5 +1,6 @@
 "use server"
 
+import { friendlyError } from "@lib/util/friendly-error"
 import { sdk } from "@lib/config"
 
 export type ConfirmView = {
@@ -77,7 +78,7 @@ export async function sendContactMessage(input: ContactInput) {
     const msg = String(e?.message || "")
     return {
       ticket: null,
-      error: /too many/i.test(msg) ? "You've sent a few messages already — please call us instead." : msg || "Couldn't send. Please call us.",
+      error: /too many/i.test(msg) ? "You've sent a few messages already. Please call us instead." : friendlyError(msg, "Couldn't send. Please call us."),
     }
   }
 }

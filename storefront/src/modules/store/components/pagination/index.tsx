@@ -2,7 +2,7 @@
 
 import { clx } from "@medusajs/ui"
 import { Icon } from "@modules/common/icons/kc-icons"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { useListNav } from "@modules/store/components/list-nav"
 
 export function Pagination({
   page,
@@ -13,9 +13,7 @@ export function Pagination({
   totalPages: number
   'data-testid'?: string
 }) {
-  const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
+  const { go, busy } = useListNav()
 
   // Helper function to generate an array of numbers within a range
   const arrayRange = (start: number, stop: number) =>
@@ -23,9 +21,7 @@ export function Pagination({
 
   // Function to handle page changes
   const handlePageChange = (newPage: number) => {
-    const params = new URLSearchParams(searchParams)
-    params.set("page", newPage.toString())
-    router.push(`${pathname}?${params.toString()}`)
+    go((params) => params.set("page", newPage.toString()), true)
   }
 
   // Function to render a page button
@@ -114,6 +110,7 @@ export function Pagination({
   // Render the component
   return (
     <>
+      {busy}
       {/* Phones: big previous / next buttons */}
       <nav className="mt-8 flex w-full items-center justify-between gap-3 small:hidden" aria-label="Pagination">
         <button type="button" className={`${step} bg-blk-paper text-blk-ink`} disabled={page <= 1} onClick={() => handlePageChange(page - 1)}>

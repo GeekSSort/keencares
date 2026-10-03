@@ -18,6 +18,8 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
   const provider = payments[0]?.provider_id || "pp_system_default"
   const cod = provider === "pp_system_default"
   const a = order.shipping_address
+  // the tracking page opens with this order already looked up
+  const trackHref = `/track?phone=${encodeURIComponent(a?.phone || "")}&order=${order.display_id}`
   const name = a?.first_name || "there"
   const steps = [
     { label: "Order placed", done: true },
@@ -97,7 +99,7 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
         </ListGroup>
 
         <div className="grid gap-3">
-          <LocalizedClientLink href="/track" className="flex h-[50px] items-center justify-center rounded-[14px] bg-blk-green text-[16px] font-semibold text-white transition-opacity active:opacity-80">Track this order</LocalizedClientLink>
+          <LocalizedClientLink href={trackHref} className="flex h-[50px] items-center justify-center rounded-[14px] bg-blk-green text-[16px] font-semibold text-white transition-opacity active:opacity-80">Track this order</LocalizedClientLink>
           <LocalizedClientLink href="/store" className="flex h-[50px] items-center justify-center rounded-[14px] bg-white text-[16px] font-semibold text-blk-leaf transition-colors active:bg-blk-paper">Continue shopping</LocalizedClientLink>
         </div>
 
@@ -165,7 +167,7 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
           </div>
         </div>
 
-        <aside className="grid gap-6 self-start">
+        <aside className="relative grid gap-6 self-start">
           <div className="rounded-[28px] border-2 border-blk-ink bg-white p-6">
             <dl className="grid gap-2 text-[16px]">
               <div className="flex justify-between"><dt className="text-blk-ink/70">Items</dt><dd className="font-bold">{money(Number(order.item_subtotal ?? order.subtotal))}</dd></div>
@@ -183,7 +185,7 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
             <p className="text-blk-ink/70">{PAY_LABEL[provider] || provider}</p>
           </div>
           <div className="grid gap-3">
-            <LocalizedClientLink href="/track" className="flex h-14 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime text-[16px] font-black shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-transform hover:-translate-y-0.5">Track this order</LocalizedClientLink>
+            <LocalizedClientLink href={trackHref} className="flex h-14 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime text-[16px] font-black shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-transform hover:-translate-y-0.5">Track this order</LocalizedClientLink>
             <LocalizedClientLink href="/store" className="flex h-14 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-[16px] font-bold">Continue shopping</LocalizedClientLink>
             <a href={`/${order.shipping_address?.country_code || "bd"}/order/${order.id}/invoice`} target="_blank" rel="noreferrer" className="flex h-12 items-center justify-center gap-2 rounded-full border-2 border-blk-ink/20 text-[16px] font-bold hover:border-blk-ink"><Icon name="receipt" size={18} className="shrink-0" />Invoice (print / save as PDF)</a>
             <a href={`https://wa.me/?text=${share}`} target="_blank" rel="noreferrer" className="flex h-12 items-center justify-center gap-2 rounded-full text-[16px] font-bold text-blk-ink/70 hover:text-blk-leaf">Share KeenCares on WhatsApp</a>

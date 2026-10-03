@@ -2,6 +2,7 @@
 
 import { submitReview, uploadReviewPhotos } from "@lib/data/pdp"
 import { useEffect, useRef, useState } from "react"
+import { useFocusTrap } from "@lib/hooks/use-focus-trap"
 import { Icon } from "@modules/common/icons/kc-icons"
 
 const LABELS = ["", "Poor", "Not great", "Okay", "Good", "Excellent!"]
@@ -29,6 +30,8 @@ export default function ReviewForm({ productId, productTitle, onClose }: { produ
   const [state, setState] = useState<"idle" | "sending" | "published" | "pending">("idle")
   const [error, setError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const trap = useRef<HTMLDivElement>(null)
+  useFocusTrap(trap)
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose()
@@ -82,7 +85,7 @@ export default function ReviewForm({ productId, productTitle, onClose }: { produ
   const input = "h-12 w-full rounded-2xl border-2 border-blk-ink bg-white px-4 text-[16px] outline-none transition-shadow focus:shadow-[0_0_0_4px_rgba(0,135,63,0.25)]"
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="rv-title" className="fixed inset-0 z-[80] flex items-end justify-center bg-[#0A110D]/70 backdrop-blur-sm small:items-center small:p-6" onClick={onClose}>
+    <div ref={trap} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="rv-title" className="fixed inset-0 z-[80] flex items-end justify-center bg-[#0A110D]/70 backdrop-blur-sm small:items-center small:p-6" onClick={onClose}>
       <div className="max-h-[92vh] w-full max-w-[560px] overflow-y-auto rounded-t-[32px] border-2 border-blk-ink bg-white p-6 small:rounded-[32px] motion-safe:animate-[kc-sheet_.45s_cubic-bezier(.2,.9,.25,1.1)]" onClick={(e) => e.stopPropagation()}>
         {state === "published" || state === "pending" ? (
           <div className="py-8 text-center">

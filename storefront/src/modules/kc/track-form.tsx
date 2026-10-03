@@ -3,11 +3,12 @@
 import { trackOrder, TrackView } from "@lib/data/kc"
 import { convertToLocale } from "@lib/util/money"
 import { Icon } from "@modules/common/icons/kc-icons"
-import { useState, useTransition } from "react"
+import { useEffect, useState, useTransition } from "react"
 
-export default function TrackForm() {
-  const [phone, setPhone] = useState("")
-  const [no, setNo] = useState("")
+/** `initial`: phone and order number carried over from the thank-you page; the order is looked up straight away. */
+export default function TrackForm({ initial }: { initial?: { phone?: string; order?: string } }) {
+  const [phone, setPhone] = useState(initial?.phone || "")
+  const [no, setNo] = useState(initial?.order || "")
   const [order, setOrder] = useState<TrackView | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
@@ -16,6 +17,16 @@ export default function TrackForm() {
   const row = "grid grid-cols-[110px_minmax(0,1fr)] items-center gap-2 px-4 text-[16px] small:grid-cols-1 small:items-stretch small:gap-1 small:px-0 small:text-[14px] small:font-bold"
   const fmt = (d: string | null) => (d ? new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "")
   const current = order ? order.steps.findIndex((s) => !s.done) : -1
+  const look = (p: string, n: string) =>
+    start(async () => {
+      const r = await trackOrder(p, n)
+      setOrder(r.order)
+      setError(r.error)
+    })
+  useEffect(() => {
+    if (initial?.phone && initial?.order) look(initial.phone, initial.order)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <div className="grid gap-7 small:gap-8 medium:grid-cols-[420px_1fr]">
@@ -23,11 +34,7 @@ export default function TrackForm() {
         className="self-start small:rounded-[28px] small:border-2 small:border-blk-ink small:bg-white small:p-6 small:shadow-[6px_6px_0_rgb(var(--kc-shadow))]"
         onSubmit={(e) => {
           e.preventDefault()
-          start(async () => {
-            const r = await trackOrder(phone, no)
-            setOrder(r.order)
-            setError(r.error)
-          })
+          look(phone, no)
         }}
       >
         <div className="overflow-hidden rounded-2xl bg-white small:overflow-visible small:rounded-none small:bg-transparent">

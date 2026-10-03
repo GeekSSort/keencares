@@ -56,7 +56,7 @@ const StoreTemplate = async ({
       className="flex flex-col small:flex-row small:items-start pb-6 small:py-6 content-container"
       data-testid="category-container"
     >
-      <MobileSortBar sortBy={sort} links={chips} />
+      <MobileSortBar sortBy={sort} links={chips} brands={brands} activeBrand={activeBrand?.handle} />
       <RefinementList sortBy={sort} brands={brands} activeBrand={activeBrand?.handle} />
       <div className="w-full">
         <div className="mb-8 hidden small:block">

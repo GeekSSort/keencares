@@ -53,7 +53,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
     list({ limit: 12, order: "-created_at" }).then((r) => r.products),
     Promise.all(
       topCategories.map(async (c) => {
-        const r = await list({ category_id: [c.id], limit: 8 })
+        const r = await list({ category_id: [c.id], limit: 16 })
         return { handle: c.handle, name: c.name, description: c.description, products: r.products, count: r.count }
       })
     ),
@@ -63,6 +63,12 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
   ])
 
   const featured = bestSellers.length ? bestSellers : newest
+  // a shelf leaves out what Best sellers and Trending already show, unless that would leave it thin
+  const seen = new Set([...bestSellers, ...trending].map((p) => p.id))
+  const shelfProducts = <T extends { id: string }>(products: T[]) => {
+    const fresh = products.filter((p) => !seen.has(p.id))
+    return (fresh.length >= 4 ? fresh : products).slice(0, 8)
+  }
   const heroPool = [...bestSellers, ...trending, ...newest, ...perCategory.flatMap((c) => c.products)]
   // the hero already features today's deal, so the rails below skip it
   const { deal } = pickHero(heroPool)
@@ -143,7 +149,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       {SHELVES.map((handle) => perCategory.find((c) => c.handle === handle))
         .filter((c) => !!c && c.products.length >= 4)
         .map((c) => (
-          <ProductSection key={c!.handle} title={c!.name} subtitle={c!.description || undefined} href={`/categories/${c!.handle}`} products={c!.products} layout="carousel" />
+          <ProductSection key={c!.handle} title={c!.name} subtitle={c!.description || undefined} href={`/categories/${c!.handle}`} products={shelfProducts(c!.products)} layout="carousel" />
         ))}
       {slot("after_shelves")}
       <OrderStory />
