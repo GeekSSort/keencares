@@ -62,6 +62,9 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
   const swipe = useRef<{ x: number; y: number } | null>(null)
 
   useEffect(() => setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches), [])
+  // entrance animations play when a slide changes, not when the page first loads
+  const [moved, setMoved] = useState(false)
+  useEffect(() => { if (i !== 0) setMoved(true) }, [i])
 
   // Mouse parallax: write -1..1 into CSS variables (no React re-render per mouse move)
   const onMove = (e: React.PointerEvent) => {
@@ -90,7 +93,7 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
     <div className="relative mx-auto h-[300px] w-full max-w-[380px] small:h-[440px] small:max-w-none">
       {products.map((p, n) => (
         <LocalizedClientLink key={p.handle} href={`/products/${p.handle}`} aria-label={`${p.title}${p.price ? `, ${p.price}` : ""}`} className={`group absolute ${STICKERS[n].cls}`} style={par(STICKERS[n].depth)}>
-          <span className="block motion-safe:animate-kc-pop" style={{ animationDelay: `${0.12 + n * 0.12}s` }}>
+          <span className="block group-data-[moved=true]/hero:motion-safe:animate-kc-pop" style={{ animationDelay: `${0.12 + n * 0.12}s` }}>
             <span className={`${circle} aspect-square transition-transform duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] group-hover:rotate-3 group-hover:scale-[1.06]`}>
               <Image src={p.thumbnail} alt="" fill sizes="280px" className="rounded-full object-contain p-[16%] mix-blend-multiply" />
               {p.price && <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-blk-ink bg-blk-lime px-3 py-0.5 text-[14px] font-black text-blk-ink">{p.price}</span>}
@@ -159,6 +162,7 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
       <div className="content-container grid w-full gap-3 small:flex-1 small:grid-cols-12 small:gap-4">
         <div
           ref={stage}
+          data-moved={moved}
           aria-roledescription="carousel"
           tabIndex={0}
           onKeyDown={(e) => {
@@ -179,7 +183,7 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
             const dy = e.changedTouches[0].clientY - s.y
             if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1)
           }}
-          className={`kc-light relative isolate flex min-h-[600px] flex-col overflow-hidden rounded-[32px] border-2 border-blk-ink outline-none transition-colors duration-700 ease-out focus-visible:ring-4 focus-visible:ring-blk-lime small:col-span-8 small:min-h-0 small:rounded-[40px]`}
+          className={`group/hero kc-light relative isolate flex min-h-[600px] flex-col overflow-hidden rounded-[32px] border-2 border-blk-ink outline-none transition-colors duration-700 ease-out focus-visible:ring-4 focus-visible:ring-blk-lime small:col-span-8 small:min-h-0 small:rounded-[40px]`}
           style={{ background: t.bg, color: t.fg }}
         >
           <span aria-hidden className="pointer-events-none absolute -right-24 -top-24 -z-10 h-[520px] w-[520px] rounded-full transition-colors duration-700" style={{ background: t.accent, ...par(-18) }} />
@@ -189,12 +193,12 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
               <h1 className={`kc-shout ${/[ঀ-৿]/.test(slide.lines[0]) ? "kc-bn" : ""} text-[58px] xsmall:text-[80px] small:text-[68px] medium:text-[78px] large:text-[84px]`}>
                 {slide.lines.map((line, n) => (
                   <span key={n} className="-mt-[0.14em] block overflow-hidden pb-[0.08em] pt-[0.14em]">
-                    <span className="block motion-safe:animate-kc-line-up" style={{ animationDelay: `${0.06 + n * 0.1}s` }}>{line}</span>
+                    <span className="block group-data-[moved=true]/hero:motion-safe:animate-kc-line-up" style={{ animationDelay: `${0.06 + n * 0.1}s` }}>{line}</span>
                   </span>
                 ))}
               </h1>
-              {slide.sub && <p className="mt-4 line-clamp-2 max-w-[30rem] text-[17px] font-semibold leading-relaxed motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.25s" }}>{slide.sub}</p>}
-              <div className="mt-6 flex flex-wrap gap-2.5 motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.35s" }}>{slide.actions}</div>
+              {slide.sub && <p className="mt-4 line-clamp-2 max-w-[30rem] text-[17px] font-semibold leading-relaxed group-data-[moved=true]/hero:motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.25s" }}>{slide.sub}</p>}
+              <div className="mt-6 flex flex-wrap gap-2.5 group-data-[moved=true]/hero:motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.35s" }}>{slide.actions}</div>
             </div>
             <div key={`${slide.key}-v`}>{slide.visual}</div>
           </div>
@@ -273,7 +277,7 @@ function DealTile({ deal, className = "" }: { deal: DealTileData; className?: st
       </LocalizedClientLink>
 
       <div className="mt-3 flex items-center justify-between gap-2">
-        <LocalizedClientLink href="/store?sortBy=price_asc" className="text-[13px] font-bold underline-offset-4 opacity-75 hover:underline hover:opacity-100">More offers →</LocalizedClientLink>
+        <LocalizedClientLink href="/store?sortBy=price_asc" className="inline-flex min-h-7 items-center text-[13px] font-bold underline-offset-4 hover:underline">More offers →</LocalizedClientLink>
         {deal.variantId ? (
           <QuickAdd variantId={deal.variantId} title={deal.title} />
         ) : (
@@ -329,7 +333,7 @@ function SupportTile({ className = "" }: { className?: string }) {
       <h2 className="kc-shout relative text-[44px] leading-[0.9] text-blk-lime small:text-[52px]">Not sure what to pick?</h2>
       <p className="relative mt-3 text-[15px] font-semibold text-white/80">Ask a person. {SITE.hours}.</p>
       <div className="relative mt-auto flex flex-wrap gap-2 pt-5">
-        <a href={`tel:${SITE.phone}`} className="inline-flex h-12 items-center gap-2 rounded-full bg-blk-lime px-5 text-[15px] font-black text-blk-ink transition-transform hover:-translate-y-0.5 active:translate-y-0.5">
+        <a href={`tel:${SITE.phone}`} className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-lime px-5 text-[15px] font-black text-blk-lime transition-transform hover:-translate-y-0.5 active:translate-y-0.5">
           <Icon name="phone" size={18} /> {SITE.phoneDisplay}
         </a>
         {SITE.whatsapp && (

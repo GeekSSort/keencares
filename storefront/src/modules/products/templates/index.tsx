@@ -1,3 +1,5 @@
+import { listCartPaymentMethods } from "@lib/data/payment"
+import { onlinePaymentsLabel } from "@lib/util/payment-label"
 import { getBaseURL } from "@lib/util/env"
 import { SITE } from "@lib/site"
 import React, { Suspense } from "react"
@@ -116,11 +118,11 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
           {/* phones: visible breadcrumb (schema is emitted once, by the desktop one) */}
           <Breadcrumbs
             schema={false}
+            trailOnly
             className="-mb-2 small:hidden"
             countryCode={countryCode}
             items={[
               ...(category ? [{ label: category.name, href: `/categories/${category.handle}` }] : [{ label: "Shop", href: "/store" }]),
-              { label: product.title },
             ]}
           />
           <ProductInfo
@@ -132,7 +134,7 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
           <Suspense fallback={<ProductActions disabled={true} product={product} region={region} />}>
             <ProductActionsWrapper id={product.id} region={region} />
           </Suspense>
-          <DeliveryBox price={cheapestPrice?.calculated_price_number} />
+          <DeliveryBox price={cheapestPrice?.calculated_price_number} online={onlinePaymentsLabel(await listCartPaymentMethods(region.id))} />
         </div>
       </div>
 

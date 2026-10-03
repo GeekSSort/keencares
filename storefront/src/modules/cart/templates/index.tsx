@@ -11,7 +11,7 @@ import { LargeTitle } from "@modules/mobile/list"
 import { PhoneCheckoutBar, PhonePromoRow, PhoneTotals } from "@modules/kc-cart/phone-bag"
 import EmptyCartMessage from "../components/empty-cart-message"
 
-const CartTemplate = ({ cart }: { cart: HttpTypes.StoreCart | null; customer: HttpTypes.StoreCustomer | null }) => {
+const CartTemplate = ({ cart, online = "" }: { cart: HttpTypes.StoreCart | null; customer: HttpTypes.StoreCustomer | null; /** online payment methods switched on, e.g. "bKash & card" */ online?: string }) => {
   const count = itemCount(cart)
   return (
     <div className="min-h-[70vh] bg-blk-paper pb-[calc(84px+env(safe-area-inset-bottom))] pt-2 small:min-h-0 small:bg-transparent small:pb-16 small:pt-0" data-testid="cart-container">
@@ -57,7 +57,7 @@ const CartTemplate = ({ cart }: { cart: HttpTypes.StoreCart | null; customer: Ht
                 <ul className="mt-5 grid grid-cols-3 gap-2 text-center text-[12px] font-bold leading-tight">
                   <li className="flex items-center justify-center gap-1.5 rounded-2xl bg-blk-lime px-2 py-2.5"><Icon name="check" size={16} className="shrink-0" />100% original</li>
                   <li className="flex items-center justify-center gap-1.5 rounded-2xl bg-blk-paper px-2 py-2.5"><Icon name="cash" size={16} className="shrink-0" />Cash on delivery</li>
-                  <li className="flex items-center justify-center gap-1.5 rounded-2xl bg-blk-paper px-2 py-2.5"><Icon name="mobile" size={16} className="shrink-0" />bKash &amp; card</li>
+                  <li className="flex items-center justify-center gap-1.5 rounded-2xl bg-blk-paper px-2 py-2.5"><Icon name={online ? "mobile" : "box"} size={16} className="shrink-0" />{online || "Check before you pay"}</li>
                 </ul>
               </div>
             </aside>

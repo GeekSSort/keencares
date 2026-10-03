@@ -19,7 +19,7 @@ export default function PromoBanners({ banners }: { banners: PromoBanner[] }) {
         alt={b.title}
         loading="lazy"
         draggable={false}
-        className="h-auto w-full"
+        className="h-auto w-full [aspect-ratio:auto_4/1]"
       />
     </picture>
   )

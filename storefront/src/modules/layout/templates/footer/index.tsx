@@ -115,7 +115,7 @@ export default async function Footer() {
               <ul className="flex flex-col text-[15px] font-medium small:gap-2.5">
                 {col.links.map((l) => (
                   <li key={l.href}>
-                    <LocalizedClientLink href={l.href} className="flex min-h-11 items-center underline-offset-4 transition-colors hover:text-blk-leaf hover:underline small:min-h-0">{l.label}</LocalizedClientLink>
+                    <LocalizedClientLink href={l.href} className="flex min-h-11 items-center underline-offset-4 transition-colors hover:text-blk-leaf hover:underline small:min-h-7">{l.label}</LocalizedClientLink>
                   </li>
                 ))}
               </ul>
@@ -172,10 +172,10 @@ export default async function Footer() {
         <div className="content-container flex flex-col gap-2 py-5 text-[13px] small:py-[clamp(10px,1.6vh,20px)] medium:flex-row medium:items-center medium:justify-between">
           <span>© {new Date().getFullYear()} KeenCares. All rights reserved.{licences.length ? ` · ${licences.join(" · ")}` : ""}</span>
           <span className="flex flex-wrap gap-x-4 gap-y-1">
-            <LocalizedClientLink href="/privacy" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-0">Privacy</LocalizedClientLink>
-            <LocalizedClientLink href="/terms" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-0">Terms</LocalizedClientLink>
-            <LocalizedClientLink href="/returns" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-0">Returns</LocalizedClientLink>
-            <LocalizedClientLink href="/contact" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-0">Contact</LocalizedClientLink>
+            <LocalizedClientLink href="/privacy" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">Privacy</LocalizedClientLink>
+            <LocalizedClientLink href="/terms" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">Terms</LocalizedClientLink>
+            <LocalizedClientLink href="/returns" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">Returns</LocalizedClientLink>
+            <LocalizedClientLink href="/contact" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">Contact</LocalizedClientLink>
           </span>
         </div>
       </div>

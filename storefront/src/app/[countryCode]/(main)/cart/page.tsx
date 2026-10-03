@@ -1,3 +1,5 @@
+import { listCartPaymentMethods } from "@lib/data/payment"
+import { onlinePaymentsLabel } from "@lib/util/payment-label"
 import { retrieveCart } from "@lib/data/cart"
 import { retrieveCustomer } from "@lib/data/customer"
 import CartTemplate from "@modules/cart/templates"
@@ -18,5 +20,7 @@ export default async function Cart() {
 
   const customer = await retrieveCustomer()
 
-  return <CartTemplate cart={cart} customer={customer} />
+  const online = cart?.region_id ? onlinePaymentsLabel(await listCartPaymentMethods(cart.region_id)) : ""
+
+  return <CartTemplate cart={cart} customer={customer} online={online} />
 }

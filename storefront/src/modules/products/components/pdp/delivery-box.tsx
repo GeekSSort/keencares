@@ -17,7 +17,7 @@ function arrival(minDays: number, maxDays: number) {
   return minDays === maxDays ? fmt(a) : `${fmt(a)} - ${fmt(b)}`
 }
 
-export default function DeliveryBox({ price }: { price?: number }) {
+export default function DeliveryBox({ price, online = "" }: { price?: number; /** online payment methods switched on, e.g. "bKash & card" */ online?: string }) {
   const free = FREE_OVER > 0 && price !== undefined && price >= FREE_OVER
   const rows = [
     { where: "Inside Dhaka", fee: INSIDE, when: arrival(...SITE.delivery.insideDays) },
@@ -42,7 +42,7 @@ export default function DeliveryBox({ price }: { price?: number }) {
       >
         <ListRow icon="truck" tint="bg-blk-green text-white" title="Inside Dhaka" subtitle={`Arrives ${rows[0].when}`} value={fee(INSIDE)} />
         <ListRow icon="pin" tint="bg-blk-lime text-blk-ink" title="Outside Dhaka" subtitle={`Arrives ${rows[1].when}`} value={fee(OUTSIDE)} />
-        <ListRow icon="cash" tint="bg-blk-lime text-blk-ink" title="Cash on delivery" subtitle="Or pay with bKash & card" />
+        <ListRow icon="cash" tint="bg-blk-lime text-blk-ink" title="Cash on delivery" subtitle={online ? `Or pay with ${online}` : "Pay the rider when it arrives"} />
         <ListRow icon="shield" tint="bg-blk-green text-white" title="100% original" subtitle="Only genuine products" />
       </ListGroup>
     <div className="hidden overflow-hidden rounded-3xl border-2 border-blk-ink bg-white small:block">
@@ -70,7 +70,7 @@ export default function DeliveryBox({ price }: { price?: number }) {
       <div className="grid grid-cols-3 border-t-2 border-blk-ink text-center text-[12px] font-bold leading-tight">
         <span className="flex items-center justify-center gap-1.5 bg-blk-lime px-2 py-3"><Icon name="check" size={16} className="shrink-0" />100% original</span>
         <span className="flex items-center justify-center gap-1.5 border-x-2 border-blk-ink bg-blk-paper px-2 py-3"><Icon name="cash" size={16} className="shrink-0" />Cash on delivery</span>
-        <span className="flex items-center justify-center gap-1.5 bg-blk-paper px-2 py-3"><Icon name="mobile" size={16} className="shrink-0" />bKash &amp; card</span>
+        <span className="flex items-center justify-center gap-1.5 bg-blk-paper px-2 py-3"><Icon name={online ? "mobile" : "box"} size={16} className="shrink-0" />{online || "Check before you pay"}</span>
       </div>
     </div>
     </>

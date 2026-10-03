@@ -77,8 +77,7 @@ const ProductInfo = ({ product, category, rating, sold = 0 }: ProductInfoProps) 
             </>
           ) : (
             <>
-              <Stars value={0} size={14} />
-              <span>No reviews yet</span>
+              <span>Be the first to review</span>
             </>
           )}
         </a>

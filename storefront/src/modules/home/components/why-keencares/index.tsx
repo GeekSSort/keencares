@@ -7,7 +7,7 @@ import { SectionHead } from "@modules/mobile/list"
 
 const D = SITE.delivery
 const POINTS: { icon: IconName; bg: string; title: string; text: string }[] = [
-  { icon: "shield", bg: "bg-blk-lime", title: "100% original", text: "Only from authorised importers. Origin, importer, batch and expiry are on every product page." },
+  { icon: "shield", bg: "bg-blk-lime", title: "100% original", text: "Bought only from authorised importers and distributors. We check the expiry before packing every order." },
   { icon: "cash", bg: "bg-blk-paper", title: "Cash on delivery", text: "Pay when it arrives, anywhere in Bangladesh. bKash and cards work too." },
   { icon: "truck", bg: "bg-blk-green text-white", title: "Quick delivery", text: `${daysLabel(D.insideDays)} inside Dhaka City (৳${D.insideFee}), ${daysLabel(D.outsideDays)} outside (৳${D.outsideFee}).` },
   { icon: "box", bg: "kc-light bg-blk-ink text-white", title: "Check before you pay", text: "Open the parcel in front of the rider. Wrong or damaged? Refuse it and pay nothing." },

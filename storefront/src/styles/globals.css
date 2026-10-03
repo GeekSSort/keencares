@@ -152,8 +152,9 @@ html {
   line-height: 1.02;
 }
 
+/* Focus ring: the browser's own (two-tone in Chromium, so it shows on white, ink and brand green alike), set off a
+   little. A brand-green ring used to disappear on the green hero. */
 :focus-visible {
-  outline: 2px solid #00873F;
   outline-offset: 2px;
 }
 

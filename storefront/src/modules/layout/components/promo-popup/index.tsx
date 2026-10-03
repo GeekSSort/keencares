@@ -4,6 +4,7 @@ import type { PromoPopupData } from "@lib/data/kc"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 
 const THEME: Record<PromoPopupData["theme"], { box: string; cta: string }> = {
   green: { box: "bg-blk-green text-white", cta: "bg-blk-lime text-blk-ink" },
@@ -90,10 +91,14 @@ export default function PromoPopup({ popups }: { popups: PromoPopupData[] }) {
     back.current?.focus?.()
   }
 
-  // while open: Esc closes, Tab stays inside
+  // while open: Esc closes, Tab stays inside, and the page behind is inert (unreachable by keyboard or screen reader) and does not scroll
   useEffect(() => {
     if (!open) return
     const el = box.current
+    const behind = [...document.body.children].filter((n) => !n.contains(el) && !n.hasAttribute("inert"))
+    behind.forEach((n) => n.setAttribute("inert", ""))
+    const scroll = document.documentElement.style.overflow
+    document.documentElement.style.overflow = "hidden"
     el?.querySelector<HTMLElement>("[data-autofocus]")?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") return close()
@@ -105,7 +110,11 @@ export default function PromoPopup({ popups }: { popups: PromoPopupData[] }) {
       else if (!e.shiftKey && document.activeElement === lastItem) { e.preventDefault(); first?.focus() }
     }
     document.addEventListener("keydown", onKey)
-    return () => document.removeEventListener("keydown", onKey)
+    return () => {
+      document.removeEventListener("keydown", onKey)
+      behind.forEach((n) => n.removeAttribute("inert"))
+      document.documentElement.style.overflow = scroll
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
@@ -117,8 +126,8 @@ export default function PromoPopup({ popups }: { popups: PromoPopupData[] }) {
     try { await navigator.clipboard.writeText(open.code!); setCopied(true) } catch {}
   }
 
-  return (
-    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-[#0A110D]/50 small:items-center small:p-6" onClick={close}>
+  return createPortal(
+    <div className="fixed inset-0 z-[90] flex items-end justify-center overscroll-contain bg-[#0A110D]/50 small:items-center small:p-6" onClick={close}>
       <div
         ref={box}
         role="dialog"
@@ -155,6 +164,7 @@ export default function PromoPopup({ popups }: { popups: PromoPopupData[] }) {
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

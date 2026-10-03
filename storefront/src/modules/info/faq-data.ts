@@ -7,8 +7,8 @@ export const FAQ_GROUPS: { title: string; icon: IconName; bg: string; items: QA[
   {
     title: "Products", icon: "pill", bg: "bg-blk-lime",
     items: [
-      { home: true, q: "Are your products original?", a: "Yes. We buy only from authorised importers and distributors. Each product page shows the country of origin, importer, batch number and expiry date, so you can check for yourself." },
-      { q: "How fresh are expiry dates?", a: "We check the expiry before packing every order. The expiry shown on the product page is the batch we're currently sending." },
+      { home: true, q: "Are your products original?", a: "Yes. We buy only from authorised importers and distributors, and we check the expiry before packing every order. Want the country of origin, importer or expiry date of a product before you order? Call or message us and we'll tell you." },
+      { q: "How fresh are expiry dates?", a: "We check the expiry before packing every order. If you'd like the date before you order, call or message us." },
       { q: "Can I order prescription medicine?", a: "Not online. Prescription medicines are marked on their page - call us or visit the shop with a valid prescription and our team will help." },
       { q: "Which product is right for me?", a: "Call or message us and we'll explain the options. For health conditions, pregnancy or if you take medicine, please ask your doctor first - our product information is not medical advice." },
       { q: "An item is out of stock. Will it come back?", a: "Tap “Notify me” on the product page and leave your number - we'll SMS you when it's back." },

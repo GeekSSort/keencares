@@ -1,5 +1,6 @@
 "use client"
 
+import { onlinePaymentsLabel } from "@lib/util/payment-label"
 import { chooseDelivery, placeKcOrder } from "@lib/data/checkout"
 import { DIVISIONS, INSIDE_DHAKA, isInsideDhaka, normalizeBdPhone } from "@lib/util/bd-districts"
 import { convertToLocale } from "@lib/util/money"
@@ -229,7 +230,7 @@ export default function CheckoutForm({
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-[20px] small:h-11 small:w-11" aria-hidden><Icon name="truck" size={20} /></span>
                 <div>
                   <p className="text-[15px] font-bold small:text-[16px] small:font-black">{option.name}</p>
-                  <p className="text-[13px] font-semibold text-blk-ink/70">{`Usually ${daysLabel(isInsideDhaka(f.district) ? SITE.delivery.insideDays : SITE.delivery.outsideDays)}`} · Cash, bKash or card</p>
+                  <p className="text-[13px] font-semibold text-blk-ink/70">{`Usually ${daysLabel(isInsideDhaka(f.district) ? SITE.delivery.insideDays : SITE.delivery.outsideDays)}`} · {onlinePaymentsLabel(providers) ? `Cash, ${onlinePaymentsLabel(providers).replace(" & ", " or ")}` : "Cash on delivery"}</p>
                 </div>
               </div>
               <p className="shrink-0 text-[17px] font-bold small:text-[18px] small:font-black" data-testid="delivery-option-price">{fee === 0 ? <span className="rounded-full bg-blk-green px-3 py-1 text-[14px] text-white">Free</span> : fee !== null ? money(fee) : ""}</p>

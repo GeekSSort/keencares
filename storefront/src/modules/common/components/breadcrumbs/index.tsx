@@ -4,7 +4,8 @@ import { getBaseURL } from "@lib/util/env"
 export type Crumb = { label: string; href?: string }
 
 /** Home › Category › Product, with schema.org BreadcrumbList for Google. */
-export default function Breadcrumbs({ items, countryCode, className = "", schema = true }: { items: Crumb[]; countryCode: string; className?: string; schema?: boolean }) {
+/** `trailOnly`: every crumb is a link and none is marked as the current page (the page shows its own title just below). */
+export default function Breadcrumbs({ items, countryCode, className = "", schema = true, trailOnly = false }: { items: Crumb[]; countryCode: string; className?: string; schema?: boolean; trailOnly?: boolean }) {
   const all: Crumb[] = [{ label: "Home", href: "/" }, ...items]
   const base = getBaseURL().replace(/\/$/, "")
   const ld = {
@@ -23,7 +24,7 @@ export default function Breadcrumbs({ items, countryCode, className = "", schema
         {all.map((c, i) => (
           <li key={i} className="flex items-center gap-1.5 min-w-0">
             {i > 0 && <span aria-hidden className="text-blk-ink/70">/</span>}
-            {c.href && i < all.length - 1 ? (
+            {c.href && (trailOnly || i < all.length - 1) ? (
               <LocalizedClientLink href={c.href} className="hover:text-blk-leaf hover:underline underline-offset-4 transition-colors">
                 {c.label}
               </LocalizedClientLink>
