@@ -49,7 +49,7 @@ export default function TrackForm() {
             <p className="text-[15px] font-semibold text-blk-ink/70 small:font-bold small:text-blk-ink">{convertToLocale({ amount: Number(order.total), currency_code: order.currency_code })} · {order.city}</p>
           </div>
           {order.cancelled ? (
-            <p className="mt-6 rounded-2xl bg-blk-rose px-4 py-3 font-bold">This order was cancelled. Questions? Call or WhatsApp us.</p>
+            <p className="mt-6 rounded-2xl kc-light bg-red-100 px-4 py-3 font-bold">This order was cancelled. Questions? Call or WhatsApp us.</p>
           ) : (
             <ol className="mt-6 grid gap-0">
               {order.steps.map((s, i) => (

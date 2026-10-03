@@ -87,7 +87,7 @@ export default function MobileHero({
   slides.push({
     key: "brand",
     node: (
-      <Shell bg="#00873F" fg="#FFFFFF" blob="#D4F53C" label="KeenCares">
+      <Shell bg="#00873F" fg="#FFFFFF" blob="#CBEBA4" label="KeenCares">
         <Head first lines={["সঠিক পণ্য,", "সঠিক যত্ন"]} sub="Original supplements, health care and beauty from the USA, UK and Korea." />
         <div className="relative flex min-h-[200px] flex-1 items-center justify-center py-4">
           <div className="w-full max-w-[340px] rotate-[-2deg] motion-safe:animate-kc-pop"><DeliveryClock /></div>
@@ -101,7 +101,7 @@ export default function MobileHero({
     slides.push({
       key: "deal",
       node: (
-        <Shell bg="#FFC93C" fg="#10201A" blob="#FFFFFF" label="Top deal today">
+        <Shell bg="#CBEBA4" fg="#10201A" blob="#FFFFFF" label="Top deal today">
           <span data-product-card className="contents">
             <Head lines={[`−${deal.percent}%`, "Top deal"]} sub={deal.title} />
             <div className="relative flex min-h-[200px] flex-1 items-center justify-center py-4">

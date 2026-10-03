@@ -6,11 +6,11 @@ import Image from "next/image"
 export function orderStage(o: HttpTypes.StoreOrder) {
   const m: any = o.metadata || {}
   const f: any[] = (o as any).fulfillments || []
-  if (o.status === "canceled" || m.kc_confirmation === "cancelled") return { label: "Cancelled", colour: "bg-blk-rose" }
+  if (o.status === "canceled" || m.kc_confirmation === "cancelled") return { label: "Cancelled", colour: "kc-light bg-red-100" }
   if (f.some((x) => x.delivered_at) || m.kc_courier?.status === "delivered") return { label: "Delivered", colour: "bg-blk-green text-white" }
-  if (f.length || m.kc_courier) return { label: "On the way", colour: "bg-blk-sky" }
+  if (f.length || m.kc_courier) return { label: "On the way", colour: "bg-blk-ink text-white" }
   if (m.kc_confirmation === "confirmed") return { label: "Confirmed", colour: "bg-blk-lime" }
-  return { label: "Placed", colour: "bg-blk-sun" }
+  return { label: "Placed", colour: "bg-blk-paper" }
 }
 
 /** One order as a card: status, photos, total. */

@@ -11,9 +11,9 @@ const Overview = ({ customer, orders }: { customer: HttpTypes.StoreCustomer | nu
   const completion = getProfileCompletion(customer)
   const tiles = [
     { label: "Orders", value: list.length, bg: "bg-blk-lime", href: "/account/orders" },
-    { label: "On the way", value: active, bg: "bg-blk-sky", href: "/account/orders" },
-    { label: "Addresses", value: customer?.addresses?.length || 0, bg: "bg-blk-rose", href: "/account/addresses" },
-    { label: "Profile", value: `${completion}%`, bg: "bg-blk-sun", href: "/account/profile" },
+    { label: "On the way", value: active, bg: "bg-blk-paper", href: "/account/orders" },
+    { label: "Addresses", value: customer?.addresses?.length || 0, bg: "bg-blk-paper", href: "/account/addresses" },
+    { label: "Profile", value: `${completion}%`, bg: "bg-blk-lime", href: "/account/profile" },
   ]
   return (
     <>
@@ -43,13 +43,13 @@ function PhoneOverview({ customer, orders, active, completion }: { customer: Htt
 
       <ListGroup title="Orders">
         <ListRow title="My orders" icon="box" tint="bg-blk-green text-white" href="/account/orders" value={orders.length || undefined} subtitle={active ? `${active} on the way` : undefined} />
-        <ListRow title="Track an order" icon="pin" tint="bg-blk-sky text-blk-ink" href="/track" />
+        <ListRow title="Track an order" icon="pin" tint="bg-blk-green text-white" href="/track" />
         <ListRow title="Bundle offers" icon="gift" tint="bg-blk-lime text-blk-ink" href="/bundles" />
       </ListGroup>
 
       <ListGroup title="Account" footer={completion < 100 ? "Add your name, e-mail and address to check out faster." : undefined}>
-        <ListRow title="Addresses" icon="pin" tint="bg-blk-rose text-blk-ink" href="/account/addresses" value={customer?.addresses?.length || undefined} />
-        <ListRow title="Profile" icon="user" tint="bg-blk-cobalt text-white" href="/account/profile" value={completion < 100 ? `${completion}%` : undefined} />
+        <ListRow title="Addresses" icon="pin" tint="bg-blk-ink text-white" href="/account/addresses" value={customer?.addresses?.length || undefined} />
+        <ListRow title="Profile" icon="user" tint="bg-blk-green text-white" href="/account/profile" value={completion < 100 ? `${completion}%` : undefined} />
       </ListGroup>
 
       <ThemeRows />

@@ -87,7 +87,7 @@ export default async function DeliveryPage(props: { params: Promise<{ countryCod
       countryCode={countryCode}
       current="/delivery"
       title="Delivery"
-      bg="bg-blk-sun"
+      bg="bg-blk-lime"
       updated={UPDATED}
       intro={<>We deliver to all 64 districts of Bangladesh, with cash on delivery everywhere. Here&apos;s what it costs, how long it takes and how to follow your parcel.</>}
       bangla={<p>সারা বাংলাদেশে ক্যাশ অন ডেলিভারি। ঢাকা সিটির ভিতরে ৳{D.insideFee} ({daysLabel(D.insideDays)} কর্মদিবস), ঢাকার বাইরে ৳{D.outsideFee} ({daysLabel(D.outsideDays)} কর্মদিবস)। পার্সেল রাইডারের সামনে দেখে নিন।</p>}
@@ -96,7 +96,7 @@ export default async function DeliveryPage(props: { params: Promise<{ countryCod
       <div className="mb-8 grid grid-cols-2 gap-3">
         {[
           { where: "Inside Dhaka City", fee: D.insideFee, days: D.insideDays, bg: "bg-blk-lime" },
-          { where: "Outside Dhaka", fee: D.outsideFee, days: D.outsideDays, bg: "bg-blk-sky" },
+          { where: "Outside Dhaka", fee: D.outsideFee, days: D.outsideDays, bg: "bg-blk-paper" },
         ].map((z) => (
           <div key={z.where} className={`min-w-0 rounded-2xl p-4 small:rounded-[24px] small:border-2 small:border-blk-ink small:p-5 small:shadow-[4px_4px_0_rgb(var(--kc-shadow))] ${z.bg}`}>
             <p className="text-[13px] font-semibold small:font-black small:uppercase small:tracking-[0.12em]">{z.where}</p>

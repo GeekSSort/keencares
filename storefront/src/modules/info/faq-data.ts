@@ -15,7 +15,7 @@ export const FAQ_GROUPS: { title: string; icon: IconName; bg: string; items: QA[
     ],
   },
   {
-    title: "Orders & payment", icon: "cash", bg: "bg-blk-sun",
+    title: "Orders & payment", icon: "cash", bg: "bg-blk-paper",
     items: [
       { q: "Do I need an account to order?", a: "No. Just your name, phone number and address. An account lets you see past orders and re-order quickly." },
       { home: true, q: "How can I pay?", a: "Cash on delivery anywhere in Bangladesh, or pay online with bKash, or via SSLCommerz with Nagad, Rocket, Visa, Mastercard, Amex or internet banking." },
@@ -26,7 +26,7 @@ export const FAQ_GROUPS: { title: string; icon: IconName; bg: string; items: QA[
     ],
   },
   {
-    title: "Delivery", icon: "truck", bg: "bg-blk-sky",
+    title: "Delivery", icon: "truck", bg: "bg-blk-lime",
     items: [
       { home: true, q: "How much is delivery?", a: `Inside Dhaka City ৳${D.insideFee}, outside Dhaka ৳${D.outsideFee}.${D.freeOver ? ` Free on orders over ৳${D.freeOver.toLocaleString("en-IN")}.` : ""}` },
       { home: true, q: "How long does delivery take?", a: `Usually ${daysLabel(D.insideDays)} inside Dhaka City and ${daysLabel(D.outsideDays)} outside Dhaka, from when your order is confirmed.` },
@@ -35,7 +35,7 @@ export const FAQ_GROUPS: { title: string; icon: IconName; bg: string; items: QA[
     ],
   },
   {
-    title: "Returns", icon: "return", bg: "bg-blk-rose",
+    title: "Returns", icon: "return", bg: "bg-blk-paper",
     items: [
       { home: true, q: "Can I return a product?", a: `Yes, if it's unused and sealed and you ask within ${SITE.returns.requestDays} days of delivery. Opened supplements, cosmetics and medicines can't be returned for hygiene and safety.`, link: { href: "/returns", label: "Full return policy" } },
       { q: "I received a damaged or wrong item.", a: `Tell us within ${SITE.returns.damagedHours} hours with photos. We'll replace it or refund you in full, including delivery.` },

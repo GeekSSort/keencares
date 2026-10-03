@@ -183,14 +183,14 @@ html {
 .kc-prose h2 { font-family: "Anek Bangla Variable", "Hind Siliguri", sans-serif; font-weight: 800; font-stretch: 85%; font-size: 36px; line-height: 1.05; margin-top: 1.6em; scroll-margin-top: 11rem; letter-spacing: -0.02em; }
 .kc-prose h3 { font-weight: 700; font-size: 23px; margin-top: 1.4em; scroll-margin-top: 11rem; }
 .kc-prose a { color: rgb(var(--kc-leaf)); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.kc-prose a:hover { background: #d4f53c; color: #10201a; }
+.kc-prose a:hover { background: #CBEBA4; color: #10201a; }
 .kc-prose ul { list-style: none; padding-left: 0; }
 .kc-prose ul > li { position: relative; padding-left: 1.6em; }
 .kc-prose ul > li::before { content: ""; position: absolute; left: 0.2em; top: 0.62em; width: 0.6em; height: 0.6em; border-radius: 999px; background: #00873F; border: 2px solid #10201a; }
 .kc-prose ol { list-style: decimal; padding-left: 1.4em; }
 .kc-prose ol > li::marker { font-weight: 800; color: #00873F; }
 .kc-prose li + li { margin-top: 0.4em; }
-.kc-prose blockquote { border: 2px solid #10201a; background: #d4f53c; color: #10201a; border-radius: 22px; padding: 1em 1.3em; font-weight: 600; box-shadow: 5px 5px 0 #10201a; }
+.kc-prose blockquote { border: 2px solid #10201a; background: #CBEBA4; color: #10201a; border-radius: 22px; padding: 1em 1.3em; font-weight: 600; box-shadow: 5px 5px 0 #10201a; }
 .kc-prose blockquote p { margin: 0; }
 .kc-prose img { width: 100%; border-radius: 24px; border: 2px solid #10201a; }
 .kc-prose code { background: #f3f6f1; border-radius: 6px; padding: 0.1em 0.35em; font-size: 0.9em; }
@@ -203,9 +203,9 @@ html {
 
 @keyframes kc-draw { to { stroke-dashoffset: 0; } }
 @keyframes kc-pulse-ring {
-  0% { box-shadow: 4px 4px 0 #10201A, 0 0 0 0 rgba(212, 245, 60, 0.7); }
-  70% { box-shadow: 4px 4px 0 #10201A, 0 0 0 22px rgba(212, 245, 60, 0); }
-  100% { box-shadow: 4px 4px 0 #10201A, 0 0 0 0 rgba(212, 245, 60, 0); }
+  0% { box-shadow: 4px 4px 0 #10201A, 0 0 0 0 rgba(203, 235, 164, 0.7); }
+  70% { box-shadow: 4px 4px 0 #10201A, 0 0 0 22px rgba(203, 235, 164, 0); }
+  100% { box-shadow: 4px 4px 0 #10201A, 0 0 0 0 rgba(203, 235, 164, 0); }
 }
 @keyframes kc-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes kc-heart { 0% { transform: scale(1); } 30% { transform: scale(1.35) rotate(-8deg); } 60% { transform: scale(0.9); } 100% { transform: scale(1); } }
@@ -271,8 +271,8 @@ body { overscroll-behavior-y: none; }
 .kc-prose-info ul { margin: 0.6em 0; padding-left: 1.2em; list-style: disc; }
 .kc-prose-info ol { margin: 0.6em 0; padding-left: 1.2em; list-style: decimal; }
 .kc-prose-info li { margin: 0.25em 0; }
-.kc-prose-info a { color: #00873F; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-.kc-prose-info strong { color: #10201A; }
+.kc-prose-info a { color: rgb(var(--kc-leaf)); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.kc-prose-info strong { color: rgb(var(--kc-ink)); }
 
 
 /* ------------------------------------------------------------------
@@ -336,7 +336,7 @@ body { overscroll-behavior-y: none; }
 
 /* Browser surfaces carry the brand too: selection, caret, scrollbars, numerals. */
 ::selection {
-  background: #d4f53c;
+  background: #CBEBA4;
   color: #10201a;
 }
 .dark ::-webkit-scrollbar-track { background: rgb(10 17 13); }

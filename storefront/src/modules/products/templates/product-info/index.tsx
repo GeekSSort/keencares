@@ -86,7 +86,7 @@ const ProductInfo = ({ product, category, rating, sold = 0 }: ProductInfoProps) 
           <>
             <span aria-hidden>·</span>
             <span className="inline-flex items-center gap-1">
-              <Icon name="flame" size={14} className="shrink-0 text-blk-tangerine" />
+              <Icon name="flame" size={14} className="shrink-0 text-blk-leaf" />
               {soldText}
             </span>
           </>
@@ -112,7 +112,7 @@ const ProductInfo = ({ product, category, rating, sold = 0 }: ProductInfoProps) 
           <a href="#reviews" className="text-blk-ink/70 underline underline-offset-4 hover:text-blk-leaf">Be the first to review</a>
         )}
         {sold >= 5 && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-blk-sun px-3 py-1">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-blk-lime px-3 py-1">
             <Icon name="flame" size={16} className="shrink-0" />
             {sold >= 100 ? `${Math.floor(sold / 50) * 50}+` : `${sold}+`} sold
           </span>

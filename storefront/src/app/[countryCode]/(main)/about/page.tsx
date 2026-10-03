@@ -12,9 +12,9 @@ export const metadata: Metadata = {
 
 const PROMISE_ICONS: { icon: IconName; tint: string }[] = [
   { icon: "shield", tint: "bg-blk-green text-white" },
-  { icon: "calendar", tint: "bg-blk-sun text-blk-ink" },
+  { icon: "calendar", tint: "bg-blk-lime text-blk-ink" },
   { icon: "cash", tint: "bg-blk-lime text-blk-ink" },
-  { icon: "phone", tint: "bg-blk-sky text-blk-ink" },
+  { icon: "phone", tint: "bg-blk-green text-white" },
 ]
 const STEP_ICONS: IconName[] = ["bag", "check", "box", "truck"]
 
@@ -78,8 +78,8 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
           </ol>
         </section>
         <ListGroup title="Come and see us" footer={SITE.hours} className="[&>div]:bg-blk-paper">
-          <ListRow title="Open in Maps" subtitle={SITE.address} icon="pin" tint="bg-blk-rose text-blk-ink" href={SITE.mapUrl} external />
-          <ListRow title="Contact us" icon="chat" tint="bg-blk-sky text-blk-ink" href="/contact" />
+          <ListRow title="Open in Maps" subtitle={SITE.address} icon="pin" tint="bg-blk-ink text-white" href={SITE.mapUrl} external />
+          <ListRow title="Contact us" icon="chat" tint="bg-blk-green text-white" href="/contact" />
         </ListGroup>
       </div>
 
@@ -114,7 +114,7 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
           </ol>
         </section>
 
-        <section className="grid gap-4 rounded-[24px] border-2 border-blk-ink bg-blk-sky p-5 small:grid-cols-[1fr_auto] small:items-center small:p-7">
+        <section className="grid gap-4 rounded-[24px] border-2 border-blk-ink bg-blk-paper p-5 small:grid-cols-[1fr_auto] small:items-center small:p-7">
           <div>
             <h2 className="text-[26px] font-black leading-tight">Come and see us</h2>
             <p className="mt-1 text-[16px]">{SITE.address} · {SITE.hours}</p>

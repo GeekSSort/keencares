@@ -99,7 +99,7 @@ export default async function PrivacyPage(props: { params: Promise<{ countryCode
       countryCode={countryCode}
       current="/privacy"
       title="Privacy policy"
-      bg="bg-blk-sky"
+      bg="bg-blk-paper"
       updated={UPDATED}
       intro={<>Your health shopping is personal. Here&apos;s exactly what we collect, why, and who sees it.</>}
       bangla={<p>আমরা আপনার তথ্য কখনো বিক্রি করি না। অর্ডার ডেলিভারির জন্য শুধু প্রয়োজনীয় তথ্য কুরিয়ার ও পেমেন্ট প্রতিষ্ঠানকে দেওয়া হয়। কার্ড নম্বর বা পিন আমরা দেখি না। তথ্য দেখতে, ঠিক করতে বা মুছতে চাইলে যোগাযোগ করুন।</p>}

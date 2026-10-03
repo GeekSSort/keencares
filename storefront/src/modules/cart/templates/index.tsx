@@ -17,7 +17,7 @@ const CartTemplate = ({ cart }: { cart: HttpTypes.StoreCart | null; customer: Ht
     <div className="min-h-[70vh] bg-blk-paper pb-[calc(84px+env(safe-area-inset-bottom))] pt-2 small:min-h-0 small:bg-transparent small:pb-16 small:pt-0" data-testid="cart-container">
       {/* phones: iOS large title instead of the yellow banner + breadcrumbs */}
       <LargeTitle title="Bag" sub={count > 0 ? `${count} ${count === 1 ? "item" : "items"}` : undefined} />
-      <section className="hidden border-b-2 border-blk-ink bg-blk-sun small:block">
+      <section className="hidden border-b-2 border-blk-ink bg-blk-lime small:block">
         <div className="content-container py-8 small:py-12">
           <Breadcrumbs countryCode={cart?.region?.countries?.[0]?.iso_2 || "bd"} items={[{ label: "Bag" }]} className="mb-4" />
           <h1 className="kc-shout text-[64px] small:text-[112px] leading-[0.85]">
@@ -56,8 +56,8 @@ const CartTemplate = ({ cart }: { cart: HttpTypes.StoreCart | null; customer: Ht
                 </LocalizedClientLink>
                 <ul className="mt-5 grid grid-cols-3 gap-2 text-center text-[12px] font-bold leading-tight">
                   <li className="flex items-center justify-center gap-1.5 rounded-2xl bg-blk-lime px-2 py-2.5"><Icon name="check" size={16} className="shrink-0" />100% original</li>
-                  <li className="flex items-center justify-center gap-1.5 rounded-2xl bg-blk-sun px-2 py-2.5"><Icon name="cash" size={16} className="shrink-0" />Cash on delivery</li>
-                  <li className="flex items-center justify-center gap-1.5 rounded-2xl bg-blk-sky px-2 py-2.5"><Icon name="mobile" size={16} className="shrink-0" />bKash &amp; card</li>
+                  <li className="flex items-center justify-center gap-1.5 rounded-2xl bg-blk-paper px-2 py-2.5"><Icon name="cash" size={16} className="shrink-0" />Cash on delivery</li>
+                  <li className="flex items-center justify-center gap-1.5 rounded-2xl bg-blk-paper px-2 py-2.5"><Icon name="mobile" size={16} className="shrink-0" />bKash &amp; card</li>
                 </ul>
               </div>
             </aside>

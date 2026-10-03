@@ -35,7 +35,7 @@ const AccountLayout = ({ customer, children }: { customer: HttpTypes.StoreCustom
         <div className="min-w-0">{children}</div>
       </div>
       <div className="content-container mt-12 hidden small:block">
-        <div className="flex flex-col items-start justify-between gap-4 rounded-[28px] border-2 border-blk-ink bg-blk-sun p-6 small:flex-row small:items-center">
+        <div className="flex flex-col items-start justify-between gap-4 rounded-[28px] border-2 border-blk-ink bg-blk-lime p-6 small:flex-row small:items-center">
           <div>
             <p className="text-[20px] font-black">Need help with an order?</p>
             <p className="text-[15px]">Our team replies on WhatsApp within the day.</p>

@@ -12,10 +12,10 @@ import { useRef, useState } from "react"
 export const BUNDLE_THEME: Record<string, { bg: string; fg: string; chip: string }> = {
   green: { bg: "bg-blk-green", fg: "text-white", chip: "bg-blk-lime text-blk-ink" },
   lime: { bg: "bg-blk-lime", fg: "text-blk-ink", chip: "bg-blk-ink text-white" },
-  rose: { bg: "bg-blk-rose", fg: "text-blk-ink", chip: "bg-white text-blk-ink" },
-  sky: { bg: "bg-blk-sky", fg: "text-blk-ink", chip: "bg-blk-ink text-white" },
-  sun: { bg: "bg-blk-sun", fg: "text-blk-ink", chip: "bg-blk-ink text-white" },
-  cobalt: { bg: "bg-blk-cobalt", fg: "text-white", chip: "bg-blk-lime text-blk-ink" },
+  rose: { bg: "bg-blk-lime", fg: "text-blk-ink", chip: "bg-blk-ink text-white" },
+  sky: { bg: "bg-blk-paper", fg: "text-blk-ink", chip: "bg-blk-ink text-white" },
+  sun: { bg: "bg-blk-lime", fg: "text-blk-ink", chip: "bg-blk-ink text-white" },
+  cobalt: { bg: "bg-blk-green", fg: "text-white", chip: "bg-blk-lime text-blk-ink" },
   ink: { bg: "bg-blk-ink", fg: "text-white", chip: "bg-blk-lime text-blk-ink" },
 }
 

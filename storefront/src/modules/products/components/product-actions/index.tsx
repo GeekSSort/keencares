@@ -141,7 +141,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
       </div>
 
       {restricted ? (
-        <div className="rounded-3xl border-2 border-blk-ink bg-blk-sun p-5">
+        <div className="rounded-3xl border-2 border-blk-ink bg-blk-lime p-5">
           <p className="text-[17px] font-black">Prescription medicine</p>
           <p className="mt-1 text-[15px] text-blk-ink/80">
             This item can&apos;t be ordered online. Talk to our pharmacist and we&apos;ll help you with a valid prescription.
@@ -240,8 +240,8 @@ function StockLine({ known, inStock, left }: { known: boolean; inStock: boolean;
   return (
     <p className="mt-2 flex items-center gap-2 text-[14px] font-bold">
       <span className={`relative flex h-2.5 w-2.5`}>
-        <span className={`absolute inline-flex h-full w-full rounded-full opacity-60 motion-safe:animate-ping ${inStock ? (low ? "bg-blk-tangerine" : "bg-blk-green") : "bg-red-500"}`} />
-        <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${inStock ? (low ? "bg-blk-tangerine" : "bg-blk-green") : "bg-red-500"}`} />
+        <span className={`absolute inline-flex h-full w-full rounded-full opacity-60 motion-safe:animate-ping ${inStock ? (low ? "bg-amber-500" : "bg-blk-green") : "bg-red-500"}`} />
+        <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${inStock ? (low ? "bg-amber-500" : "bg-blk-green") : "bg-red-500"}`} />
       </span>
       {!inStock ? "Out of stock" : low ? `Only ${left} left - order soon` : "In stock, ready to ship"}
     </p>
@@ -289,7 +289,7 @@ function NotifyMe({ productId, variantId }: { productId: string; variantId?: str
   return (
     <form
       id="kc-notify"
-      className="scroll-mt-24 rounded-3xl border-2 border-blk-ink bg-blk-sky p-5"
+      className="scroll-mt-24 rounded-3xl border-2 border-blk-ink bg-blk-paper p-5"
       onSubmit={(e) => {
         e.preventDefault()
         start(async () => {

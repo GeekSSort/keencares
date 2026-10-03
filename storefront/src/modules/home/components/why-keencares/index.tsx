@@ -7,11 +7,11 @@ import { SectionHead } from "@modules/mobile/list"
 const D = SITE.delivery
 const POINTS: { icon: IconName; bg: string; title: string; text: string }[] = [
   { icon: "shield", bg: "bg-blk-lime", title: "100% original", text: "Only from authorised importers. Origin, importer, batch and expiry are on every product page." },
-  { icon: "cash", bg: "bg-blk-sun", title: "Cash on delivery", text: "Pay when it arrives, anywhere in Bangladesh. bKash and cards work too." },
-  { icon: "truck", bg: "bg-blk-sky", title: "Quick delivery", text: `${daysLabel(D.insideDays)} inside Dhaka City (৳${D.insideFee}), ${daysLabel(D.outsideDays)} outside (৳${D.outsideFee}).` },
-  { icon: "box", bg: "bg-blk-rose", title: "Check before you pay", text: "Open the parcel in front of the rider. Wrong or damaged? Refuse it and pay nothing." },
-  { icon: "return", bg: "bg-blk-tangerine", title: "Easy returns", text: `Unused and sealed? Ask within ${SITE.returns.requestDays} days of delivery.` },
-  { icon: "phone", bg: "bg-blk-green text-white", title: "Real people", text: `Call ${SITE.phoneDisplay}. ${SITE.hours}.` },
+  { icon: "cash", bg: "bg-blk-paper", title: "Cash on delivery", text: "Pay when it arrives, anywhere in Bangladesh. bKash and cards work too." },
+  { icon: "truck", bg: "bg-blk-green text-white", title: "Quick delivery", text: `${daysLabel(D.insideDays)} inside Dhaka City (৳${D.insideFee}), ${daysLabel(D.outsideDays)} outside (৳${D.outsideFee}).` },
+  { icon: "box", bg: "kc-light bg-blk-ink text-white", title: "Check before you pay", text: "Open the parcel in front of the rider. Wrong or damaged? Refuse it and pay nothing." },
+  { icon: "return", bg: "bg-blk-lime", title: "Easy returns", text: `Unused and sealed? Ask within ${SITE.returns.requestDays} days of delivery.` },
+  { icon: "phone", bg: "bg-blk-paper", title: "Real people", text: `Call ${SITE.phoneDisplay}. ${SITE.hours}.` },
 ]
 const QUESTIONS = FAQ_GROUPS.flatMap((g) => g.items).filter((i) => i.home)
 

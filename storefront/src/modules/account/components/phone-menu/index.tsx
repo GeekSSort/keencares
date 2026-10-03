@@ -77,7 +77,7 @@ export function ThemeRows() {
 
   return (
     <ListGroup title="Appearance" footer={device ? "Follows your phone's light or dark setting." : undefined}>
-      <ListRow title="Dark mode" icon="moon" tint="bg-blk-violet text-white" trailing={<Switch on={dark} label="Dark mode" onChange={setMode} />} />
+      <ListRow title="Dark mode" icon="moon" tint="bg-blk-green text-white" trailing={<Switch on={dark} label="Dark mode" onChange={setMode} />} />
       <ListRow title="Use device setting" icon="mobile" tint="bg-blk-ink/10 text-blk-ink" trailing={<Switch on={device} label="Use device setting" onChange={followDevice} />} />
     </ListGroup>
   )
@@ -88,10 +88,10 @@ export function HelpGroups() {
   return (
     <>
       <ListGroup title="Help">
-        <ListRow title="Contact us" icon="chat" tint="bg-blk-sky text-blk-ink" href="/contact" />
-        <ListRow title="FAQ" icon="help" tint="bg-blk-sun text-blk-ink" href="/faq" />
-        <ListRow title="Delivery" icon="truck" tint="bg-blk-tangerine text-white" href="/delivery" />
-        <ListRow title="Return & refund" icon="return" tint="bg-blk-rose text-blk-ink" href="/returns" />
+        <ListRow title="Contact us" icon="chat" tint="bg-blk-green text-white" href="/contact" />
+        <ListRow title="FAQ" icon="help" tint="bg-blk-lime text-blk-ink" href="/faq" />
+        <ListRow title="Delivery" icon="truck" tint="bg-blk-ink text-white" href="/delivery" />
+        <ListRow title="Return & refund" icon="return" tint="bg-blk-ink text-white" href="/returns" />
       </ListGroup>
       <ListGroup title="Legal">
         <ListRow title="Terms & conditions" icon="file" tint="bg-blk-ink/10 text-blk-ink" href="/terms" />

@@ -40,8 +40,8 @@ export default function DeliveryBox({ price }: { price?: number }) {
         title="Delivery"
         footer={FREE_OVER > 0 ? (free ? "This item ships free." : `Free delivery on orders over ৳${FREE_OVER.toLocaleString("en-IN")}.`) : undefined}
       >
-        <ListRow icon="truck" tint="bg-blk-sky text-blk-ink" title="Inside Dhaka" subtitle={`Arrives ${rows[0].when}`} value={fee(INSIDE)} />
-        <ListRow icon="pin" tint="bg-blk-sun text-blk-ink" title="Outside Dhaka" subtitle={`Arrives ${rows[1].when}`} value={fee(OUTSIDE)} />
+        <ListRow icon="truck" tint="bg-blk-green text-white" title="Inside Dhaka" subtitle={`Arrives ${rows[0].when}`} value={fee(INSIDE)} />
+        <ListRow icon="pin" tint="bg-blk-lime text-blk-ink" title="Outside Dhaka" subtitle={`Arrives ${rows[1].when}`} value={fee(OUTSIDE)} />
         <ListRow icon="cash" tint="bg-blk-lime text-blk-ink" title="Cash on delivery" subtitle="Or pay with bKash & card" />
         <ListRow icon="shield" tint="bg-blk-green text-white" title="100% original" subtitle="Only genuine products" />
       </ListGroup>
@@ -69,8 +69,8 @@ export default function DeliveryBox({ price }: { price?: number }) {
       </ul>
       <div className="grid grid-cols-3 border-t-2 border-blk-ink text-center text-[12px] font-bold leading-tight">
         <span className="flex items-center justify-center gap-1.5 bg-blk-lime px-2 py-3"><Icon name="check" size={16} className="shrink-0" />100% original</span>
-        <span className="flex items-center justify-center gap-1.5 border-x-2 border-blk-ink bg-blk-sun px-2 py-3"><Icon name="cash" size={16} className="shrink-0" />Cash on delivery</span>
-        <span className="flex items-center justify-center gap-1.5 bg-blk-sky px-2 py-3"><Icon name="mobile" size={16} className="shrink-0" />bKash &amp; card</span>
+        <span className="flex items-center justify-center gap-1.5 border-x-2 border-blk-ink bg-blk-paper px-2 py-3"><Icon name="cash" size={16} className="shrink-0" />Cash on delivery</span>
+        <span className="flex items-center justify-center gap-1.5 bg-blk-paper px-2 py-3"><Icon name="mobile" size={16} className="shrink-0" />bKash &amp; card</span>
       </div>
     </div>
     </>

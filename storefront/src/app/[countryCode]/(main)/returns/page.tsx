@@ -100,7 +100,7 @@ export default async function ReturnsPage(props: { params: Promise<{ countryCode
       countryCode={countryCode}
       current="/returns"
       title="Return & refund"
-      bg="bg-blk-rose"
+      bg="bg-blk-lime"
       updated={UPDATED}
       intro={<>Something not right? Check your parcel in front of the rider - and if a problem shows up later, we&apos;ll put it right.</>}
       bangla={

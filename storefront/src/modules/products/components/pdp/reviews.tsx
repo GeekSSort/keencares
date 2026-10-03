@@ -43,7 +43,7 @@ export default function Reviews({ productId, productTitle, initial }: { productI
     <div className="grid gap-8 medium:grid-cols-[340px_1fr]">
       {/* ---- summary ---- */}
       <aside className="self-start medium:sticky medium:top-[220px]">
-        <div className="rounded-[28px] border-2 border-blk-ink bg-blk-sun p-6 shadow-[5px_5px_0_rgb(var(--kc-shadow))]">
+        <div className="rounded-[28px] border-2 border-blk-ink bg-blk-lime p-6 shadow-[5px_5px_0_rgb(var(--kc-shadow))]">
           <div className="flex items-end gap-3">
             <span className="kc-shout text-[84px] leading-[0.8]">{summary.count ? summary.average.toFixed(1) : "-"}</span>
             <div className="pb-1">
@@ -170,7 +170,7 @@ function ReviewCard({ r, index, onPhoto }: { r: Review; index: number; onPhoto: 
   }
   const long = (r.body || "").length > 280
   const initials = r.name.split(/\s+/).map((s) => s[0]).join("").slice(0, 2).toUpperCase()
-  const colour = ["bg-blk-lime", "bg-blk-sky", "bg-blk-rose", "bg-blk-sun", "bg-blk-paper"][r.name.length % 5]
+  const colour = ["bg-blk-lime", "bg-blk-paper", "bg-blk-green text-white"][r.name.length % 3]
 
   return (
     <li className="rounded-[28px] border-2 border-blk-ink bg-white p-5 small:p-6 motion-safe:animate-kc-fade-up" style={{ animationDelay: `${index * 70}ms` }}>

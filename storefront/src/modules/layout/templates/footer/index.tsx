@@ -32,8 +32,8 @@ export default async function Footer() {
   const contact = [
     { icon: "phone" as const, label: "Call us", value: SITE.phoneDisplay, sub: SITE.hours, href: `tel:${SITE.phone}`, bg: "bg-blk-lime" },
     ...(SITE.whatsapp ? [{ icon: "chat" as const, label: "WhatsApp", value: "Chat with us", sub: "Replies within the day", href: `https://wa.me/${SITE.whatsapp}`, bg: "bg-[#25D366]" }] : []),
-    { icon: "mail" as const, label: "Email", value: SITE.email, sub: "We reply within 24 hours", href: `mailto:${SITE.email}`, bg: "bg-blk-sky" },
-    { icon: "pin" as const, label: "Visit our shop", value: "Azimpur, Dhaka", sub: SITE.address, href: SITE.mapUrl, bg: "bg-blk-rose" },
+    { icon: "mail" as const, label: "Email", value: SITE.email, sub: "We reply within 24 hours", href: `mailto:${SITE.email}`, bg: "bg-blk-green text-white" },
+    { icon: "pin" as const, label: "Visit our shop", value: "Azimpur, Dhaka", sub: SITE.address, href: SITE.mapUrl, bg: "bg-blk-ink text-white" },
   ]
 
   const rest = contact.filter((c) => c.label !== "Email")
@@ -96,7 +96,7 @@ export default async function Footer() {
                     className="inline-flex h-11 items-center gap-2 rounded-full bg-blk-paper px-3.5 small:h-9 text-[14px] font-semibold transition-colors hover:bg-blk-ink hover:text-white"
                     data-testid="category-link"
                   >
-                    <span aria-hidden className="h-2.5 w-2.5 rounded-full ring-1 ring-blk-ink/30" style={{ background: t.bg === "#00873F" ? "#D4F53C" : t.bg }} />
+                    <span aria-hidden className="h-2.5 w-2.5 rounded-full ring-1 ring-blk-ink/30" style={{ background: t.bg === "#00873F" ? "#CBEBA4" : t.bg }} />
                     {c.name}
                   </LocalizedClientLink>
                 </li>

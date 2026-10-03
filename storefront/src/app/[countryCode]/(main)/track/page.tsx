@@ -10,7 +10,7 @@ export default async function TrackPage(props: { params: Promise<{ countryCode: 
   return (
     <div className="min-h-[70dvh] bg-blk-paper pb-10 dark:bg-transparent small:min-h-0 small:bg-transparent small:pb-0">
       <LargeTitle title="Track order" sub="Use the mobile number you ordered with and the order number from your SMS." />
-      <section className="hidden border-b-2 border-blk-ink bg-blk-sky small:block">
+      <section className="hidden border-b-2 border-blk-ink bg-blk-paper small:block">
         <div className="content-container py-10 small:py-14">
           <Breadcrumbs countryCode={countryCode} items={[{ label: "Track order" }]} className="mb-5" />
           <h1 className="kc-shout text-[64px] small:text-[120px] leading-[0.85]">Track order</h1>

@@ -23,7 +23,7 @@ export default function VideoReels({ videos, poster }: { videos: ParsedVideo[]; 
     }
   }, [open, videos.length])
   if (!videos.length) return null
-  const colours = ["bg-blk-green", "bg-blk-cobalt", "bg-blk-rose", "bg-blk-tangerine", "bg-blk-violet"]
+  const colours = ["bg-blk-green", "kc-light bg-blk-ink"]
   const v = open !== null ? videos[open] : null
 
   return (

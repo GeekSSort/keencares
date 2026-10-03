@@ -90,8 +90,8 @@ function ArtPanel() {
   return (
     <div className="relative hidden overflow-hidden border-r-2 border-blk-ink bg-blk-green p-12 text-white small:flex small:flex-col small:justify-center">
       <span className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-blk-lime" aria-hidden />
-      <span className="absolute -bottom-10 -left-10 h-40 w-40 rounded-full bg-blk-rose" aria-hidden />
-      <span className="absolute bottom-10 right-16 h-24 w-24 rotate-12 rounded-3xl bg-blk-sky" aria-hidden />
+      <span className="absolute -bottom-10 -left-10 h-40 w-40 rounded-full bg-white/20" aria-hidden />
+      <span className="absolute bottom-10 right-16 h-24 w-24 rotate-12 rounded-3xl bg-white/20" aria-hidden />
       <div className="relative">
         <h2 className="kc-shout text-[96px] leading-[0.85]">Your health,<br />one tap away.</h2>
         <ul className="mt-8 grid gap-3 text-[17px] font-semibold">

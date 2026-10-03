@@ -15,23 +15,23 @@ export default async function ContactPage(props: { params: Promise<{ countryCode
   const { countryCode } = await props.params
   const cards = [
     { icon: "phone" as IconName, tint: "bg-blk-green text-white", label: "Call us", value: SITE.phoneDisplay, sub: SITE.hours, href: `tel:${SITE.phone}`, bg: "bg-blk-lime" },
-    ...(SITE.altPhone ? [{ icon: "phone" as IconName, tint: "bg-blk-sun text-blk-ink", label: "Second line", value: SITE.altPhoneDisplay, sub: "If the main line is busy", href: `tel:${SITE.altPhone}`, bg: "bg-blk-sun" }] : []),
+    ...(SITE.altPhone ? [{ icon: "phone" as IconName, tint: "bg-blk-lime text-blk-ink", label: "Second line", value: SITE.altPhoneDisplay, sub: "If the main line is busy", href: `tel:${SITE.altPhone}`, bg: "bg-blk-paper" }] : []),
     ...(SITE.whatsapp ? [{ icon: "chat" as IconName, tint: "bg-[#25D366] text-[#fff]", label: "WhatsApp", value: "Chat with us", sub: "Photos of prescriptions welcome", href: `https://wa.me/${SITE.whatsapp}`, bg: "bg-[#25D366]" }] : []),
-    { icon: "mail" as IconName, tint: "bg-blk-sky text-blk-ink", label: "E-mail", value: SITE.email, sub: "We reply within 24 hours", href: `mailto:${SITE.email}`, bg: "bg-blk-sky" },
-    { icon: "pin" as IconName, tint: "bg-blk-rose text-blk-ink", label: "Visit our shop", value: "Azimpur, Dhaka", sub: SITE.address, href: SITE.mapUrl, bg: "bg-blk-rose" },
+    { icon: "mail" as IconName, tint: "bg-blk-green text-white", label: "E-mail", value: SITE.email, sub: "We reply within 24 hours", href: `mailto:${SITE.email}`, bg: "bg-blk-green text-white" },
+    { icon: "pin" as IconName, tint: "bg-blk-ink text-white", label: "Visit our shop", value: "Azimpur, Dhaka", sub: SITE.address, href: SITE.mapUrl, bg: "bg-blk-ink text-white" },
   ]
   const quick = [
     { href: "/track", icon: "box" as IconName, tint: "bg-blk-lime text-blk-ink", t: "Where is my order?", d: "Track it with your phone + order number" },
-    { href: "/returns", icon: "return" as IconName, tint: "bg-blk-rose text-blk-ink", t: "Return or refund", d: `Ask within ${SITE.returns.requestDays} days of delivery` },
-    { href: "/delivery", icon: "truck" as IconName, tint: "bg-blk-tangerine text-white", t: "Delivery times & fees", d: "Inside and outside Dhaka" },
-    { href: "/faq", icon: "help" as IconName, tint: "bg-blk-sun text-blk-ink", t: "FAQ", d: "Payments, originality, prescriptions…" },
+    { href: "/returns", icon: "return" as IconName, tint: "bg-blk-ink text-white", t: "Return or refund", d: `Ask within ${SITE.returns.requestDays} days of delivery` },
+    { href: "/delivery", icon: "truck" as IconName, tint: "bg-blk-ink text-white", t: "Delivery times & fees", d: "Inside and outside Dhaka" },
+    { href: "/faq", icon: "help" as IconName, tint: "bg-blk-lime text-blk-ink", t: "FAQ", d: "Payments, originality, prescriptions…" },
   ]
   return (
     <InfoPage
       countryCode={countryCode}
       current="/contact"
       title="Contact us"
-      bg="bg-blk-sky"
+      bg="bg-blk-paper"
       intro={<>Questions about a product, an order or a delivery? Call us {SITE.hours.toLowerCase()} - or send a message below and you&apos;ll get a ticket number by SMS.</>}
       bangla={<p>ফোন করুন <b>{SITE.phoneDisplay}</b> (সকাল ৯টা - রাত ৯টা)। অথবা নিচের ফর্মে লিখুন - টিকিট নম্বর SMS-এ পাবেন, ৭২ ঘণ্টার মধ্যে উত্তর দেব।</p>}
     >

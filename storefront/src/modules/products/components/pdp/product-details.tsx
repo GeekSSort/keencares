@@ -19,8 +19,8 @@ export default function ProductDetails({ product }: { product: HttpTypes.StorePr
   ]
   const blocks = [
     { title: "How to use", body: m.kc_how_to_use, bg: "bg-blk-lime" },
-    { title: "Ingredients", body: m.kc_ingredients, bg: "bg-blk-sky" },
-    { title: "Warnings", body: m.kc_warnings, bg: "bg-blk-rose" },
+    { title: "Ingredients", body: m.kc_ingredients, bg: "bg-blk-paper" },
+    { title: "Warnings", body: m.kc_warnings, bg: "kc-light bg-amber-100" },
   ].filter((b) => b.body)
   const shown = facts.filter(([, v]) => v)
   const highlights = String(m.kc_highlights || "")
@@ -32,7 +32,7 @@ export default function ProductDetails({ product }: { product: HttpTypes.StorePr
     {
       title: "Description",
       icon: "file",
-      tint: "bg-blk-sky text-blk-ink",
+      tint: "bg-blk-green text-white",
       body: <div className="whitespace-pre-line" data-testid="product-description-mobile">{product.description || "Details coming soon."}</div>,
     },
     ...(highlights.length
@@ -57,7 +57,7 @@ export default function ProductDetails({ product }: { product: HttpTypes.StorePr
     ...blocks.map((b) => ({
       title: b.title,
       icon: (b.title === "How to use" ? "info" : b.title === "Ingredients" ? "pill" : "alert") as IconName,
-      tint: b.title === "How to use" ? "bg-blk-green text-white" : b.title === "Ingredients" ? "bg-blk-rose text-blk-ink" : "bg-blk-sun text-blk-ink",
+      tint: b.title === "How to use" ? "bg-blk-green text-white" : b.title === "Ingredients" ? "bg-blk-ink text-white" : "bg-blk-lime text-blk-ink",
       body: <div className="whitespace-pre-line">{b.body}</div>,
     })),
     ...(shown.length
@@ -65,7 +65,7 @@ export default function ProductDetails({ product }: { product: HttpTypes.StorePr
           {
             title: "Product facts",
             icon: "receipt" as IconName,
-            tint: "bg-blk-cobalt text-white",
+            tint: "bg-blk-green text-white",
             body: (
               <>
                 <dl className="divide-y divide-blk-ink/10">

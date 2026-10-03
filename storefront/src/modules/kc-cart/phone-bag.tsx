@@ -18,7 +18,7 @@ export function PhonePromoRow({ cart }: { cart: HttpTypes.StoreCart }) {
       <ListGroup>
         <ListRow
           icon="tag"
-          tint="bg-blk-rose text-blk-ink"
+          tint="bg-blk-ink text-white"
           title="Promo code"
           value={codes.length ? <span className="font-semibold text-blk-leaf">{codes.join(", ")}</span> : "Add"}
           onClick={() => setOpen(true)}

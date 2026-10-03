@@ -1,5 +1,5 @@
 /** Star rating with partial fill (e.g. 4.3 fills 4 and a third of the fifth star). */
-export default function Stars({ value, size = 16, className = "", fill = "#FFC93C" }: { value: number; size?: number; className?: string; fill?: string }) {
+export default function Stars({ value, size = 16, className = "", fill = "#CBEBA4" }: { value: number; size?: number; className?: string; fill?: string }) {
   const pct = Math.max(0, Math.min(100, (value / 5) * 100))
   const row = (fill: string) => (
     <span className="flex" aria-hidden>

@@ -15,9 +15,9 @@ type Option = HttpTypes.StoreCartShippingOption
 type Provider = { id: string }
 
 const PAY: Record<string, { title: string; sub: string; icon: IconName; colour: string; cta: string }> = {
-  pp_system_default: { title: "Cash on Delivery", sub: "Pay the rider in cash when your parcel arrives.", icon: "cash", colour: "bg-blk-sun", cta: "Place order" },
+  pp_system_default: { title: "Cash on Delivery", sub: "Pay the rider in cash when your parcel arrives.", icon: "cash", colour: "bg-blk-lime", cta: "Place order" },
   pp_bkash_bkash: { title: "bKash", sub: "Pay now from your bKash account - fast & secure.", icon: "mobile", colour: "bg-[#E2136E] text-white", cta: "Pay with bKash" },
-  pp_sslcommerz_sslcommerz: { title: "Card, Nagad, Rocket & more", sub: "Visa, Mastercard, Amex, Nagad, Rocket, net banking (SSLCommerz).", icon: "card", colour: "bg-blk-sky", cta: "Pay securely" },
+  pp_sslcommerz_sslcommerz: { title: "Card, Nagad, Rocket & more", sub: "Visa, Mastercard, Amex, Nagad, Rocket, net banking (SSLCommerz).", icon: "card", colour: "bg-blk-paper", cta: "Pay securely" },
 }
 const SAVED = "kc_checkout"
 

@@ -1,17 +1,18 @@
-// One colour block per category. `bg` is the block colour, `fg` the text colour
+// One colour block per category, kept soft on the eye: pale mid-tones with dark text (only supplements uses the brand green).
+// `bg` is the block colour, `fg` the text colour
 // that reads on it, `tint` a pale version for product-card backgrounds.
 export type CategoryTheme = { bg: string; fg: string; tint: string; accent: string }
 
 const THEMES: Record<string, CategoryTheme> = {
-  supplements: { bg: "#00873F", fg: "#FFFFFF", tint: "#E3F4E8", accent: "#D4F53C" },
-  "health-care": { bg: "#2447F5", fg: "#FFFFFF", tint: "#E6EBFF", accent: "#FFC93C" },
-  beauty: { bg: "#FF7EB0", fg: "#10201A", tint: "#FFEAF2", accent: "#10201A" },
-  "baby-mom": { bg: "#8FD3FF", fg: "#10201A", tint: "#E6F5FF", accent: "#FF7EB0" },
-  "medical-devices": { bg: "#FF7A1A", fg: "#10201A", tint: "#FFEEDF", accent: "#FFFFFF" },
-  nutrition: { bg: "#D4F53C", fg: "#10201A", tint: "#F4FBD6", accent: "#00873F" },
-  "medical-orthopedic-surgical": { bg: "#7C4DFF", fg: "#FFFFFF", tint: "#EEE8FF", accent: "#D4F53C" },
-  "sexual-wellness": { bg: "#5B1A4F", fg: "#FFFFFF", tint: "#F4E6F1", accent: "#FF7EB0" },
-  grocery: { bg: "#FFC93C", fg: "#10201A", tint: "#FFF5DA", accent: "#00873F" },
+  supplements: { bg: "#00873F", fg: "#FFFFFF", tint: "#E3F4E8", accent: "#CBEBA4" },
+  "health-care": { bg: "#B9CDF7", fg: "#10201A", tint: "#E6EBFF", accent: "#FFFFFF" },
+  beauty: { bg: "#F8C3D6", fg: "#10201A", tint: "#FFEAF2", accent: "#FFFFFF" },
+  "baby-mom": { bg: "#C3E4F8", fg: "#10201A", tint: "#E6F5FF", accent: "#FFFFFF" },
+  "medical-devices": { bg: "#F9CFAB", fg: "#10201A", tint: "#FFEEDF", accent: "#FFFFFF" },
+  nutrition: { bg: "#DDEFB4", fg: "#10201A", tint: "#F4FBD6", accent: "#FFFFFF" },
+  "medical-orthopedic-surgical": { bg: "#D3C8F6", fg: "#10201A", tint: "#EEE8FF", accent: "#FFFFFF" },
+  "sexual-wellness": { bg: "#E2C6DC", fg: "#10201A", tint: "#F4E6F1", accent: "#FFFFFF" },
+  grocery: { bg: "#F8E0A3", fg: "#10201A", tint: "#FFF5DA", accent: "#FFFFFF" },
 }
 
 export const DEFAULT_THEME = THEMES.supplements

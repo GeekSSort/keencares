@@ -18,7 +18,7 @@ export default function BrandMarquee({ brands }: { brands: { title: string; hand
             >
               {b.title}
             </LocalizedClientLink>
-            <svg className="h-4 w-4 shrink-0 text-blk-rose small:h-[26px] small:w-[26px]" width="26" height="26" viewBox="0 0 24 24" aria-hidden>
+            <svg className="h-4 w-4 shrink-0 text-blk-green small:h-[26px] small:w-[26px]" width="26" height="26" viewBox="0 0 24 24" aria-hidden>
               <path fill="currentColor" d="M12 0l2.6 8.4L23 6l-6 6 6 6-8.4-2.4L12 24l-2.6-8.4L1 18l6-6-6-6 8.4 2.4z" />
             </svg>
           </li>

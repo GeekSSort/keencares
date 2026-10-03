@@ -78,7 +78,7 @@ export default function DeliveryClock({ className = "" }: { className?: string }
       <div className="relative mt-5 h-10" aria-hidden>
         <span className="absolute inset-x-3 top-1/2 h-0 -translate-y-1/2 border-t-2 border-dashed border-blk-ink/30" />
         <span className="absolute left-0 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime"><Icon name="pin" size={14} /></span>
-        <span className="absolute right-0 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-rose"><Icon name="pin" size={14} /></span>
+        <span className="absolute right-0 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-green text-white"><Icon name="pin" size={14} /></span>
         <span
           className="absolute top-1/2 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-ink text-white motion-safe:transition-[left] motion-safe:duration-700 motion-safe:[transition-timing-function:cubic-bezier(0.16,1,0.3,1)]"
           style={{ left: zone === "inside" ? "34%" : "70%" }}

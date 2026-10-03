@@ -22,7 +22,7 @@ export default function ConfirmOrder({ initial, token }: { initial: ConfirmView;
     })
 
   const state = order.status === "canceled" ? "cancelled" : order.confirmation
-  const bg = state === "confirmed" ? "bg-blk-green text-white" : state === "cancelled" ? "bg-blk-rose text-blk-ink" : "bg-blk-lime text-blk-ink"
+  const bg = state === "confirmed" ? "bg-blk-green text-white" : state === "cancelled" ? "kc-light bg-red-100 text-blk-ink" : "bg-blk-lime text-blk-ink"
 
   return (
     <section className={`${bg} border-b-2 border-blk-ink transition-colors duration-700`}>
@@ -30,7 +30,7 @@ export default function ConfirmOrder({ initial, token }: { initial: ConfirmView;
         <div key={state} className="animate-kc-pop">
           {state === "confirmed" ? (
             <svg viewBox="0 0 52 52" className="mx-auto h-24 w-24" aria-hidden>
-              <circle cx="26" cy="26" r="24" fill="#D4F53C" stroke="#10201A" strokeWidth="2" />
+              <circle cx="26" cy="26" r="24" fill="#CBEBA4" stroke="#10201A" strokeWidth="2" />
               <path d="M15 27l7 7 15-16" fill="none" stroke="#10201A" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"
                 className="[stroke-dasharray:40] [stroke-dashoffset:40] motion-safe:animate-[kc-draw_.6s_.25s_ease-out_forwards] motion-reduce:[stroke-dashoffset:0]" />
             </svg>
@@ -82,7 +82,7 @@ export default function ConfirmOrder({ initial, token }: { initial: ConfirmView;
             ) : (
               <div className="animate-kc-fade-up flex items-center justify-center gap-3">
                 <span className="text-[15px] font-semibold">Cancel the order?</span>
-                <button onClick={() => answer("cancel")} disabled={pending} className="rounded-full border-2 border-blk-ink bg-blk-rose px-4 py-1.5 text-[14px] font-bold">Yes, cancel</button>
+                <button onClick={() => answer("cancel")} disabled={pending} className="rounded-full border-2 border-blk-ink kc-light bg-red-100 px-4 py-1.5 text-[14px] font-bold">Yes, cancel</button>
                 <button onClick={() => setAsking(false)} className="rounded-full border-2 border-blk-ink bg-white px-4 py-1.5 text-[14px] font-bold">No</button>
               </div>
             )}

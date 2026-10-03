@@ -42,7 +42,7 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
       </div>
 
       {stage.label === "Cancelled" ? (
-        <p className="rounded-2xl bg-blk-rose px-4 py-3 text-[15px] font-semibold">This order was cancelled.</p>
+        <p className="rounded-2xl kc-light bg-red-100 px-4 py-3 text-[15px] font-semibold">This order was cancelled.</p>
       ) : (
         <div className="rounded-2xl bg-white px-4 py-4">
           <div className="flex items-center justify-between">
@@ -66,7 +66,7 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
             title={courier.name === "pathao" ? "Pathao" : "Steadfast"}
             subtitle={`Tracking ${courier.tracking_code}`}
             icon="truck"
-            tint="bg-blk-sky text-blk-ink"
+            tint="bg-blk-green text-white"
             href={courier.tracking_url || undefined}
             external
           />
@@ -103,9 +103,9 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
           title={[a?.first_name, a?.last_name].filter(Boolean).join(" ") || "Delivery address"}
           subtitle={<>{[a?.address_1, a?.address_2, a?.city].filter(Boolean).join(", ")}{a?.phone ? <><br />{a.phone}</> : null}</>}
           icon="pin"
-          tint="bg-blk-rose text-blk-ink"
+          tint="bg-blk-ink text-white"
         />
-        <ListRow title={PAY[provider] || provider} subtitle="Payment" icon={provider === "pp_system_default" ? "cash" : "card"} tint="bg-blk-sun text-blk-ink" />
+        <ListRow title={PAY[provider] || provider} subtitle="Payment" icon={provider === "pp_system_default" ? "cash" : "card"} tint="bg-blk-lime text-blk-ink" />
       </ListGroup>
 
       <ListGroup>
@@ -117,7 +117,7 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
           chevron={false}
         />
         <ListRow title="Invoice" subtitle="Print or save as PDF" icon="receipt" tint="bg-blk-ink/10 text-blk-ink" href={`/${countryCode}/order/${order.id}/invoice`} external />
-        <ListRow title="Track this order" icon="pin" tint="bg-blk-sky text-blk-ink" href="/track" />
+        <ListRow title="Track this order" icon="pin" tint="bg-blk-green text-white" href="/track" />
         <ListRow title="Get help" icon="chat" tint="bg-blk-green text-white" href="/contact" />
       </ListGroup>
     </div>
@@ -146,7 +146,7 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
         </ol>
       )}
       {courier && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] bg-blk-sky px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] bg-blk-paper px-5 py-4">
           <p className="text-[15px]"><b>{courier.name === "pathao" ? "Pathao" : "Steadfast"}</b> · tracking <b>{courier.tracking_code}</b></p>
           {courier.tracking_url && <a href={courier.tracking_url} target="_blank" rel="noreferrer" className="rounded-full border-2 border-blk-ink bg-white px-4 py-1.5 text-[14px] font-bold">Courier tracking ↗</a>}
         </div>

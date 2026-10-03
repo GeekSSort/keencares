@@ -37,7 +37,7 @@ const STICKERS = [
   { cls: "right-[0%] top-[0%] w-[40%] rotate-[8deg]", depth: 14 },
   { cls: "right-[8%] bottom-[4%] w-[46%] rotate-[-3deg] z-20", depth: 36 },
 ]
-const GREEN = { bg: "#00873F", fg: "#FFFFFF", accent: "#D4F53C" }
+const GREEN = { bg: "#00873F", fg: "#FFFFFF", accent: "#CBEBA4" }
 
 type Slide = {
   key: string
@@ -251,7 +251,7 @@ const tile =
 
 function DealTile({ deal, className = "" }: { deal: DealTileData; className?: string }) {
   return (
-    <section aria-label="Today's top deal" className={`${tile} ${className} bg-blk-sun`} data-product-card>
+    <section aria-label="Today's top deal" className={`${tile} ${className} bg-blk-lime`} data-product-card>
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-[20px] font-black leading-tight">Top deal today</h2>
         <span className="rounded-full bg-blk-ink px-3 py-1 text-[13px] font-black text-blk-lime tabular-nums">Save {deal.save}</span>
@@ -260,7 +260,7 @@ function DealTile({ deal, className = "" }: { deal: DealTileData; className?: st
       <LocalizedClientLink href={`/products/${deal.handle}`} className="mt-3 flex flex-1 items-center gap-4">
         <span className="relative aspect-square w-[44%] max-w-[180px] shrink-0 rounded-full border-2 border-blk-ink bg-white">
           <Image src={deal.thumbnail} alt={deal.title} fill sizes="180px" className="rounded-full object-contain p-[15%] mix-blend-multiply transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110" />
-          <span className="absolute -right-2 -top-1 flex h-14 w-14 rotate-12 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-rose text-[16px] font-black leading-none">
+          <span className="absolute -right-2 -top-1 flex h-14 w-14 rotate-12 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-green text-white text-[16px] font-black leading-none">
             −{deal.percent}%
           </span>
         </span>

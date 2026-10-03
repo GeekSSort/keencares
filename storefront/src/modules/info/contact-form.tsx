@@ -103,7 +103,7 @@ export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: str
       {/* honeypot */}
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] h-0 w-0 opacity-0" />
 
-      {error && <p role="alert" className="rounded-xl bg-blk-rose small:rounded-2xl small:border-2 small:border-blk-ink px-4 py-3 text-[15px] font-semibold motion-safe:animate-kc-wiggle">{error}</p>}
+      {error && <p role="alert" className="rounded-xl kc-light bg-red-100 small:rounded-2xl small:border-2 small:border-blk-ink px-4 py-3 text-[15px] font-semibold motion-safe:animate-kc-wiggle">{error}</p>}
 
       <button
         type="submit"

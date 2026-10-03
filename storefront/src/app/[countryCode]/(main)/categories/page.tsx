@@ -71,7 +71,7 @@ export default async function CategoriesPage(props: { params: Promise<{ countryC
         <ListGroup className="mt-7 small:hidden" title="Shop">
           <ListRow href="/store" title="All products" icon="grid" tint="bg-blk-green text-white" />
           <ListRow href="/bundles" title="Bundles & offers" subtitle="Save more when you buy together" icon="gift" tint="bg-blk-lime text-blk-ink" />
-          <ListRow href="/track" title="Track order" icon="truck" tint="bg-blk-sky text-blk-ink" />
+          <ListRow href="/track" title="Track order" icon="truck" tint="bg-blk-green text-white" />
         </ListGroup>
 
         {/* Desktop: the same shortcuts as plain links */}
@@ -105,7 +105,7 @@ function CategoryTile({ tile }: { tile: Tile }) {
       style={{ background: theme.bg, color: theme.fg }}
     >
       <span className="line-clamp-2 text-[17px] font-extrabold leading-[1.15] tracking-[-0.01em] small:kc-shout small:text-[40px] small:leading-[0.95] small:tracking-normal">{tile.name}</span>
-      <span className="mt-0.5 text-[13px] font-semibold opacity-75 small:text-[15px]">
+      <span className="mt-0.5 text-[13px] font-semibold small:text-[15px]">
         {tile.count} {tile.count === 1 ? "product" : "products"}
       </span>
       <span className="pointer-events-none absolute bottom-3 right-3 flex items-end small:bottom-5 small:right-5" aria-hidden>
