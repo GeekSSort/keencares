@@ -235,15 +235,21 @@ html {
 @keyframes kc-toon-spin { to { transform: rotate(360deg); } }
 @keyframes kc-toon-road { to { transform: translateX(-60px); } }
 @keyframes kc-toon-rumble { 50% { transform: translateY(-2px); } }
-/* The order story runs as ONE 6s loop so the parts hand over to each other: pack 0-36%, drive 36-70%, hand over 70-100%. */
-@keyframes kc-toon-pick { 0% { transform: translate(0, 0); opacity: 0; } 5%, 9% { transform: translate(0, 0); opacity: 1; } 17% { transform: translate(62px, -34px) rotate(14deg); opacity: 1; } 25% { transform: translate(122px, 30px) rotate(24deg); opacity: 1; } 32% { transform: translate(160px, 66px) rotate(8deg); opacity: 1; } 37%, 100% { transform: translate(160px, 98px); opacity: 0; } }
-@keyframes kc-toon-reach { 0%, 10% { transform: rotate(0deg); } 24% { transform: rotate(-22deg); } 32%, 38% { transform: rotate(34deg); } 48%, 100% { transform: rotate(0deg); } }
-@keyframes kc-toon-give { 0%, 72% { transform: translateX(-14px); } 82%, 95% { transform: translateX(4px); } 100% { transform: translateX(-14px); } }
-@keyframes kc-toon-heart { 0%, 80% { transform: translateY(14px) scale(0.2); opacity: 0; } 86% { transform: translateY(0) scale(1.1); opacity: 1; } 95%, 100% { transform: translateY(-14px) scale(1); opacity: 0; } }
-/* the story van: appears parked by the box, pulls away and brakes (ease in and out), waits at the door, then goes.
-   It never leaves its lane, so nothing has to be masked or faded against the scenes on either side. Moves by transform (no layout work). */
-@keyframes kc-story-drive { 0% { transform: translateX(0); opacity: 0; } 6%, 36% { transform: translateX(0); opacity: 1; animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); } 70%, 92% { transform: translateX(117%); opacity: 1; } 100% { transform: translateX(117%); opacity: 0; } }
-@keyframes kc-story-wheel { 0%, 36% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); } 70%, 100% { transform: rotate(1080deg); } }
+/* The order story runs as ONE 8s loop so the parts hand over to each other: pack 0-30%, drive out 30-55%, hand over 55-80%, drive back 80-100%. */
+@keyframes kc-toon-pick { 0% { transform: translate(0, 0); opacity: 0; } 4%, 7% { transform: translate(0, 0); opacity: 1; } 13% { transform: translate(62px, -34px) rotate(14deg); opacity: 1; } 19% { transform: translate(122px, 30px) rotate(24deg); opacity: 1; } 25% { transform: translate(160px, 66px) rotate(8deg); opacity: 1; } 29%, 100% { transform: translate(160px, 98px); opacity: 0; } }
+@keyframes kc-toon-reach { 0%, 8% { transform: rotate(0deg); } 18% { transform: rotate(-22deg); } 25%, 30% { transform: rotate(34deg); } 38%, 100% { transform: rotate(0deg); } }
+@keyframes kc-toon-give { 0%, 57% { transform: translateX(-14px); } 65%, 77% { transform: translateX(4px); } 84%, 100% { transform: translateX(-14px); } }
+@keyframes kc-toon-heart { 0%, 63% { transform: translateY(14px) scale(0.2); opacity: 0; } 68% { transform: translateY(0) scale(1.1); opacity: 1; } 77%, 100% { transform: translateY(-14px) scale(1); opacity: 0; } }
+/* the story van never fades or jumps: it waits by the box, drives to the door, waits for the handover, turns round
+   (scaleX through 0) and drives back. Moves by transform only (no layout work, no opacity). */
+@keyframes kc-story-drive {
+  0%, 30% { transform: translateX(0) scaleX(1); animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); }
+  55%, 80% { transform: translateX(117%) scaleX(1); animation-timing-function: ease-in-out; }
+  83% { transform: translateX(117%) scaleX(-1); animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); }
+  97% { transform: translateX(0) scaleX(-1); animation-timing-function: ease-in-out; }
+  100% { transform: translateX(0) scaleX(1); }
+}
+@keyframes kc-story-wheel { 0%, 30% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); } 55%, 83% { transform: rotate(1080deg); animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); } 97%, 100% { transform: rotate(0deg); } }
 @keyframes kc-toon-puff { from { transform: scale(0.4); opacity: 0.35; } to { transform: translate(-28px, -12px) scale(1.5); opacity: 0; } }
 /* the navbar van: crosses the header's bottom border, then waits off-screen before the next run */
 @keyframes kc-nav-drive { from { transform: translateX(-90px); } 45%, to { transform: translateX(100vw); } }
@@ -261,12 +267,12 @@ html {
   .kc-toon .t-road { animation: kc-toon-road 0.7s linear infinite; }
   .kc-toon .t-rumble { animation: kc-toon-rumble 0.35s ease-in-out infinite; }
   .kc-toon .t-puff { animation: kc-toon-puff 0.9s ease-out infinite; }
-  .kc-toon .t-pick { animation: kc-toon-pick 6s linear infinite; }
-  .kc-toon .t-reach { transform-origin: 0% 100%; animation: kc-toon-reach 6s ease-in-out infinite; }
-  .kc-toon .t-give { animation: kc-toon-give 6s ease-in-out infinite; }
-  .kc-toon .t-heart { transform-origin: center; animation: kc-toon-heart 6s ease-in-out infinite; }
-  .kc-story-van { animation: kc-story-drive 6s linear infinite; will-change: transform, opacity; }
-  .kc-story-van .t-wheel { transform-origin: center; animation: kc-story-wheel 6s linear infinite; }
+  .kc-toon .t-pick { animation: kc-toon-pick 8s linear infinite; }
+  .kc-toon .t-reach { transform-origin: 0% 100%; animation: kc-toon-reach 8s ease-in-out infinite; }
+  .kc-toon .t-give { animation: kc-toon-give 8s ease-in-out infinite; }
+  .kc-toon .t-heart { transform-origin: center; animation: kc-toon-heart 8s ease-in-out infinite; }
+  .kc-story-van { animation: kc-story-drive 8s linear infinite; will-change: transform; }
+  .kc-story-van .t-wheel { transform-origin: center; animation: kc-story-wheel 8s linear infinite; }
 }
 
 /* Home page, desktop: each section is one screen tall (the part below the sticky header) with its content
