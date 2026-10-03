@@ -4,41 +4,32 @@ import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import MobileHero from "./mobile-hero"
 import { themeFor } from "@lib/util/category-theme"
-import HeroStage, { BundleTileData, CatSlide, DealTileData, FeaturedProduct, HeroProduct } from "./hero-stage"
+import HeroStage, { BundleTileData, CatSlide, DealTileData, HeroProduct } from "./hero-stage"
 
-const spotlightOk = (p: HttpTypes.StoreProduct) =>
-  !!p.thumbnail &&
-  // keep prescription-only and intimate products out of the home-page spotlight
-  p.metadata?.kc_restricted !== true &&
-  p.metadata?.kc_restricted !== "true" &&
-  !p.categories?.some((c) => c.handle === "sexual-wellness")
-const inStock = (p: HttpTypes.StoreProduct) => !!p.variants?.some((v: any) => !v.manage_inventory || v.allow_backorder || (v.inventory_quantity ?? 0) > 0)
-
-/** Everything the hero needs to sell one product. `percent` is 0 when it is not on sale. Single-variant products can be added straight from the hero. */
-function toTile(p: HttpTypes.StoreProduct): DealTileData | null {
-  const price = getProductPrice({ product: p }).cheapestPrice
-  if (!price || !p.thumbnail) return null
-  const sale = price.price_type === "sale"
-  return {
-    handle: p.handle,
-    title: p.title,
-    brand: p.collection?.title || null,
-    thumbnail: p.thumbnail,
-    price: price.calculated_price,
-    original: sale ? price.original_price : "",
-    percent: sale ? Number(price.percentage_diff) || 0 : 0,
-    save: sale ? convertToLocale({ amount: (price.original_price_number || 0) - (price.calculated_price_number || 0), currency_code: price.currency_code || "bdt" }) : "",
-    variantId: p.variants?.length === 1 ? p.variants[0].id : null,
-  }
-}
-
-/** The product with the biggest discount right now. */
+/** The product with the biggest discount right now (single-variant products can be added straight from the tile). */
 function pickDeal(products: HttpTypes.StoreProduct[]): DealTileData | null {
   let best: DealTileData | null = null
   for (const p of products) {
-    if (!spotlightOk(p) || !inStock(p)) continue
-    const t = toTile(p)
-    if (t && t.percent > 0 && (!best || t.percent > best.percent)) best = t
+    if (!p.thumbnail) continue
+    // keep prescription-only and intimate products out of the home-page spotlight
+    if (p.metadata?.kc_restricted === true || p.metadata?.kc_restricted === "true") continue
+    if (p.categories?.some((c) => c.handle === "sexual-wellness")) continue
+    const price = getProductPrice({ product: p }).cheapestPrice
+    if (!price || price.price_type !== "sale") continue
+    const off = Number(price.percentage_diff) || 0
+    const inStock = p.variants?.some((v: any) => !v.manage_inventory || v.allow_backorder || (v.inventory_quantity ?? 0) > 0)
+    if (!inStock || (best && off <= best.percent)) continue
+    best = {
+      handle: p.handle,
+      title: p.title,
+      brand: p.collection?.title || null,
+      thumbnail: p.thumbnail,
+      price: price.calculated_price,
+      original: price.original_price,
+      percent: off,
+      save: convertToLocale({ amount: (price.original_price_number || 0) - (price.calculated_price_number || 0), currency_code: price.currency_code || "bdt" }),
+      variantId: p.variants?.length === 1 ? p.variants[0].id : null,
+    }
   }
   return best
 }
@@ -57,6 +48,11 @@ function pickBundle(bundles: Bundle[]): BundleTileData | null {
   }
 }
 
+const spotlightOk = (p: HttpTypes.StoreProduct) =>
+  !!p.thumbnail &&
+  p.metadata?.kc_restricted !== true &&
+  p.metadata?.kc_restricted !== "true" &&
+  !p.categories?.some((c) => c.handle === "sexual-wellness")
 const heroProduct = (p: HttpTypes.StoreProduct): HeroProduct => ({ handle: p.handle, title: p.title, thumbnail: p.thumbnail!, price: getProductPrice({ product: p }).cheapestPrice?.calculated_price })
 
 /** Today's deal. The page keeps it out of the rails below so nothing shows twice. */
@@ -64,15 +60,8 @@ export function pickHero(pool: HttpTypes.StoreProduct[]) {
   const seen = new Set<string>()
   const unique = pool.filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)))
   const deal = pickDeal(unique)
-  // the hero sells products: one best seller per slide (the pool starts with the best sellers), minus today's deal,
-  // which has its own tile beside the hero
-  const featured: FeaturedProduct[] = unique
-    .filter((p) => spotlightOk(p) && inStock(p) && p.handle !== deal?.handle)
-    .slice(0, 5)
-    .flatMap((p) => {
-      const t = toTile(p)
-      return t ? [{ ...t, theme: themeFor(p.categories?.[0]?.handle), category: p.categories?.[0]?.name || null }] : []
-    })
+  // the first slide is about products: the first three of the pool (best sellers come first), minus today's deal
+  const featured = unique.filter((p) => spotlightOk(p) && p.handle !== deal?.handle).slice(0, 3).map(heroProduct)
   return { deal, featured }
 }
 

@@ -22,8 +22,6 @@ export type DealTileData = {
 export type BundleTileData = { title: string; percent: number; total: string; original: string; images: string[]; count: number }
 
 export type HeroProduct = { handle: string; title: string; thumbnail: string; price?: string }
-/** A best seller with everything a hero slide needs: price, saving, the colour of its category, and a variant to add. */
-export type FeaturedProduct = DealTileData & { theme: { bg: string; fg: string; accent: string }; category: string | null }
 
 export type CatSlide = {
   handle: string
@@ -50,15 +48,13 @@ type Slide = {
   sub: string
   actions: React.ReactNode
   visual: React.ReactNode
-  /** replaces the headline / sub / actions block (product slides bring their own: name, price, add to bag) */
-  content?: React.ReactNode
 }
 
 const circle = "relative block rounded-full border-2 border-blk-ink bg-white shadow-[8px_10px_0_rgba(16,32,26,0.22)]"
 
 /* ------------------------------------------------------------------ */
 
-export default function HeroStage({ featured, cats, deal, bundle }: { featured: FeaturedProduct[]; cats: CatSlide[]; deal: DealTileData | null; bundle: BundleTileData | null }) {
+export default function HeroStage({ featured, cats, deal, bundle }: { featured: HeroProduct[]; cats: CatSlide[]; deal: DealTileData | null; bundle: BundleTileData | null }) {
   const [i, setI] = useState(0)
   const [paused, setPaused] = useState(false)
   const [reduced, setReduced] = useState(false)
@@ -107,104 +103,42 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
 
   const slides: Slide[] = []
 
-  for (const p of featured) {
-    const onDark = p.theme.fg === "#FFFFFF"
-    const chip = "rounded-full border-2 border-blk-ink px-3 py-1 text-[13px] font-black uppercase tracking-wide text-blk-ink"
-    slides.push({
-      key: p.handle,
-      label: p.title,
-      theme: p.theme,
-      lines: [],
-      sub: "",
-      actions: null,
-      content: (
-        <div data-product-card>
-          <div className="flex flex-wrap items-center gap-2 motion-safe:animate-kc-fade-up">
-            <span className={`${chip} bg-white`}>Best seller</span>
-            {p.percent > 0 && <span className={`${chip} bg-blk-lime`}>−{p.percent}%</span>}
-            {(p.brand || p.category) && <span className="text-[14px] font-bold">{p.brand || p.category}</span>}
-          </div>
-          <h2 className="kc-shout mt-4 line-clamp-3 text-[40px] leading-[0.95] medium:text-[52px] large:text-[60px] motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.08s" }}>{p.title}</h2>
-          <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.16s" }}>
-            <span className="kc-shout text-[56px] leading-none medium:text-[68px]">{p.price}</span>
-            {p.percent > 0 && (
-              <>
-                <span className="text-[18px] font-semibold line-through">{p.original}</span>
-                <span className="rounded-full bg-blk-ink px-3 py-1 text-[13px] font-bold text-white">Save {p.save}</span>
-              </>
-            )}
-          </p>
-          <div className="mt-6 flex flex-wrap items-center gap-2.5 motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.24s" }}>
-            {p.variantId ? (
-              <QuickAdd variantId={p.variantId} title={p.title} big />
-            ) : (
-              <LocalizedClientLink href={`/products/${p.handle}`} className={solid}>
-                Choose options <span className={arrow} aria-hidden>→</span>
-              </LocalizedClientLink>
-            )}
-            <LocalizedClientLink href={`/products/${p.handle}`} className={outline(onDark)}>View details</LocalizedClientLink>
-          </div>
-          <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-[14px] font-semibold motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.32s" }}>
-            {["100% original", "Cash on delivery", `${daysLabel(SITE.delivery.insideDays)} in Dhaka`].map((x) => (
-              <li key={x} className="flex items-center gap-1.5"><Icon name="check" size={15} /> {x}</li>
-            ))}
-          </ul>
-          {/* the photo the add-to-bag animation flies from */}
-          <Image src={p.thumbnail} alt="" width={1} height={1} className="pointer-events-none absolute h-px w-px opacity-0" />
-        </div>
+  slides.push({
+      key: "brand",
+      label: "KeenCares",
+      theme: GREEN,
+      lines: ["সঠিক পণ্য,", "সঠিক যত্ন"],
+      sub: "Original supplements, health care and beauty from the USA, UK and Korea.",
+      actions: (
+        <>
+          <LocalizedClientLink href="#best-sellers" className={solid}>
+            Shop best sellers <span className={arrow} aria-hidden>→</span>
+          </LocalizedClientLink>
+          <LocalizedClientLink href="/store" className={outline(true)}>Browse all</LocalizedClientLink>
+        </>
       ),
-      visual: (
-        <LocalizedClientLink href={`/products/${p.handle}`} aria-label={`${p.title}, ${p.price}`} className="group relative mx-auto block w-[min(100%,460px)]" style={par(22)}>
-          <span className={`${circle} aspect-square motion-safe:animate-kc-pop transition-transform duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]`}>
-            <Image src={p.thumbnail} alt="" fill sizes="460px" priority className="rounded-full object-contain p-[14%] mix-blend-multiply" />
-          </span>
-          {p.percent > 0 && (
-            <span className="absolute right-[4%] top-[4%] flex h-20 w-20 rotate-[10deg] items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime text-[22px] font-black text-blk-ink motion-safe:animate-kc-pop" style={{ animationDelay: "0.25s" }}>−{p.percent}%</span>
-          )}
-        </LocalizedClientLink>
-      ),
+      visual: stickers(featured),
     })
-  }
 
-  // no products to feature (an empty catalogue): fall back to the brand line and the category slides
-  if (!featured.length) {
+  for (const c of cats) {
+    const parts = c.name.split(" & ")
+    const dark = c.theme.fg === "#FFFFFF"
     slides.push({
-        key: "brand",
-        label: "KeenCares",
-        theme: GREEN,
-        lines: ["সঠিক পণ্য,", "সঠিক যত্ন"],
-        sub: "Original supplements, health care and beauty from the USA, UK and Korea.",
-        actions: (
-          <>
-            <LocalizedClientLink href="#best-sellers" className={solid}>
-              Shop best sellers <span className={arrow} aria-hidden>→</span>
-            </LocalizedClientLink>
-            <LocalizedClientLink href="/store" className={outline(true)}>Browse all</LocalizedClientLink>
-          </>
-        ),
-        visual: null,
-      })
-
-    for (const c of cats) {
-      const parts = c.name.split(" & ")
-      const dark = c.theme.fg === "#FFFFFF"
-      slides.push({
-        key: c.handle,
-        label: c.name,
-        theme: c.theme,
-        lines: parts.length > 1 ? [parts[0] + " &", parts[1]] : [c.name],
-        sub: c.description || "",
-        actions: (
-          <>
-            <LocalizedClientLink href={`/categories/${c.handle}`} className={solid}>
-              Shop {c.name} <span className={arrow} aria-hidden>→</span>
-            </LocalizedClientLink>
-            <LocalizedClientLink href="/store" className={outline(dark)}>Browse all</LocalizedClientLink>
-          </>
-        ),
-        visual: stickers(c.products),
-      })
-    }
+      key: c.handle,
+      label: c.name,
+      theme: c.theme,
+      lines: parts.length > 1 ? [parts[0] + " &", parts[1]] : [c.name],
+      sub: c.description || "",
+      actions: (
+        <>
+          <LocalizedClientLink href={`/categories/${c.handle}`} className={solid}>
+            Shop {c.name} <span className={arrow} aria-hidden>→</span>
+          </LocalizedClientLink>
+          <LocalizedClientLink href="/store" className={outline(dark)}>Browse all</LocalizedClientLink>
+        </>
+      ),
+      visual: stickers(c.products),
+    })
   }
 
   const total = slides.length
@@ -222,8 +156,6 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
 
   return (
     <section aria-label="Featured" className="bg-white pb-6 pt-3 small:flex small:min-h-[calc(100dvh-var(--kc-head))] small:flex-col small:pb-[clamp(12px,2vh,40px)]">
-      {/* product slides use the product name as their heading, so the page title lives here */}
-      {featured.length > 0 && <h1 className="sr-only">KeenCares: original supplements, health care and beauty in Bangladesh</h1>}
       <div className="content-container grid w-full gap-3 small:flex-1 small:grid-cols-12 small:gap-4">
         <div
           ref={stage}
@@ -254,19 +186,15 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
 
           <div className="grid flex-1 grid-cols-1 items-center gap-2 px-5 pt-6 xsmall:px-8 small:grid-cols-[1.15fr_1fr] small:gap-6 small:px-10 small:pt-[clamp(16px,3vh,40px)]">
             <div key={slide.key} className="relative z-10" aria-live="polite">
-              {slide.content ?? (
-                <>
-                  <h1 className={`kc-shout ${/[ঀ-৿]/.test(slide.lines[0]) ? "kc-bn" : ""} text-[58px] xsmall:text-[80px] small:text-[68px] medium:text-[78px] large:text-[84px]`}>
-                    {slide.lines.map((line, n) => (
-                      <span key={n} className="-mt-[0.14em] block overflow-hidden pb-[0.08em] pt-[0.14em]">
-                        <span className="block motion-safe:animate-kc-line-up" style={{ animationDelay: `${0.06 + n * 0.1}s` }}>{line}</span>
-                      </span>
-                    ))}
-                  </h1>
-                  {slide.sub && <p className="mt-4 line-clamp-2 max-w-[30rem] text-[17px] font-semibold leading-relaxed motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.25s" }}>{slide.sub}</p>}
-                  <div className="mt-6 flex flex-wrap gap-2.5 motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.35s" }}>{slide.actions}</div>
-                </>
-              )}
+              <h1 className={`kc-shout ${/[ঀ-৿]/.test(slide.lines[0]) ? "kc-bn" : ""} text-[58px] xsmall:text-[80px] small:text-[68px] medium:text-[78px] large:text-[84px]`}>
+                {slide.lines.map((line, n) => (
+                  <span key={n} className="-mt-[0.14em] block overflow-hidden pb-[0.08em] pt-[0.14em]">
+                    <span className="block motion-safe:animate-kc-line-up" style={{ animationDelay: `${0.06 + n * 0.1}s` }}>{line}</span>
+                  </span>
+                ))}
+              </h1>
+              {slide.sub && <p className="mt-4 line-clamp-2 max-w-[30rem] text-[17px] font-semibold leading-relaxed motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.25s" }}>{slide.sub}</p>}
+              <div className="mt-6 flex flex-wrap gap-2.5 motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.35s" }}>{slide.actions}</div>
             </div>
             <div key={`${slide.key}-v`}>{slide.visual}</div>
           </div>
