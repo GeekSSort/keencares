@@ -32,7 +32,7 @@ module.exports = {
           rose: "#FF7EB0",
           sky: "#8FD3FF",
           tangerine: "#FF7A1A",
-          lime: "#CBEBA4",
+          lime: "#BDEB3B",
           violet: "#7C4DFF",
           plum: "#5B1A4F",
           sun: "#FFC93C",

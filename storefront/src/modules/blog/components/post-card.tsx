@@ -3,7 +3,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import Image from "next/image"
 
 // Each tag gets a stable colour from the brand blocks
-const TAG_COLOURS = ["#CBEBA4", "#F3F6F1", "#FFFFFF"]
+const TAG_COLOURS = ["#BDEB3B", "#F3F6F1", "#FFFFFF"]
 export const tagColour = (tag: string) =>
   TAG_COLOURS[[...tag].reduce((n, c) => n + c.charCodeAt(0), 0) % TAG_COLOURS.length]
 

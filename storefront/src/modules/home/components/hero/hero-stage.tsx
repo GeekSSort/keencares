@@ -37,7 +37,7 @@ const STICKERS = [
   { cls: "right-[0%] top-[0%] w-[40%] rotate-[8deg]", depth: 14 },
   { cls: "right-[8%] bottom-[4%] w-[46%] rotate-[-3deg] z-20", depth: 36 },
 ]
-const GREEN = { bg: "#00873F", fg: "#FFFFFF", accent: "#CBEBA4" }
+const GREEN = { bg: "#00873F", fg: "#FFFFFF", accent: "#BDEB3B" }
 
 type Slide = {
   key: string

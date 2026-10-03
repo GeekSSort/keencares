@@ -96,7 +96,7 @@ export default async function Footer() {
                     className="inline-flex h-11 items-center gap-2 rounded-full bg-blk-paper px-3.5 small:h-9 text-[14px] font-semibold transition-colors hover:bg-blk-ink hover:text-white"
                     data-testid="category-link"
                   >
-                    <span aria-hidden className="h-2.5 w-2.5 rounded-full ring-1 ring-blk-ink/30" style={{ background: t.bg === "#00873F" ? "#CBEBA4" : t.bg }} />
+                    <span aria-hidden className="h-2.5 w-2.5 rounded-full ring-1 ring-blk-ink/30" style={{ background: t.bg === "#00873F" ? "#BDEB3B" : t.bg }} />
                     {c.name}
                   </LocalizedClientLink>
                 </li>

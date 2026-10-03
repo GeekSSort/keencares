@@ -119,7 +119,7 @@ export default function ReviewForm({ productId, productTitle, onClose }: { produ
                     className={`transition-transform duration-200 ${n <= shown ? "scale-110" : "scale-100"} hover:-rotate-12`}
                   >
                     <svg width="40" height="40" viewBox="0 0 20 20" aria-hidden>
-                      <path fill={n <= shown ? "#CBEBA4" : "#FFFFFF"} stroke="#10201A" strokeWidth="1.2" strokeLinejoin="round" d="M10 1.8l2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.8l-5.1 2.6 1-5.6-4.1-4 5.7-.8z" />
+                      <path fill={n <= shown ? "#BDEB3B" : "#FFFFFF"} stroke="#10201A" strokeWidth="1.2" strokeLinejoin="round" d="M10 1.8l2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.8l-5.1 2.6 1-5.6-4.1-4 5.7-.8z" />
                     </svg>
                   </button>
                 ))}
