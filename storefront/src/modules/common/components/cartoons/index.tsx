@@ -117,10 +117,14 @@ export function HandoverScene({ className = "" }: { className?: string }) {
   )
 }
 
-/** Delivery van on the move: wheels spin, the road runs underneath, little puffs trail behind. `road={false}` when it drives on an existing line (the navbar border). */
-export function DeliveryVan({ className = "", road = true }: { className?: string; road?: boolean }) {
+/**
+ * Delivery van. By default it is always on the move: wheels spin, the body rumbles, puffs trail behind.
+ * `road={false}` when it drives on an existing line. `calm` drops the rumble and puffs and leaves the wheels to the
+ * caller's own animation (`.t-wheel`), for a van that also parks, like the one in the order story.
+ */
+export function DeliveryVan({ className = "", road = true, calm = false }: { className?: string; road?: boolean; calm?: boolean }) {
   const wheel = (cx: number) => (
-    <g className="t-spin">
+    <g className={calm ? "t-wheel" : "t-spin"}>
       <circle cx={cx} cy="118" r="16" fill="#fff" stroke="currentColor" strokeWidth="6" />
       <path d={`M${cx} 107v22M${cx - 11} 118h22`} stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
     </g>
@@ -135,9 +139,13 @@ export function DeliveryVan({ className = "", road = true }: { className?: strin
           </g>
         </>
       )}
-      <circle className="t-puff" cx="34" cy="112" r="7" fill="currentColor" opacity="0.25" />
-      <circle className="t-puff [animation-delay:0.45s]" cx="34" cy="112" r="5" fill="currentColor" opacity="0.25" />
-      <g className="t-rumble">
+      {!calm && (
+        <>
+          <circle className="t-puff" cx="34" cy="112" r="7" fill="currentColor" opacity="0.25" />
+          <circle className="t-puff [animation-delay:0.45s]" cx="34" cy="112" r="5" fill="currentColor" opacity="0.25" />
+        </>
+      )}
+      <g className={calm ? "" : "t-rumble"}>
         <rect x="40" y="44" width="130" height="72" rx="10" fill={LIME} stroke="currentColor" strokeWidth="6" />
         <path d="M92 80h26M105 67v26" stroke={GREEN} strokeWidth="9" strokeLinecap="round" />
         <path d="M170 64h38l26 26v26h-64z" fill={GREEN} stroke="currentColor" strokeWidth="6" strokeLinejoin="round" />
