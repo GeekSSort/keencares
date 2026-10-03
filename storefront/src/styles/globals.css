@@ -235,8 +235,9 @@ html {
 @keyframes kc-toon-spin { to { transform: rotate(360deg); } }
 @keyframes kc-toon-road { to { transform: translateX(-60px); } }
 @keyframes kc-toon-rumble { 50% { transform: translateY(-2px); } }
-@keyframes kc-toon-pick { 0%, 12% { transform: translate(0, 0); opacity: 1; } 45% { transform: translate(90px, -34px) rotate(24deg); opacity: 1; } 72% { transform: translate(160px, 62px) rotate(8deg); opacity: 1; } 82%, 100% { transform: translate(160px, 96px); opacity: 0; } }
-@keyframes kc-toon-hand { 0%, 15% { transform: translateX(0); } 55%, 85% { transform: translateX(36px); } }
+@keyframes kc-toon-pick { 0%, 12% { transform: translate(0, 0); opacity: 1; } 28% { transform: translate(62px, -34px) rotate(14deg); opacity: 1; } 45% { transform: translate(122px, 30px) rotate(24deg); opacity: 1; } 72% { transform: translate(160px, 66px) rotate(8deg); opacity: 1; } 82%, 100% { transform: translate(160px, 98px); opacity: 0; } } /* off the shelf, over the head, into the hand, down into the box */
+@keyframes kc-toon-reach { 0%, 20% { transform: rotate(0deg); } 45% { transform: rotate(-22deg); } 72%, 85% { transform: rotate(34deg); } }
+@keyframes kc-toon-give { 0%, 15% { transform: translateX(-14px); } 55%, 85% { transform: translateX(4px); } }
 @keyframes kc-toon-heart { 0%, 45% { transform: translateY(14px) scale(0.2); opacity: 0; } 65% { transform: translateY(0) scale(1.1); opacity: 1; } 90%, 100% { transform: translateY(-14px) scale(1); opacity: 0; } }
 @keyframes kc-story-drive { from { left: -45%; } to { left: 105%; } }
 @keyframes kc-toon-puff { from { transform: scale(0.4); opacity: 0.35; } to { transform: translate(-28px, -12px) scale(1.5); opacity: 0; } }
@@ -257,7 +258,8 @@ html {
   .kc-toon .t-rumble { animation: kc-toon-rumble 0.35s ease-in-out infinite; }
   .kc-toon .t-puff { animation: kc-toon-puff 0.9s ease-out infinite; }
   .kc-toon .t-pick { animation: kc-toon-pick 3s ease-in-out infinite; }
-  .kc-toon .t-hand { animation: kc-toon-hand 3s ease-in-out infinite; }
+  .kc-toon .t-reach { transform-origin: 0% 100%; animation: kc-toon-reach 3s ease-in-out infinite; }
+  .kc-toon .t-give { animation: kc-toon-give 3s ease-in-out infinite; }
   .kc-toon .t-heart { transform-origin: center; animation: kc-toon-heart 3s ease-in-out infinite; }
   .kc-story-van { animation: kc-story-drive 5s linear infinite; }
 }

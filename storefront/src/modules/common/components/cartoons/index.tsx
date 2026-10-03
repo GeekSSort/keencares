@@ -8,28 +8,35 @@ const LIME = "#BDEB3B"
 type Mood = "happy" | "confused" | "carry"
 const LINE = { stroke: "currentColor", strokeWidth: 6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, fill: "none" }
 
-/** The capsule character itself (200x210 box, feet at y=204), for use inside any scene. `cap` gives it a rider's cap. */
-function Buddy({ mood = "happy", top = LIME, bottom = GREEN, cap = false }: { mood?: Mood; top?: string; bottom?: string; cap?: boolean }) {
+/**
+ * The capsule character itself (200x210 box, feet at y=204), for use inside any scene.
+ * The body bobs but the feet stay on the ground. `arm` names the animation on the raised arm (default: a wave when happy);
+ * `holding` is drawn in that arm's group, so whatever it carries moves with the hand. `cap` gives it a rider's cap.
+ */
+function Buddy({ mood = "happy", top = LIME, bottom = GREEN, cap = false, arm, holding }: { mood?: Mood; top?: string; bottom?: string; cap?: boolean; arm?: string; holding?: React.ReactNode }) {
   return (
-    <g className="t-bob">
-      <path d="M84 178v24M116 178v24M74 204h14M112 204h14" {...LINE} />
-      {mood !== "carry" && <path d={mood === "happy" ? "M62 112q-22 10-18 32" : "M62 116q-22-2-26-22"} {...LINE} />}
-      <g className={mood === "happy" ? "t-wave" : ""}>
-        <path d={mood === "happy" ? "M138 108q22-12 26-36" : mood === "carry" ? "M138 122q18 8 34 2" : "M138 116q22-2 26-22"} {...LINE} />
-        {mood === "happy" && <circle cx="164" cy="70" r="7" fill="#fff" stroke="currentColor" strokeWidth="5" />}
+    <g>
+      <path d="M84 176v26M116 176v26M74 204h14M112 204h14" {...LINE} />
+      <g className="t-bob">
+        {mood !== "carry" && <path d={mood === "happy" ? "M62 112q-22 10-18 32" : "M62 116q-22-2-26-22"} {...LINE} />}
+        <g className={arm ?? (mood === "happy" ? "t-wave" : "")}>
+          <path d={mood === "happy" ? "M138 108q22-12 26-36" : mood === "carry" ? "M138 122q18 8 34 2" : "M138 116q22-2 26-22"} {...LINE} />
+          {mood === "happy" && <circle cx="164" cy="70" r="7" fill="#fff" stroke="currentColor" strokeWidth="5" />}
+          {holding}
+        </g>
+        <rect x="60" y="28" width="80" height="156" rx="40" fill={bottom} stroke="currentColor" strokeWidth="6" />
+        <path d="M60 106V68a40 40 0 0 1 80 0v38z" fill={top} stroke="currentColor" strokeWidth="6" strokeLinejoin="round" />
+        <path d="M76 62q4-16 18-20" stroke="#fff" strokeWidth="6" strokeLinecap="round" fill="none" />
+        {cap && <path d="M62 60a38 38 0 0 1 76 0h22" fill={INK} stroke="currentColor" strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" />}
+        <g className="t-blink" fill={INK}>
+          <circle cx="86" cy="80" r="6" />
+          <circle cx="114" cy="80" r="6" />
+        </g>
+        <path d={mood === "confused" ? "M88 98q7-6 14 0t14 0" : "M86 91q14 14 28 0"} stroke={INK} strokeWidth="5" strokeLinecap="round" fill="none" />
+        {mood === "confused" && (
+          <text x="150" y="44" fontSize="44" fontWeight="900" fill={GREEN} stroke="currentColor" strokeWidth="2" className="t-wobble">?</text>
+        )}
       </g>
-      <rect x="60" y="28" width="80" height="156" rx="40" fill={bottom} stroke="currentColor" strokeWidth="6" />
-      <path d="M60 106V68a40 40 0 0 1 80 0v38z" fill={top} stroke="currentColor" strokeWidth="6" strokeLinejoin="round" />
-      <path d="M76 62q4-16 18-20" stroke="#fff" strokeWidth="6" strokeLinecap="round" fill="none" />
-      {cap && <path d="M62 60a38 38 0 0 1 76 0h22" fill={INK} stroke="currentColor" strokeWidth="6" strokeLinejoin="round" strokeLinecap="round" />}
-      <g className="t-blink" fill={INK}>
-        <circle cx="86" cy="80" r="6" />
-        <circle cx="114" cy="80" r="6" />
-      </g>
-      <path d={mood === "confused" ? "M88 98q7-6 14 0t14 0" : "M86 91q14 14 28 0"} stroke={INK} strokeWidth="5" strokeLinecap="round" fill="none" />
-      {mood === "confused" && (
-        <text x="150" y="44" fontSize="44" fontWeight="900" fill={GREEN} stroke="currentColor" strokeWidth="2" className="t-wobble">?</text>
-      )}
     </g>
   )
 }
@@ -64,7 +71,7 @@ export function PackingScene({ className = "" }: { className?: string }) {
       {bottle(94, 110, "#fff")}
       {/* the picker */}
       <g transform="translate(118 62) scale(0.72)">
-        <Buddy />
+        <Buddy arm="t-reach" />
       </g>
       {/* the bottle being packed */}
       <g className="t-pick">{bottle(94, 44, GREEN)}</g>
@@ -78,7 +85,7 @@ export function PackingScene({ className = "" }: { className?: string }) {
   )
 }
 
-/** Step 3 of the order story: the rider holds the parcel out, the customer at the door waves, a heart pops. */
+/** Step 3 of the order story: the rider holds the parcel out, the customer at the door reaches for it, a heart pops. */
 export function HandoverScene({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 320 214" aria-hidden className={`kc-toon text-blk-ink ${className}`}>
@@ -86,19 +93,23 @@ export function HandoverScene({ className = "" }: { className?: string }) {
       <rect x="222" y="34" width="84" height="178" rx="6" fill={GREEN} stroke="currentColor" strokeWidth="5" />
       <rect x="236" y="50" width="56" height="60" rx="4" fill="none" stroke="#fff" strokeWidth="4" opacity="0.7" />
       <circle cx="238" cy="130" r="5" fill={LIME} stroke="currentColor" strokeWidth="3" />
-      {/* customer at the door */}
+      {/* customer at the door, reaching for the parcel */}
       <g transform="translate(300 62) scale(-0.72 0.72)">
-        <Buddy top="#fff" bottom={LIME} />
+        <Buddy mood="carry" top="#fff" bottom={LIME} />
       </g>
-      {/* rider */}
+      {/* rider: the parcel sits in the hand, so arm and parcel move out together */}
       <g transform="translate(6 62) scale(0.72)">
-        <Buddy mood="carry" cap />
-      </g>
-      {/* parcel passing between them */}
-      <g className="t-hand">
-        <rect x="118" y="126" width="44" height="38" rx="4" fill="#fff" stroke="currentColor" strokeWidth="5" />
-        <path d="M140 126v38" stroke={LIME} strokeWidth="9" />
-        <rect x="118" y="126" width="44" height="38" rx="4" fill="none" stroke="currentColor" strokeWidth="5" />
+        <Buddy
+          mood="carry"
+          cap
+          arm="t-give"
+          holding={
+            <>
+              <rect x="166" y="96" width="58" height="52" rx="5" fill="#fff" stroke="currentColor" strokeWidth="6" />
+              <path d="M195 99v46" stroke={LIME} strokeWidth="12" />
+            </>
+          }
+        />
       </g>
       <path className="t-heart" d="M160 78c-8-12-26-2-16 12l16 16 16-16c10-14-8-24-16-12z" fill={LIME} stroke="currentColor" strokeWidth="4" strokeLinejoin="round" />
       <path d="M0 212h320" {...LINE} strokeWidth="4" />

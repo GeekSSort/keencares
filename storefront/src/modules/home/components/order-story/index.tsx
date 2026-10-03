@@ -20,8 +20,10 @@ export default function OrderStory() {
           {/* the three scenes share one ground line; the van crosses the middle third */}
           <div className="grid grid-cols-3 items-end" aria-hidden>
             <PackingScene className="w-full" />
-            <div className="relative h-full overflow-hidden border-b-[3px] border-blk-ink small:border-b-4">
-              <DeliveryVan road={false} className="kc-story-van absolute bottom-0 w-[58%]" />
+            <div className="relative h-full border-b-[3px] border-blk-ink small:border-b-4">
+              <div className="absolute inset-0 overflow-hidden [mask-image:linear-gradient(to_right,transparent,#000_22%,#000_78%,transparent)]">
+                <DeliveryVan road={false} className="kc-story-van absolute bottom-0 w-[58%]" />
+              </div>
             </div>
             <HandoverScene className="w-full" />
           </div>
