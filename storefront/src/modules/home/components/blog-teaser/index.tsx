@@ -3,9 +3,11 @@ import { SectionHead } from "@modules/mobile/list"
 import PostCard from "@modules/blog/components/post-card"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
+/** Home page blog highlight: the newest post large, the next three beside each other. Hidden until a post is published. */
 export default async function BlogTeaser() {
-  const { posts } = await listBlogPosts({ limit: 3 })
+  const { posts } = await listBlogPosts({ limit: 4 })
   if (!posts.length) return null
+  const [lead, ...rest] = posts
   return (
     <section className="small:border-t-2 border-blk-ink bg-blk-paper py-7 small:py-24">
       <div className="content-container">
@@ -16,8 +18,11 @@ export default async function BlogTeaser() {
             All articles <span aria-hidden>→</span>
           </LocalizedClientLink>
         </div>
-        <ul className="-mx-4 px-4 scroll-px-4 flex gap-3 overflow-x-auto no-scrollbar snap-x small:mx-0 small:px-0 small:grid small:grid-cols-2 medium:grid-cols-3 small:gap-x-6 small:gap-y-12 small:overflow-visible">
-          {posts.map((p) => (
+        {/* phones: every post in one swipe row; desktop: the lead post gets its own wide row */}
+        <div className="hidden small:block"><PostCard post={lead} size="lg" /></div>
+        <ul className="-mx-4 px-4 scroll-px-4 flex gap-3 overflow-x-auto no-scrollbar snap-x small:mx-0 small:mt-14 small:px-0 small:grid small:grid-cols-3 small:gap-x-6 small:overflow-visible">
+          <li className="w-[72%] shrink-0 snap-start small:hidden"><PostCard post={lead} /></li>
+          {rest.map((p) => (
             <li key={p.id} className="w-[72%] shrink-0 snap-start small:w-auto"><PostCard post={p} /></li>
           ))}
         </ul>
