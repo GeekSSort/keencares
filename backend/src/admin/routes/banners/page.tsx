@@ -16,13 +16,14 @@ type Form = Omit<Banner, "id" | "starts_at" | "ends_at"> & { id?: string; starts
 const PLACES = {
   after_hero: "After the hero",
   after_best_sellers: "After Best sellers",
+  after_why: "After Why KeenCares",
   after_categories: "After Shop by category",
+  after_reviews: "After Reviews",
   after_trending: "After Trending now",
   after_shelves: "After the category shelves",
-  after_new_arrivals: "After New arrivals",
-  after_reviews: "After Reviews",
   after_order_story: "After the order story",
-  after_why: "After Why KeenCares and Quick answers",
+  after_new_arrivals: "After New arrivals",
+  after_faq: "After Quick answers",
   after_blog: "After the blog (above the footer)",
 } as const
 type Place = keyof typeof PLACES

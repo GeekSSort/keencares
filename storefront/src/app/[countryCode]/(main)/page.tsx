@@ -15,7 +15,11 @@ import OrderStory from "@modules/home/components/order-story"
 import ProductSection from "@modules/home/components/product-section"
 import PromoBanners from "@modules/home/components/promo-banners"
 import ReviewHighlights from "@modules/home/components/review-highlights"
-import WhyKeenCares from "@modules/home/components/why-keencares"
+import WhyKeenCares, { QuickAnswers } from "@modules/home/components/why-keencares"
+
+// Order follows the buying argument: products, then proof (why us, reviews), then more products, then the last
+// objections (how it arrives, questions). Trust used to sit below twelve screens of shelves, where few visitors reach.
+const SHELVES = ["supplements", "beauty"]
 
 export const metadata: Metadata = {
   title: { absolute: "KeenCares | Original Healthcare, Supplements & Beauty in Bangladesh" },
@@ -110,6 +114,8 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
         layout="carousel"
       />
       {slot("after_best_sellers")}
+      <WhyKeenCares />
+      {slot("after_why")}
       <CategoryBento
         categories={perCategory
           .filter((c) => c.count > 0)
@@ -121,6 +127,8 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
           }))}
       />
       {slot("after_categories")}
+      <ReviewHighlights reviews={highlights.reviews} videos={highlights.videos} />
+      {slot("after_reviews")}
       <ProductSection
         title="Trending now"
         subtitle="Popular picks this week"
@@ -131,22 +139,19 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
         autoplay
       />
       {slot("after_trending")}
-      {/* one shelf per category; a thin shelf looks broken, and more than five makes the page endless */}
-      {perCategory
-        .filter((c) => c.products.length >= 4)
-        .slice(0, 5)
+      {/* only the two widest ranges get a shelf; every category is still in the tiles above and the nav */}
+      {SHELVES.map((handle) => perCategory.find((c) => c.handle === handle))
+        .filter((c) => !!c && c.products.length >= 4)
         .map((c) => (
-          <ProductSection key={c.handle} title={c.name} subtitle={c.description || undefined} href={`/categories/${c.handle}`} products={c.products} layout="carousel" />
+          <ProductSection key={c!.handle} title={c!.name} subtitle={c!.description || undefined} href={`/categories/${c!.handle}`} products={c!.products} layout="carousel" />
         ))}
       {slot("after_shelves")}
-      <ProductSection title="New arrivals" href="/store?sortBy=created_at" products={newest} layout="carousel" />
-      {slot("after_new_arrivals")}
-      <ReviewHighlights reviews={highlights.reviews} videos={highlights.videos} />
-      {slot("after_reviews")}
       <OrderStory />
       {slot("after_order_story")}
-      <WhyKeenCares />
-      {slot("after_why")}
+      <ProductSection title="New arrivals" href="/store?sortBy=created_at" products={newest} layout="carousel" />
+      {slot("after_new_arrivals")}
+      <QuickAnswers />
+      {slot("after_faq")}
       <BlogTeaser />
       {slot("after_blog")}
     </>

@@ -16,10 +16,9 @@ const POINTS: { icon: IconName; bg: string; title: string; text: string }[] = [
 ]
 const QUESTIONS = FAQ_GROUPS.flatMap((g) => g.items).filter((i) => i.home)
 
-/** Home page: why shop here (six colour blocks), then the most-asked questions with a link to the full FAQ. One screen each on desktop. */
+/** Home page: why shop here, as six colour blocks. One screen on desktop. */
 export default function WhyKeenCares() {
   return (
-    <>
     <section className="kc-screen py-7 small:py-[clamp(24px,5vh,96px)]">
       <div className="content-container w-full">
         <div className="small:hidden"><SectionHead title="Why KeenCares" /></div>
@@ -36,8 +35,13 @@ export default function WhyKeenCares() {
         </ul>
       </div>
     </section>
+  )
+}
 
-    <section className="kc-screen pb-7 small:py-[clamp(24px,5vh,96px)]">
+/** Home page: the most-asked questions, with a link to the full FAQ. One screen on desktop. */
+export function QuickAnswers() {
+  return (
+    <section className="kc-screen py-7 small:py-[clamp(24px,5vh,96px)]">
       <div className="content-container w-full">
         <div className="grid gap-4 small:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] small:gap-12">
           <div>
@@ -64,6 +68,5 @@ export default function WhyKeenCares() {
         </div>
       </div>
     </section>
-    </>
   )
 }

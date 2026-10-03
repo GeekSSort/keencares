@@ -2,8 +2,8 @@ import { z } from "@medusajs/framework/zod"
 
 /** Home page slots, top to bottom. A banner goes after the named section; there is no slot above the hero. */
 export const BANNER_SLOTS = [
-  "after_hero", "after_best_sellers", "after_categories", "after_trending", "after_shelves", "after_new_arrivals",
-  "after_reviews", "after_order_story", "after_why", "after_blog",
+  "after_hero", "after_best_sellers", "after_why", "after_categories", "after_reviews", "after_trending", "after_shelves",
+  "after_order_story", "after_new_arrivals", "after_faq", "after_blog",
 ] as const
 
 export const BannerBody = z.object({
