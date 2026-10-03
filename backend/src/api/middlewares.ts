@@ -3,6 +3,7 @@ import multer from "multer"
 import { rateLimit } from "../lib/rate-limit"
 import { blockRestricted } from "../lib/restricted"
 import { lockBundleQuantity, removeWholeBundle } from "../lib/bundle-guards"
+import { BannerBody, BannerUpdateBody } from "./admin/kc/banners/validators"
 import { BundleBody } from "./admin/kc/bundles/validators"
 import { PostBody, PostUpdateBody } from "./admin/blog-posts/validators"
 import { ReviewBody, StockAlertBody } from "./store/reviews/validators"
@@ -28,6 +29,8 @@ export default defineMiddlewares({
     { matcher: "/store/carts/:id/line-items/:line_id", method: "DELETE", middlewares: [removeWholeBundle] },
     { matcher: "/store/bundles/:id/add", method: "POST", middlewares: [rateLimit(30, 60_000)] },
     { matcher: "/admin/kc/bundles", method: "POST", middlewares: [validateAndTransformBody(BundleBody)] },
+    { matcher: "/admin/kc/banners", method: "POST", middlewares: [validateAndTransformBody(BannerBody)] },
+    { matcher: "/admin/kc/banners/:id", method: "POST", middlewares: [validateAndTransformBody(BannerUpdateBody)] },
     { matcher: "/store/otp/request", method: "POST", middlewares: [rateLimit(8, 10 * 60_000)] },
     { matcher: "/store/otp/verify", method: "POST", middlewares: [rateLimit(20, 10 * 60_000)] },
     { matcher: "/store/phone-auth/*", method: "POST", middlewares: [rateLimit(15, 10 * 60_000)] },

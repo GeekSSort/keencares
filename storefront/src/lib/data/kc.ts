@@ -92,3 +92,13 @@ export async function getHomeHighlights() {
     .fetch<{ reviews: HomeReview[]; videos: HomeVideo[] }>("/store/home-highlights", { next: { revalidate: 300, tags: ["home-highlights"] }, cache: "force-cache" })
     .catch(() => ({ reviews: [] as HomeReview[], videos: [] as HomeVideo[] }))
 }
+
+export type PromoBanner = { id: string; title: string; image: string; image_mobile: string | null; link: string | null; placement: "home_top" | "home_middle" }
+
+/** Banners that are live right now. Cached for a minute, so a scheduled banner appears or comes down within that time. */
+export async function getBanners() {
+  return sdk.client
+    .fetch<{ banners: PromoBanner[] }>("/store/banners", { next: { revalidate: 60, tags: ["banners"] }, cache: "force-cache" })
+    .then((r) => r.banners)
+    .catch(() => [] as PromoBanner[])
+}

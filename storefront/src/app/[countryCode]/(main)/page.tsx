@@ -5,7 +5,7 @@ import { getBaseURL } from "@lib/util/env"
 import { SITE } from "@lib/site"
 import { listCategories } from "@lib/data/categories"
 import { listCollections } from "@lib/data/collections"
-import { getHomeHighlights } from "@lib/data/kc"
+import { getBanners, getHomeHighlights } from "@lib/data/kc"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { getTagIds } from "@lib/data/tags"
@@ -15,6 +15,7 @@ import CategoryBento from "@modules/home/components/category-bento"
 import Hero, { pickHero } from "@modules/home/components/hero"
 import OrderStory from "@modules/home/components/order-story"
 import ProductSection from "@modules/home/components/product-section"
+import PromoBanners from "@modules/home/components/promo-banners"
 import ReviewHighlights from "@modules/home/components/review-highlights"
 import VideoHighlights from "@modules/home/components/video-highlights"
 import WhyKeenCares from "@modules/home/components/why-keencares"
@@ -46,7 +47,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
     .filter((c) => !c.parent_category_id)
     .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
 
-  const [bestSellers, trending, newest, perCategory, bundles, highlights] = await Promise.all([
+  const [bestSellers, trending, newest, perCategory, bundles, highlights, banners] = await Promise.all([
     tagIds["best-seller"] ? list({ tag_id: [tagIds["best-seller"]], limit: 10 }).then((r) => r.products) : [],
     tagIds["trending"] ? list({ tag_id: [tagIds["trending"]], limit: 12 }).then((r) => r.products) : [],
     list({ limit: 12, order: "-created_at" }).then((r) => r.products),
@@ -58,6 +59,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
     ),
     listBundles(countryCode),
     getHomeHighlights(),
+    getBanners(),
   ])
 
   const featured = bestSellers.length ? bestSellers : newest
@@ -94,6 +96,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <PromoBanners banners={banners.filter((b) => b.placement === "home_top")} priority />
       <Hero
         pool={heroPool}
         categories={perCategory}
@@ -108,6 +111,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
         products={bestSellerRail}
         layout="carousel"
       />
+      <PromoBanners banners={banners.filter((b) => b.placement === "home_middle")} />
       <CategoryBento
         categories={perCategory
           .filter((c) => c.count > 0)
