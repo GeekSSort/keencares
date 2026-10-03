@@ -226,7 +226,7 @@ html {
 @media (min-width: 1024px) { :root { --kc-head: 143px; } }
 
 /* Cartoons (modules/common/components/cartoons): short loops on parts of an inline SVG. No motion when reduced. */
-.kc-toon * { transform-box: fill-box; }
+.kc-toon [class^="t-"], .kc-toon [class*=" t-"] { transform-box: fill-box; } /* only the animated parts: placed groups keep SVG coordinates */
 @keyframes kc-toon-bob { 50% { transform: translateY(-7px); } }
 @keyframes kc-toon-shadow { 50% { transform: scaleX(0.78); opacity: 0.08; } }
 @keyframes kc-toon-wave { 50% { transform: rotate(-26deg); } }
@@ -235,10 +235,16 @@ html {
 @keyframes kc-toon-spin { to { transform: rotate(360deg); } }
 @keyframes kc-toon-road { to { transform: translateX(-60px); } }
 @keyframes kc-toon-rumble { 50% { transform: translateY(-2px); } }
+@keyframes kc-toon-pick { 0%, 12% { transform: translate(0, 0); opacity: 1; } 45% { transform: translate(90px, -34px) rotate(24deg); opacity: 1; } 72% { transform: translate(160px, 62px) rotate(8deg); opacity: 1; } 82%, 100% { transform: translate(160px, 96px); opacity: 0; } }
+@keyframes kc-toon-hand { 0%, 15% { transform: translateX(0); } 55%, 85% { transform: translateX(36px); } }
+@keyframes kc-toon-heart { 0%, 45% { transform: translateY(14px) scale(0.2); opacity: 0; } 65% { transform: translateY(0) scale(1.1); opacity: 1; } 90%, 100% { transform: translateY(-14px) scale(1); opacity: 0; } }
+@keyframes kc-story-drive { from { left: -45%; } to { left: 105%; } }
 @keyframes kc-toon-puff { from { transform: scale(0.4); opacity: 0.35; } to { transform: translate(-28px, -12px) scale(1.5); opacity: 0; } }
 /* the navbar van: crosses the header's bottom border, then waits off-screen before the next run */
 @keyframes kc-nav-drive { from { transform: translateX(-90px); } 45%, to { transform: translateX(100vw); } }
 .kc-nav-van { transform: translateX(-90px); }
+.kc-story-van { left: 28%; } /* parked mid-road when motion is reduced */
+.kc-toon .t-heart { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .kc-nav-van { animation: kc-nav-drive 24s linear 2s infinite; }
   .kc-toon .t-bob { animation: kc-toon-bob 2.4s ease-in-out infinite; }
@@ -250,6 +256,10 @@ html {
   .kc-toon .t-road { animation: kc-toon-road 0.7s linear infinite; }
   .kc-toon .t-rumble { animation: kc-toon-rumble 0.35s ease-in-out infinite; }
   .kc-toon .t-puff { animation: kc-toon-puff 0.9s ease-out infinite; }
+  .kc-toon .t-pick { animation: kc-toon-pick 3s ease-in-out infinite; }
+  .kc-toon .t-hand { animation: kc-toon-hand 3s ease-in-out infinite; }
+  .kc-toon .t-heart { transform-origin: center; animation: kc-toon-heart 3s ease-in-out infinite; }
+  .kc-story-van { animation: kc-story-drive 5s linear infinite; }
 }
 
 /* Home page, desktop: each section is one screen tall (the part below the sticky header) with its content

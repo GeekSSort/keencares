@@ -13,6 +13,7 @@ import BlogTeaser from "@modules/home/components/blog-teaser"
 import BrandMarquee from "@modules/home/components/brand-marquee"
 import CategoryBento from "@modules/home/components/category-bento"
 import Hero, { pickHero } from "@modules/home/components/hero"
+import OrderStory from "@modules/home/components/order-story"
 import ProductSection from "@modules/home/components/product-section"
 import ReviewHighlights from "@modules/home/components/review-highlights"
 import VideoHighlights from "@modules/home/components/video-highlights"
@@ -136,6 +137,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       <ProductSection title="New arrivals" href="/store?sortBy=created_at" products={newest} layout="carousel" />
       <VideoHighlights videos={highlights.videos} />
       <ReviewHighlights reviews={highlights.reviews} />
+      <OrderStory />
       <WhyKeenCares />
       <BlogTeaser />
     </>

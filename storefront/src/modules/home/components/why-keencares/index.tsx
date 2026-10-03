@@ -1,5 +1,5 @@
 import { daysLabel, SITE } from "@lib/site"
-import { DeliveryVan, Mascot } from "@modules/common/components/cartoons"
+import { Mascot } from "@modules/common/components/cartoons"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon, IconName } from "@modules/common/icons/kc-icons"
 import { FAQ_GROUPS } from "@modules/info/faq-data"
@@ -48,7 +48,6 @@ export default function WhyKeenCares() {
             </LocalizedClientLink>
             <div className="mt-[clamp(16px,5vh,56px)] hidden items-end gap-4 small:flex">
               <Mascot className="h-[clamp(120px,22vh,190px)] w-auto shrink-0" />
-              <DeliveryVan className="w-[clamp(180px,20vw,280px)]" />
             </div>
           </div>
           <div className="grid gap-2">
