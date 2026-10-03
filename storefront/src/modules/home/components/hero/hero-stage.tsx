@@ -195,7 +195,7 @@ export default function HeroStage({ cats, deal, bundle }: { cats: CatSlide[]; de
                   </span>
                 ))}
               </h1>
-              {slide.sub && <p className="mt-4 line-clamp-2 max-w-[30rem] text-[17px] font-semibold leading-relaxed opacity-90 motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.25s" }}>{slide.sub}</p>}
+              {slide.sub && <p className="mt-4 line-clamp-2 max-w-[30rem] text-[17px] font-semibold leading-relaxed motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.25s" }}>{slide.sub}</p>}
               <div className="mt-6 flex flex-wrap gap-2.5 motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.35s" }}>{slide.actions}</div>
             </div>
             <div key={`${slide.key}-v`}>{slide.visual}</div>

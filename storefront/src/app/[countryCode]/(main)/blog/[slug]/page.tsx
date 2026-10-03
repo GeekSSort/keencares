@@ -70,7 +70,7 @@ export default async function BlogPostPage(props: Props) {
               <LocalizedClientLink
                 key={t}
                 href={`/blog?tag=${encodeURIComponent(t)}`}
-                className="rounded-full px-3 py-1 text-[13px] font-semibold text-blk-ink transition-transform hover:-translate-y-0.5 small:border-2 small:border-blk-ink small:font-bold"
+                className="kc-light rounded-full px-3 py-1 text-[13px] font-semibold text-blk-ink transition-transform hover:-translate-y-0.5 small:border-2 small:border-blk-ink small:font-bold"
                 style={{ background: tagColour(t) }}
               >
                 {t}

@@ -21,7 +21,7 @@ export function PostRow({ post }: { post: BlogPost }) {
         {post.cover_image ? (
           <Image src={post.cover_image} alt="" fill sizes="76px" className="object-cover" />
         ) : (
-          <span className="absolute inset-0 flex items-center justify-center bg-blk-green text-[11px] font-bold text-blk-lime">keencares</span>
+          <span className="absolute inset-0 flex items-center justify-center bg-blk-green text-[11px] font-bold text-white">keencares</span>
         )}
       </span>
       <span className="min-w-0 flex-1">
@@ -60,7 +60,7 @@ export default function PostCard({ post, size = "md" }: { post: BlogPost; size?:
         {!!post.tags?.length && (
           <div className="mb-2 flex flex-wrap gap-1.5">
             {post.tags.slice(0, 3).map((t) => (
-              <span key={t} className="rounded-full border-2 border-blk-ink px-2.5 py-0.5 text-[12px] font-bold" style={{ background: tagColour(t) }}>
+              <span key={t} className="kc-light rounded-full border-2 border-blk-ink px-2.5 py-0.5 text-[12px] font-bold" style={{ background: tagColour(t) }}>
                 {t}
               </span>
             ))}

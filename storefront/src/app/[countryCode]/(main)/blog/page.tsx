@@ -49,7 +49,7 @@ export default async function BlogIndex(props: { searchParams: Promise<{ tag?: s
       <section className="hidden border-b-2 border-blk-ink bg-blk-green text-white small:block">
         <div className="content-container pb-10 pt-4 small:py-16">
           <h1 className="kc-shout text-[80px] small:text-[160px]">Blog</h1>
-          <p className="mt-3 max-w-xl text-[17px] small:text-[19px] font-medium text-white/85">
+          <p className="mt-3 max-w-xl text-[17px] small:text-[19px] font-medium text-white">
             Guides on supplements, skincare, baby care and everyday health, written by the KeenCares team.
           </p>
           {tags.length > 0 && (
@@ -67,7 +67,7 @@ export default async function BlogIndex(props: { searchParams: Promise<{ tag?: s
                   key={t}
                   href={href(t)}
                   aria-current={tag === t ? "page" : undefined}
-                  className="inline-flex h-10 items-center rounded-full border-2 border-blk-ink px-4 text-[14px] font-bold text-blk-ink transition-transform hover:-translate-y-0.5"
+                  className="kc-light inline-flex h-10 items-center rounded-full border-2 border-blk-ink px-4 text-[14px] font-bold text-blk-ink transition-transform hover:-translate-y-0.5"
                   style={{ background: tag === t ? "#FFFFFF" : tagColour(t) }}
                 >
                   {t}

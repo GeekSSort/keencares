@@ -178,11 +178,11 @@ html {
 }
 
 /* Blog article typography */
-.kc-prose { font-size: 18px; line-height: 1.75; color: #10201a; max-width: 70ch; }
+.kc-prose { font-size: 18px; line-height: 1.75; color: rgb(var(--kc-ink)); max-width: 70ch; }
 .kc-prose > * + * { margin-top: 1.1em; }
 .kc-prose h2 { font-family: "Anek Bangla Variable", "Hind Siliguri", sans-serif; font-weight: 800; font-stretch: 85%; font-size: 36px; line-height: 1.05; margin-top: 1.6em; scroll-margin-top: 11rem; letter-spacing: -0.02em; }
 .kc-prose h3 { font-weight: 700; font-size: 23px; margin-top: 1.4em; scroll-margin-top: 11rem; }
-.kc-prose a { color: #00733a; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.kc-prose a { color: rgb(var(--kc-leaf)); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .kc-prose a:hover { background: #d4f53c; color: #10201a; }
 .kc-prose ul { list-style: none; padding-left: 0; }
 .kc-prose ul > li { position: relative; padding-left: 1.6em; }
@@ -190,13 +190,13 @@ html {
 .kc-prose ol { list-style: decimal; padding-left: 1.4em; }
 .kc-prose ol > li::marker { font-weight: 800; color: #00873F; }
 .kc-prose li + li { margin-top: 0.4em; }
-.kc-prose blockquote { border: 2px solid #10201a; background: #d4f53c; border-radius: 22px; padding: 1em 1.3em; font-weight: 600; box-shadow: 5px 5px 0 #10201a; }
+.kc-prose blockquote { border: 2px solid #10201a; background: #d4f53c; color: #10201a; border-radius: 22px; padding: 1em 1.3em; font-weight: 600; box-shadow: 5px 5px 0 #10201a; }
 .kc-prose blockquote p { margin: 0; }
 .kc-prose img { width: 100%; border-radius: 24px; border: 2px solid #10201a; }
 .kc-prose code { background: #f3f6f1; border-radius: 6px; padding: 0.1em 0.35em; font-size: 0.9em; }
 .kc-prose hr { border: 0; border-top: 2px dashed #10201a33; margin: 2.2em 0; }
 .kc-prose table { width: 100%; border-collapse: collapse; font-size: 16px; }
-.kc-prose th, .kc-prose td { border: 2px solid #10201a; padding: 0.5em 0.8em; text-align: left; }
+.kc-prose th, .kc-prose td { border: 2px solid rgb(var(--kc-ink)); padding: 0.5em 0.8em; text-align: left; }
 .kc-prose th { background: #e3f4e8; }
 .kc-prose-bn { font-size: 19px; line-height: 1.9; }
 .kc-prose-bn h2 { font-stretch: 95%; line-height: 1.2; letter-spacing: 0; }
@@ -289,7 +289,7 @@ body { overscroll-behavior-y: none; }
   --kc-paper: 25 37 31; /* #19251F */
   --kc-shadow: 0 0 0;
   --kc-muted: 152 171 160;
-  --kc-leaf: 38 170 95; /* #26AA5F */
+  --kc-leaf: 60 203 122; /* #3CCB7A: 4.5:1 on the translucent tab bar as well as on surfaces */
   color-scheme: dark;
 }
 .dark body {
@@ -307,6 +307,7 @@ body { overscroll-behavior-y: none; }
   --kc-white: 255 255 255;
   --kc-paper: 243 246 241;
   --kc-shadow: 16 32 26;
+  --kc-leaf: 0 115 58;
   color-scheme: light;
 }
 
