@@ -169,9 +169,9 @@ export default async function Footer() {
         keencares
       </p>
       <div className="border-t border-blk-ink/15">
-        <div className="content-container flex flex-col gap-2 py-5 text-[14px] small:py-[clamp(10px,1.6vh,20px)] medium:flex-row medium:items-center medium:justify-between">
+        <div className="content-container flex flex-col items-center gap-2 py-5 text-center text-[14px] small:py-[clamp(10px,1.6vh,20px)] medium:flex-row medium:justify-between medium:text-left">
           <span>© {new Date().getFullYear()} KeenCares. All rights reserved.{licences.length ? ` · ${licences.join(" · ")}` : ""}</span>
-          <span className="flex flex-wrap gap-x-4 gap-y-1">
+          <span className="flex flex-wrap justify-center gap-x-4 gap-y-1">
             <LocalizedClientLink href="/privacy" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">Privacy</LocalizedClientLink>
             <LocalizedClientLink href="/terms" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">Terms</LocalizedClientLink>
             <LocalizedClientLink href="/returns" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">Returns</LocalizedClientLink>
