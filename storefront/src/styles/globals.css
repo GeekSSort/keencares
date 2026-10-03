@@ -378,28 +378,41 @@ body { overscroll-behavior-y: none; }
   background: #BDEB3B;
   color: #10201a;
 }
-.dark ::-webkit-scrollbar-track { background: rgb(10 17 13); }
-.dark ::-webkit-scrollbar-thumb { background: #3b5246; border-color: rgb(10 17 13); }
-.dark html, html.dark { scrollbar-color: #3b5246 rgb(10 17 13); }
 input,
 textarea {
   caret-color: #00873F;
 }
 html {
-  scrollbar-color: #10201a #f3f6f1;
   accent-color: #00873F;
 }
+
+/* Custom scrollbar: a brand-green pill on a paper track; darker while hovered, lime while dragged.
+   Chromium and Safari use the ::-webkit-scrollbar parts. Setting scrollbar-color as well would make Chromium ignore
+   those parts, so the standard properties are only given to browsers without them (Firefox). */
 ::-webkit-scrollbar {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
 }
 ::-webkit-scrollbar-track {
   background: #f3f6f1;
+  border-left: 1px solid rgb(16 32 26 / 0.12);
 }
 ::-webkit-scrollbar-thumb {
-  background: #10201a;
+  background: #00873f;
   border: 3px solid #f3f6f1;
   border-radius: 999px;
+  min-height: 48px;
+}
+::-webkit-scrollbar-thumb:hover { background: #10201a; }
+::-webkit-scrollbar-thumb:active { background: #bdeb3b; border-color: #10201a; }
+::-webkit-scrollbar-corner { background: #f3f6f1; }
+.dark ::-webkit-scrollbar-track, .dark ::-webkit-scrollbar-corner { background: rgb(10 17 13); border-left-color: rgb(228 238 231 / 0.12); }
+.dark ::-webkit-scrollbar-thumb { background: #3ccb7a; border-color: rgb(10 17 13); }
+.dark ::-webkit-scrollbar-thumb:hover { background: #e4eee7; }
+.dark ::-webkit-scrollbar-thumb:active { background: #bdeb3b; }
+@supports not selector(::-webkit-scrollbar) {
+  html { scrollbar-color: #00873f #f3f6f1; }
+  html.dark { scrollbar-color: #3ccb7a rgb(10 17 13); }
 }
 [data-testid="price"],
 [data-testid="original-price"],
