@@ -6,6 +6,7 @@ import { listCategories } from "@lib/data/categories"
 import { listProducts } from "@lib/data/products"
 import { themeFor } from "@lib/util/category-theme"
 import { getProductPrice } from "@lib/util/get-product-price"
+import { DeliveryVan } from "@modules/common/components/cartoons"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { BagIcon, UserIcon } from "@modules/common/icons/kc-icons"
 import CartButton from "@modules/layout/components/cart-button"
@@ -67,8 +68,8 @@ export default async function Nav() {
               <SideMenu categories={menu.map((c) => ({ name: c.name, handle: c.handle }))} />
               <MobileSearch />
             </div>
-            <LocalizedClientLink href="/" className="hidden small:block" data-testid="nav-store-link" aria-label="KeenCares home">
-              <BrandLogo className="h-12 w-auto" />
+            <LocalizedClientLink href="/" className="group hidden small:block" data-testid="nav-store-link" aria-label="KeenCares home">
+              <BrandLogo className="h-12 w-auto origin-left transition-transform duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] motion-safe:group-hover:-rotate-3 motion-safe:group-hover:scale-105" />
             </LocalizedClientLink>
           </div>
 
@@ -83,23 +84,23 @@ export default async function Nav() {
           <div className="flex items-center justify-end gap-x-3 small:gap-x-5 text-blk-ink">
             <LocalizedClientLink
               href="/bundles"
-              className="hidden small:inline-flex -rotate-2 items-center rounded-full bg-blk-lime px-3 py-1 text-[14px] font-black transition-transform hover:rotate-2 hover:scale-105"
+              className="hidden small:inline-flex -rotate-2 items-center rounded-full bg-blk-lime px-3 py-1 text-[14px] font-black transition-transform hover:rotate-2 hover:scale-105 motion-safe:hover:animate-kc-wiggle"
             >
               Bundles
             </LocalizedClientLink>
             <LocalizedClientLink
               href="/blog"
-              className="hidden small:inline-flex items-center py-2 text-[15px] font-semibold hover:text-blk-leaf"
+              className="hidden small:inline-flex items-center py-2 text-[15px] font-semibold hover:text-blk-leaf relative after:absolute after:inset-x-0 after:bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-blk-green after:transition-transform after:duration-300 hover:after:scale-x-100"
             >
               Blog
             </LocalizedClientLink>
             <ThemeToggle />
             <LocalizedClientLink
-              className="hidden small:flex items-center gap-x-2 py-2 text-[15px] font-semibold hover:text-blk-leaf"
+              className="group hidden small:flex items-center gap-x-2 py-2 text-[15px] font-semibold hover:text-blk-leaf relative after:absolute after:inset-x-0 after:bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-blk-green after:transition-transform after:duration-300 hover:after:scale-x-100"
               href="/account"
               data-testid="nav-account-link"
             >
-              <UserIcon />
+              <span className="transition-transform duration-300 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:scale-110"><UserIcon /></span>
               <span>Account</span>
             </LocalizedClientLink>
             <Suspense
@@ -141,6 +142,10 @@ export default async function Nav() {
             </ul>
           </div>
         )}
+        {/* desktop: a little van drives along the bottom border every so often */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-[18px] overflow-hidden small:block">
+          <DeliveryVan road={false} className="kc-nav-van h-[18px] w-auto" />
+        </div>
       </header>
     </HideOnScroll>
   )

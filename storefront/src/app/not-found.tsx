@@ -1,5 +1,4 @@
-import { ArrowUpRightMini } from "@medusajs/icons"
-import { Text } from "@medusajs/ui"
+import { Mascot } from "@modules/common/components/cartoons"
 import { Metadata } from "next"
 import Link from "next/link"
 
@@ -10,20 +9,12 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <div className="flex flex-col gap-4 items-center justify-center min-h-[calc(100vh-64px)]">
-      <h1 className="text-2xl-semi text-ui-fg-base">Page not found</h1>
-      <p className="text-small-regular text-ui-fg-base">
-        The page you tried to access does not exist.
-      </p>
-      <Link
-        className="flex gap-x-1 items-center group"
-        href="/"
-      >
-        <Text className="text-ui-fg-interactive">Go to frontpage</Text>
-        <ArrowUpRightMini
-          className="group-hover:rotate-45 ease-in-out duration-150"
-          color="var(--fg-interactive)"
-        />
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center px-4 py-12 text-center">
+      <Mascot mood="confused" className="h-44 w-auto small:h-56" />
+      <h1 className="kc-shout mt-4 text-[44px] text-blk-ink small:text-[72px]">Page not found</h1>
+      <p className="mt-2 max-w-md text-[16px] text-blk-ink/70 small:text-[17px]">The page you tried to access does not exist.</p>
+      <Link href="/" className="mt-7 inline-flex h-12 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-ink px-6 font-bold text-white transition-transform hover:-translate-y-0.5 active:translate-y-0.5">
+        Go to frontpage
       </Link>
     </div>
   )

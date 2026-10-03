@@ -1,4 +1,5 @@
 import { daysLabel, SITE } from "@lib/site"
+import { DeliveryVan, Mascot } from "@modules/common/components/cartoons"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon, IconName } from "@modules/common/icons/kc-icons"
 import { FAQ_GROUPS } from "@modules/info/faq-data"
@@ -45,6 +46,10 @@ export default function WhyKeenCares() {
             <LocalizedClientLink href="/faq" className="mt-6 hidden h-12 items-center gap-2 rounded-full border-2 border-blk-ink px-6 text-[16px] font-bold text-blk-ink transition-colors hover:bg-blk-ink hover:text-white small:inline-flex">
               All questions <span aria-hidden>→</span>
             </LocalizedClientLink>
+            <div className="mt-[clamp(16px,5vh,56px)] hidden items-end gap-4 small:flex">
+              <Mascot className="h-[clamp(120px,22vh,190px)] w-auto shrink-0" />
+              <DeliveryVan className="w-[clamp(180px,20vw,280px)]" />
+            </div>
           </div>
           <div className="grid gap-2">
             {QUESTIONS.map((i) => (
