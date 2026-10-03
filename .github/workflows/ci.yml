@@ -16,6 +16,7 @@ jobs:
       # src/admin is vite-built ESM: TS1479/TS1470 there are expected (see CLAUDE.md)
       - run: |
           npx tsc --noEmit | grep "error TS" | grep -vE "TS1479|TS1470" && exit 1 || exit 0
+      - run: node .yarn/releases/yarn-4.12.0.cjs test:unit
 
   storefront:
     runs-on: ubuntu-latest

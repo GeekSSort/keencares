@@ -1,5 +1,6 @@
 import { getLocaleHeader } from "@lib/util/get-locale-header"
 import Medusa, { FetchArgs, FetchInput } from "@medusajs/js-sdk"
+import { headers as nextHeaders } from "next/headers"
 
 // Defaults to standard port for Medusa server
 let MEDUSA_BACKEND_URL = "http://localhost:9000"
@@ -26,6 +27,15 @@ sdk.client.fetch = async <T>(
     localeHeader = await getLocaleHeader()
     headers["x-medusa-locale"] ??= localeHeader["x-medusa-locale"]
   } catch {}
+
+  // Pass the shopper's IP on, so the backend rate-limits per shopper instead of per storefront server.
+  // Writes only: request headers are part of Next's fetch-cache key, so GETs must stay identical for everyone.
+  if ((init?.method ?? "GET").toUpperCase() !== "GET") {
+    try {
+      const forwardedFor = (await nextHeaders()).get("x-forwarded-for")
+      if (forwardedFor) headers["x-forwarded-for"] ??= forwardedFor
+    } catch {} // no request in scope (build time, scripts)
+  }
 
   const newHeaders = {
     ...localeHeader,

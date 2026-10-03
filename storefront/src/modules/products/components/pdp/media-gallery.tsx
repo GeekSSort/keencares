@@ -64,6 +64,8 @@ export default function MediaGallery({
           ref={track}
           className="flex aspect-square w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] small:rounded-[32px] small:border-2 small:border-blk-ink [&::-webkit-scrollbar]:hidden"
           style={{ background: tint }}
+          role="region"
+          tabIndex={0}
           aria-roledescription="carousel"
           aria-label={`${title} photos and videos`}
         >

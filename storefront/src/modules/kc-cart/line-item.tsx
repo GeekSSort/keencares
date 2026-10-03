@@ -69,7 +69,7 @@ export default function LineItem({
       className={`flex gap-3 py-3 ${compact ? "" : "small:py-4"} transition-all duration-500 ${removing ? "pointer-events-none translate-x-8 opacity-0" : "motion-safe:animate-kc-fade-up"} ${pending && !removing ? "opacity-60" : ""}`}
       data-testid="product-row"
     >
-      <LocalizedClientLink href={`/products/${item.product_handle}`} className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 border-blk-ink bg-white small:rounded-2xl small:bg-kc-mint ${compact ? "" : "small:h-24 small:w-24"}`}>
+      <LocalizedClientLink href={`/products/${item.product_handle}`} aria-hidden tabIndex={-1} className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 border-blk-ink bg-white small:rounded-2xl small:bg-kc-mint ${compact ? "" : "small:h-24 small:w-24"}`}>
         {item.thumbnail && <Image src={item.thumbnail} alt="" fill sizes="96px" className="object-contain p-1.5 small:mix-blend-multiply" />}
       </LocalizedClientLink>
       <div className="flex min-w-0 flex-1 flex-col">

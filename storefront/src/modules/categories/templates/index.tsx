@@ -72,12 +72,12 @@ export default async function CategoryTemplate({
     {/* Desktop: colour-block banner in the category's colour */}
     <section className="hidden border-b-2 border-blk-ink small:block" style={{ background: theme.bg, color: theme.fg }}>
       <div className="content-container py-12 small:py-16">
-        <Breadcrumbs schema={false} className="mb-3 !text-inherit opacity-80" countryCode={countryCode} items={[...[...parents].reverse().map((p) => ({ label: p.name, href: `/categories/${p.handle}` })), { label: category.name }]} />
+        <Breadcrumbs schema={false} className="mb-3 !text-inherit [&_[aria-current]]:!text-inherit [&_a:hover]:!text-inherit" countryCode={countryCode} items={[...[...parents].reverse().map((p) => ({ label: p.name, href: `/categories/${p.handle}` })), { label: category.name }]} />
         <h1 className="kc-shout text-[64px] small:text-[128px] motion-safe:animate-kc-fade-up" data-testid="category-page-title">
           {category.name}
         </h1>
         {category.description && (
-          <p className="mt-4 max-w-prose text-[17px] font-medium opacity-85">{category.description}</p>
+          <p className="mt-4 max-w-prose text-[17px] font-medium">{category.description}</p>
         )}
       </div>
     </section>

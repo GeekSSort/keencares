@@ -56,7 +56,7 @@ export default function CategoryBento({ categories }: { categories: BentoCategor
                 >
                   <div className="relative z-10">
                     <p className={`kc-shout ${big ? "text-[34px] small:text-[84px]" : "text-[20px] small:text-[34px]"}`}>{c.name}</p>
-                    {c.count > 0 && <p className="mt-1 text-[13px] small:mt-2 small:text-[14px] font-semibold opacity-80">{c.count} products</p>}
+                    {c.count > 0 && <p className="mt-1 text-[13px] small:mt-2 small:text-[14px] font-semibold">{c.count} products</p>}
                   </div>
                   <span className="relative z-10 hidden h-10 w-10 small:inline-flex items-center justify-center rounded-full bg-blk-ink text-white transition-transform duration-300 group-hover:translate-x-1 group-hover:-rotate-45" aria-hidden>
                     →

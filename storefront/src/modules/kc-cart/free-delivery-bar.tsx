@@ -27,7 +27,7 @@ export default function FreeDeliveryBar({ subtotal, currency = "bdt", tone = "li
           <>Add <b className="text-blk-leaf">{convertToLocale({ amount: left, currency_code: currency })}</b> more for free delivery</>
         )}
       </p>
-      <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-blk-ink/10 small:h-3 small:border-2 small:border-blk-ink small:bg-white" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
+      <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-blk-ink/10 small:h-3 small:border-2 small:border-blk-ink small:bg-white" role="progressbar" aria-label="Free delivery progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
         <div
           className="relative h-full rounded-full bg-blk-green transition-[width] duration-1000 [transition-timing-function:cubic-bezier(.2,.9,.25,1.1)]"
           style={{ width: `${shown}%` }}

@@ -213,7 +213,7 @@ export default function HeroStage({ cats, deal, bundle }: { cats: CatSlide[]; de
                         style={{ background: t.fg, transform: n < i || (n === i && reduced) ? "scaleX(1)" : n === i ? undefined : "scaleX(0)", animationDuration: `${DURATION}ms`, animationPlayState: paused ? "paused" : "running" }}
                       />
                     </span>
-                    <span className={`mt-2 hidden truncate text-[13px] font-bold transition-opacity xsmall:block ${n === i ? "opacity-100" : "opacity-60 group-hover:opacity-100"}`}>{s.label}</span>
+                    <span className={`mt-2 hidden truncate text-[13px] xsmall:block ${n === i ? "font-black" : "font-semibold group-hover:underline"}`}>{s.label}</span>
                   </button>
                 ))}
               </div>
@@ -269,7 +269,7 @@ function DealTile({ deal, className = "" }: { deal: DealTileData; className?: st
           <span className="line-clamp-2 text-[16px] font-bold leading-snug">{deal.title}</span>
           <span className="mt-2 flex flex-wrap items-baseline gap-x-2">
             <span className="kc-shout text-[38px] leading-none">{deal.price}</span>
-            <span className="text-[14px] font-semibold line-through opacity-60">{deal.original}</span>
+            <span className="text-[14px] font-semibold line-through">{deal.original}</span>
           </span>
         </span>
       </LocalizedClientLink>

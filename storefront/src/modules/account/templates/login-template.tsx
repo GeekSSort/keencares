@@ -102,7 +102,7 @@ function ArtPanel() {
           ))}
         </ul>
       </div>
-      <p className="relative mt-12 text-[14px] text-white/70">100% original products - Cash on delivery all over Bangladesh</p>
+      <p className="relative mt-12 text-[14px] text-white">100% original products - Cash on delivery all over Bangladesh</p>
     </div>
   )
 }
@@ -309,27 +309,13 @@ function Register({ phone, setPhone, go }: { phone: string; setPhone: (v: string
 function OtpLogin({ phone, setPhone }: { phone: string; setPhone: (v: string) => void }) {
   const router = useRouter()
   const c = useCode()
-  const [askName, setAskName] = useState(false)
-  const [name, setName] = useState("")
   const verify = (code: string) =>
     c.start(async () => {
       const r = await verifyOtp(normalizeBdPhone(phone)!, code)
       if (!r.ok) return c.setError(r.error)
       navigator.vibrate?.(15)
-      if (r.needs_name) setAskName(true)
-      else router.refresh()
+      router.refresh() // a first-time customer gets <NameStep> from the account layout
     })
-  if (askName) {
-    return (
-      <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); c.start(async () => { const [f, ...l] = name.trim().split(/\s+/); await updateCustomer({ first_name: f, last_name: l.join(" ") }).catch(() => null); router.refresh() }) }}>
-        <Icon name="sparkle" size={40} className="text-blk-leaf motion-safe:animate-kc-pop" />
-        <p className="text-[20px] font-black">Welcome! What should we call you?</p>
-        <input autoFocus autoComplete="name" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} className={input} />
-        <button disabled={c.pending || name.trim().length < 2} className={primary}>{c.pending ? <Spinner /> : "Continue"}</button>
-        <button type="button" onClick={() => router.refresh()} className="text-[14px] font-bold text-blk-ink/70 underline underline-offset-4">Skip for now</button>
-      </form>
-    )
-  }
   return !c.sent ? (
     <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); c.send(phone) }}>
       <PhoneField phone={phone} setPhone={setPhone} autoFocus />
@@ -343,6 +329,27 @@ function OtpLogin({ phone, setPhone }: { phone: string; setPhone: (v: string) =>
       <ErrorLine error={c.error} />
       <Resend wait={c.wait} pending={c.pending} onClick={() => c.send(phone)} />
     </div>
+  )
+}
+
+/**
+ * "What should we call you?" for a signed-in customer with no name (first sign-in with an SMS code).
+ * Lives in the account layout, not in OtpLogin: signing in swaps @login for @dashboard, which unmounted the step.
+ */
+export function NameStep({ children }: { children: React.ReactNode }) {
+  const router = useRouter()
+  const [pending, start] = useTransition()
+  const [name, setName] = useState("")
+  const [skipped, setSkipped] = useState(false) // ponytail: asked again after a full reload; persist the skip if that nags
+  if (skipped) return <>{children}</>
+  return (
+    <form className="grid max-w-[440px] gap-4 motion-safe:animate-kc-fade-up" onSubmit={(e) => { e.preventDefault(); start(async () => { const [f, ...l] = name.trim().split(/\s+/); await updateCustomer({ first_name: f, last_name: l.join(" ") }).catch(() => null); router.refresh() }) }}>
+      <Icon name="sparkle" size={40} className="text-blk-leaf motion-safe:animate-kc-pop" />
+      <p className="text-[20px] font-black">Welcome! What should we call you?</p>
+      <input autoFocus autoComplete="name" aria-label="Your name" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} className={input} />
+      <button disabled={pending || name.trim().length < 2} className={primary}>{pending ? <Spinner /> : "Continue"}</button>
+      <button type="button" onClick={() => setSkipped(true)} className="text-[14px] font-bold text-blk-ink/70 underline underline-offset-4">Skip for now</button>
+    </form>
   )
 }
 

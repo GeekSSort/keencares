@@ -46,7 +46,7 @@ function Head({ lines, sub, first }: { lines: string[]; sub?: string; first?: bo
           </span>
         ))}
       </T>
-      {sub && <p className="mt-3 line-clamp-3 max-w-[19rem] text-[16px] font-semibold leading-snug opacity-95">{sub}</p>}
+      {sub && <p className="mt-3 line-clamp-3 max-w-[19rem] text-[16px] font-semibold leading-snug">{sub}</p>}
     </>
   )
 }
@@ -110,7 +110,7 @@ export default function MobileHero({
                   <Image src={deal.thumbnail} alt="" fill sizes="230px" className="rounded-full object-contain p-[16%] mix-blend-multiply" />
                 </span>
                 <span className={`${pill} -bottom-2 right-2 flex items-baseline gap-1.5`}>
-                  {deal.price} <s className="text-[12px] font-semibold opacity-60">{deal.original}</s>
+                  {deal.price} <s className="text-[12px] font-semibold">{deal.original}</s>
                 </span>
               </LocalizedClientLink>
             </div>
@@ -201,7 +201,7 @@ export default function MobileHero({
 
       {/* trust chips */}
       <div className="content-container mt-4">
-        <ul className={`${bleed} flex gap-2 overflow-x-auto no-scrollbar`}>
+        <ul tabIndex={0} aria-label="Why shop with us" className={`${bleed} flex gap-2 overflow-x-auto no-scrollbar`}>
           {TRUST.map((x) => (
             <li key={x.t} className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-blk-paper px-3.5 text-[13px] font-semibold">
               <Icon name={x.icon} size={16} className="text-blk-leaf" />
