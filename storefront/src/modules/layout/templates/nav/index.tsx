@@ -90,13 +90,13 @@ export default async function Nav() {
             </LocalizedClientLink>
             <LocalizedClientLink
               href="/blog"
-              className="hidden small:inline-flex items-center py-2 text-[15px] font-semibold hover:text-blk-leaf relative after:absolute after:inset-x-0 after:bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-blk-green after:transition-transform after:duration-300 hover:after:scale-x-100"
+              className="hidden small:inline-flex items-center py-2 text-[16px] font-semibold hover:text-blk-leaf relative after:absolute after:inset-x-0 after:bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-blk-green after:transition-transform after:duration-300 hover:after:scale-x-100"
             >
               Blog
             </LocalizedClientLink>
             <ThemeToggle />
             <LocalizedClientLink
-              className="group hidden small:flex items-center gap-x-2 py-2 text-[15px] font-semibold hover:text-blk-leaf relative after:absolute after:inset-x-0 after:bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-blk-green after:transition-transform after:duration-300 hover:after:scale-x-100"
+              className="group hidden small:flex items-center gap-x-2 py-2 text-[16px] font-semibold hover:text-blk-leaf relative after:absolute after:inset-x-0 after:bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-blk-green after:transition-transform after:duration-300 hover:after:scale-x-100"
               href="/account"
               data-testid="nav-account-link"
             >

@@ -76,7 +76,7 @@ export default function ProductDetails({ product }: { product: HttpTypes.StorePr
                     </div>
                   ))}
                 </dl>
-                <p className="mt-2 text-[13px] text-blk-ink/70">Always read the label. Supplements are not a substitute for a varied diet or medical advice.</p>
+                <p className="mt-2 text-[14px] text-blk-ink/70">Always read the label. Supplements are not a substitute for a varied diet or medical advice.</p>
               </>
             ),
           },
@@ -99,22 +99,22 @@ export default function ProductDetails({ product }: { product: HttpTypes.StorePr
                 <span className="min-w-0 flex-1 text-[16px]">{row.title}</span>
                 <Icon name="down" size={18} className="shrink-0 text-blk-ink/70 transition-transform duration-300 group-open/row:rotate-180" />
               </summary>
-              <div className="px-4 pb-4 text-[15px] leading-relaxed text-blk-ink/80 motion-safe:animate-[kc-fade-up_.3s_ease-out_both]">{row.body}</div>
+              <div className="px-4 pb-4 text-[16px] leading-relaxed text-blk-ink/80 motion-safe:animate-[kc-fade-up_.3s_ease-out_both]">{row.body}</div>
             </details>
           ))}
         </div>
       </div>
     <div className="hidden gap-8 small:grid medium:grid-cols-[1.3fr_1fr]">
       <div>
-        <h3 className="kc-shout text-[34px] small:text-[44px]">About this product</h3>
-        <div className="mt-4 whitespace-pre-line text-[17px] leading-relaxed text-blk-ink/85" data-testid="product-description">
+        <h3 className="kc-shout text-[36px] small:text-[44px]">About this product</h3>
+        <div className="mt-4 whitespace-pre-line text-[16px] leading-relaxed text-blk-ink/85" data-testid="product-description">
           {product.description || "Details coming soon."}
         </div>
         {blocks.length > 0 && (
           <div className="mt-8 grid gap-3">
             {blocks.map((b, i) => (
               <details key={b.title} open={i === 0} className={`group rounded-3xl border-2 border-blk-ink ${b.bg} [&_summary::-webkit-details-marker]:hidden`}>
-                <summary className="flex cursor-pointer items-center justify-between px-5 py-4 text-[17px] font-black">
+                <summary className="flex cursor-pointer items-center justify-between px-5 py-4 text-[16px] font-black">
                   {b.title}
                   <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-[18px] transition-transform duration-300 group-open:rotate-45">+</span>
                 </summary>
@@ -127,16 +127,16 @@ export default function ProductDetails({ product }: { product: HttpTypes.StorePr
 
       {shown.length > 0 && (
         <div className="self-start rounded-3xl border-2 border-blk-ink bg-white">
-          <p className="border-b-2 border-blk-ink px-5 py-4 text-[17px] font-black">Product facts</p>
+          <p className="border-b-2 border-blk-ink px-5 py-4 text-[16px] font-black">Product facts</p>
           <dl className="divide-y-2 divide-dashed divide-blk-ink/10">
             {shown.map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-4 px-5 py-3 text-[15px]">
+              <div key={k} className="flex justify-between gap-4 px-5 py-3 text-[16px]">
                 <dt className="text-blk-ink/70">{k}</dt>
                 <dd className="text-right font-bold">{v}</dd>
               </div>
             ))}
           </dl>
-          <p className="border-t-2 border-blk-ink bg-blk-paper px-5 py-3 text-[13px] text-blk-ink/70 rounded-b-[22px]">
+          <p className="border-t-2 border-blk-ink bg-blk-paper px-5 py-3 text-[14px] text-blk-ink/70 rounded-b-[22px]">
             Always read the label. Supplements are not a substitute for a varied diet or medical advice.
           </p>
         </div>

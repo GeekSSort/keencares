@@ -29,9 +29,9 @@ export default function OrderSummary({ cart }: { cart: HttpTypes.StoreCart }) {
           <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] bg-blk-lime text-blk-ink"><Icon name="bag" size={18} /></span>
           <span className="min-w-0 flex-1 text-[16px]">
             {open ? "Hide" : "Show"} order summary
-            <span className="block text-[13px] text-blk-ink/70">{itemCount(cart)} {itemCount(cart) === 1 ? "item" : "items"}</span>
+            <span className="block text-[14px] text-blk-ink/70">{itemCount(cart)} {itemCount(cart) === 1 ? "item" : "items"}</span>
           </span>
-          <span className="shrink-0 text-[17px] font-bold tabular-nums">{convertToLocale({ amount: Number(cart.total), currency_code: cart.currency_code })}</span>
+          <span className="shrink-0 text-[16px] font-bold tabular-nums">{convertToLocale({ amount: Number(cart.total), currency_code: cart.currency_code })}</span>
           <Icon name="down" size={18} className={`shrink-0 text-blk-ink/70 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
         </button>
         <div className={`grid transition-all duration-300 ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`} aria-hidden={!open}>
@@ -41,7 +41,7 @@ export default function OrderSummary({ cart }: { cart: HttpTypes.StoreCart }) {
         </div>
       </div>
       <aside className="hidden self-start rounded-[28px] border-2 border-blk-ink bg-white p-6 shadow-[6px_6px_0_rgb(var(--kc-shadow))] small:sticky small:top-24 small:block">
-        <p className="kc-shout mb-3 text-[34px]">Your order</p>
+        <p className="kc-shout mb-3 text-[36px]">Your order</p>
         {body}
       </aside>
     </>

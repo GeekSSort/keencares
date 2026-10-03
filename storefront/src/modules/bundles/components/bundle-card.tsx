@@ -42,11 +42,11 @@ export default function BundleCard({ bundle, currency = "bdt", compact = false }
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           {bundle.badge && <span className={`mb-2 inline-block -rotate-2 rounded-full px-3 py-0.5 text-[12px] font-black uppercase tracking-wide ${t.chip}`}>{bundle.badge}</span>}
-          <h3 className={`kc-shout leading-[0.95] ${compact ? "text-[30px]" : "text-[28px] small:text-[44px]"}`}>{bundle.title}</h3>
-          {bundle.description && <p className="mt-1.5 text-[15px] font-medium opacity-85 line-clamp-2">{bundle.description}</p>}
+          <h3 className={`kc-shout leading-[0.95] ${compact ? "text-[32px]" : "text-[28px] small:text-[44px]"}`}>{bundle.title}</h3>
+          {bundle.description && <p className="mt-1.5 text-[16px] font-medium opacity-85 line-clamp-2">{bundle.description}</p>}
         </div>
         <span className="flex h-16 w-16 shrink-0 rotate-6 flex-col items-center justify-center rounded-full border-2 border-blk-ink bg-white text-blk-ink transition-transform duration-500 group-hover:rotate-[-6deg] group-hover:scale-110">
-          <span className="text-[11px] font-black uppercase leading-none">Save</span>
+          <span className="text-[12px] font-black uppercase leading-none">Save</span>
           <span className="text-[18px] font-black leading-none">{bundle.saving_percent}%</span>
         </span>
       </div>
@@ -54,12 +54,12 @@ export default function BundleCard({ bundle, currency = "bdt", compact = false }
       <ul className="mt-5 flex flex-wrap items-center gap-2">
         {bundle.lines.map((l, i) => (
           <li key={l.variant_id} className="flex items-center gap-2">
-            {i > 0 && <span aria-hidden className="text-[26px] font-black opacity-60">+</span>}
+            {i > 0 && <span aria-hidden className="text-[28px] font-black opacity-60">+</span>}
             <LocalizedClientLink href={`/products/${l.handle}`} title={l.title} data-bundle-img
               className="relative block h-20 w-20 overflow-hidden rounded-2xl border-2 border-blk-ink bg-white transition-transform duration-300 hover:-rotate-3 hover:scale-105 small:h-24 small:w-24 motion-safe:animate-kc-pop"
               style={{ animationDelay: `${i * 90}ms` }}>
               {l.thumbnail && <Image src={l.thumbnail} alt={l.title} fill sizes="96px" className="object-contain p-2" />}
-              {l.quantity > 1 && <span className="absolute bottom-1 right-1 rounded-full bg-blk-ink px-1.5 text-[11px] font-black text-white">×{l.quantity}</span>}
+              {l.quantity > 1 && <span className="absolute bottom-1 right-1 rounded-full bg-blk-ink px-1.5 text-[12px] font-black text-white">×{l.quantity}</span>}
             </LocalizedClientLink>
           </li>
         ))}
@@ -78,7 +78,7 @@ export default function BundleCard({ bundle, currency = "bdt", compact = false }
 
       <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-5">
         <div>
-          <p className="text-[15px] font-bold line-through opacity-60">{money(bundle.original_total)}</p>
+          <p className="text-[16px] font-bold line-through opacity-60">{money(bundle.original_total)}</p>
           <p className="kc-shout text-[32px] small:text-[40px] leading-none">{money(bundle.bundle_total)}</p>
         </div>
         <button
@@ -89,7 +89,7 @@ export default function BundleCard({ bundle, currency = "bdt", compact = false }
           {!bundle.available ? "Out of stock" : state === "adding" ? "Adding…" : state === "done" ? <><Icon name="check" size={18} className="shrink-0" />Bundle added</> : "Add bundle"}
         </button>
       </div>
-      {state === "error" && <p role="alert" className="mt-2 rounded-full bg-white px-3 py-1 text-[13px] font-bold text-red-700">{msg}</p>}
+      {state === "error" && <p role="alert" className="mt-2 rounded-full bg-white px-3 py-1 text-[14px] font-bold text-red-700">{msg}</p>}
       <p className="mt-3 text-[12px] font-semibold opacity-70">You save {money(bundle.saving)}</p>
     </div>
   )

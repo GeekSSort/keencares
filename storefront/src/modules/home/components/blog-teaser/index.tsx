@@ -13,7 +13,7 @@ export default async function BlogTeaser() {
         <div className="small:hidden"><SectionHead title="From the blog" href="/blog" action="All" /></div>
         <div className="mb-[clamp(16px,4vh,36px)] hidden small:flex flex-wrap items-end gap-x-6 gap-y-3">
           <h2 className="kc-shout text-[clamp(48px,9vh,88px)]">From the blog</h2>
-          <LocalizedClientLink href="/blog" className="mb-1 inline-flex h-11 items-center gap-2 rounded-full border-2 border-blk-ink px-5 text-[15px] font-bold hover:bg-blk-ink hover:text-white">
+          <LocalizedClientLink href="/blog" className="mb-1 inline-flex h-11 items-center gap-2 rounded-full border-2 border-blk-ink px-5 text-[16px] font-bold hover:bg-blk-ink hover:text-white">
             All articles <span aria-hidden>→</span>
           </LocalizedClientLink>
         </div>

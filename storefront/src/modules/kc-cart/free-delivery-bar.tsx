@@ -19,7 +19,7 @@ export default function FreeDeliveryBar({ subtotal, currency = "bdt", tone = "li
   const left = Math.max(0, target - subtotal)
   return (
     <div className={`rounded-2xl p-3.5 small:border-2 small:border-blk-ink ${done ? "bg-blk-lime" : `bg-white ${tone === "dark" ? "" : "small:bg-blk-paper"}`}`} aria-live="polite">
-      <p className="flex items-center gap-2 text-[15px] font-semibold text-blk-ink small:text-[14px] small:font-bold">
+      <p className="flex items-center gap-2 text-[16px] font-semibold text-blk-ink small:text-[14px] small:font-bold">
         <span key={String(done)} className={`inline-flex shrink-0 ${done ? "motion-safe:animate-kc-pop" : ""}`} aria-hidden><Icon name={done ? "check" : "truck"} size={18} /></span>
         {done ? (
           <>You&apos;ve unlocked <span className="underline decoration-2 underline-offset-2">free delivery</span>!</>

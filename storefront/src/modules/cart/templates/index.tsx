@@ -34,7 +34,7 @@ const CartTemplate = ({ cart, online = "" }: { cart: HttpTypes.StoreCart | null;
               <div className="mt-4 rounded-2xl bg-white px-4 small:rounded-[28px] small:border-2 small:border-blk-ink small:px-6">
                 <CartLines cart={cart} />
               </div>
-              <LocalizedClientLink href="/store" className="mt-5 hidden items-center gap-2 text-[15px] font-bold small:inline-flex underline underline-offset-4 hover:text-blk-leaf">
+              <LocalizedClientLink href="/store" className="mt-5 hidden items-center gap-2 text-[16px] font-bold small:inline-flex underline underline-offset-4 hover:text-blk-leaf">
                 ← Continue shopping
               </LocalizedClientLink>
             </div>
@@ -42,13 +42,13 @@ const CartTemplate = ({ cart, online = "" }: { cart: HttpTypes.StoreCart | null;
             <div className="grid gap-6 small:hidden">
               <PhonePromoRow cart={cart} />
               <PhoneTotals cart={cart} />
-              <p className="flex items-center justify-center gap-1.5 text-center text-[13px] text-blk-ink/70"><Icon name="shield" size={15} className="shrink-0" />100% original - Cash on delivery - bKash &amp; card</p>
+              <p className="flex items-center justify-center gap-1.5 text-center text-[14px] text-blk-ink/70"><Icon name="shield" size={15} className="shrink-0" />100% original - Cash on delivery - bKash &amp; card</p>
               <PhoneCheckoutBar cart={cart} />
             </div>
 
             <aside className="hidden self-start small:sticky small:top-[160px] small:block">
               <div className="rounded-[28px] border-2 border-blk-ink bg-white p-6 shadow-[6px_6px_0_rgb(var(--kc-shadow))]">
-                <p className="kc-shout text-[34px]">Summary</p>
+                <p className="kc-shout text-[36px]">Summary</p>
                 <div className="mt-3"><Totals cart={cart} /></div>
                 <div className="mt-5"><PromoCode cart={cart} /></div>
                 <LocalizedClientLink href="/checkout" className="mt-6 flex h-14 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-green text-[18px] font-black text-white shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all hover:-translate-y-0.5 hover:bg-blk-ink" data-testid="checkout-button">

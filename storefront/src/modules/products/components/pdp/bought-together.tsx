@@ -64,8 +64,8 @@ export default function BoughtTogether({
     {/* phones: horizontal cards + one clear action */}
     <section ref={phoneBox} aria-labelledby="fbt-title-m" className="small:hidden">
       <div className="mb-3 text-center">
-        <h2 id="fbt-title-m" className="text-[21px] font-extrabold leading-tight tracking-[-0.01em]">Bought together</h2>
-        {fromOrders && <p className="text-[13px] text-blk-ink/70">Based on real KeenCares orders</p>}
+        <h2 id="fbt-title-m" className="text-[20px] font-extrabold leading-tight tracking-[-0.01em]">Bought together</h2>
+        {fromOrders && <p className="text-[14px] text-blk-ink/70">Based on real KeenCares orders</p>}
       </div>
       <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 no-scrollbar xsmall:-mx-6 xsmall:px-6">
         {lines.map((l, i) => {
@@ -90,10 +90,10 @@ export default function BoughtTogether({
                   >
                     <Icon name="check" size={14} />
                   </span>
-                  {i === 0 && <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-blk-ink">This item</span>}
+                  {i === 0 && <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[12px] font-semibold text-blk-ink">This item</span>}
                 </span>
-                <span className="mt-2 block text-[13px] leading-snug line-clamp-2">{l.product.title}</span>
-                <span className="mt-0.5 block text-[15px] font-bold tabular-nums">{money(l.price)}</span>
+                <span className="mt-2 block text-[14px] leading-snug line-clamp-2">{l.product.title}</span>
+                <span className="mt-0.5 block text-[16px] font-bold tabular-nums">{money(l.price)}</span>
               </label>
             </li>
           )
@@ -101,16 +101,16 @@ export default function BoughtTogether({
       </ul>
       <div className="mt-3 flex items-center gap-3 rounded-2xl bg-blk-paper p-3 pl-4">
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] text-blk-ink/70">
+          <p className="text-[14px] text-blk-ink/70">
             Total for {chosen.length} item{chosen.length === 1 ? "" : "s"}
           </p>
-          <p key={total} className="text-[19px] font-extrabold tabular-nums leading-tight">{money(total)}</p>
+          <p key={total} className="text-[20px] font-extrabold tabular-nums leading-tight">{money(total)}</p>
         </div>
         <button
           type="button"
           onClick={addAll}
           disabled={state === "adding"}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-blk-green px-5 text-[15px] font-bold text-white transition-transform active:scale-[0.97] disabled:opacity-60"
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-blk-green px-5 text-[16px] font-bold text-white transition-transform active:scale-[0.97] disabled:opacity-60"
         >
           {state === "done" && <Icon name="check" size={18} className="shrink-0" />}
           {label}
@@ -119,7 +119,7 @@ export default function BoughtTogether({
     </section>
     <section ref={box} aria-labelledby="fbt-title" className="hidden rounded-[32px] border-2 border-blk-ink bg-blk-paper p-5 small:block small:p-8">
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <h2 id="fbt-title" className="kc-shout text-[36px] small:text-[52px] leading-none">Frequently bought together</h2>
+        <h2 id="fbt-title" className="kc-shout text-[36px] small:text-[56px] leading-none">Frequently bought together</h2>
         {fromOrders && <p className="text-[14px] font-bold text-blk-ink/70">Based on real KeenCares orders</p>}
       </div>
 
@@ -145,11 +145,11 @@ export default function BoughtTogether({
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" aria-hidden><path d="m5 12 5 5 9-10" /></svg>
                     </span>
                   </span>
-                  <span className="mt-2 block text-[12px] small:text-[13px] font-semibold leading-snug line-clamp-2">
+                  <span className="mt-2 block text-[12px] small:text-[14px] font-semibold leading-snug line-clamp-2">
                     {i === 0 ? <b className="hidden small:inline">This item: </b> : null}
                     {i === 0 ? l.product.title : <LocalizedClientLink href={`/products/${l.product.handle}`} className="hover:underline">{l.product.title}</LocalizedClientLink>}
                   </span>
-                  <span className="text-[15px] font-black">{money(l.price)}</span>
+                  <span className="text-[16px] font-black">{money(l.price)}</span>
                 </label>
               </li>
             )

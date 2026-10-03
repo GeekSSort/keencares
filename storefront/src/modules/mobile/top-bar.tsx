@@ -102,7 +102,7 @@ function DefaultBar({ back }: { back: boolean }) {
           <span />
         )}
         <p
-          className={`truncate text-center text-[17px] font-semibold transition-all duration-200 ${collapsed ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"}`}
+          className={`truncate text-center text-[16px] font-semibold transition-all duration-200 ${collapsed ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"}`}
           aria-hidden={!collapsed}
         >
           {title}
@@ -176,7 +176,7 @@ function ProductBar({ bagCount }: { bagCount: number }) {
         <LocalizedClientLink href="/cart" aria-label={`Bag, ${bagCount} items`} className={`${round} relative`}>
           <Icon name="bag" size={21} />
           {bagCount > 0 && (
-            <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-blk-green px-1 text-center text-[11px] font-bold leading-[18px] text-white">
+            <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-blk-green px-1 text-center text-[12px] font-bold leading-[18px] text-white">
               {bagCount}
             </span>
           )}

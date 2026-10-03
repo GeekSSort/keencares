@@ -26,8 +26,8 @@ export default function RecentlyViewed({ current }: { current: Seen }) {
     {/* phones: compact rail, ~2.2 cards in view */}
     <section className="content-container pb-6 pt-4 small:hidden" aria-labelledby="rv-title-m">
       <div className="mb-3 flex items-end justify-between gap-3">
-        <h2 id="rv-title-m" className="text-[21px] font-extrabold leading-tight tracking-[-0.01em]">Recently viewed</h2>
-        <button type="button" onClick={clear} className="-mr-2 shrink-0 rounded-lg px-2 py-1 text-[15px] font-semibold text-blk-leaf active:bg-blk-green/10">
+        <h2 id="rv-title-m" className="text-[20px] font-extrabold leading-tight tracking-[-0.01em]">Recently viewed</h2>
+        <button type="button" onClick={clear} className="-mr-2 shrink-0 rounded-lg px-2 py-1 text-[16px] font-semibold text-blk-leaf active:bg-blk-green/10">
           Clear
         </button>
       </div>
@@ -41,8 +41,8 @@ export default function RecentlyViewed({ current }: { current: Seen }) {
                   <img src={p.thumbnail} alt="" loading="lazy" className="h-full w-full object-contain p-3 mix-blend-multiply" />
                 )}
               </span>
-              <span className="mt-2 min-h-[2.7em] text-[13px] leading-snug line-clamp-2">{p.title}</span>
-              <span className="mt-auto block min-h-[22px] pt-0.5 text-[15px] font-bold tabular-nums">{p.price ?? ""}</span>
+              <span className="mt-2 min-h-[2.7em] text-[14px] leading-snug line-clamp-2">{p.title}</span>
+              <span className="mt-auto block min-h-[22px] pt-0.5 text-[16px] font-bold tabular-nums">{p.price ?? ""}</span>
             </LocalizedClientLink>
           </li>
         ))}
@@ -50,7 +50,7 @@ export default function RecentlyViewed({ current }: { current: Seen }) {
     </section>
     <section className="content-container hidden py-12 small:block">
       <div className="flex items-end justify-between gap-4">
-        <h2 className="kc-shout text-[34px] small:text-[48px] leading-none">Recently viewed</h2>
+        <h2 className="kc-shout text-[36px] small:text-[48px] leading-none">Recently viewed</h2>
         <button
           onClick={clear}
           className="text-[14px] font-bold text-blk-ink/70 underline underline-offset-4 hover:text-blk-ink"
@@ -68,7 +68,7 @@ export default function RecentlyViewed({ current }: { current: Seen }) {
               )}
               <span className="flex h-full min-w-0 flex-col justify-center">
                 <span className="min-h-[2.6em] text-[14px] font-semibold leading-snug line-clamp-2">{p.title}</span>
-                <span className="block min-h-[22px] text-[15px] font-black">{p.price ?? ""}</span>
+                <span className="block min-h-[22px] text-[16px] font-black">{p.price ?? ""}</span>
               </span>
             </LocalizedClientLink>
           </li>

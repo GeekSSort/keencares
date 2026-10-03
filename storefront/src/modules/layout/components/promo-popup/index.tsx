@@ -144,14 +144,14 @@ export default function PromoPopup({ popups }: { popups: PromoPopupData[] }) {
         {open.image && <img src={open.image} alt="" className="max-h-[32vh] w-full border-b-2 border-blk-ink object-cover small:max-h-[240px]" />}
         <div className="p-5 pt-6 small:p-8">
           <h2 id="kc-popup-title" className="kc-shout pr-12 text-[36px] leading-[0.95] small:text-[48px]">{open.headline}</h2>
-          {open.body && <p className="mt-3 text-[16px] font-medium leading-relaxed small:text-[17px]">{open.body}</p>}
+          {open.body && <p className="mt-3 text-[16px] font-medium leading-relaxed small:text-[16px]">{open.body}</p>}
           {open.code && (
             <button onClick={copy} className="mt-5 flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-current px-4 py-3 text-left" aria-live="polite">
               <span>
                 <span className="block text-[12px] font-bold uppercase tracking-[0.12em]">Your code</span>
                 <span className="block text-[24px] font-black tracking-[0.08em]">{open.code}</span>
               </span>
-              <span className="shrink-0 rounded-full border-2 border-current px-3 py-1 text-[13px] font-bold">{copied ? "Copied" : "Copy"}</span>
+              <span className="shrink-0 rounded-full border-2 border-current px-3 py-1 text-[14px] font-bold">{copied ? "Copied" : "Copy"}</span>
             </button>
           )}
           <div className="mt-5 grid gap-2">
@@ -160,7 +160,7 @@ export default function PromoPopup({ popups }: { popups: PromoPopupData[] }) {
             ) : (
               <LocalizedClientLink href={href.startsWith("/") ? href : `/${href}`} onClick={close} className={cta} data-autofocus>{open.cta_label || "Shop now"}</LocalizedClientLink>
             )}
-            <button onClick={close} className="h-11 text-[15px] font-bold underline underline-offset-4">No thanks</button>
+            <button onClick={close} className="h-11 text-[16px] font-bold underline underline-offset-4">No thanks</button>
           </div>
         </div>
       </div>

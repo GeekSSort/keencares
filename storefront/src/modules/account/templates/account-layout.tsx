@@ -16,7 +16,7 @@ const AccountLayout = ({ customer, children }: { customer: HttpTypes.StoreCustom
         <span className="absolute -right-10 -top-12 h-44 w-44 rounded-full bg-blk-lime" aria-hidden />
         <div className="content-container relative py-8 small:py-12">
           <div className="flex items-center gap-4">
-            <span className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime text-[26px] font-black text-blk-ink motion-safe:animate-kc-pop small:h-20 small:w-20">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime text-[28px] font-black text-blk-ink motion-safe:animate-kc-pop small:h-20 small:w-20">
               {customer.first_name?.[0]?.toUpperCase() || <Icon name="user" size={28} />}
             </span>
             <div>
@@ -38,7 +38,7 @@ const AccountLayout = ({ customer, children }: { customer: HttpTypes.StoreCustom
         <div className="flex flex-col items-start justify-between gap-4 rounded-[28px] border-2 border-blk-ink bg-blk-lime p-6 small:flex-row small:items-center">
           <div>
             <p className="text-[20px] font-black">Need help with an order?</p>
-            <p className="text-[15px]">Our team replies on WhatsApp within the day.</p>
+            <p className="text-[16px]">Our team replies on WhatsApp within the day.</p>
           </div>
           {WHATSAPP && (
             <a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-white px-5 font-black">WhatsApp us</a>

@@ -30,7 +30,7 @@ export default function OrderStory() {
           {STEPS.map((s, i) => (
             <li key={s.title} className="text-center small:text-left">
               <p className="flex flex-col items-center gap-1.5 text-[14px] font-black leading-tight small:flex-row small:gap-3 small:text-[24px]">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime text-[13px] text-blk-ink small:h-9 small:w-9 small:text-[16px]">{i + 1}</span>
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime text-[14px] text-blk-ink small:h-9 small:w-9 small:text-[16px]">{i + 1}</span>
                 {s.title}
               </p>
               <p className="mt-1 text-[12px] leading-snug text-blk-ink/70 small:mt-2 small:text-[16px]">{s.text}</p>

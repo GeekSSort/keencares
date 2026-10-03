@@ -59,7 +59,7 @@ export default async function ProductPreview({
             </div>
           )}
           {discount > 0 && !soldOut && (
-            <span className="absolute left-2.5 top-2.5 small:left-3 small:top-3 -rotate-6 rounded-full border-2 border-blk-ink bg-blk-lime px-2 small:px-2.5 py-0.5 text-[12px] small:text-[13px] font-extrabold text-blk-ink transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110">
+            <span className="absolute left-2.5 top-2.5 small:left-3 small:top-3 -rotate-6 rounded-full border-2 border-blk-ink bg-blk-lime px-2 small:px-2.5 py-0.5 text-[12px] small:text-[14px] font-extrabold text-blk-ink transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110">
               −{discount}%
             </span>
           )}
@@ -75,13 +75,13 @@ export default async function ProductPreview({
             {product.collection?.title || "\u00a0"}
           </p>
           <h3
-            className="mt-0.5 line-clamp-2 h-[2.6em] text-[14px] small:text-[15px] font-medium leading-[1.3] text-blk-ink"
+            className="mt-0.5 line-clamp-2 h-[2.6em] text-[14px] small:text-[16px] font-medium leading-[1.3] text-blk-ink"
             data-testid="product-title"
           >
             {product.title}
           </h3>
           <p
-            className="mt-0.5 small:mt-1 flex h-[16px] small:h-[18px] items-center gap-1 text-[12px] small:text-[13px] font-bold leading-none"
+            className="mt-0.5 small:mt-1 flex h-[16px] small:h-[18px] items-center gap-1 text-[12px] small:text-[14px] font-bold leading-none"
             aria-label={rating?.count ? `Rated ${rating.average} out of 5 from ${rating.count} reviews` : undefined}
           >
             {rating?.count ? (

@@ -64,7 +64,7 @@ export default async function ContactPage(props: { params: Promise<{ countryCode
                 <span className="min-w-0">
                   <span className="block text-[12px] font-black uppercase tracking-[0.12em] text-blk-leaf">{c.label}</span>
                   <span className="block break-words text-[18px] font-black leading-tight">{c.value}</span>
-                  <span className="mt-0.5 block text-[13px] leading-snug text-blk-ink/70">{c.sub}</span>
+                  <span className="mt-0.5 block text-[14px] leading-snug text-blk-ink/70">{c.sub}</span>
                 </span>
               </a>
             </li>
@@ -79,8 +79,8 @@ export default async function ContactPage(props: { params: Promise<{ countryCode
               <LocalizedClientLink key={l.href} href={l.href} className="group flex items-center gap-3 rounded-2xl border-2 border-blk-ink/15 bg-white p-3 transition-colors hover:border-blk-ink">
                 <Icon name={l.icon} size={22} className="shrink-0 text-blk-leaf" />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-black">{l.t}</span>
-                  <span className="block text-[13px] text-blk-ink/70">{l.d}</span>
+                  <span className="block text-[16px] font-black">{l.t}</span>
+                  <span className="block text-[14px] text-blk-ink/70">{l.d}</span>
                 </span>
                 <span className="transition-transform group-hover:translate-x-1" aria-hidden>→</span>
               </LocalizedClientLink>

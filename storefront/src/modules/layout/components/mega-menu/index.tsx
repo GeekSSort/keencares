@@ -82,7 +82,7 @@ export default function MegaMenu({ categories }: { categories: MegaCategory[] })
                   onFocus={() => show(i, true)}
                   aria-expanded={on}
                   aria-haspopup="true"
-                  className="relative z-10 flex h-10 items-center gap-2 rounded-full px-4 text-[15px] font-semibold transition-colors duration-200"
+                  className="relative z-10 flex h-10 items-center gap-2 rounded-full px-4 text-[16px] font-semibold transition-colors duration-200"
                   style={{ color: on ? t.fg : "rgb(var(--kc-ink))" }}
                 >
                   <span
@@ -113,7 +113,7 @@ export default function MegaMenu({ categories }: { categories: MegaCategory[] })
               {current.description && <p className="mt-4 max-w-sm text-[16px] leading-relaxed opacity-80">{current.description}</p>}
               <LocalizedClientLink
                 href={`/categories/${current.handle}`}
-                className="mt-6 inline-flex h-12 w-fit items-center gap-2 rounded-full bg-blk-ink px-6 text-[15px] font-semibold text-white transition-transform hover:-translate-y-0.5"
+                className="mt-6 inline-flex h-12 w-fit items-center gap-2 rounded-full bg-blk-ink px-6 text-[16px] font-semibold text-white transition-transform hover:-translate-y-0.5"
               >
                 Shop all {current.count > 0 ? `${current.count} ` : ""}products
                 <span aria-hidden>→</span>
@@ -145,7 +145,7 @@ export default function MegaMenu({ categories }: { categories: MegaCategory[] })
                       <li key={b.handle}>
                         <LocalizedClientLink
                           href={`/collections/${b.handle}`}
-                          className="inline-flex h-9 items-center rounded-full border-2 px-3.5 text-[13px] font-bold transition-colors hover:bg-white hover:text-blk-ink"
+                          className="inline-flex h-9 items-center rounded-full border-2 px-3.5 text-[14px] font-bold transition-colors hover:bg-white hover:text-blk-ink"
                           style={{ borderColor: theme.fg }}
                         >
                           {b.title}

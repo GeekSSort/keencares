@@ -38,7 +38,7 @@ export function Pagination({
       key={p}
       aria-current={isCurrent ? "page" : undefined}
       className={clx(
-        "flex h-11 min-w-11 items-center justify-center rounded-full border-2 px-3 text-[15px] font-bold tabular-nums transition-colors",
+        "flex h-11 min-w-11 items-center justify-center rounded-full border-2 px-3 text-[16px] font-bold tabular-nums transition-colors",
         isCurrent ? "border-blk-ink bg-blk-ink text-white" : "border-transparent text-blk-ink/70 hover:border-blk-ink hover:text-blk-ink"
       )}
       disabled={isCurrent}
@@ -52,7 +52,7 @@ export function Pagination({
   const renderEllipsis = (key: string) => (
     <span
       key={key}
-      className="flex h-11 items-center px-1 text-[15px] font-bold text-blk-ink/70 cursor-default"
+      className="flex h-11 items-center px-1 text-[16px] font-bold text-blk-ink/70 cursor-default"
     >
       ...
     </span>

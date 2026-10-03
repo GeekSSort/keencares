@@ -31,12 +31,12 @@ export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: str
           <Icon name="send" size={30} />
         </span>
         <p className="kc-shout mt-3 text-[36px] leading-none small:text-[56px]">Message sent</p>
-        <p className="mt-3 text-[17px] font-medium">
+        <p className="mt-3 text-[16px] font-medium">
           Your ticket number is <b className="whitespace-nowrap rounded-lg bg-white px-2 py-0.5 font-mono">{done.number}</b>
         </p>
-        <p className="mt-2 text-[15px]">We&apos;ve sent it to you by SMS. A real person will reply within {done.reply_hours} hours - usually much sooner.</p>
-        <p className="kc-bn mt-2 text-[15px]" lang="bn">আপনার বার্তা পেয়েছি। ৭২ ঘণ্টার মধ্যে উত্তর দেব।</p>
-        <button type="button" onClick={() => setDone(null)} className="mt-6 h-12 rounded-full border-2 border-blk-ink bg-white px-6 text-[15px] font-bold transition-transform active:scale-95">
+        <p className="mt-2 text-[16px]">We&apos;ve sent it to you by SMS. A real person will reply within {done.reply_hours} hours - usually much sooner.</p>
+        <p className="kc-bn mt-2 text-[16px]" lang="bn">আপনার বার্তা পেয়েছি। ৭২ ঘণ্টার মধ্যে উত্তর দেব।</p>
+        <button type="button" onClick={() => setDone(null)} className="mt-6 h-12 rounded-full border-2 border-blk-ink bg-white px-6 text-[16px] font-bold transition-transform active:scale-95">
           Send another message
         </button>
       </div>
@@ -68,8 +68,8 @@ export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: str
     >
       <div>
         <h2 className="text-[20px] font-extrabold leading-tight tracking-[-0.01em] small:hidden">Send us a message</h2>
-        <p className="kc-shout hidden text-[34px] leading-none small:block small:text-[40px]">Send us a message</p>
-        <p className="mt-1 text-[15px] text-blk-ink/70 small:text-blk-ink/70">We reply within 72 hours, by phone or SMS. In a hurry? Call <a href={`tel:${phone}`} className="font-bold text-blk-leaf underline underline-offset-2">{phoneDisplay}</a>.</p>
+        <p className="kc-shout hidden text-[36px] leading-none small:block small:text-[40px]">Send us a message</p>
+        <p className="mt-1 text-[16px] text-blk-ink/70 small:text-blk-ink/70">We reply within 72 hours, by phone or SMS. In a hurry? Call <a href={`tel:${phone}`} className="font-bold text-blk-leaf underline underline-offset-2">{phoneDisplay}</a>.</p>
       </div>
 
       <fieldset className="min-w-0">
@@ -103,16 +103,16 @@ export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: str
       {/* honeypot */}
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] h-0 w-0 opacity-0" />
 
-      {error && <p role="alert" className="rounded-xl kc-light bg-red-100 small:rounded-2xl small:border-2 small:border-blk-ink px-4 py-3 text-[15px] font-semibold motion-safe:animate-kc-wiggle">{error}</p>}
+      {error && <p role="alert" className="rounded-xl kc-light bg-red-100 small:rounded-2xl small:border-2 small:border-blk-ink px-4 py-3 text-[16px] font-semibold motion-safe:animate-kc-wiggle">{error}</p>}
 
       <button
         type="submit"
         disabled={pending}
-        className="h-[50px] rounded-[14px] bg-blk-green text-[17px] font-semibold text-white transition-all active:opacity-80 disabled:opacity-60 small:h-14 small:rounded-full small:border-2 small:border-blk-ink small:font-black small:shadow-[4px_4px_0_rgb(var(--kc-shadow))] small:hover:-translate-y-0.5 small:active:translate-y-0.5 small:active:opacity-100 small:active:shadow-none"
+        className="h-[50px] rounded-[14px] bg-blk-green text-[16px] font-semibold text-white transition-all active:opacity-80 disabled:opacity-60 small:h-14 small:rounded-full small:border-2 small:border-blk-ink small:font-black small:shadow-[4px_4px_0_rgb(var(--kc-shadow))] small:hover:-translate-y-0.5 small:active:translate-y-0.5 small:active:opacity-100 small:active:shadow-none"
       >
         {pending ? "Sending…" : "Send message →"}
       </button>
-      <p className="text-[13px] text-blk-ink/70">We only use your details to answer this message. See our <LocalizedClientLink href="/privacy" className="underline">privacy policy</LocalizedClientLink>.</p>
+      <p className="text-[14px] text-blk-ink/70">We only use your details to answer this message. See our <LocalizedClientLink href="/privacy" className="underline">privacy policy</LocalizedClientLink>.</p>
     </form>
   )
 }

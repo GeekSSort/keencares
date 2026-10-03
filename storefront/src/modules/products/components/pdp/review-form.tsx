@@ -99,7 +99,7 @@ export default function ReviewForm({ productId, productTitle, onClose }: { produ
           <form onSubmit={onSubmit} className="grid gap-4">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p id="rv-title" className="kc-shout text-[34px] leading-none">Write a review</p>
+                <p id="rv-title" className="kc-shout text-[36px] leading-none">Write a review</p>
                 <p className="mt-1 text-[14px] text-blk-ink/70 line-clamp-1">{productTitle}</p>
               </div>
               <button type="button" onClick={onClose} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink text-[18px] font-black" aria-label="Close"><Icon name="x" size={18} /></button>
@@ -123,7 +123,7 @@ export default function ReviewForm({ productId, productTitle, onClose }: { produ
                     </svg>
                   </button>
                 ))}
-                <span key={shown} className="ml-2 text-[15px] font-black motion-safe:animate-kc-pop">{LABELS[shown]}</span>
+                <span key={shown} className="ml-2 text-[16px] font-black motion-safe:animate-kc-pop">{LABELS[shown]}</span>
               </div>
             </fieldset>
 
@@ -161,7 +161,7 @@ export default function ReviewForm({ productId, productTitle, onClose }: { produ
             </div>
 
             {error && <p role="alert" className="rounded-2xl bg-red-50 px-4 py-2 text-[14px] font-semibold text-red-700 motion-safe:animate-kc-wiggle">{error}</p>}
-            <button disabled={state === "sending"} className="h-14 rounded-full border-2 border-blk-ink bg-blk-green text-[17px] font-black text-white shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-60">
+            <button disabled={state === "sending"} className="h-14 rounded-full border-2 border-blk-ink bg-blk-green text-[16px] font-black text-white shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-60">
               {state === "sending" ? (files.length ? "Uploading photos…" : "Posting…") : "Post review"}
             </button>
           </form>

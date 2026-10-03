@@ -42,11 +42,11 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
       </div>
 
       {stage.label === "Cancelled" ? (
-        <p className="rounded-2xl kc-light bg-red-100 px-4 py-3 text-[15px] font-semibold">This order was cancelled.</p>
+        <p className="rounded-2xl kc-light bg-red-100 px-4 py-3 text-[16px] font-semibold">This order was cancelled.</p>
       ) : (
         <div className="rounded-2xl bg-white px-4 py-4">
           <div className="flex items-center justify-between">
-            <p className="text-[17px] font-semibold">{stage.label}</p>
+            <p className="text-[16px] font-semibold">{stage.label}</p>
             <span className={`rounded-full px-2.5 py-0.5 text-[12px] font-bold ${stage.colour}`}>{at + 1} of {STEPS.length}</span>
           </div>
           <ol className="mt-4 grid grid-cols-4 gap-1.5" aria-label="Order progress">
@@ -80,13 +80,13 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
               {i.thumbnail && <Image src={i.thumbnail} alt="" fill sizes="48px" className="object-contain p-1 mix-blend-multiply" />}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[15px] leading-snug line-clamp-2">{i.product_title || i.title}</span>
-              <span className="mt-0.5 block text-[13px] text-blk-ink/70">
+              <span className="block text-[16px] leading-snug line-clamp-2">{i.product_title || i.title}</span>
+              <span className="mt-0.5 block text-[14px] text-blk-ink/70">
                 {i.quantity} × {money(Number(i.unit_price))}
                 {(i.metadata as any)?.kc_bundle_title ? " · Bundle" : ""}
               </span>
             </span>
-            <span className="shrink-0 text-[15px] font-semibold">{money(Number(i.unit_price) * Number(i.quantity))}</span>
+            <span className="shrink-0 text-[16px] font-semibold">{money(Number(i.unit_price) * Number(i.quantity))}</span>
           </LocalizedClientLink>
         ))}
       </ListGroup>
@@ -95,7 +95,7 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
         <ListRow title="Items" value={money(Number(order.item_subtotal ?? order.subtotal))} />
         {Number(order.discount_total) > 0 && <ListRow title="Discount" value={<span className="text-blk-leaf">−{money(Number(order.discount_total))}</span>} />}
         <ListRow title="Delivery" value={Number(order.shipping_total) ? money(Number(order.shipping_total)) : "Free"} />
-        <ListRow title={<b>Total</b>} value={<span className="text-[17px] font-bold text-blk-ink">{money(Number(order.total))}</span>} />
+        <ListRow title={<b>Total</b>} value={<span className="text-[16px] font-bold text-blk-ink">{money(Number(order.total))}</span>} />
       </ListGroup>
 
       <ListGroup title="Delivery & payment">
@@ -126,7 +126,7 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <h2 className="kc-shout text-[44px] leading-none">Order #{order.display_id}</h2>
-          <span className={`rounded-full border-2 border-blk-ink px-3 py-1 text-[13px] font-black ${stage.colour}`}>{stage.label}</span>
+          <span className={`rounded-full border-2 border-blk-ink px-3 py-1 text-[14px] font-black ${stage.colour}`}>{stage.label}</span>
         </div>
         <LocalizedClientLink href="/account/orders" className="text-[14px] font-bold underline underline-offset-4" data-testid="back-to-overview-button">← All orders</LocalizedClientLink>
       </div>
@@ -137,17 +137,17 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
           {STEPS.map((s, i) => (
             <li key={s} className="relative flex flex-col items-center text-center">
               {i > 0 && <span className={`absolute right-1/2 top-4 h-1 w-full -translate-y-1/2 ${i <= at ? "bg-blk-green" : "bg-blk-ink/10"}`} aria-hidden />}
-              <span className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 border-blk-ink text-[13px] font-black motion-safe:animate-kc-pop ${i <= at ? "bg-blk-green text-white" : i === at + 1 ? "bg-blk-lime" : "bg-white"}`} style={{ animationDelay: `${i * 120}ms` }}>
+              <span className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 border-blk-ink text-[14px] font-black motion-safe:animate-kc-pop ${i <= at ? "bg-blk-green text-white" : i === at + 1 ? "bg-blk-lime" : "bg-white"}`} style={{ animationDelay: `${i * 120}ms` }}>
                 {i <= at ? <Icon name="check" size={16} /> : i + 1}
               </span>
-              <span className={`mt-2 text-[12px] font-bold small:text-[13px] ${i <= at ? "" : "text-blk-ink/70"}`}>{s}</span>
+              <span className={`mt-2 text-[12px] font-bold small:text-[14px] ${i <= at ? "" : "text-blk-ink/70"}`}>{s}</span>
             </li>
           ))}
         </ol>
       )}
       {courier && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] bg-blk-paper px-5 py-4">
-          <p className="text-[15px]"><b>{courier.name === "pathao" ? "Pathao" : "Steadfast"}</b> · tracking <b>{courier.tracking_code}</b></p>
+          <p className="text-[16px]"><b>{courier.name === "pathao" ? "Pathao" : "Steadfast"}</b> · tracking <b>{courier.tracking_code}</b></p>
           {courier.tracking_url && <a href={courier.tracking_url} target="_blank" rel="noreferrer" className="rounded-full border-2 border-blk-ink bg-white px-4 py-1.5 text-[14px] font-bold">Courier tracking ↗</a>}
         </div>
       )}
@@ -159,28 +159,28 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
               <LocalizedClientLink href={`/products/${i.product_handle}`} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-blk-ink bg-kc-mint">
                 {i.thumbnail && <Image src={i.thumbnail} alt="" fill sizes="64px" className="object-contain p-1.5 mix-blend-multiply" />}
               </LocalizedClientLink>
-              <span className="min-w-0 flex-1 text-[15px] font-semibold leading-snug">{i.product_title || i.title}
-                {(i.metadata as any)?.kc_bundle_title && <span className="ml-2 rounded-full bg-blk-lime px-2 text-[11px] font-black">Bundle</span>}
+              <span className="min-w-0 flex-1 text-[16px] font-semibold leading-snug">{i.product_title || i.title}
+                {(i.metadata as any)?.kc_bundle_title && <span className="ml-2 rounded-full bg-blk-lime px-2 text-[12px] font-black">Bundle</span>}
               </span>
-              <span className="text-right text-[15px]"><span className="text-blk-ink/70">{i.quantity} ×</span> <b>{money(Number(i.unit_price))}</b></span>
+              <span className="text-right text-[16px]"><span className="text-blk-ink/70">{i.quantity} ×</span> <b>{money(Number(i.unit_price))}</b></span>
             </li>
           ))}
         </ul>
-        <dl className="mt-3 grid gap-1.5 border-t-2 border-blk-ink pt-3 text-[15px]">
+        <dl className="mt-3 grid gap-1.5 border-t-2 border-blk-ink pt-3 text-[16px]">
           <div className="flex justify-between"><dt className="text-blk-ink/70">Items</dt><dd className="font-bold">{money(Number(order.item_subtotal ?? order.subtotal))}</dd></div>
           {Number(order.discount_total) > 0 && <div className="flex justify-between text-blk-leaf"><dt>Discount</dt><dd className="font-bold">−{money(Number(order.discount_total))}</dd></div>}
           <div className="flex justify-between"><dt className="text-blk-ink/70">Delivery</dt><dd className="font-bold">{Number(order.shipping_total) ? money(Number(order.shipping_total)) : "Free"}</dd></div>
-          <div className="flex items-baseline justify-between pt-1"><dt className="text-[17px] font-black">Total</dt><dd className="kc-shout text-[32px] leading-none">{money(Number(order.total))}</dd></div>
+          <div className="flex items-baseline justify-between pt-1"><dt className="text-[16px] font-black">Total</dt><dd className="kc-shout text-[32px] leading-none">{money(Number(order.total))}</dd></div>
         </dl>
       </div>
 
       <div className="grid gap-4 small:grid-cols-2">
-        <div className="rounded-[24px] border-2 border-blk-ink bg-blk-paper p-5 text-[15px]">
+        <div className="rounded-[24px] border-2 border-blk-ink bg-blk-paper p-5 text-[16px]">
           <p className="font-black">Delivery address</p>
           <p className="mt-1">{[a?.first_name, a?.last_name].filter(Boolean).join(" ")} · {a?.phone}</p>
           <p className="text-blk-ink/70">{[a?.address_1, a?.address_2, a?.city].filter(Boolean).join(", ")}</p>
         </div>
-        <div className="rounded-[24px] border-2 border-blk-ink bg-blk-paper p-5 text-[15px]">
+        <div className="rounded-[24px] border-2 border-blk-ink bg-blk-paper p-5 text-[16px]">
           <p className="font-black">Payment</p>
           <p className="mt-1">{PAY[provider] || provider}</p>
         </div>

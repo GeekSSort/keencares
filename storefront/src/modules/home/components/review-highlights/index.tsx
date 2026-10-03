@@ -28,14 +28,14 @@ export default function ReviewHighlights({ reviews, videos }: { reviews: HomeRev
           <span className="inline-flex items-center gap-1 rounded-full bg-blk-lime px-2.5 py-0.5 text-[12px] font-bold text-blk-ink"><Icon name="check" size={13} /> Verified buyer</span>
         )}
       </div>
-      {r.title && <p className="mt-3 line-clamp-2 text-[16px] font-black leading-snug small:text-[19px]">{r.title}</p>}
-      <p className="mt-2 line-clamp-4 text-[14px] leading-relaxed text-blk-ink/85 small:line-clamp-6 small:text-[17px]">{r.body}</p>
+      {r.title && <p className="mt-3 line-clamp-2 text-[16px] font-black leading-snug small:text-[20px]">{r.title}</p>}
+      <p className="mt-2 line-clamp-4 text-[14px] leading-relaxed text-blk-ink/85 small:line-clamp-6 small:text-[16px]">{r.body}</p>
       <p className="mt-3 text-[14px] font-bold">{r.name}</p>
       <LocalizedClientLink href={`/products/${r.product.handle}`} className="group mt-auto flex items-center gap-3 border-t-2 border-blk-ink/10 pt-3">
         <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border-2 border-blk-ink bg-[#fff] small:h-12 small:w-12">
           {r.product.thumbnail && <Image src={r.product.thumbnail} alt="" fill sizes="48px" className="object-contain p-1" />}
         </span>
-        <span className="line-clamp-2 text-[13px] font-semibold leading-snug group-hover:underline small:text-[14px]">{r.product.title}</span>
+        <span className="line-clamp-2 text-[14px] font-semibold leading-snug group-hover:underline small:text-[14px]">{r.product.title}</span>
       </LocalizedClientLink>
     </article>
   ))

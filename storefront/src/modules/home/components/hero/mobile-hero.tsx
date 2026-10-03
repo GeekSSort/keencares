@@ -38,7 +38,7 @@ function Head({ lines, sub, first }: { lines: string[]; sub?: string; first?: bo
   const T = first ? "h1" : "h2"
   return (
     <>
-      <T className={`kc-shout ${/[ঀ-৿]/.test(lines[0]) ? "kc-bn" : ""} text-[52px] xsmall:text-[58px]`}>
+      <T className={`kc-shout ${/[ঀ-৿]/.test(lines[0]) ? "kc-bn" : ""} text-[56px] xsmall:text-[56px]`}>
         {lines.map((line, n) => (
           <span key={n} className="-mt-[0.14em] block overflow-hidden pb-[0.08em] pt-[0.14em]">
             <span className="block motion-safe:animate-kc-line-up" style={{ animationDelay: `${0.05 + n * 0.1}s` }}>{line}</span>
@@ -68,7 +68,7 @@ function Cta({ href, label, onInk }: { href: string; label: string; onInk?: bool
 }
 
 const circle = "relative block rounded-full border-2 border-blk-ink bg-white shadow-[6px_8px_0_rgba(16,32,26,0.28)]"
-const pill = "absolute rounded-full border-2 border-blk-ink bg-blk-lime px-3.5 py-1 text-[17px] font-black text-blk-ink"
+const pill = "absolute rounded-full border-2 border-blk-ink bg-blk-lime px-3.5 py-1 text-[16px] font-black text-blk-ink"
 
 export default function MobileHero({
   featured,
@@ -95,7 +95,7 @@ export default function MobileHero({
             {featured.map((p, n) => (
               <LocalizedClientLink key={p.handle} href={`/products/${p.handle}`} aria-label={`${p.title}${p.price ? `, ${p.price}` : ""}`} className={`${circle} h-[min(30vw,124px)] w-[min(30vw,124px)] motion-safe:animate-kc-pop active:scale-95`} style={{ rotate: `${(n - 1) * 8}deg`, zIndex: n === 1 ? 3 : 2 - n, marginTop: n === 1 ? -18 : 18, animationDelay: `${0.1 + n * 0.1}s` }}>
                 <Image src={p.thumbnail} alt="" fill sizes="140px" className="rounded-full object-contain p-[16%] mix-blend-multiply" />
-                {p.price && <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-blk-ink bg-blk-lime px-2.5 py-0.5 text-[13px] font-black text-blk-ink">{p.price}</span>}
+                {p.price && <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-blk-ink bg-blk-lime px-2.5 py-0.5 text-[14px] font-black text-blk-ink">{p.price}</span>}
               </LocalizedClientLink>
             ))}
           </div>
@@ -154,7 +154,7 @@ export default function MobileHero({
               ))}
             </div>
           </div>
-          <p className="text-[14px]"><b className="text-[22px]">{bundle.total}</b> <s className="opacity-60">{bundle.original}</s></p>
+          <p className="text-[14px]"><b className="text-[24px]">{bundle.total}</b> <s className="opacity-60">{bundle.original}</s></p>
           <Cta onInk href="/bundles" label={bundle.count > 1 ? `${bundle.count} bundles` : "See bundle"} />
         </Shell>
       ),
@@ -211,7 +211,7 @@ export default function MobileHero({
       <div className="content-container mt-4">
         <ul tabIndex={0} aria-label="Why shop with us" className={`${bleed} flex gap-2 overflow-x-auto no-scrollbar`}>
           {TRUST.map((x) => (
-            <li key={x.t} className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-blk-paper px-3.5 text-[13px] font-semibold">
+            <li key={x.t} className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-blk-paper px-3.5 text-[14px] font-semibold">
               <Icon name={x.icon} size={16} className="text-blk-leaf" />
               {x.t}
             </li>

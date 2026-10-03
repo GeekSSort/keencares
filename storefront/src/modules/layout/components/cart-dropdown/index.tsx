@@ -67,7 +67,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
       <button
         type="button"
         onClick={() => (onCheckout || isPhone() ? router.push(`/${countryCode}/cart`) : setOpen(true))}
-        className="relative flex h-11 items-center gap-x-2 rounded-full bg-blk-ink pl-3.5 pr-4 text-[15px] font-semibold text-white transition-colors hover:bg-blk-green"
+        className="relative flex h-11 items-center gap-x-2 rounded-full bg-blk-ink pl-3.5 pr-4 text-[16px] font-semibold text-white transition-colors hover:bg-blk-green"
         data-testid="nav-cart-link"
         data-cart-target
         aria-label={`Bag, ${total} items`}
@@ -107,7 +107,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
                 <span className="h-1.5 w-12 rounded-full bg-white/60" aria-hidden />
               </div>
               <header className="flex items-center justify-between border-b-2 border-blk-ink bg-blk-green px-5 py-4 text-white">
-                <p className="kc-shout text-[34px] leading-none">Your bag <span className="text-blk-lime">({total})</span></p>
+                <p className="kc-shout text-[36px] leading-none">Your bag <span className="text-blk-lime">({total})</span></p>
                 <button ref={closeBtn} onClick={() => setOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white text-[18px] font-black transition-transform hover:rotate-90" aria-label="Close bag"><Icon name="x" size={18} /></button>
               </header>
 
@@ -121,12 +121,12 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
                   </div>
                   <footer className="border-t-2 border-blk-ink bg-blk-paper px-5 pb-[max(env(safe-area-inset-bottom),16px)] pt-4">
                     <div className="flex items-baseline justify-between">
-                      <span className="text-[15px] font-bold">Subtotal</span>
+                      <span className="text-[16px] font-bold">Subtotal</span>
                       <span key={subtotal} className="kc-shout text-[32px] motion-safe:animate-kc-pop" data-testid="cart-subtotal">{convertToLocale({ amount: subtotal, currency_code: currency })}</span>
                     </div>
-                    <p className="text-[13px] text-blk-ink/70">Delivery is calculated at checkout.</p>
+                    <p className="text-[14px] text-blk-ink/70">Delivery is calculated at checkout.</p>
                     <div className="mt-3 grid grid-cols-[1fr_1.4fr] gap-2">
-                      <LocalizedClientLink href="/cart" className="flex h-[52px] items-center justify-center rounded-full border-2 border-blk-ink bg-white py-3.5 text-[15px] font-bold" data-testid="go-to-cart-button">View bag</LocalizedClientLink>
+                      <LocalizedClientLink href="/cart" className="flex h-[52px] items-center justify-center rounded-full border-2 border-blk-ink bg-white py-3.5 text-[16px] font-bold" data-testid="go-to-cart-button">View bag</LocalizedClientLink>
                       <LocalizedClientLink href="/checkout" className="flex h-[52px] items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime py-3.5 text-[16px] font-black shadow-[3px_3px_0_rgb(var(--kc-shadow))] transition-transform hover:-translate-y-0.5" data-testid="checkout-button">
                         Checkout →
                       </LocalizedClientLink>
@@ -139,7 +139,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
                     <span className="flex h-28 w-28 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime"><BagIcon size={48} /></span>
                   </div>
                   <p className="kc-shout mt-6 text-[40px]">Your bag is empty</p>
-                  <p className="mt-1 text-[15px] text-blk-ink/70">Vitamins, skincare, baby care - start with a bestseller.</p>
+                  <p className="mt-1 text-[16px] text-blk-ink/70">Vitamins, skincare, baby care - start with a bestseller.</p>
                   <LocalizedClientLink href="/store" className="mt-6 inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-blk-ink px-6 font-bold text-white transition-transform hover:-translate-y-0.5">Start shopping</LocalizedClientLink>
                   <LocalizedClientLink href="/bundles" className="mt-3 text-[14px] font-bold underline underline-offset-4">or see bundle offers</LocalizedClientLink>
                 </div>

@@ -36,7 +36,7 @@ function PhoneOverview({ customer, orders, active, completion }: { customer: Htt
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[20px] font-semibold leading-tight">{name}</span>
-          <span className="mt-0.5 block truncate text-[15px] text-blk-ink/70">{customer?.phone || email || "Add your details"}</span>
+          <span className="mt-0.5 block truncate text-[16px] text-blk-ink/70">{customer?.phone || email || "Add your details"}</span>
         </span>
         <Icon name="forward" size={18} className="shrink-0 text-blk-ink/70" />
       </LocalizedClientLink>
@@ -77,7 +77,7 @@ function DesktopOverview({ customer, list, tiles, completion }: { customer: Http
       </ul>
 
       {completion < 100 && (
-        <LocalizedClientLink href="/account/profile" className="flex items-center justify-between gap-3 rounded-[24px] border-2 border-dashed border-blk-ink/40 p-4 text-[15px] font-bold hover:border-blk-ink">
+        <LocalizedClientLink href="/account/profile" className="flex items-center justify-between gap-3 rounded-[24px] border-2 border-dashed border-blk-ink/40 p-4 text-[16px] font-bold hover:border-blk-ink">
           <span className="inline-flex items-center gap-2"><Icon name="pencil" size={18} className="shrink-0" />Add your name, email and address to check out faster</span>
           <span aria-hidden>→</span>
         </LocalizedClientLink>
@@ -94,7 +94,7 @@ function DesktopOverview({ customer, list, tiles, completion }: { customer: Http
           ) : (
             <li className="rounded-[24px] border-2 border-dashed border-blk-ink/30 p-8 text-center" data-testid="no-orders-message">
               <Icon name="bag" size={40} className="mx-auto" />
-              <p className="text-[17px] font-black">No orders yet</p>
+              <p className="text-[16px] font-black">No orders yet</p>
               <LocalizedClientLink href="/store" className="mt-4 inline-flex h-11 items-center rounded-full border-2 border-blk-ink bg-blk-ink px-5 font-bold text-white">Start shopping</LocalizedClientLink>
             </li>
           )}

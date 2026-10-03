@@ -25,7 +25,7 @@ export function PhonePromoRow({ cart }: { cart: HttpTypes.StoreCart }) {
         />
       </ListGroup>
       <Sheet open={open} onClose={() => setOpen(false)} title="Promo code">
-        <p className="mb-3 text-[15px] text-blk-ink/70">Enter a code from an SMS, a post or a friend. It&apos;s applied to this bag straight away.</p>
+        <p className="mb-3 text-[16px] text-blk-ink/70">Enter a code from an SMS, a post or a friend. It&apos;s applied to this bag straight away.</p>
         <PromoCode cart={cart} startOpen />
       </Sheet>
     </>
@@ -47,7 +47,7 @@ export function PhoneTotals({ cart }: { cart: HttpTypes.StoreCart }) {
       {priceSavings > 0 && <ListRow title="Offers & bundles" value={<span className="text-blk-leaf">−{money(priceSavings)}</span>} />}
       {discount > 0 && <ListRow title="Promo code" value={<span className="text-blk-leaf">−{money(discount)}</span>} />}
       <ListRow title="Delivery" value={hasShipping ? (shipping ? <span className="text-blk-ink">{money(shipping)}</span> : <span className="text-blk-leaf">Free</span>) : "At checkout"} />
-      <ListRow title={<span className="font-bold">Total</span>} value={<span className="text-[17px] font-bold text-blk-ink">{money(Number(cart.total))}</span>} />
+      <ListRow title={<span className="font-bold">Total</span>} value={<span className="text-[16px] font-bold text-blk-ink">{money(Number(cart.total))}</span>} />
     </ListGroup>
   )
 }
@@ -59,12 +59,12 @@ export function PhoneCheckoutBar({ cart }: { cart: HttpTypes.StoreCart }) {
     <div className="fixed inset-x-0 bottom-[calc(54px+env(safe-area-inset-bottom))] z-50 border-t border-blk-ink/10 bg-white/85 px-4 pb-3 pt-3 backdrop-blur-xl backdrop-saturate-150 small:hidden">
       <div className="flex items-center gap-4">
         <div className="shrink-0">
-          <p className="text-[13px] leading-tight text-blk-ink/70">Total</p>
+          <p className="text-[14px] leading-tight text-blk-ink/70">Total</p>
           <p key={total} className="text-[20px] font-extrabold leading-tight tabular-nums motion-safe:animate-kc-pop">{total}</p>
         </div>
         <LocalizedClientLink
           href="/checkout"
-          className="flex h-[50px] min-w-0 flex-1 items-center justify-center gap-2 rounded-[14px] bg-blk-green text-[17px] font-semibold text-white transition-transform active:scale-[0.98] active:opacity-90"
+          className="flex h-[50px] min-w-0 flex-1 items-center justify-center gap-2 rounded-[14px] bg-blk-green text-[16px] font-semibold text-white transition-transform active:scale-[0.98] active:opacity-90"
         >
           <Icon name="lock" size={18} className="shrink-0" />
           Checkout

@@ -28,7 +28,7 @@ const ProductInfo = ({ product, category, rating, sold = 0 }: ProductInfoProps) 
     <div id="product-info" className="flex flex-col gap-y-1.5 small:gap-y-4">
       {/* phones: quiet brand line above the title */}
       {brand && (
-        <LocalizedClientLink href={brand.href} className="-my-1 self-start py-1 text-[13px] font-semibold text-blk-leaf active:opacity-60 small:hidden">
+        <LocalizedClientLink href={brand.href} className="-my-1 self-start py-1 text-[14px] font-semibold text-blk-leaf active:opacity-60 small:hidden">
           {brand.label}
         </LocalizedClientLink>
       )}
@@ -36,7 +36,7 @@ const ProductInfo = ({ product, category, rating, sold = 0 }: ProductInfoProps) 
         {category && (
           <LocalizedClientLink
             href={`/categories/${category.handle}`}
-            className="inline-flex h-8 items-center rounded-full px-3.5 text-[13px] font-bold transition-transform hover:-translate-y-0.5"
+            className="inline-flex h-8 items-center rounded-full px-3.5 text-[14px] font-bold transition-transform hover:-translate-y-0.5"
             style={{ background: category.bg, color: category.fg }}
           >
             {category.name}
@@ -45,20 +45,20 @@ const ProductInfo = ({ product, category, rating, sold = 0 }: ProductInfoProps) 
         {product.collection && (
           <LocalizedClientLink
             href={`/collections/${product.collection.handle}`}
-            className="inline-flex h-8 items-center rounded-full border-2 border-blk-ink px-3.5 text-[13px] font-bold uppercase tracking-wide transition-colors hover:bg-blk-ink hover:text-white"
+            className="inline-flex h-8 items-center rounded-full border-2 border-blk-ink px-3.5 text-[14px] font-bold uppercase tracking-wide transition-colors hover:bg-blk-ink hover:text-white"
           >
             {product.collection.title}
           </LocalizedClientLink>
         )}
         {product.metadata?.kc_origin ? (
-          <span className="inline-flex h-8 items-center rounded-full bg-blk-paper px-3.5 text-[13px] font-bold">
+          <span className="inline-flex h-8 items-center rounded-full bg-blk-paper px-3.5 text-[14px] font-bold">
             Imported from {String(product.metadata.kc_origin)}
           </span>
         ) : null}
       </div>
 
       <h1
-        className="kc-shout text-[40px] leading-[0.95] max-small:!text-[23px] max-small:!font-sans max-small:!leading-[1.22] max-small:!tracking-[-0.015em] max-small:![font-stretch:100%] max-small:![word-spacing:normal] small:text-[56px]"
+        className="kc-shout text-[40px] leading-[0.95] max-small:!text-[24px] max-small:!font-sans max-small:!leading-[1.22] max-small:!tracking-[-0.015em] max-small:![font-stretch:100%] max-small:![word-spacing:normal] small:text-[56px]"
         data-testid="product-title"
       >
         {product.title}

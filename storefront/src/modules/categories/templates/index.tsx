@@ -77,7 +77,7 @@ export default async function CategoryTemplate({
           {category.name}
         </h1>
         {category.description && (
-          <p className="mt-4 max-w-prose text-[17px] font-medium">{category.description}</p>
+          <p className="mt-4 max-w-prose text-[16px] font-medium">{category.description}</p>
         )}
       </div>
     </section>

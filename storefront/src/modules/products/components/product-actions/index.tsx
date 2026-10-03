@@ -142,8 +142,8 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
 
       {restricted ? (
         <div className="rounded-3xl border-2 border-blk-ink bg-blk-lime p-5">
-          <p className="text-[17px] font-black">Prescription medicine</p>
-          <p className="mt-1 text-[15px] text-blk-ink/80">
+          <p className="text-[16px] font-black">Prescription medicine</p>
+          <p className="mt-1 text-[16px] text-blk-ink/80">
             This item can&apos;t be ordered online. Talk to our pharmacist and we&apos;ll help you with a valid prescription.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -180,7 +180,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
               onClick={() => add("cart")}
               disabled={!canBuy || !!adding}
               data-testid="add-product-button"
-              className="relative h-14 flex-1 overflow-hidden rounded-full border-2 border-blk-ink bg-blk-ink text-[17px] font-bold text-white shadow-[4px_4px_0_rgba(16,32,26,0.25)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-blk-green active:translate-y-0.5 active:shadow-none disabled:opacity-50 disabled:hover:translate-y-0"
+              className="relative h-14 flex-1 overflow-hidden rounded-full border-2 border-blk-ink bg-blk-ink text-[16px] font-bold text-white shadow-[4px_4px_0_rgba(16,32,26,0.25)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-blk-green active:translate-y-0.5 active:shadow-none disabled:opacity-50 disabled:hover:translate-y-0"
             >
               <span className={`flex items-center justify-center gap-2 transition-transform duration-300 ${added ? "-translate-y-12" : ""}`}>
                 {adding === "cart" ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : null}
@@ -195,7 +195,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
           <button
             onClick={() => add("buy")}
             disabled={!canBuy || !!adding}
-            className="-mt-2 hidden h-14 rounded-full border-2 border-blk-ink bg-blk-lime small:block text-[17px] font-black text-blk-ink shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-50"
+            className="-mt-2 hidden h-14 rounded-full border-2 border-blk-ink bg-blk-lime small:block text-[16px] font-black text-blk-ink shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-50"
           >
             {adding === "buy" ? "Taking you to checkout…" : `Buy now${current ? ` - ${formatTotal(current.calculated_price_number * qty, current.currency_code)}` : ""}`}
           </button>
@@ -204,7 +204,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
               href={`https://wa.me/${WHATSAPP}?text=${waText}`}
               target="_blank"
               rel="noreferrer"
-              className="-mt-2 hidden h-12 items-center justify-center gap-2 rounded-full border-2 border-blk-ink/15 small:inline-flex text-[15px] font-bold text-blk-ink transition-colors hover:border-[#25D366] hover:bg-[#25D366]/10"
+              className="-mt-2 hidden h-12 items-center justify-center gap-2 rounded-full border-2 border-blk-ink/15 small:inline-flex text-[16px] font-bold text-blk-ink transition-colors hover:border-[#25D366] hover:bg-[#25D366]/10"
             >
               <WhatsAppIcon /> Order on WhatsApp
             </a>
@@ -263,7 +263,7 @@ function QtyStepper({ value, max, onChange, disabled, compact }: { value: number
       </div>
     )
   }
-  const btn = "flex h-full w-11 items-center justify-center text-[22px] font-bold transition-colors hover:bg-blk-lime disabled:opacity-30 disabled:hover:bg-transparent"
+  const btn = "flex h-full w-11 items-center justify-center text-[24px] font-bold transition-colors hover:bg-blk-lime disabled:opacity-30 disabled:hover:bg-transparent"
   return (
     <div className="flex h-14 items-center overflow-hidden rounded-full border-2 border-blk-ink bg-white" role="group" aria-label="Quantity">
       <button type="button" className={btn} onClick={() => onChange(value - 1)} disabled={disabled || value <= 1} aria-label="One less">−</button>
@@ -281,8 +281,8 @@ function NotifyMe({ productId, variantId }: { productId: string; variantId?: str
   if (state === "done") {
     return (
       <div className="rounded-3xl border-2 border-blk-ink bg-blk-lime p-5 motion-safe:animate-kc-pop">
-        <p className="inline-flex items-center gap-1.5 text-[17px] font-black">You&apos;re on the list <Icon name="check" size={18} className="shrink-0" /></p>
-        <p className="text-[15px]">We&apos;ll SMS you the moment it&apos;s back.</p>
+        <p className="inline-flex items-center gap-1.5 text-[16px] font-black">You&apos;re on the list <Icon name="check" size={18} className="shrink-0" /></p>
+        <p className="text-[16px]">We&apos;ll SMS you the moment it&apos;s back.</p>
       </div>
     )
   }
@@ -299,8 +299,8 @@ function NotifyMe({ productId, variantId }: { productId: string; variantId?: str
         })
       }}
     >
-      <p className="text-[17px] font-black">Sold out for now</p>
-      <p className="text-[15px] text-blk-ink/80">Get an SMS when it&apos;s back in stock.</p>
+      <p className="text-[16px] font-black">Sold out for now</p>
+      <p className="text-[16px] text-blk-ink/80">Get an SMS when it&apos;s back in stock.</p>
       <div className="mt-3 flex gap-2">
         <input
           required

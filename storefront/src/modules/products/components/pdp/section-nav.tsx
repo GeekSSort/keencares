@@ -26,7 +26,7 @@ export default function SectionNav({ sections }: { sections: { id: string; label
             <a
               href={`#${s.id}`}
               aria-current={active === s.id ? "true" : undefined}
-              className={`relative inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[15px] font-bold transition-all duration-300 ${active === s.id ? "bg-blk-ink text-white" : "text-blk-ink/70 hover:bg-blk-paper hover:text-blk-ink"}`}
+              className={`relative inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[16px] font-bold transition-all duration-300 ${active === s.id ? "bg-blk-ink text-white" : "text-blk-ink/70 hover:bg-blk-paper hover:text-blk-ink"}`}
             >
               {s.label}
               {s.count ? <span className={`rounded-full px-1.5 text-[12px] ${active === s.id ? "bg-blk-lime text-blk-ink" : "bg-blk-paper"}`}>{s.count}</span> : null}

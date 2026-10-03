@@ -29,7 +29,7 @@ export default function ProductSection({
   const header = (
     <div className="flex items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
-        <h2 className={`kc-shout text-[52px] small:text-[clamp(48px,9vh,88px)] ${dark ? "text-white" : "text-blk-ink"}`}>{title}</h2>
+        <h2 className={`kc-shout text-[56px] small:text-[clamp(48px,9vh,88px)] ${dark ? "text-white" : "text-blk-ink"}`}>{title}</h2>
         {subtitle && (
           <p className={`mt-3 text-[16px] small:text-[18px] font-medium ${dark ? "text-white/70" : "text-blk-ink/70"}`}>{subtitle}</p>
         )}

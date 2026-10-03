@@ -21,13 +21,13 @@ export function PostRow({ post }: { post: BlogPost }) {
         {post.cover_image ? (
           <Image src={post.cover_image} alt="" fill sizes="76px" className="object-cover" />
         ) : (
-          <span className="absolute inset-0 flex items-center justify-center bg-blk-green text-[11px] font-bold text-white">keencares</span>
+          <span className="absolute inset-0 flex items-center justify-center bg-blk-green text-[12px] font-bold text-white">keencares</span>
         )}
       </span>
       <span className="min-w-0 flex-1">
         {!!post.tags?.length && <span className="block truncate text-[12px] font-semibold text-blk-leaf">{post.tags[0]}</span>}
         <span className={`${post.lang === "bn" ? "kc-bn " : ""}block text-[16px] font-semibold leading-snug line-clamp-2`}>{post.title}</span>
-        <span className="mt-0.5 block text-[13px] text-blk-ink/70">{formatDate(post.published_at, post.lang)} · {minutesLabel(post.reading_minutes, post.lang)}</span>
+        <span className="mt-0.5 block text-[14px] text-blk-ink/70">{formatDate(post.published_at, post.lang)} · {minutesLabel(post.reading_minutes, post.lang)}</span>
       </span>
     </LocalizedClientLink>
   )
@@ -66,11 +66,11 @@ export default function PostCard({ post, size = "md" }: { post: BlogPost; size?:
             ))}
           </div>
         )}
-        <h3 className={`${post.lang === "bn" ? "kc-shout kc-bn" : "kc-shout"} ${big ? "text-[34px] small:text-[56px]" : "line-clamp-2 min-h-[2lh] text-[28px] small:text-[34px]"} text-blk-ink group-hover:underline decoration-4 underline-offset-4`}>
+        <h3 className={`${post.lang === "bn" ? "kc-shout kc-bn" : "kc-shout"} ${big ? "text-[36px] small:text-[56px]" : "line-clamp-2 min-h-[2lh] text-[28px] small:text-[36px]"} text-blk-ink group-hover:underline decoration-4 underline-offset-4`}>
           {post.title}
         </h3>
-        {(post.excerpt || !big) && <p className={`mt-2 text-blk-ink/70 ${big ? "text-[17px]" : "line-clamp-2 min-h-[2lh] text-[15px]"}`}>{post.excerpt}</p>}
-        <p className={`flex gap-4 text-[13px] font-semibold text-blk-ink/70 ${big ? "mt-3" : "mt-auto pt-3"}`}>
+        {(post.excerpt || !big) && <p className={`mt-2 text-blk-ink/70 ${big ? "text-[16px]" : "line-clamp-2 min-h-[2lh] text-[16px]"}`}>{post.excerpt}</p>}
+        <p className={`flex gap-4 text-[14px] font-semibold text-blk-ink/70 ${big ? "mt-3" : "mt-auto pt-3"}`}>
           <span>{formatDate(post.published_at, post.lang)}</span>
           <span>{minutesLabel(post.reading_minutes, post.lang)}</span>
         </p>

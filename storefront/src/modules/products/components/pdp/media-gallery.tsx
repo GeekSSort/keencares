@@ -107,7 +107,7 @@ export default function MediaGallery({
                     <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden><path d="M8 5v14l11-7z" fill="#10201A" /></svg>
                   </span>
                   {it.video.title && (
-                    <span className="absolute inset-x-4 bottom-4 rounded-2xl bg-white/95 px-4 py-2 text-left text-[15px] font-bold text-blk-ink">{it.video.title}</span>
+                    <span className="absolute inset-x-4 bottom-4 rounded-2xl bg-white/95 px-4 py-2 text-left text-[16px] font-bold text-blk-ink">{it.video.title}</span>
                   )}
                 </button>
               )}
@@ -116,7 +116,7 @@ export default function MediaGallery({
         </div>
 
         {badge && (
-          <span className="pointer-events-none absolute left-4 top-[calc(env(safe-area-inset-top)+64px)] rounded-full bg-blk-lime px-2.5 py-1 text-[13px] font-extrabold text-blk-ink small:top-4 small:-rotate-6 small:border-2 small:border-blk-ink small:px-3 small:text-[15px] small:font-black small:motion-safe:animate-kc-wiggle">
+          <span className="pointer-events-none absolute left-4 top-[calc(env(safe-area-inset-top)+64px)] rounded-full bg-blk-lime px-2.5 py-1 text-[14px] font-extrabold text-blk-ink small:top-4 small:-rotate-6 small:border-2 small:border-blk-ink small:px-3 small:text-[16px] small:font-black small:motion-safe:animate-kc-wiggle">
             {badge}
           </span>
         )}

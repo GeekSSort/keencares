@@ -21,7 +21,7 @@ const OrderOverview = ({ orders }: { orders: HttpTypes.StoreOrder[] }) => {
       <Icon name="box" size={48} className="mx-auto text-blk-ink/70 small:text-inherit" />
       <p className="mt-2 text-[20px] font-bold small:hidden">No orders yet</p>
       <p className="kc-shout hidden text-[36px] small:block">No orders yet</p>
-      <p className="mt-1 text-[15px] text-blk-ink/70 small:hidden">When you order, you can follow it here step by step.</p>
+      <p className="mt-1 text-[16px] text-blk-ink/70 small:hidden">When you order, you can follow it here step by step.</p>
       <p className="hidden text-blk-ink/70 small:block">When you order, you can follow it here step by step.</p>
       <LocalizedClientLink href="/store" className="mt-5 inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-blk-ink px-6 font-bold text-white" data-testid="continue-shopping-button">Start shopping</LocalizedClientLink>
     </div>

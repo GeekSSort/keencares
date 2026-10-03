@@ -38,7 +38,7 @@ const DescriptionTab = ({ product }: ProductTabsProps) => (
 )
 
 const DeliveryTab = () => (
-  <ul className="py-5 flex flex-col gap-y-3 text-[15px] text-kc-ink">
+  <ul className="py-5 flex flex-col gap-y-3 text-[16px] text-kc-ink">
     <li>Inside Dhaka: ৳70, usually 1-2 days</li>
     <li>Outside Dhaka: ৳130, usually 2-4 days</li>
     <li>Pay in cash when your order arrives.</li>

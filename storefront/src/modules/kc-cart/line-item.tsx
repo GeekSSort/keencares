@@ -57,7 +57,7 @@ export default function LineItem({
   const trash = <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13" /></svg>
   const price = (
     <>
-      <p className={`font-bold text-[15px] small:font-black ${compact ? "small:text-[15px]" : "small:text-[17px]"}`}>{money(unit * Number(item.quantity))}</p>
+      <p className={`font-bold text-[16px] small:font-black ${compact ? "small:text-[16px]" : "small:text-[16px]"}`}>{money(unit * Number(item.quantity))}</p>
       {compare > unit && <p className="text-[12px] font-semibold text-blk-ink/70 line-through">{money(compare * Number(item.quantity))}</p>}
     </>
   )
@@ -75,10 +75,10 @@ export default function LineItem({
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <LocalizedClientLink href={`/products/${item.product_handle}`} className={`line-clamp-2 text-[15px] font-semibold leading-snug text-blk-ink hover:underline ${compact ? "small:text-[14px]" : "small:text-[16px]"}`} data-testid="product-title">
+            <LocalizedClientLink href={`/products/${item.product_handle}`} className={`line-clamp-2 text-[16px] font-semibold leading-snug text-blk-ink hover:underline ${compact ? "small:text-[14px]" : "small:text-[16px]"}`} data-testid="product-title">
               {item.product_title || item.title}
             </LocalizedClientLink>
-            {variantLabel(item) && <p className="text-[13px] text-blk-ink/70">{variantLabel(item)}</p>}
+            {variantLabel(item) && <p className="text-[14px] text-blk-ink/70">{variantLabel(item)}</p>}
           </div>
           <div className="hidden shrink-0 text-right small:block">{price}</div>
         </div>
@@ -90,17 +90,17 @@ export default function LineItem({
                 <button onClick={() => (Number(item.quantity) <= 1 ? remove() : setQty(Number(item.quantity) - 1))} disabled={pending} className="flex h-full w-8 items-center justify-center text-[18px] font-bold transition-colors active:bg-blk-ink/10 hover:bg-blk-lime disabled:opacity-40 small:w-9" aria-label={Number(item.quantity) <= 1 ? "Remove" : "One less"}>
                   {Number(item.quantity) <= 1 ? trash : "−"}
                 </button>
-                <span key={String(item.quantity)} className="w-7 text-center text-[15px] font-black tabular-nums motion-safe:animate-kc-pop" data-testid="product-quantity">{item.quantity}</span>
+                <span key={String(item.quantity)} className="w-7 text-center text-[16px] font-black tabular-nums motion-safe:animate-kc-pop" data-testid="product-quantity">{item.quantity}</span>
                 <button onClick={() => setQty(Number(item.quantity) + 1)} disabled={pending || Number(item.quantity) >= max} className="flex h-full w-8 items-center justify-center text-[18px] font-bold transition-colors active:bg-blk-ink/10 hover:bg-blk-lime disabled:opacity-40 small:w-9" aria-label="One more">+</button>
               </div>
-              <button onClick={remove} disabled={pending} aria-label="Remove" className={`order-first h-8 w-8 ${Number(item.quantity) <= 1 ? "hidden" : "flex"} items-center justify-center rounded-full text-blk-ink/70 active:bg-blk-paper small:order-none small:block small:h-auto small:w-auto small:rounded-none small:text-[13px] small:font-bold small:text-blk-ink/70 small:underline-offset-4 small:hover:text-red-700 small:hover:underline`} data-testid="product-delete-button">
+              <button onClick={remove} disabled={pending} aria-label="Remove" className={`order-first h-8 w-8 ${Number(item.quantity) <= 1 ? "hidden" : "flex"} items-center justify-center rounded-full text-blk-ink/70 active:bg-blk-paper small:order-none small:block small:h-auto small:w-auto small:rounded-none small:text-[14px] small:font-bold small:text-blk-ink/70 small:underline-offset-4 small:hover:text-red-700 small:hover:underline`} data-testid="product-delete-button">
                 <span className="small:hidden">{trash}</span>
                 <span className="hidden small:inline">Remove</span>
               </button>
             </div>
           )}
         </div>
-        {error && <p role="alert" className="mt-1 text-[13px] font-semibold text-red-700">{error}</p>}
+        {error && <p role="alert" className="mt-1 text-[14px] font-semibold text-red-700">{error}</p>}
       </div>
     </li>
   )

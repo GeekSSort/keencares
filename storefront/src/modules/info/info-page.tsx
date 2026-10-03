@@ -45,18 +45,18 @@ export default function InfoPage({
     <div className="pb-10 small:pb-16">
       {/* phones: reading mode — large title + intro; no banner, breadcrumbs or page pills (the top bar handles Back) */}
       <header className="px-4 pt-1 xsmall:px-6 small:hidden">
-        <h1 className="text-[34px] font-extrabold leading-[1.1] tracking-[-0.02em]">{title}</h1>
-        <div className="mt-3 text-[17px] leading-[1.5] text-blk-ink/75">{intro}</div>
-        {updated && <p className="mt-2 text-[13px] text-blk-ink/70">Last updated {updated}</p>}
+        <h1 className="text-[36px] font-extrabold leading-[1.1] tracking-[-0.02em]">{title}</h1>
+        <div className="mt-3 text-[16px] leading-[1.5] text-blk-ink/75">{intro}</div>
+        {updated && <p className="mt-2 text-[14px] text-blk-ink/70">Last updated {updated}</p>}
       </header>
 
       <section className={`relative hidden overflow-hidden border-b-2 border-blk-ink small:block ${bg}`}>
         <span className="absolute -right-12 -top-16 h-56 w-56 rounded-full bg-white/25" aria-hidden />
         <div className="content-container relative py-10 small:py-14">
           <Breadcrumbs countryCode={countryCode} items={[{ label: title }]} className="mb-5" />
-          <h1 className="kc-shout text-[56px] leading-[0.88] small:text-[104px]">{title}</h1>
-          <div className="mt-4 max-w-2xl text-[17px] font-medium leading-relaxed small:text-[18px]">{intro}</div>
-          {updated && <p className="mt-3 text-[13px] font-semibold opacity-70">Last updated: {updated}</p>}
+          <h1 className="kc-shout text-[56px] leading-[0.88] small:text-[96px]">{title}</h1>
+          <div className="mt-4 max-w-2xl text-[16px] font-medium leading-relaxed small:text-[18px]">{intro}</div>
+          {updated && <p className="mt-3 text-[14px] font-semibold opacity-70">Last updated: {updated}</p>}
         </div>
       </section>
 
@@ -84,15 +84,15 @@ export default function InfoPage({
         <div className="min-w-0">
           {bangla && (
             <div className="kc-bn mb-7 rounded-2xl bg-blk-paper p-4 text-[16px] leading-relaxed small:mb-8 small:rounded-[24px] small:border-2 small:border-blk-ink small:p-5" lang="bn">
-              <p className="mb-1 text-[15px] font-semibold text-blk-leaf small:font-bold">সংক্ষেপে</p>
+              <p className="mb-1 text-[16px] font-semibold text-blk-leaf small:font-bold">সংক্ষেপে</p>
               {bangla}
             </div>
           )}
 
           {sections && sections.length > 2 && (
             <div className="mb-8 hidden rounded-[24px] border-2 border-dashed border-blk-ink/25 p-5 small:block">
-              <p className="mb-3 text-[15px] font-bold">On this page</p>
-              <ul className="grid gap-x-6 gap-y-1.5 text-[15px] font-semibold medium:grid-cols-2">
+              <p className="mb-3 text-[16px] font-bold">On this page</p>
+              <ul className="grid gap-x-6 gap-y-1.5 text-[16px] font-semibold medium:grid-cols-2">
                 {sections.map((s) => (
                   <li key={s.id}>
                     <a href={`#${s.id}`} className="underline-offset-4 hover:text-blk-leaf hover:underline">
@@ -114,8 +114,8 @@ export default function InfoPage({
                   id={s.id}
                   className="scroll-mt-[72px] small:scroll-mt-[170px] small:rounded-[24px] small:border-2 small:border-blk-ink small:bg-white small:p-7"
                 >
-                  <h2 className="text-[20px] font-extrabold leading-tight tracking-[-0.01em] small:text-[26px] small:font-black small:tracking-normal">{s.title}</h2>
-                  <div className="kc-prose-info mt-2 text-[17px] leading-[1.55] text-blk-ink/85 small:mt-3 small:text-[16px] small:leading-relaxed">{s.body}</div>
+                  <h2 className="text-[20px] font-extrabold leading-tight tracking-[-0.01em] small:text-[28px] small:font-black small:tracking-normal">{s.title}</h2>
+                  <div className="kc-prose-info mt-2 text-[16px] leading-[1.55] text-blk-ink/85 small:mt-3 small:text-[16px] small:leading-relaxed">{s.body}</div>
                 </section>
               ))}
             </div>

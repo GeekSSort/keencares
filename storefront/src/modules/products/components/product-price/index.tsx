@@ -26,7 +26,7 @@ export default function ProductPrice({
 
   return (
     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 small:gap-x-3">
-      <span className="kc-shout text-[34px] text-blk-ink small:text-[56px]">
+      <span className="kc-shout text-[36px] text-blk-ink small:text-[56px]">
         {!variant && (product.variants?.length ?? 0) > 1 && (
           <span className="mr-1 font-sans text-[14px] font-normal text-blk-ink/70 small:text-[16px]">From</span>
         )}
@@ -36,11 +36,11 @@ export default function ProductPrice({
       </span>
       {was && pct > 0 && (
         <>
-          <span className="text-[15px] font-semibold text-blk-ink/70 small:text-[18px]" data-testid="original-product-price" data-value={was}>
-            {!onSale && <span className="mr-1 text-[12px] font-bold uppercase no-underline small:text-[13px]">MRP</span>}
+          <span className="text-[16px] font-semibold text-blk-ink/70 small:text-[18px]" data-testid="original-product-price" data-value={was}>
+            {!onSale && <span className="mr-1 text-[12px] font-bold uppercase no-underline small:text-[14px]">MRP</span>}
             <span className="line-through">{wasText}</span>
           </span>
-          <span className="rounded-full bg-blk-lime px-2.5 py-0.5 text-[13px] font-extrabold text-blk-ink small:-rotate-3 small:border-2 small:border-blk-ink small:px-3 small:text-[14px] small:motion-safe:animate-kc-wiggle">
+          <span className="rounded-full bg-blk-lime px-2.5 py-0.5 text-[14px] font-extrabold text-blk-ink small:-rotate-3 small:border-2 small:border-blk-ink small:px-3 small:text-[14px] small:motion-safe:animate-kc-wiggle">
             Save {pct}%
           </span>
         </>

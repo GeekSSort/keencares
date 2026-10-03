@@ -56,7 +56,7 @@ export default async function CategoriesPage(props: { params: Promise<{ countryC
       {/* Desktop heading */}
       <div className="content-container hidden pt-14 small:block">
         <h1 className="kc-shout text-[96px] text-blk-ink">Categories</h1>
-        <p className="mt-2 text-[17px] text-blk-ink/70">Shop original healthcare, supplements, beauty and baby care by department.</p>
+        <p className="mt-2 text-[16px] text-blk-ink/70">Shop original healthcare, supplements, beauty and baby care by department.</p>
       </div>
 
       <div className="content-container pt-1 small:pt-10">
@@ -84,7 +84,7 @@ export default async function CategoriesPage(props: { params: Promise<{ countryC
             <LocalizedClientLink
               key={l.href}
               href={l.href}
-              className="rounded-full border-2 border-blk-ink bg-white px-5 py-2.5 text-[15px] font-bold transition-colors hover:bg-blk-lime"
+              className="rounded-full border-2 border-blk-ink bg-white px-5 py-2.5 text-[16px] font-bold transition-colors hover:bg-blk-lime"
             >
               {l.label}
             </LocalizedClientLink>
@@ -104,8 +104,8 @@ function CategoryTile({ tile }: { tile: Tile }) {
       className="kc-light relative flex h-[168px] flex-col overflow-hidden rounded-[18px] p-3.5 transition-transform active:scale-[0.98] small:h-[230px] small:rounded-[28px] small:border-2 small:border-blk-ink small:p-6 small:hover:-translate-y-1"
       style={{ background: theme.bg, color: theme.fg }}
     >
-      <span className="line-clamp-2 text-[17px] font-extrabold leading-[1.15] tracking-[-0.01em] small:kc-shout small:text-[40px] small:leading-[0.95] small:tracking-normal">{tile.name}</span>
-      <span className="mt-0.5 text-[13px] font-semibold small:text-[15px]">
+      <span className="line-clamp-2 text-[16px] font-extrabold leading-[1.15] tracking-[-0.01em] small:kc-shout small:text-[40px] small:leading-[0.95] small:tracking-normal">{tile.name}</span>
+      <span className="mt-0.5 text-[14px] font-semibold small:text-[16px]">
         {tile.count} {tile.count === 1 ? "product" : "products"}
       </span>
       <span className="pointer-events-none absolute bottom-3 right-3 flex items-end small:bottom-5 small:right-5" aria-hidden>

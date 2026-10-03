@@ -68,7 +68,7 @@ export default function Sheet({
         <div onTouchStart={start} onTouchMove={move} onTouchEnd={end} className="shrink-0 touch-none">
           <div className="mx-auto mt-2 h-[5px] w-9 rounded-full bg-blk-ink/20" aria-hidden />
           <div className="flex items-center justify-between px-4 pb-2 pt-3">
-            <p className="text-[19px] font-extrabold">{title}</p>
+            <p className="text-[20px] font-extrabold">{title}</p>
             <button type="button" onClick={onClose} aria-label="Close" className="-mr-1 flex h-9 w-9 items-center justify-center rounded-full bg-blk-paper text-blk-ink/70 active:bg-blk-ink/10">
               <Icon name="x" size={18} />
             </button>

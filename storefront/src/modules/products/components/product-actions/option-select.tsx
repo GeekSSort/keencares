@@ -25,7 +25,7 @@ const OptionSelect: React.FC<OptionSelectProps> = ({
     <>
       {/* phones: iOS-style pill selector that scrolls sideways when there are many values */}
       <div className="small:hidden">
-        <p className="mb-2 text-[13px] text-blk-ink/70">
+        <p className="mb-2 text-[14px] text-blk-ink/70">
           {title}
           {current ? (
             <span className="font-semibold text-blk-ink"> · {current}</span>
@@ -46,7 +46,7 @@ const OptionSelect: React.FC<OptionSelectProps> = ({
                 aria-checked={on}
                 onClick={() => updateOption(option.id, v)}
                 disabled={disabled}
-                className={`h-10 shrink-0 rounded-full px-4 text-[15px] font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.96] disabled:opacity-50 ${
+                className={`h-10 shrink-0 rounded-full px-4 text-[16px] font-semibold transition-[background-color,color,transform] duration-150 active:scale-[0.96] disabled:opacity-50 ${
                   on ? "bg-blk-ink text-white" : "bg-blk-paper text-blk-ink"
                 }`}
               >

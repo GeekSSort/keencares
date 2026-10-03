@@ -80,7 +80,7 @@ export default function VideoReels({ videos, poster, extras = [], autoplay = fal
                   <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden><path d="M8 5v14l11-7z" fill="#10201A" /></svg>
                 </span>
                 <span className="absolute inset-x-3 bottom-3 text-[14px] font-bold leading-snug text-white small:inset-x-4 small:bottom-4 small:text-[16px] small:font-black">{vid.title || "Watch"}</span>
-                <span className="absolute left-4 top-4 rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide text-blk-ink">
+                <span className="absolute left-4 top-4 rounded-full bg-white/90 px-2.5 py-0.5 text-[12px] font-black uppercase tracking-wide text-blk-ink">
                   {vid.kind === "youtube" ? (vid.vertical ? "Short" : "YouTube") : vid.kind === "facebook" ? "Facebook" : "Video"}
                 </span>
               </button>
@@ -101,7 +101,7 @@ export default function VideoReels({ videos, poster, extras = [], autoplay = fal
               <iframe key={v.embed} src={v.embed} title={v.title || "Video"} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="h-full w-full" />
             )}
           </div>
-          <button onClick={() => setOpen(null)} className="absolute right-4 top-4 flex h-12 w-12 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-[22px] font-black" aria-label="Close video"><Icon name="x" size={22} /></button>
+          <button onClick={() => setOpen(null)} className="absolute right-4 top-4 flex h-12 w-12 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-[24px] font-black" aria-label="Close video"><Icon name="x" size={22} /></button>
           {videos.length > 1 && (
             <>
               <button onClick={(e) => { e.stopPropagation(); setOpen((open! - 1 + videos.length) % videos.length) }} className="absolute left-3 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[20px] font-black" aria-label="Previous video">‹</button>

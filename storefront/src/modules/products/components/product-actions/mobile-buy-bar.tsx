@@ -51,17 +51,17 @@ export default function MobileBuyBar({
       <div className="flex items-center gap-3">
         {mode === "restricted" ? (
           <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-bold leading-tight">Prescription item</p>
-            <p className="text-[13px] leading-tight text-blk-ink/70">Order by phone</p>
+            <p className="text-[16px] font-bold leading-tight">Prescription item</p>
+            <p className="text-[14px] leading-tight text-blk-ink/70">Order by phone</p>
           </div>
         ) : (
           <div className="min-w-0 shrink-0">
             {price ? (
-              <p className="text-[19px] font-extrabold leading-tight tabular-nums">{price}</p>
+              <p className="text-[20px] font-extrabold leading-tight tabular-nums">{price}</p>
             ) : (
               <span className="block h-5 w-16 rounded bg-blk-paper motion-safe:animate-pulse" />
             )}
-            {was && <p className="text-[13px] leading-tight text-blk-ink/70 line-through tabular-nums">{was}</p>}
+            {was && <p className="text-[14px] leading-tight text-blk-ink/70 line-through tabular-nums">{was}</p>}
           </div>
         )}
 

@@ -51,9 +51,9 @@ const RefinementList = ({ sortBy, brands = [], activeBrand, "data-testid": dataT
       data-testid={dataTestId}
     >
       <div className="flex items-center justify-between">
-        <h2 className="kc-shout text-[30px] leading-none">Filter</h2>
+        <h2 className="kc-shout text-[32px] leading-none">Filter</h2>
         {dirty && (
-          <button type="button" onClick={clear} className="text-[13px] font-bold text-blk-leaf underline-offset-4 hover:underline">
+          <button type="button" onClick={clear} className="text-[14px] font-bold text-blk-leaf underline-offset-4 hover:underline">
             Clear
           </button>
         )}

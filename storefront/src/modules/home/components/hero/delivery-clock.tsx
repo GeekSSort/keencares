@@ -54,7 +54,7 @@ export default function DeliveryClock({ className = "" }: { className?: string }
       <p className="text-[12px] font-black uppercase tracking-[0.14em] text-blk-leaf">
         {beforeCutoff ? "Order within" : "Order now, ships tomorrow"}
       </p>
-      <p className="kc-shout mt-1 text-[52px] leading-none tabular-nums small:text-[64px]" aria-live="off">
+      <p className="kc-shout mt-1 text-[56px] leading-none tabular-nums small:text-[64px]" aria-live="off">
         {beforeCutoff ? countdown : "5 PM"}
       </p>
       <p className="mt-1 text-[14px] font-semibold text-blk-ink/70">{beforeCutoff ? "to ship today" : "orders after 5 PM leave next morning"}</p>
@@ -90,17 +90,17 @@ export default function DeliveryClock({ className = "" }: { className?: string }
       <dl className="mt-2 grid grid-cols-2 gap-3">
         <div>
           <dt className="text-[12px] font-bold uppercase tracking-wide text-blk-ink/70">Arrives</dt>
-          <dd className="whitespace-nowrap text-[15px] font-black leading-tight small:text-[16px]">{arrives}</dd>
-          <dd className="mt-0.5 text-[13px] font-semibold text-blk-ink/70">{daysLabel(days)}</dd>
+          <dd className="whitespace-nowrap text-[16px] font-black leading-tight small:text-[16px]">{arrives}</dd>
+          <dd className="mt-0.5 text-[14px] font-semibold text-blk-ink/70">{daysLabel(days)}</dd>
         </div>
         <div className="text-right">
           <dt className="text-[12px] font-bold uppercase tracking-wide text-blk-ink/70">Delivery</dt>
           <dd className="text-[16px] font-black leading-tight">৳{fee}</dd>
-          <dd className="mt-0.5 text-[13px] font-semibold text-blk-ink/70">per order</dd>
+          <dd className="mt-0.5 text-[14px] font-semibold text-blk-ink/70">per order</dd>
         </div>
       </dl>
       {d.freeOver > 0 && (
-        <p className="mt-3 rounded-full bg-blk-lime px-3 py-1.5 text-center text-[13px] font-black">Free delivery over ৳{d.freeOver.toLocaleString("en-IN")}</p>
+        <p className="mt-3 rounded-full bg-blk-lime px-3 py-1.5 text-center text-[14px] font-black">Free delivery over ৳{d.freeOver.toLocaleString("en-IN")}</p>
       )}
       <LocalizedClientLink href="/track" className="mt-3 flex h-11 items-center justify-between rounded-full border-2 border-blk-ink px-4 text-[14px] font-black transition-colors hover:bg-blk-ink hover:text-white">
         Already ordered? Track it <span aria-hidden>→</span>

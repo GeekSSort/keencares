@@ -19,9 +19,9 @@ export function ListGroup({
 }) {
   return (
     <section className={className}>
-      {title && <h2 className="px-4 pb-1.5 text-[15px] font-semibold text-blk-ink/70">{title}</h2>}
+      {title && <h2 className="px-4 pb-1.5 text-[16px] font-semibold text-blk-ink/70">{title}</h2>}
       <div className="overflow-hidden rounded-2xl bg-white [&>*+*]:border-t [&>*+*]:border-blk-ink/10">{children}</div>
-      {footer && <p className="px-4 pt-1.5 text-[13px] leading-snug text-blk-ink/70">{footer}</p>}
+      {footer && <p className="px-4 pt-1.5 text-[14px] leading-snug text-blk-ink/70">{footer}</p>}
     </section>
   )
 }
@@ -52,9 +52,9 @@ export function ListRow({ title, subtitle, value, icon, tint = "bg-blk-green tex
       )}
       <span className="min-w-0 flex-1">
         <span className={`block text-[16px] leading-snug ${danger ? "font-semibold text-red-600" : ""}`}>{title}</span>
-        {subtitle && <span className="mt-0.5 block text-[13px] leading-snug text-blk-ink/70">{subtitle}</span>}
+        {subtitle && <span className="mt-0.5 block text-[14px] leading-snug text-blk-ink/70">{subtitle}</span>}
       </span>
-      {value != null && <span className="shrink-0 text-[15px] text-blk-ink/70">{value}</span>}
+      {value != null && <span className="shrink-0 text-[16px] text-blk-ink/70">{value}</span>}
       {trailing}
       {showChevron && <Icon name="forward" size={18} className="shrink-0 text-blk-ink/70" />}
     </span>
@@ -85,8 +85,8 @@ export function ListRow({ title, subtitle, value, icon, tint = "bg-blk-green tex
 export function LargeTitle({ title, sub, className = "" }: { title: React.ReactNode; sub?: React.ReactNode; className?: string }) {
   return (
     <div className={`px-4 pb-3 pt-1 text-center small:hidden ${className}`}>
-      <h1 className="text-[34px] font-extrabold leading-[1.1] tracking-[-0.02em]">{title}</h1>
-      {sub && <p className="mt-1 text-[15px] text-blk-ink/70">{sub}</p>}
+      <h1 className="text-[36px] font-extrabold leading-[1.1] tracking-[-0.02em]">{title}</h1>
+      {sub && <p className="mt-1 text-[16px] text-blk-ink/70">{sub}</p>}
     </div>
   )
 }
@@ -95,9 +95,9 @@ export function LargeTitle({ title, sub, className = "" }: { title: React.ReactN
 export function SectionHead({ title, href, action = "See all" }: { title: React.ReactNode; href?: string; action?: string }) {
   return (
     <div className="relative mb-3 text-center">
-      <h2 className={`text-[21px] font-extrabold leading-tight tracking-[-0.01em] ${href ? "px-16" : ""}`}>{title}</h2>
+      <h2 className={`text-[20px] font-extrabold leading-tight tracking-[-0.01em] ${href ? "px-16" : ""}`}>{title}</h2>
       {href && (
-        <LocalizedClientLink href={href} className="absolute -right-2 bottom-0 shrink-0 rounded-lg px-2 py-1 text-[15px] font-semibold text-blk-leaf active:bg-blk-green/10">
+        <LocalizedClientLink href={href} className="absolute -right-2 bottom-0 shrink-0 rounded-lg px-2 py-1 text-[16px] font-semibold text-blk-leaf active:bg-blk-green/10">
           {action}
         </LocalizedClientLink>
       )}

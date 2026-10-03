@@ -14,7 +14,7 @@ export default async function TrackPage(props: { params: Promise<{ countryCode: 
         <div className="content-container py-10 small:py-14">
           <Breadcrumbs countryCode={countryCode} items={[{ label: "Track order" }]} className="mb-5" />
           <h1 className="kc-shout text-[64px] small:text-[120px] leading-[0.85]">Track order</h1>
-          <p className="mt-3 max-w-lg text-[17px] font-medium">Enter the mobile number you ordered with and your order number (it&apos;s in your SMS).</p>
+          <p className="mt-3 max-w-lg text-[16px] font-medium">Enter the mobile number you ordered with and your order number (it&apos;s in your SMS).</p>
         </div>
       </section>
       <div className="content-container pt-3 small:py-10">

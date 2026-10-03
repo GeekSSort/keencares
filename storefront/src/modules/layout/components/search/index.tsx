@@ -102,7 +102,7 @@ export function SearchBox({ autoFocus = false, onDone }: { autoFocus?: boolean; 
           aria-controls={listId}
           aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
           autoComplete="off"
-          className="w-full min-w-0 bg-transparent text-[15px] text-kc-ink placeholder:text-kc-muted/80 outline-none focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
+          className="w-full min-w-0 bg-transparent text-[16px] text-kc-ink placeholder:text-kc-muted/80 outline-none focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
         />
         {pending && <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-kc-line border-t-kc-green" />}
       </label>
@@ -244,7 +244,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
 
   const typing = q.trim().length >= 2
   const chip =
-    "inline-flex h-9 items-center rounded-full bg-blk-paper px-3.5 text-[15px] text-blk-ink transition active:scale-[0.97] active:bg-blk-ink/10"
+    "inline-flex h-9 items-center rounded-full bg-blk-paper px-3.5 text-[16px] text-blk-ink transition active:scale-[0.97] active:bg-blk-ink/10"
 
   return (
     <div
@@ -268,7 +268,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
             spellCheck={false}
             onChange={(e) => onChange(e.target.value)}
             placeholder="Search products, brands"
-            className="h-full w-full min-w-0 bg-transparent text-[17px] text-blk-ink outline-none placeholder:text-blk-ink/70 focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
+            className="h-full w-full min-w-0 bg-transparent text-[16px] text-blk-ink outline-none placeholder:text-blk-ink/70 focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
             data-testid="search-screen-input"
           />
           {pending && <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-blk-ink/15 border-t-blk-green" aria-hidden />}
@@ -288,7 +288,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
             </button>
           )}
         </label>
-        <button type="button" onClick={onClose} className="h-11 shrink-0 px-2 text-[17px] font-medium text-blk-leaf active:opacity-60">
+        <button type="button" onClick={onClose} className="h-11 shrink-0 px-2 text-[16px] font-medium text-blk-leaf active:opacity-60">
           Cancel
         </button>
       </form>
@@ -299,15 +299,15 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
             {recent.length > 0 && (
               <section className="mb-7">
                 <div className="mb-1 flex items-center justify-between">
-                  <h2 className="text-[21px] font-extrabold tracking-[-0.01em]">Recent</h2>
-                  <button type="button" onClick={clearRecent} className="-mr-2 rounded-lg px-2 py-1 text-[15px] font-semibold text-blk-leaf active:bg-blk-green/10">
+                  <h2 className="text-[20px] font-extrabold tracking-[-0.01em]">Recent</h2>
+                  <button type="button" onClick={clearRecent} className="-mr-2 rounded-lg px-2 py-1 text-[16px] font-semibold text-blk-leaf active:bg-blk-green/10">
                     Clear
                   </button>
                 </div>
                 <ul className="[&>*+*]:border-t [&>*+*]:border-blk-ink/10">
                   {recent.map((r) => (
                     <li key={r}>
-                      <button type="button" onClick={() => pick(r)} className="flex min-h-[48px] w-full items-center gap-3 text-left text-[17px] active:opacity-60">
+                      <button type="button" onClick={() => pick(r)} className="flex min-h-[48px] w-full items-center gap-3 text-left text-[16px] active:opacity-60">
                         <Icon name="clock" size={18} className="shrink-0 text-blk-ink/70" />
                         <span className="min-w-0 flex-1 truncate">{r}</span>
                         <Icon name="forward" size={16} className="shrink-0 text-blk-ink/25" />
@@ -318,7 +318,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
               </section>
             )}
             <section>
-              <h2 className="mb-3 text-[21px] font-extrabold tracking-[-0.01em]">Popular</h2>
+              <h2 className="mb-3 text-[20px] font-extrabold tracking-[-0.01em]">Popular</h2>
               <div className="flex flex-wrap gap-2">
                 {POPULAR.map((t) => (
                   <button key={t} type="button" onClick={() => pick(t)} className={chip}>
@@ -347,8 +347,8 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
                   </span>
                   <span className="min-w-0 flex-1 border-b border-blk-ink/10 pb-2.5 pt-0.5">
                     {h.brand && <span className="block truncate text-[12px] font-semibold uppercase tracking-wide text-blk-ink/70">{h.brand}</span>}
-                    <span className="line-clamp-2 text-[15px] leading-snug text-blk-ink">{h.title}</span>
-                    {h.price && <span className="mt-0.5 block text-[15px] font-bold text-blk-ink">{h.price}</span>}
+                    <span className="line-clamp-2 text-[16px] leading-snug text-blk-ink">{h.title}</span>
+                    {h.price && <span className="mt-0.5 block text-[16px] font-bold text-blk-ink">{h.price}</span>}
                   </span>
                 </button>
               </li>
@@ -372,8 +372,8 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
         {typing && !hits.length && !pending && searched && (
           <div className="px-8 pt-16 text-center">
             <Icon name="search" size={34} className="mx-auto text-blk-ink/25" />
-            <p className="mt-3 text-[19px] font-bold">No results for “{searched}”</p>
-            <p className="mt-1 text-[15px] text-blk-ink/70">Check the spelling, or try a brand or ingredient.</p>
+            <p className="mt-3 text-[20px] font-bold">No results for “{searched}”</p>
+            <p className="mt-1 text-[16px] text-blk-ink/70">Check the spelling, or try a brand or ingredient.</p>
           </div>
         )}
       </div>

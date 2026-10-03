@@ -49,7 +49,7 @@ export default async function BlogIndex(props: { searchParams: Promise<{ tag?: s
       <section className="hidden border-b-2 border-blk-ink bg-blk-green text-white small:block">
         <div className="content-container pb-10 pt-4 small:py-16">
           <h1 className="kc-shout text-[80px] small:text-[160px]">Blog</h1>
-          <p className="mt-3 max-w-xl text-[17px] small:text-[19px] font-medium text-white">
+          <p className="mt-3 max-w-xl text-[16px] small:text-[20px] font-medium text-white">
             Guides on supplements, skincare, baby care and everyday health, written by the KeenCares team.
           </p>
           {tags.length > 0 && (

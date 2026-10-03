@@ -190,14 +190,14 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
 
           <div className="grid flex-1 grid-cols-1 items-center gap-2 px-5 pt-6 xsmall:px-8 small:grid-cols-[1.15fr_1fr] small:gap-6 small:px-10 small:pt-[clamp(16px,3vh,40px)]">
             <div key={slide.key} className="relative z-10" aria-live="polite">
-              <h1 className={`kc-shout ${/[ঀ-৿]/.test(slide.lines[0]) ? "kc-bn" : ""} text-[58px] xsmall:text-[80px] small:text-[68px] medium:text-[78px] large:text-[84px]`}>
+              <h1 className={`kc-shout ${/[ঀ-৿]/.test(slide.lines[0]) ? "kc-bn" : ""} text-[56px] xsmall:text-[80px] small:text-[64px] medium:text-[80px] large:text-[80px]`}>
                 {slide.lines.map((line, n) => (
                   <span key={n} className="-mt-[0.14em] block overflow-hidden pb-[0.08em] pt-[0.14em]">
                     <span className="block group-data-[moved=true]/hero:motion-safe:animate-kc-line-up" style={{ animationDelay: `${0.06 + n * 0.1}s` }}>{line}</span>
                   </span>
                 ))}
               </h1>
-              {slide.sub && <p className="mt-4 line-clamp-2 max-w-[30rem] text-[17px] font-semibold leading-relaxed group-data-[moved=true]/hero:motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.25s" }}>{slide.sub}</p>}
+              {slide.sub && <p className="mt-4 line-clamp-2 max-w-[30rem] text-[16px] font-semibold leading-relaxed group-data-[moved=true]/hero:motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.25s" }}>{slide.sub}</p>}
               <div className="mt-6 flex flex-wrap gap-2.5 group-data-[moved=true]/hero:motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.35s" }}>{slide.actions}</div>
             </div>
             <div key={`${slide.key}-v`}>{slide.visual}</div>
@@ -215,7 +215,7 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
                         style={{ background: t.fg, transform: n < i || (n === i && reduced) ? "scaleX(1)" : n === i ? undefined : "scaleX(0)", animationDuration: `${DURATION}ms`, animationPlayState: paused ? "paused" : "running" }}
                       />
                     </span>
-                    <span className={`mt-2 hidden truncate text-[13px] xsmall:block ${n === i ? "font-black" : "font-semibold group-hover:underline"}`}>{s.label}</span>
+                    <span className={`mt-2 hidden truncate text-[14px] xsmall:block ${n === i ? "font-black" : "font-semibold group-hover:underline"}`}>{s.label}</span>
                   </button>
                 ))}
               </div>
@@ -256,7 +256,7 @@ function DealTile({ deal, className = "" }: { deal: DealTileData; className?: st
     <section aria-label="Today's top deal" className={`${tile} ${className} bg-blk-lime`} data-product-card>
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-[20px] font-black leading-tight">Top deal today</h2>
-        <span className="rounded-full bg-blk-ink px-3 py-1 text-[13px] font-black text-blk-lime tabular-nums">Save {deal.save}</span>
+        <span className="rounded-full bg-blk-ink px-3 py-1 text-[14px] font-black text-blk-lime tabular-nums">Save {deal.save}</span>
       </div>
 
       <LocalizedClientLink href={`/products/${deal.handle}`} className="mt-3 flex flex-1 items-center gap-4">
@@ -267,17 +267,17 @@ function DealTile({ deal, className = "" }: { deal: DealTileData; className?: st
           </span>
         </span>
         <span className="min-w-0">
-          {deal.brand && <span className="block truncate text-[13px] font-bold opacity-70">{deal.brand}</span>}
+          {deal.brand && <span className="block truncate text-[14px] font-bold opacity-70">{deal.brand}</span>}
           <span className="line-clamp-2 text-[16px] font-bold leading-snug">{deal.title}</span>
           <span className="mt-2 flex flex-wrap items-baseline gap-x-2">
-            <span className="kc-shout text-[38px] leading-none">{deal.price}</span>
+            <span className="kc-shout text-[40px] leading-none">{deal.price}</span>
             <span className="text-[14px] font-semibold line-through">{deal.original}</span>
           </span>
         </span>
       </LocalizedClientLink>
 
       <div className="mt-3 flex items-center justify-between gap-2">
-        <LocalizedClientLink href="/store?sortBy=price_asc" className="inline-flex min-h-7 items-center text-[13px] font-bold underline-offset-4 hover:underline">More offers →</LocalizedClientLink>
+        <LocalizedClientLink href="/store?sortBy=price_asc" className="inline-flex min-h-7 items-center text-[14px] font-bold underline-offset-4 hover:underline">More offers →</LocalizedClientLink>
         {deal.variantId ? (
           <QuickAdd variantId={deal.variantId} title={deal.title} />
         ) : (
@@ -297,7 +297,7 @@ function BundleTile({ bundle, className = "" }: { bundle: BundleTileData; classN
       <h2 className="kc-shout relative text-[56px] leading-[0.9] text-blk-lime small:text-[64px]">
         Save {bundle.percent}%
       </h2>
-      <p className="relative mt-1 line-clamp-1 text-[15px] font-semibold text-white/80">when you buy the {bundle.title} bundle</p>
+      <p className="relative mt-1 line-clamp-1 text-[16px] font-semibold text-white/80">when you buy the {bundle.title} bundle</p>
 
       <div className="relative my-4 flex flex-1 items-center -space-x-5">
         {bundle.images.map((src, n) => (
@@ -310,13 +310,13 @@ function BundleTile({ bundle, className = "" }: { bundle: BundleTileData; classN
           </span>
         ))}
         {bundle.images.length > 1 && (
-          <span className="relative z-10 ml-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blk-lime text-[22px] font-black text-blk-ink" aria-hidden>+</span>
+          <span className="relative z-10 ml-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blk-lime text-[24px] font-black text-blk-ink" aria-hidden>+</span>
         )}
       </div>
 
       <div className="relative flex items-end justify-between gap-3">
         <p className="text-[14px]">
-          <b className="text-[22px]">{bundle.total}</b> <span className="text-white/55 line-through">{bundle.original}</span>
+          <b className="text-[24px]">{bundle.total}</b> <span className="text-white/55 line-through">{bundle.original}</span>
         </p>
         <span className="flex h-12 shrink-0 items-center gap-2 rounded-full bg-blk-lime px-4 text-[14px] font-black text-blk-ink transition-transform duration-300 group-hover:translate-x-1">
           {bundle.count > 1 ? `${bundle.count} bundles` : "See bundle"} <span aria-hidden>→</span>
@@ -330,14 +330,14 @@ function SupportTile({ className = "" }: { className?: string }) {
   return (
     <section aria-label="Talk to a person" className={`${tile} ${className} kc-light bg-blk-ink text-white`}>
       <span aria-hidden className="absolute -bottom-16 -right-16 h-48 w-48 rounded-full bg-blk-green/60" />
-      <h2 className="kc-shout relative text-[44px] leading-[0.9] text-blk-lime small:text-[52px]">Not sure what to pick?</h2>
-      <p className="relative mt-3 text-[15px] font-semibold text-white/80">Ask a person. {SITE.hours}.</p>
+      <h2 className="kc-shout relative text-[44px] leading-[0.9] text-blk-lime small:text-[48px]">Not sure what to pick?</h2>
+      <p className="relative mt-3 text-[16px] font-semibold text-white/80">Ask a person. {SITE.hours}.</p>
       <div className="relative mt-auto flex flex-wrap gap-2 pt-5">
-        <a href={`tel:${SITE.phone}`} className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-lime px-5 text-[15px] font-black text-blk-lime transition-transform hover:-translate-y-0.5 active:translate-y-0.5">
+        <a href={`tel:${SITE.phone}`} className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-lime px-5 text-[16px] font-black text-blk-lime transition-transform hover:-translate-y-0.5 active:translate-y-0.5">
           <Icon name="phone" size={18} /> {SITE.phoneDisplay}
         </a>
         {SITE.whatsapp && (
-          <a href={`https://wa.me/${SITE.whatsapp}`} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center rounded-full border-2 border-white px-5 text-[15px] font-bold transition-colors hover:bg-white hover:text-blk-ink">
+          <a href={`https://wa.me/${SITE.whatsapp}`} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center rounded-full border-2 border-white px-5 text-[16px] font-bold transition-colors hover:bg-white hover:text-blk-ink">
             WhatsApp
           </a>
         )}
@@ -360,7 +360,7 @@ function TrustStrip() {
         {TRUST.map((x) => (
           <li key={x.t} className="flex items-start gap-2.5 medium:items-center">
             <Icon name={x.icon} size={22} className="mt-0.5 shrink-0 text-blk-leaf medium:mt-0" />
-            <p className="text-[14px] leading-snug small:text-[15px]">
+            <p className="text-[14px] leading-snug small:text-[16px]">
               <b className="font-black">{x.t}</b> <span className="text-blk-ink/70">· {x.s}</span>
             </p>
           </li>

@@ -72,7 +72,7 @@ const SideMenu = ({ categories }: SideMenuProps) => {
                           style={{ background: t.bg, color: t.fg }}
                         >
                           {c.name}
-                          <span aria-hidden className="text-[22px]">→</span>
+                          <span aria-hidden className="text-[24px]">→</span>
                         </LocalizedClientLink>
                       </li>
                     )
@@ -111,7 +111,7 @@ const SideMenu = ({ categories }: SideMenuProps) => {
                   </li>
                 </ul>
               </nav>
-              <p className="px-5 py-4 text-[13px] text-kc-muted border-t border-kc-line">
+              <p className="px-5 py-4 text-[14px] text-kc-muted border-t border-kc-line">
                 Cash on delivery all over Bangladesh
               </p>
             </DialogPanel>

@@ -47,20 +47,20 @@ export default function DeliveryBox({ price, online = "" }: { price?: number; /*
       </ListGroup>
     <div className="hidden overflow-hidden rounded-3xl border-2 border-blk-ink bg-white small:block">
       <div className="kc-light flex items-center justify-between bg-blk-ink px-5 py-3 text-white">
-        <p className="inline-flex items-center gap-2 text-[15px] font-bold"><Icon name="truck" size={18} className="shrink-0" />Delivery</p>
+        <p className="inline-flex items-center gap-2 text-[16px] font-bold"><Icon name="truck" size={18} className="shrink-0" />Delivery</p>
         {FREE_OVER > 0 && (
-          <p className={`text-[13px] font-bold ${free ? "text-blk-lime" : "text-white/80"}`}>
+          <p className={`text-[14px] font-bold ${free ? "text-blk-lime" : "text-white/80"}`}>
             {free ? "This item ships free!" : `Free over ৳${FREE_OVER.toLocaleString("en-IN")}`}
           </p>
         )}
       </div>
       <ul className="divide-y-2 divide-dashed divide-blk-ink/10">
         {rows.map((r) => (
-          <li key={r.where} className="flex items-center justify-between gap-3 px-5 py-3 text-[15px]">
+          <li key={r.where} className="flex items-center justify-between gap-3 px-5 py-3 text-[16px]">
             <span className="font-bold">{r.where}</span>
             <span className="text-right text-blk-ink/70">
               Arrives <span className="font-bold text-blk-ink">{r.when}</span>
-              <span className="ml-2 rounded-full bg-blk-paper px-2 py-0.5 text-[13px] font-bold text-blk-ink">
+              <span className="ml-2 rounded-full bg-blk-paper px-2 py-0.5 text-[14px] font-bold text-blk-ink">
                 {free ? <><s className="text-blk-ink/70">৳{r.fee}</s> Free</> : `৳${r.fee}`}
               </span>
             </span>

@@ -50,7 +50,7 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
             <li key={p.title} className="flex gap-3.5">
               <span className={`mt-0.5 flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[9px] ${PROMISE_ICONS[i].tint}`}><Icon name={PROMISE_ICONS[i].icon} size={19} /></span>
               <span className="min-w-0">
-                <span className="block text-[17px] font-semibold leading-snug">{p.title}</span>
+                <span className="block text-[16px] font-semibold leading-snug">{p.title}</span>
                 <span className="mt-1 block text-[16px] leading-[1.5] text-blk-ink/70">{p.text}</span>
               </span>
             </li>
@@ -58,7 +58,7 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
         </ul>
         <section>
           <h2 className="text-[20px] font-extrabold leading-tight tracking-[-0.01em]">Why we started</h2>
-          <div className="kc-prose-info mt-2 text-[17px] leading-[1.55] text-blk-ink/85">
+          <div className="kc-prose-info mt-2 text-[16px] leading-[1.55] text-blk-ink/85">
             <p>Buying supplements and skin care online in Bangladesh too often means fakes, old stock or prices that change by the hour. We started KeenCares to be the shop we wanted ourselves: honest labels, real stock, clear prices and someone you can call.</p>
             <p>Every product we list shows where it comes from, who imported it, its batch and its expiry. Reviews come from people who bought it - we mark them as <b>verified buyer</b> - and we never hide honest criticism.</p>
           </div>
@@ -88,13 +88,13 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
           {PROMISES.map((p) => (
             <li key={p.title} className="grid gap-2 border-b-2 border-blk-ink py-6 medium:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] medium:gap-10">
               <p className="kc-shout text-[40px] leading-[0.95] small:text-[48px]">{p.title}</p>
-              <p className="max-w-[60ch] self-center text-[17px] leading-relaxed text-blk-ink/80">{p.text}</p>
+              <p className="max-w-[60ch] self-center text-[16px] leading-relaxed text-blk-ink/80">{p.text}</p>
             </li>
           ))}
         </ul>
 
         <section className="rounded-[24px] border-2 border-blk-ink bg-white p-5 small:p-7">
-          <h2 className="text-[26px] font-black leading-tight">Why we started</h2>
+          <h2 className="text-[28px] font-black leading-tight">Why we started</h2>
           <div className="kc-prose-info mt-3 text-[16px] leading-relaxed text-blk-ink/85">
             <p>Buying supplements and skin care online in Bangladesh too often means fakes, old stock or prices that change by the hour. We started KeenCares to be the shop we wanted ourselves: honest labels, real stock, clear prices and someone you can call.</p>
             <p>Every product we list shows where it comes from, who imported it, its batch and its expiry. Reviews come from people who bought it - we mark them as <b>verified buyer</b> - and we never hide honest criticism.</p>
@@ -102,13 +102,13 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
         </section>
 
         <section className="rounded-[24px] border-2 border-blk-ink bg-white p-5 small:p-7">
-          <h2 className="text-[26px] font-black leading-tight">How an order works</h2>
+          <h2 className="text-[28px] font-black leading-tight">How an order works</h2>
           <ol className="mt-5 grid gap-x-8 gap-y-5 small:grid-cols-2 medium:grid-cols-4">
             {STEPS.map(([t, d], i) => (
               <li key={t} className="border-t-2 border-blk-ink pt-3">
                 <p className="kc-shout text-[44px] leading-none text-blk-leaf">{i + 1}</p>
                 <p className="mt-1 text-[18px] font-black">{t}</p>
-                <p className="mt-1 text-[15px] leading-snug text-blk-ink/75">{d}</p>
+                <p className="mt-1 text-[16px] leading-snug text-blk-ink/75">{d}</p>
               </li>
             ))}
           </ol>
@@ -116,12 +116,12 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
 
         <section className="grid gap-4 rounded-[24px] border-2 border-blk-ink bg-blk-paper p-5 small:grid-cols-[1fr_auto] small:items-center small:p-7">
           <div>
-            <h2 className="text-[26px] font-black leading-tight">Come and see us</h2>
+            <h2 className="text-[28px] font-black leading-tight">Come and see us</h2>
             <p className="mt-1 text-[16px]">{SITE.address} · {SITE.hours}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <a href={SITE.mapUrl} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-white px-5 text-[15px] font-bold shadow-[3px_3px_0_rgb(var(--kc-shadow))] transition-transform hover:-translate-y-0.5">Open map</a>
-            <LocalizedClientLink href="/contact" className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-blk-ink px-5 text-[15px] font-bold text-white transition-transform hover:-translate-y-0.5">Contact us</LocalizedClientLink>
+            <a href={SITE.mapUrl} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-white px-5 text-[16px] font-bold shadow-[3px_3px_0_rgb(var(--kc-shadow))] transition-transform hover:-translate-y-0.5">Open map</a>
+            <LocalizedClientLink href="/contact" className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-blk-ink px-5 text-[16px] font-bold text-white transition-transform hover:-translate-y-0.5">Contact us</LocalizedClientLink>
           </div>
         </section>
       </div>

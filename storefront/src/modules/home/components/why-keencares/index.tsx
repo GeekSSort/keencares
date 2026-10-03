@@ -28,8 +28,8 @@ export default function WhyKeenCares() {
           {POINTS.map((p) => (
             <li key={p.title} className={`rounded-2xl border-2 border-blk-ink p-3.5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-1 small:rounded-[28px] small:p-6 ${p.bg}`}>
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-blk-ink small:h-12 small:w-12" aria-hidden><Icon name={p.icon} size={20} /></span>
-              <p className="mt-3 text-[16px] font-black leading-tight small:mt-5 small:text-[26px]">{p.title}</p>
-              <p className="mt-1 text-[13px] font-medium leading-snug small:mt-2 small:text-[16px]">{p.text}</p>
+              <p className="mt-3 text-[16px] font-black leading-tight small:mt-5 small:text-[28px]">{p.title}</p>
+              <p className="mt-1 text-[14px] font-medium leading-snug small:mt-2 small:text-[16px]">{p.text}</p>
             </li>
           ))}
         </ul>
@@ -57,7 +57,7 @@ export function QuickAnswers() {
           <div className="grid gap-2">
             {QUESTIONS.map((i) => (
               <details key={i.q} className="group rounded-2xl border-2 border-blk-ink bg-white transition-shadow open:shadow-[4px_4px_0_rgb(var(--kc-shadow))] small:rounded-[20px]">
-                <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-3 px-4 py-3 text-[16px] font-bold small:min-h-[56px] small:px-5 small:text-[17px] [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-3 px-4 py-3 text-[16px] font-bold small:min-h-[56px] small:px-5 small:text-[16px] [&::-webkit-details-marker]:hidden">
                   <span className="flex-1">{i.q}</span>
                   <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blk-paper text-[20px] leading-none transition-transform duration-300 group-open:rotate-45 group-open:bg-blk-lime">+</span>
                 </summary>

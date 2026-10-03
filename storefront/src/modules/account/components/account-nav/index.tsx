@@ -32,7 +32,7 @@ const AccountNav = ({ customer }: { customer: HttpTypes.StoreCustomer | null }) 
               href={l.href}
               data-testid={l.testid}
               aria-current={active(l.href) ? "page" : undefined}
-              className={`flex h-12 items-center gap-2.5 rounded-full border-2 px-4 text-[15px] font-bold transition-all duration-300 small:rounded-2xl ${active(l.href) ? "border-blk-ink bg-blk-lime shadow-[3px_3px_0_rgb(var(--kc-shadow))]" : "border-transparent bg-blk-paper hover:border-blk-ink/30 small:bg-transparent"}`}
+              className={`flex h-12 items-center gap-2.5 rounded-full border-2 px-4 text-[16px] font-bold transition-all duration-300 small:rounded-2xl ${active(l.href) ? "border-blk-ink bg-blk-lime shadow-[3px_3px_0_rgb(var(--kc-shadow))]" : "border-transparent bg-blk-paper hover:border-blk-ink/30 small:bg-transparent"}`}
             >
               <Icon name={l.icon} size={18} className="shrink-0" />
               {l.label}
@@ -43,7 +43,7 @@ const AccountNav = ({ customer }: { customer: HttpTypes.StoreCustomer | null }) 
           <button
             onClick={() => start(() => signout(countryCode))}
             disabled={pending}
-            className="flex h-12 items-center gap-2.5 rounded-full border-2 border-transparent px-4 text-[15px] font-bold text-blk-ink/70 hover:text-red-700 small:rounded-2xl"
+            className="flex h-12 items-center gap-2.5 rounded-full border-2 border-transparent px-4 text-[16px] font-bold text-blk-ink/70 hover:text-red-700 small:rounded-2xl"
             data-testid="logout-button"
           >
             <Icon name="return" size={18} className="shrink-0" /> {pending ? "Signing out…" : "Sign out"}

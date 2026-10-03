@@ -61,7 +61,7 @@ export default async function BlogPostPage(props: Props) {
 
       <header className="content-container pt-1 small:pt-14">
         <Breadcrumbs countryCode={countryCode} items={[{ label: "Blog", href: "/blog" }, { label: post.title }]} className="mb-3 [&_ol]:justify-center small:[&_ol]:justify-start" />
-        <LocalizedClientLink href="/blog" className="hidden items-center gap-2 text-[15px] font-bold hover:underline small:inline-flex">
+        <LocalizedClientLink href="/blog" className="hidden items-center gap-2 text-[16px] font-bold hover:underline small:inline-flex">
           <span aria-hidden>←</span> Blog
         </LocalizedClientLink>
         {!!post.tags?.length && (
@@ -70,7 +70,7 @@ export default async function BlogPostPage(props: Props) {
               <LocalizedClientLink
                 key={t}
                 href={`/blog?tag=${encodeURIComponent(t)}`}
-                className="kc-light rounded-full px-3 py-1 text-[13px] font-semibold text-blk-ink transition-transform hover:-translate-y-0.5 small:border-2 small:border-blk-ink small:font-bold"
+                className="kc-light rounded-full px-3 py-1 text-[14px] font-semibold text-blk-ink transition-transform hover:-translate-y-0.5 small:border-2 small:border-blk-ink small:font-bold"
                 style={{ background: tagColour(t) }}
               >
                 {t}
@@ -81,8 +81,8 @@ export default async function BlogPostPage(props: Props) {
         <h1 className={`${bn ? "kc-shout kc-bn" : "kc-shout"} mt-3 max-w-5xl text-[36px] small:mt-5 small:text-[96px] motion-safe:animate-kc-fade-up`}>
           {post.title}
         </h1>
-        {post.excerpt && <p className="mt-3 max-w-3xl text-[17px] leading-[1.5] small:mt-5 small:text-[22px] small:font-medium small:leading-relaxed text-blk-ink/75">{post.excerpt}</p>}
-        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-medium text-blk-ink/70 small:mt-6 small:gap-x-6 small:text-[14px] small:font-semibold small:text-blk-ink/70">
+        {post.excerpt && <p className="mt-3 max-w-3xl text-[16px] leading-[1.5] small:mt-5 small:text-[24px] small:font-medium small:leading-relaxed text-blk-ink/75">{post.excerpt}</p>}
+        <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[14px] font-medium text-blk-ink/70 small:mt-6 small:gap-x-6 small:text-[14px] small:font-semibold small:text-blk-ink/70">
           {post.author && <span>{post.author}</span>}
           <span>{formatDate(post.published_at, post.lang)}</span>
           <span>{minutesLabel(post.reading_minutes, post.lang)}</span>
@@ -101,8 +101,8 @@ export default async function BlogPostPage(props: Props) {
         {headings.length >= 2 && (
           <aside className="hidden small:col-span-3 order-first small:block">
             <nav aria-label="On this page" className="small:sticky small:top-44 rounded-[24px] border-2 border-blk-ink bg-blk-paper p-5">
-              <p className="mb-3 text-[13px] font-bold uppercase tracking-wide">{bn ? "এই লেখায়" : "In this article"}</p>
-              <ol className="flex flex-col gap-2 text-[15px]">
+              <p className="mb-3 text-[14px] font-bold uppercase tracking-wide">{bn ? "এই লেখায়" : "In this article"}</p>
+              <ol className="flex flex-col gap-2 text-[16px]">
                 {headings.map((h) => (
                   <li key={h.id}>
                     <a href={`#${h.id}`} className="font-medium text-blk-ink/80 hover:text-blk-leaf hover:underline">{h.text}</a>
@@ -123,7 +123,7 @@ export default async function BlogPostPage(props: Props) {
       {fallback.length > 0 && (
         <section className="bg-blk-paper py-7 dark:bg-transparent small:border-t-2 small:border-blk-ink small:py-20 small:dark:bg-blk-paper">
           <div className="content-container">
-            <h2 className="mb-3 px-4 text-[15px] font-semibold text-blk-ink/70 small:hidden">Keep reading</h2>
+            <h2 className="mb-3 px-4 text-[16px] font-semibold text-blk-ink/70 small:hidden">Keep reading</h2>
             <ul className="overflow-hidden rounded-2xl bg-white small:hidden [&>*+*]:border-t [&>*+*]:border-blk-ink/10">
               {fallback.map((p) => (
                 <li key={p.id}><PostRow post={p} /></li>

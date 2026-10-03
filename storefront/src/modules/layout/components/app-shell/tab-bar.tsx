@@ -34,11 +34,11 @@ export default function TabBar({ bagCount }: { bagCount: number; categories?: un
       <ul className="grid h-[54px] grid-cols-5">
         {tabs.map((t) => {
           const inner = (
-            <span className={`relative flex h-full flex-col items-center justify-center gap-[3px] text-[11px] font-semibold transition-colors ${t.active ? "text-blk-leaf" : "text-blk-ink/70"}`}>
+            <span className={`relative flex h-full flex-col items-center justify-center gap-[3px] text-[12px] font-semibold transition-colors ${t.active ? "text-blk-leaf" : "text-blk-ink/70"}`}>
               <span className="relative">
                 <Icon name={t.icon} size={25} className={`transition-transform duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] ${t.active ? "scale-105 [stroke-width:2.1]" : ""}`} />
                 {!!t.badge && (
-                  <span key={t.badge} className="absolute -right-2.5 -top-1.5 min-w-[18px] rounded-full bg-blk-green px-1 text-center text-[11px] font-bold leading-[18px] text-white ring-2 ring-white motion-safe:animate-kc-pop">
+                  <span key={t.badge} className="absolute -right-2.5 -top-1.5 min-w-[18px] rounded-full bg-blk-green px-1 text-center text-[12px] font-bold leading-[18px] text-white ring-2 ring-white motion-safe:animate-kc-pop">
                     {t.badge}
                   </span>
                 )}

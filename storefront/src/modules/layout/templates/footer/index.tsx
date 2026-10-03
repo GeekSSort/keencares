@@ -59,8 +59,8 @@ export default async function Footer() {
                 </span>
                 <span className="min-w-0">
                   <span className="block text-[12px] font-black uppercase tracking-[0.12em] text-blk-leaf">{c.label}</span>
-                  <span className="block break-words text-[15px] font-black leading-tight xsmall:text-[17px]">{c.value}</span>
-                  <span className="mt-0.5 block text-[13px] leading-snug text-blk-ink/70">{c.sub}</span>
+                  <span className="block break-words text-[16px] font-black leading-tight xsmall:text-[16px]">{c.value}</span>
+                  <span className="mt-0.5 block text-[14px] leading-snug text-blk-ink/70">{c.sub}</span>
                 </span>
               </a>
             </li>
@@ -71,7 +71,7 @@ export default async function Footer() {
       <div className="content-container grid w-full grid-cols-1 gap-7 pt-8 small:grid-cols-12 small:gap-10 small:pt-[clamp(20px,4vh,64px)]">
         <div className="text-center small:col-span-4 small:text-left">
           <p className="kc-shout kc-bn text-balance text-[36px] text-blk-green small:text-[clamp(40px,6vh,60px)]">সঠিক পণ্য, সঠিক যত্ন</p>
-          <p className="mx-auto mt-3 max-w-sm text-[15px] small:mx-0 small:mt-4 small:text-[16px] font-medium leading-relaxed">
+          <p className="mx-auto mt-3 max-w-sm text-[16px] small:mx-0 small:mt-4 small:text-[16px] font-medium leading-relaxed">
             Original supplements, health care, beauty and baby care - imported, checked and delivered across Bangladesh with cash on delivery.
           </p>
           <div className="mt-4 flex justify-center gap-2 small:mt-6 small:justify-start">
@@ -112,7 +112,7 @@ export default async function Footer() {
           ].map((col) => (
             <div key={col.title}>
               <p className="mb-4 text-[14px] font-bold uppercase tracking-wide">{col.title}</p>
-              <ul className="flex flex-col text-[15px] font-medium small:gap-2.5">
+              <ul className="flex flex-col text-[16px] font-medium small:gap-2.5">
                 {col.links.map((l) => (
                   <li key={l.href}>
                     <LocalizedClientLink href={l.href} className="flex min-h-11 items-center underline-offset-4 transition-colors hover:text-blk-leaf hover:underline small:min-h-7">{l.label}</LocalizedClientLink>
@@ -127,7 +127,7 @@ export default async function Footer() {
       {/* payments + delivery */}
       <div className="content-container mt-8 flex w-full flex-col gap-6 border-t border-blk-ink/15 pt-6 small:mt-[clamp(16px,3vh,32px)] small:pt-[clamp(12px,2vh,24px)] medium:flex-row medium:items-center medium:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 basis-full text-[13px] font-bold uppercase tracking-wide medium:basis-auto">We accept</span>
+          <span className="mr-1 basis-full text-[14px] font-bold uppercase tracking-wide medium:basis-auto">We accept</span>
           <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border-2 border-blk-ink bg-blk-lime px-2 small:h-11 small:px-3 text-[12px] font-black text-blk-ink">
             <Icon name="cash" size={16} /> Cash on delivery
           </span>
@@ -145,20 +145,20 @@ export default async function Footer() {
         </div>
         {/* delivery fees as three pills, same language as the payment tiles */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 flex basis-full items-center gap-1.5 text-[13px] font-bold uppercase tracking-wide medium:basis-auto">
+          <span className="mr-1 flex basis-full items-center gap-1.5 text-[14px] font-bold uppercase tracking-wide medium:basis-auto">
             <Icon name="truck" size={18} className="shrink-0" /> Delivery
           </span>
           {[
             { where: "Inside Dhaka", fee: `৳${SITE.delivery.insideFee}`, cls: "bg-white text-blk-ink" },
             { where: "Outside Dhaka", fee: `৳${SITE.delivery.outsideFee}`, cls: "bg-white text-blk-ink" },
           ].map((d) => (
-            <span key={d.where} className={`inline-flex h-10 items-center gap-2 rounded-lg border-2 border-blk-ink px-3 text-[13px] font-semibold small:h-11 ${d.cls}`}>
-              {d.where} <b className="text-[15px] font-black tabular-nums">{d.fee}</b>
+            <span key={d.where} className={`inline-flex h-10 items-center gap-2 rounded-lg border-2 border-blk-ink px-3 text-[14px] font-semibold small:h-11 ${d.cls}`}>
+              {d.where} <b className="text-[16px] font-black tabular-nums">{d.fee}</b>
             </span>
           ))}
           {SITE.delivery.freeOver > 0 && (
-            <span className="inline-flex h-10 items-center gap-1.5 rounded-lg border-2 border-blk-ink bg-blk-lime px-3 small:h-11 text-[13px] font-semibold text-blk-ink">
-              Free over <b className="text-[15px] font-black tabular-nums">৳{SITE.delivery.freeOver.toLocaleString("en-IN")}</b>
+            <span className="inline-flex h-10 items-center gap-1.5 rounded-lg border-2 border-blk-ink bg-blk-lime px-3 small:h-11 text-[14px] font-semibold text-blk-ink">
+              Free over <b className="text-[16px] font-black tabular-nums">৳{SITE.delivery.freeOver.toLocaleString("en-IN")}</b>
             </span>
           )}
         </div>
@@ -169,7 +169,7 @@ export default async function Footer() {
         keencares
       </p>
       <div className="border-t border-blk-ink/15">
-        <div className="content-container flex flex-col gap-2 py-5 text-[13px] small:py-[clamp(10px,1.6vh,20px)] medium:flex-row medium:items-center medium:justify-between">
+        <div className="content-container flex flex-col gap-2 py-5 text-[14px] small:py-[clamp(10px,1.6vh,20px)] medium:flex-row medium:items-center medium:justify-between">
           <span>© {new Date().getFullYear()} KeenCares. All rights reserved.{licences.length ? ` · ${licences.join(" · ")}` : ""}</span>
           <span className="flex flex-wrap gap-x-4 gap-y-1">
             <LocalizedClientLink href="/privacy" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">Privacy</LocalizedClientLink>

@@ -144,14 +144,14 @@ export default function CheckoutForm({
   const money = (n: number) => convertToLocale({ amount: n, currency_code: cart.currency_code })
   const input = (err?: string) =>
     `mt-1.5 h-[50px] w-full rounded-xl border-2 bg-white px-4 text-[16px] outline-none transition-all focus:border-blk-green focus:shadow-[0_0_0_3px_rgba(0,135,63,0.18)] small:mt-0 small:h-[52px] small:rounded-2xl small:focus:border-blk-ink small:focus:shadow-[0_0_0_4px_rgba(0,135,63,0.22)] ${err ? "!border-red-600 motion-safe:animate-kc-wiggle" : "border-blk-ink"}`
-  const label = "text-[13px] font-semibold text-blk-ink/70 small:text-[14px] small:font-bold small:text-blk-ink"
-  const err = (k: string) => (errors[k] ? <p className="mt-1 text-[13px] font-semibold text-red-700">{errors[k]}</p> : null)
+  const label = "text-[14px] font-semibold text-blk-ink/70 small:text-[14px] small:font-bold small:text-blk-ink"
+  const err = (k: string) => (errors[k] ? <p className="mt-1 text-[14px] font-semibold text-red-700">{errors[k]}</p> : null)
   const cta = PAY[provider]?.cta || "Place order"
 
   return (
     <form onSubmit={submit} noValidate className="grid gap-4 small:gap-6" aria-busy={pending}>
       {formError && (
-        <div ref={alertRef} role="alert" className="flex scroll-mt-[72px] items-start gap-3 rounded-2xl border-2 border-red-700 small:rounded-3xl bg-red-50 p-4 text-[15px] font-semibold text-red-800 motion-safe:animate-kc-fade-up">
+        <div ref={alertRef} role="alert" className="flex scroll-mt-[72px] items-start gap-3 rounded-2xl border-2 border-red-700 small:rounded-3xl bg-red-50 p-4 text-[16px] font-semibold text-red-800 motion-safe:animate-kc-fade-up">
           <Icon name="alert" size={20} className="mt-0.5 shrink-0" />
           <span className="flex-1">{formError}</span>
           <button type="button" onClick={() => setFormError(null)} aria-label="Dismiss"><Icon name="x" size={18} /></button>
@@ -176,7 +176,7 @@ export default function CheckoutForm({
             {err("email")}
           </div>
         </div>
-        <p className="mt-2 text-[13px] text-blk-ink/70">We&apos;ll text your order updates to this number.</p>
+        <p className="mt-2 text-[14px] text-blk-ink/70">We&apos;ll text your order updates to this number.</p>
       </Section>
 
       <Section n={2} title="Delivery address" phoneTitle="Delivery">
@@ -215,7 +215,7 @@ export default function CheckoutForm({
           </div>
         </div>
         {!noteOpen ? (
-          <button type="button" onClick={() => setNoteOpen(true)} className="-ml-1 mt-2 flex min-h-[44px] items-center gap-1.5 rounded-lg px-1 text-[15px] font-semibold text-blk-leaf active:opacity-60 small:ml-0 small:mt-3 small:block small:min-h-0 small:px-0 small:text-[14px] small:font-bold small:text-blk-ink small:underline small:underline-offset-4"><Icon name="plus" size={18} className="shrink-0 small:hidden" /><span className="hidden small:inline">+ </span>Add a note for the rider</button>
+          <button type="button" onClick={() => setNoteOpen(true)} className="-ml-1 mt-2 flex min-h-[44px] items-center gap-1.5 rounded-lg px-1 text-[16px] font-semibold text-blk-leaf active:opacity-60 small:ml-0 small:mt-3 small:block small:min-h-0 small:px-0 small:text-[14px] small:font-bold small:text-blk-ink small:underline small:underline-offset-4"><Icon name="plus" size={18} className="shrink-0 small:hidden" /><span className="hidden small:inline">+ </span>Add a note for the rider</button>
         ) : (
           <div className="mt-4 motion-safe:animate-kc-fade-up">
             <label htmlFor="co-note" className={label}>Note for the rider</label>
@@ -229,11 +229,11 @@ export default function CheckoutForm({
               <div className="flex min-w-0 items-center gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-[20px] small:h-11 small:w-11" aria-hidden><Icon name="truck" size={20} /></span>
                 <div>
-                  <p className="text-[15px] font-bold small:text-[16px] small:font-black">{option.name}</p>
-                  <p className="text-[13px] font-semibold text-blk-ink/70">{`Usually ${daysLabel(isInsideDhaka(f.district) ? SITE.delivery.insideDays : SITE.delivery.outsideDays)}`} · {onlinePaymentsLabel(providers) ? `Cash, ${onlinePaymentsLabel(providers).replace(" & ", " or ")}` : "Cash on delivery"}</p>
+                  <p className="text-[16px] font-bold small:text-[16px] small:font-black">{option.name}</p>
+                  <p className="text-[14px] font-semibold text-blk-ink/70">{`Usually ${daysLabel(isInsideDhaka(f.district) ? SITE.delivery.insideDays : SITE.delivery.outsideDays)}`} · {onlinePaymentsLabel(providers) ? `Cash, ${onlinePaymentsLabel(providers).replace(" & ", " or ")}` : "Cash on delivery"}</p>
                 </div>
               </div>
-              <p className="shrink-0 text-[17px] font-bold small:text-[18px] small:font-black" data-testid="delivery-option-price">{fee === 0 ? <span className="rounded-full bg-blk-green px-3 py-1 text-[14px] text-white">Free</span> : fee !== null ? money(fee) : ""}</p>
+              <p className="shrink-0 text-[16px] font-bold small:text-[18px] small:font-black" data-testid="delivery-option-price">{fee === 0 ? <span className="rounded-full bg-blk-green px-3 py-1 text-[14px] text-white">Free</span> : fee !== null ? money(fee) : ""}</p>
             </div>
           ) : (
             <p className="p-3 text-[14px] font-semibold text-blk-ink/70 small:p-4">Choose your district to see the delivery charge.</p>
@@ -249,10 +249,10 @@ export default function CheckoutForm({
             return (
               <label key={id} className={`group relative flex min-h-[60px] cursor-pointer items-center gap-3 bg-white px-4 py-3 transition-all duration-300 active:bg-blk-paper small:gap-4 small:rounded-3xl small:border-2 small:p-4 small:active:bg-white ${on ? "small:-translate-y-0.5 small:border-blk-ink small:shadow-[5px_5px_0_rgb(var(--kc-shadow))]" : "small:border-blk-ink/20 small:hover:border-blk-ink/60"}`} data-testid="radio-button">
                 <input type="radio" name="provider" value={id} checked={on} onChange={() => setProvider(id)} className="peer sr-only" />
-                <span className={`flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] text-[22px] small:h-12 small:w-12 small:rounded-2xl small:border-2 small:border-blk-ink ${p.colour} transition-transform duration-300 ${on ? "small:-rotate-6 small:scale-110" : ""}`} aria-hidden><Icon name={p.icon} size={18} className="small:hidden" /><Icon name={p.icon} size={22} className="hidden small:block" /></span>
+                <span className={`flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] text-[24px] small:h-12 small:w-12 small:rounded-2xl small:border-2 small:border-blk-ink ${p.colour} transition-transform duration-300 ${on ? "small:-rotate-6 small:scale-110" : ""}`} aria-hidden><Icon name={p.icon} size={18} className="small:hidden" /><Icon name={p.icon} size={22} className="hidden small:block" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[16px] font-semibold small:font-black">{p.title}</span>
-                  <span className="block text-[13px] leading-snug text-blk-ink/70 small:leading-normal small:text-blk-ink/70">{p.sub}</span>
+                  <span className="block text-[14px] leading-snug text-blk-ink/70 small:leading-normal small:text-blk-ink/70">{p.sub}</span>
                 </span>
                 <span className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-2 transition-all small:h-6 small:w-6 small:border-blk-ink ${on ? "border-blk-green bg-blk-green" : "border-blk-ink/25 bg-white"} peer-focus-visible:ring-4 peer-focus-visible:ring-blk-green/40`}>
                   {on && <span className="h-2.5 w-2.5 rounded-full bg-white motion-safe:animate-kc-pop" />}
@@ -262,7 +262,7 @@ export default function CheckoutForm({
           })}
         </div>
         {provider !== "pp_system_default" && (
-          <p className="mt-3 flex items-start gap-2 text-[13px] font-semibold text-blk-ink/70 small:items-center motion-safe:animate-kc-fade-up"><Icon name="lock" size={16} className="shrink-0" />You&apos;ll finish paying on the secure {PAY[provider]?.title.split(",")[0]} page, then come straight back here.</p>
+          <p className="mt-3 flex items-start gap-2 text-[14px] font-semibold text-blk-ink/70 small:items-center motion-safe:animate-kc-fade-up"><Icon name="lock" size={16} className="shrink-0" />You&apos;ll finish paying on the secure {PAY[provider]?.title.split(",")[0]} page, then come straight back here.</p>
         )}
       </Section>
 
@@ -271,7 +271,7 @@ export default function CheckoutForm({
         <span>Text me offers and a reminder if I leave items in my bag. <span className="text-blk-ink/70">(Order updates are always sent.)</span></span>
       </label>
 
-      <p className="px-1 text-[13px] leading-snug text-blk-ink/70 small:hidden">
+      <p className="px-1 text-[14px] leading-snug text-blk-ink/70 small:hidden">
         By placing your order you agree to our <LocalizedClientLink href="/terms" className="underline">terms</LocalizedClientLink> and{" "}
         <LocalizedClientLink href="/returns" className="underline">return policy</LocalizedClientLink>.
       </p>
@@ -279,13 +279,13 @@ export default function CheckoutForm({
       {/* phones: fixed action bar (total + button); desktop: in-flow button */}
       <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-4 border-t border-blk-ink/10 bg-white/85 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur-xl backdrop-saturate-150 small:static small:z-10 small:block small:border-0 small:bg-transparent small:p-0 small:backdrop-blur-none">
         <div className="shrink-0 small:hidden">
-          <p className="text-[13px] leading-tight text-blk-ink/70">Total</p>
+          <p className="text-[14px] leading-tight text-blk-ink/70">Total</p>
           <p key={Number(cart.total)} className="text-[20px] font-extrabold leading-tight tabular-nums motion-safe:animate-kc-pop" data-testid="checkout-bar-total">{money(Number(cart.total))}</p>
         </div>
         <button
           type="submit"
           disabled={pending || leaving}
-          className="relative flex h-[50px] min-w-0 flex-1 items-center justify-center gap-2 overflow-hidden rounded-[14px] bg-blk-green text-[17px] font-semibold text-white transition-all active:scale-[0.98] disabled:cursor-wait disabled:opacity-80 small:h-16 small:w-full small:gap-3 small:rounded-full small:border-2 small:border-blk-ink small:text-[19px] small:font-black small:shadow-[5px_5px_0_rgb(var(--kc-shadow))] small:hover:-translate-y-0.5 small:hover:bg-blk-ink small:active:translate-y-0.5 small:active:scale-100 small:active:shadow-none small:disabled:opacity-100"
+          className="relative flex h-[50px] min-w-0 flex-1 items-center justify-center gap-2 overflow-hidden rounded-[14px] bg-blk-green text-[16px] font-semibold text-white transition-all active:scale-[0.98] disabled:cursor-wait disabled:opacity-80 small:h-16 small:w-full small:gap-3 small:rounded-full small:border-2 small:border-blk-ink small:text-[20px] small:font-black small:shadow-[5px_5px_0_rgb(var(--kc-shadow))] small:hover:-translate-y-0.5 small:hover:bg-blk-ink small:active:translate-y-0.5 small:active:scale-100 small:active:shadow-none small:disabled:opacity-100"
           data-testid="submit-order-button"
         >
           {pending || leaving ? (
@@ -336,11 +336,11 @@ function DistrictList({ query, setQuery, value, onPick }: { query: string; setQu
           />
         </label>
       </div>
-      {groups.length === 0 && <p className="py-10 text-center text-[15px] text-blk-ink/70">No district matches “{query}”.</p>}
+      {groups.length === 0 && <p className="py-10 text-center text-[16px] text-blk-ink/70">No district matches “{query}”.</p>}
       <div className="grid gap-5">
         {groups.map((g) => (
           <section key={g.division}>
-            <h3 className="px-1 pb-1.5 text-[13px] font-semibold text-blk-ink/70">{g.division}</h3>
+            <h3 className="px-1 pb-1.5 text-[14px] font-semibold text-blk-ink/70">{g.division}</h3>
             <ul className="overflow-hidden rounded-xl bg-blk-paper">
               {g.districts.map((d) => {
                 const on = d === value
@@ -364,7 +364,7 @@ function DistrictList({ query, setQuery, value, onPick }: { query: string; setQu
 function Section({ n, title, phoneTitle, children }: { n: number; title: string; phoneTitle?: string; children: React.ReactNode }) {
   return (
     <section className="rounded-2xl bg-white p-4 motion-safe:animate-kc-fade-up small:rounded-[28px] small:border-2 small:border-blk-ink small:p-7" style={{ animationDelay: `${n * 80}ms` }}>
-      <h2 className="mb-3 flex items-center gap-3 text-[17px] font-bold small:mb-4 small:text-[22px] small:font-black">
+      <h2 className="mb-3 flex items-center gap-3 text-[16px] font-bold small:mb-4 small:text-[24px] small:font-black">
         <span className="hidden h-9 w-9 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime text-[16px] small:flex">{n}</span>
         <span className="small:hidden">{phoneTitle || title}</span>
         <span className="hidden small:inline">{title}</span>

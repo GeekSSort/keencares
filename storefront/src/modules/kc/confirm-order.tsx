@@ -39,8 +39,8 @@ export default function ConfirmOrder({ initial, token }: { initial: ConfirmView;
           )}
         </div>
 
-        <p className="mt-6 text-[15px] font-bold uppercase tracking-[0.12em] opacity-80">Order #{order.display_id}</p>
-        <h1 className="kc-shout mt-2 text-[52px] small:text-[96px]">
+        <p className="mt-6 text-[16px] font-bold uppercase tracking-[0.12em] opacity-80">Order #{order.display_id}</p>
+        <h1 className="kc-shout mt-2 text-[56px] small:text-[96px]">
           {state === "confirmed" ? "Confirmed!" : state === "cancelled" ? "Cancelled" : "Confirm your order"}
         </h1>
         <p className="kc-bn mt-3 max-w-lg text-[18px] font-medium opacity-85">
@@ -56,7 +56,7 @@ export default function ConfirmOrder({ initial, token }: { initial: ConfirmView;
             {order.items.map((i, n) => (
               <li key={n} className="flex items-center gap-3 kc-shelf" style={{ animationDelay: `${n * 60}ms` }}>
                 {i.thumbnail && <img src={i.thumbnail} alt="" className="h-12 w-12 rounded-xl bg-kc-mint object-contain" />}
-                <span className="flex-1 text-[15px] font-semibold leading-snug">{i.title}</span>
+                <span className="flex-1 text-[16px] font-semibold leading-snug">{i.title}</span>
                 <span className="text-[14px] font-bold">×{i.quantity}</span>
               </li>
             ))}
@@ -76,12 +76,12 @@ export default function ConfirmOrder({ initial, token }: { initial: ConfirmView;
               {pending ? "…" : "Yes, confirm my order"}
             </button>
             {!asking ? (
-              <button onClick={() => setAsking(true)} className="text-[15px] font-semibold underline underline-offset-4 opacity-75 hover:opacity-100">
+              <button onClick={() => setAsking(true)} className="text-[16px] font-semibold underline underline-offset-4 opacity-75 hover:opacity-100">
                 I didn&apos;t order this / cancel
               </button>
             ) : (
               <div className="animate-kc-fade-up flex items-center justify-center gap-3">
-                <span className="text-[15px] font-semibold">Cancel the order?</span>
+                <span className="text-[16px] font-semibold">Cancel the order?</span>
                 <button onClick={() => answer("cancel")} disabled={pending} className="rounded-full border-2 border-blk-ink kc-light bg-red-100 px-4 py-1.5 text-[14px] font-bold">Yes, cancel</button>
                 <button onClick={() => setAsking(false)} className="rounded-full border-2 border-blk-ink bg-white px-4 py-1.5 text-[14px] font-bold">No</button>
               </div>
@@ -89,7 +89,7 @@ export default function ConfirmOrder({ initial, token }: { initial: ConfirmView;
           </div>
         )}
 
-        <LocalizedClientLink href="/" className="mt-10 text-[15px] font-bold underline underline-offset-4">Continue shopping →</LocalizedClientLink>
+        <LocalizedClientLink href="/" className="mt-10 text-[16px] font-bold underline underline-offset-4">Continue shopping →</LocalizedClientLink>
       </div>
     </section>
   )

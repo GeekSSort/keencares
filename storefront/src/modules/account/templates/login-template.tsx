@@ -18,9 +18,9 @@ type View = "signin" | "register" | "otp" | "forgot" | "email"
 
 // phones: 50px iOS fields with 16px text (no zoom on focus); desktop keeps the chunky 56px fields
 const input =
-  "h-[50px] w-full rounded-xl border-2 border-blk-ink bg-white px-4 text-[16px] outline-none small:h-14 small:rounded-2xl small:text-[17px] transition-shadow focus:shadow-[0_0_0_4px_rgba(0,135,63,0.25)]"
+  "h-[50px] w-full rounded-xl border-2 border-blk-ink bg-white px-4 text-[16px] outline-none small:h-14 small:rounded-2xl small:text-[16px] transition-shadow focus:shadow-[0_0_0_4px_rgba(0,135,63,0.25)]"
 const primary =
-  "flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] border-2 border-blk-green bg-blk-green text-[17px] font-semibold text-white active:opacity-80 small:h-14 small:rounded-full small:border-blk-ink small:font-black small:active:opacity-100 shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all hover:-translate-y-0.5 hover:bg-blk-ink active:translate-y-0.5 active:shadow-none disabled:opacity-60"
+  "flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] border-2 border-blk-green bg-blk-green text-[16px] font-semibold text-white active:opacity-80 small:h-14 small:rounded-full small:border-blk-ink small:font-black small:active:opacity-100 shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all hover:-translate-y-0.5 hover:bg-blk-ink active:translate-y-0.5 active:shadow-none disabled:opacity-60"
 const linkBtn = "font-bold text-blk-leaf underline underline-offset-4 hover:text-blk-ink"
 const Spinner = () => <span className="h-5 w-5 animate-spin rounded-full border-[3px] border-white/40 border-t-white" />
 
@@ -43,14 +43,14 @@ const LoginTemplate = () => {
         <div className="w-full max-w-[440px]">
           {/* phones: iOS large title first, then the segmented control */}
           <div className="mb-5 text-center small:hidden">
-            <h1 className="text-[34px] font-extrabold leading-[1.1] tracking-[-0.02em]">{TITLES[view][0]}</h1>
-            <p className="mt-1 text-[15px] text-blk-ink/70">{TITLES[view][1]}</p>
+            <h1 className="text-[36px] font-extrabold leading-[1.1] tracking-[-0.02em]">{TITLES[view][0]}</h1>
+            <p className="mt-1 text-[16px] text-blk-ink/70">{TITLES[view][1]}</p>
           </div>
           {(view === "signin" || view === "register") && (
             <div className="mb-6 grid grid-cols-2 rounded-[10px] bg-blk-ink/[0.07] p-0.5 small:mb-7 small:rounded-full small:border-2 small:border-blk-ink small:bg-blk-paper small:p-1" role="tablist">
               {(["signin", "register"] as const).map((v) => (
                 <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}
-                  className={`h-8 rounded-[8px] text-[14px] font-semibold transition-all duration-300 small:h-11 small:rounded-full small:text-[15px] small:font-black ${view === v ? "bg-white text-blk-ink shadow-[0_1px_4px_rgba(0,0,0,0.12)] small:bg-blk-ink small:text-white small:shadow" : "text-blk-ink/70 hover:text-blk-ink"}`}
+                  className={`h-8 rounded-[8px] text-[14px] font-semibold transition-all duration-300 small:h-11 small:rounded-full small:text-[16px] small:font-black ${view === v ? "bg-white text-blk-ink shadow-[0_1px_4px_rgba(0,0,0,0.12)] small:bg-blk-ink small:text-white small:shadow" : "text-blk-ink/70 hover:text-blk-ink"}`}
                   data-testid={v === "signin" ? "tab-signin" : "tab-register"}>
                   {v === "signin" ? "Sign in" : "Create account"}
                 </button>
@@ -69,9 +69,9 @@ const LoginTemplate = () => {
           </div>
 
           {view !== "signin" && view !== "register" && (
-            <button onClick={() => setView("signin")} className="mt-6 text-[15px] font-semibold text-blk-leaf small:font-bold small:text-inherit small:underline small:underline-offset-4">← Back to sign in</button>
+            <button onClick={() => setView("signin")} className="mt-6 text-[16px] font-semibold text-blk-leaf small:font-bold small:text-inherit small:underline small:underline-offset-4">← Back to sign in</button>
           )}
-          <p className="mt-6 text-center text-[13px] text-blk-ink/70 small:mt-8">
+          <p className="mt-6 text-center text-[14px] text-blk-ink/70 small:mt-8">
             By continuing you agree to our <LocalizedClientLink href="/terms" className="underline">terms</LocalizedClientLink> and{" "}
             <LocalizedClientLink href="/privacy" className="underline">privacy policy</LocalizedClientLink>.
           </p>
@@ -94,7 +94,7 @@ function ArtPanel() {
       <span className="absolute bottom-10 right-16 h-24 w-24 rotate-12 rounded-3xl bg-white/20" aria-hidden />
       <div className="relative">
         <h2 className="kc-shout text-[96px] leading-[0.85]">Your health,<br />one tap away.</h2>
-        <ul className="mt-8 grid gap-3 text-[17px] font-semibold">
+        <ul className="mt-8 grid gap-3 text-[16px] font-semibold">
           {["Track every order live", "Re-order your supplements in a tap", "Save addresses for faster checkout", "Members-only offers by SMS"].map((t, i) => (
             <li key={t} className="flex items-center gap-3 motion-safe:animate-kc-fade-up" style={{ animationDelay: `${200 + i * 90}ms` }}>
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-blk-lime text-[14px] text-blk-ink"><Icon name="check" size={16} /></span>{t}
@@ -126,7 +126,7 @@ function PasswordField({ name = "password", label = "Password", autoComplete = "
       {label}
       <div className="relative">
         <input name={name} type={show ? "text" : "password"} autoComplete={autoComplete} value={value} onChange={(e) => onChange(e.target.value)} className={`${input} pr-20`} data-testid="password-input" />
-        <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full px-2 py-1 text-[13px] font-bold text-blk-ink/70 hover:bg-blk-paper">
+        <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full px-2 py-1 text-[14px] font-bold text-blk-ink/70 hover:bg-blk-paper">
           {show ? "Hide" : "Show"}
         </button>
       </div>
@@ -160,11 +160,11 @@ function PasswordLogin({ phone, setPhone, go }: { phone: string; setPhone: (v: s
     >
       <PhoneField phone={phone} setPhone={(v) => { setPhone(v); setError(null) }} autoFocus />
       <PasswordField value={password} onChange={(v) => { setPassword(v); setError(null) }} />
-      <div className="-mt-1 text-right"><button type="button" onClick={() => go("forgot")} className="py-1 text-[15px] font-semibold text-blk-leaf small:py-0 small:text-[14px] small:font-bold small:text-inherit small:underline small:underline-offset-4">Forgot password?</button></div>
+      <div className="-mt-1 text-right"><button type="button" onClick={() => go("forgot")} className="py-1 text-[16px] font-semibold text-blk-leaf small:py-0 small:text-[14px] small:font-bold small:text-inherit small:underline small:underline-offset-4">Forgot password?</button></div>
       <ErrorLine error={error} />
       <button disabled={pending || !password} className={primary} data-testid="sign-in-button">{pending ? <Spinner /> : "Sign in"}</button>
-      <div className="flex items-center gap-3 text-[13px] font-bold text-blk-ink/70"><span className="h-0.5 flex-1 bg-blk-ink/10" />OR<span className="h-0.5 flex-1 bg-blk-ink/10" /></div>
-      <button type="button" onClick={() => go("otp")} className="flex h-[50px] items-center justify-center rounded-[14px] border-2 border-blk-ink bg-white text-[16px] font-semibold text-blk-leaf transition-colors hover:bg-blk-lime active:bg-blk-paper small:h-12 small:rounded-full small:text-[15px] small:font-bold small:text-inherit"><Icon name="mobile" size={18} className="mr-2 shrink-0" />Sign in with an SMS code</button>
+      <div className="flex items-center gap-3 text-[14px] font-bold text-blk-ink/70"><span className="h-0.5 flex-1 bg-blk-ink/10" />OR<span className="h-0.5 flex-1 bg-blk-ink/10" /></div>
+      <button type="button" onClick={() => go("otp")} className="flex h-[50px] items-center justify-center rounded-[14px] border-2 border-blk-ink bg-white text-[16px] font-semibold text-blk-leaf transition-colors hover:bg-blk-lime active:bg-blk-paper small:h-12 small:rounded-full small:text-[16px] small:font-bold small:text-inherit"><Icon name="mobile" size={18} className="mr-2 shrink-0" />Sign in with an SMS code</button>
       <button type="button" onClick={() => go("email")} className="text-[14px] font-bold text-blk-ink/70 underline underline-offset-4">Signed up with email? Use email</button>
     </form>
   )
@@ -209,7 +209,7 @@ function CodeBoxes({ onComplete, error, disabled }: { onComplete: (code: string)
           aria-label={`Digit ${i + 1}`}
           onChange={(e) => set(i, e.target.value)}
           onKeyDown={(e) => { if (e.key === "Backspace" && !digits[i] && i > 0) boxes.current[i - 1]?.focus() }}
-          className={`h-14 w-full min-w-0 rounded-xl border-2 small:h-16 small:rounded-2xl text-center text-[26px] font-black outline-none transition-all focus:-translate-y-1 focus:shadow-[0_4px_0_rgb(var(--kc-shadow))] ${d ? "border-blk-ink bg-blk-lime" : "border-blk-ink/40 bg-white"} ${error ? "border-red-600" : ""}`}
+          className={`h-14 w-full min-w-0 rounded-xl border-2 small:h-16 small:rounded-2xl text-center text-[28px] font-black outline-none transition-all focus:-translate-y-1 focus:shadow-[0_4px_0_rgb(var(--kc-shadow))] ${d ? "border-blk-ink bg-blk-lime" : "border-blk-ink/40 bg-white"} ${error ? "border-red-600" : ""}`}
           data-testid={`otp-${i}`}
         />
       ))}

@@ -31,7 +31,7 @@ export default async function FaqPage(props: { params: Promise<{ countryCode: st
       <div className="grid gap-7 small:hidden">
         {GROUPS.map((g) => (
           <section key={g.title}>
-            <h2 className="flex items-center gap-2 px-4 pb-1.5 text-[15px] font-semibold text-blk-ink/70">
+            <h2 className="flex items-center gap-2 px-4 pb-1.5 text-[16px] font-semibold text-blk-ink/70">
               <span className={`flex h-[22px] w-[22px] items-center justify-center rounded-[6px] text-blk-ink ${g.bg === "bg-white" ? "bg-blk-ink/10" : g.bg}`}><Icon name={g.icon} size={14} /></span>
               {g.title}
             </h2>
@@ -65,7 +65,7 @@ export default async function FaqPage(props: { params: Promise<{ countryCode: st
       <div className="hidden gap-8 small:grid">
         {GROUPS.map((g) => (
           <section key={g.title} id={`faq-${g.title.toLowerCase().replace(/\W+/g, "-")}`} className="scroll-mt-[190px] small:scroll-mt-[170px]">
-            <h2 className="mb-3 flex items-center gap-2 text-[26px] font-black">
+            <h2 className="mb-3 flex items-center gap-2 text-[28px] font-black">
               <span className={`flex h-10 w-10 items-center justify-center rounded-full border-2 border-blk-ink ${g.bg}`}>
                 <Icon name={g.icon} size={20} />
               </span>
@@ -74,7 +74,7 @@ export default async function FaqPage(props: { params: Promise<{ countryCode: st
             <div className="grid gap-2">
               {g.items.map((i) => (
                 <details key={i.q} className="group rounded-[20px] border-2 border-blk-ink bg-white open:shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-shadow">
-                  <summary className="flex min-h-[56px] cursor-pointer list-none items-center gap-3 px-5 py-3 text-[17px] font-bold [&::-webkit-details-marker]:hidden">
+                  <summary className="flex min-h-[56px] cursor-pointer list-none items-center gap-3 px-5 py-3 text-[16px] font-bold [&::-webkit-details-marker]:hidden">
                     <span className="flex-1">{i.q}</span>
                     <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blk-paper text-[20px] leading-none transition-transform duration-300 group-open:rotate-45 group-open:bg-blk-lime">+</span>
                   </summary>
