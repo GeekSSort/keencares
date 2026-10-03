@@ -157,8 +157,8 @@ export default function HeroStage({ cats, deal, bundle }: { cats: CatSlide[]; de
   const light = t.fg === "#FFFFFF"
 
   return (
-    <section aria-label="Featured" className="bg-white pb-6 pt-3 small:pb-10 small:pt-5">
-      <div className="content-container grid gap-3 small:grid-cols-12 small:gap-4">
+    <section aria-label="Featured" className="bg-white pb-6 pt-3 small:flex small:min-h-[calc(100dvh-var(--kc-head))] small:flex-col small:pb-[clamp(12px,2vh,40px)]">
+      <div className="content-container grid w-full gap-3 small:flex-1 small:grid-cols-12 small:gap-4">
         <div
           ref={stage}
           aria-roledescription="carousel"
@@ -181,12 +181,12 @@ export default function HeroStage({ cats, deal, bundle }: { cats: CatSlide[]; de
             const dy = e.changedTouches[0].clientY - s.y
             if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1)
           }}
-          className={`kc-light relative isolate flex min-h-[600px] flex-col overflow-hidden rounded-[32px] border-2 border-blk-ink outline-none transition-colors duration-700 ease-out focus-visible:ring-4 focus-visible:ring-blk-lime small:col-span-8 small:min-h-[max(600px,calc(100svh-var(--kc-head)-130px))] small:rounded-[40px]`}
+          className={`kc-light relative isolate flex min-h-[600px] flex-col overflow-hidden rounded-[32px] border-2 border-blk-ink outline-none transition-colors duration-700 ease-out focus-visible:ring-4 focus-visible:ring-blk-lime small:col-span-8 small:min-h-0 small:rounded-[40px]`}
           style={{ background: t.bg, color: t.fg }}
         >
           <span aria-hidden className="pointer-events-none absolute -right-24 -top-24 -z-10 h-[520px] w-[520px] rounded-full transition-colors duration-700" style={{ background: t.accent, ...par(-18) }} />
 
-          <div className="grid flex-1 grid-cols-1 items-center gap-2 px-5 pt-6 xsmall:px-8 small:grid-cols-[1.15fr_1fr] small:gap-6 small:px-10 small:pt-10">
+          <div className="grid flex-1 grid-cols-1 items-center gap-2 px-5 pt-6 xsmall:px-8 small:grid-cols-[1.15fr_1fr] small:gap-6 small:px-10 small:pt-[clamp(16px,3vh,40px)]">
             <div key={slide.key} className="relative z-10" aria-live="polite">
               <h1 className={`kc-shout ${/[ঀ-৿]/.test(slide.lines[0]) ? "kc-bn" : ""} text-[58px] xsmall:text-[80px] small:text-[68px] medium:text-[78px] large:text-[84px]`}>
                 {slide.lines.map((line, n) => (
@@ -202,7 +202,7 @@ export default function HeroStage({ cats, deal, bundle }: { cats: CatSlide[]; de
           </div>
 
           {total > 1 && (
-            <div className="relative z-10 flex items-end gap-3 px-5 pb-5 pt-4 xsmall:px-8 small:px-10 small:pb-7">
+            <div className="relative z-10 flex items-end gap-3 px-5 pb-5 pt-4 xsmall:px-8 small:px-10">
               <div role="tablist" aria-label="Choose a slide" className="grid flex-1 gap-2 small:gap-3" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
                 {slides.map((s, n) => (
                   <button key={s.key} role="tab" aria-selected={n === i} aria-label={s.label} onClick={() => setI(n)} className="group py-2 text-left">
@@ -353,8 +353,8 @@ const TRUST: { icon: IconName; t: string; s: string }[] = [
 
 function TrustStrip() {
   return (
-    <div className="content-container mt-4 small:mt-5">
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-3 border-y-2 border-blk-ink py-4 medium:flex medium:items-center medium:justify-between">
+    <div className="content-container mt-4 small:mt-3">
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-3 border-y-2 border-blk-ink py-4 small:py-3 medium:flex medium:items-center medium:justify-between">
         {TRUST.map((x) => (
           <li key={x.t} className="flex items-start gap-2.5 medium:items-center">
             <Icon name={x.icon} size={22} className="mt-0.5 shrink-0 text-blk-leaf medium:mt-0" />

@@ -15,15 +15,16 @@ const POINTS: { icon: IconName; bg: string; title: string; text: string }[] = [
 ]
 const QUESTIONS = FAQ_GROUPS.flatMap((g) => g.items).filter((i) => i.home)
 
-/** Home page: why shop here (six colour blocks) and the most-asked questions, with a link to the full FAQ. */
+/** Home page: why shop here (six colour blocks), then the most-asked questions with a link to the full FAQ. One screen each on desktop. */
 export default function WhyKeenCares() {
   return (
-    <section className="py-7 small:py-24">
-      <div className="content-container">
+    <>
+    <section className="kc-screen py-7 small:py-[clamp(24px,5vh,96px)]">
+      <div className="content-container w-full">
         <div className="small:hidden"><SectionHead title="Why KeenCares" /></div>
-        <h2 className="kc-shout hidden text-[96px] text-blk-ink small:block">Why KeenCares</h2>
+        <h2 className="kc-shout hidden text-[clamp(52px,10vh,96px)] text-blk-ink small:block">Why KeenCares</h2>
         <p className="kc-bn mt-3 hidden text-[20px] text-blk-ink/70 small:block">সঠিক পণ্য, সঠিক যত্ন</p>
-        <ul className="grid grid-cols-2 gap-3 small:mt-12 small:grid-cols-3 small:gap-4">
+        <ul className="grid grid-cols-2 gap-3 small:mt-[clamp(16px,4vh,48px)] small:grid-cols-3 small:gap-4">
           {POINTS.map((p) => (
             <li key={p.title} className={`rounded-2xl border-2 border-blk-ink p-3.5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-1 small:rounded-[28px] small:p-6 ${p.bg}`}>
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-blk-ink small:h-12 small:w-12" aria-hidden><Icon name={p.icon} size={20} /></span>
@@ -32,11 +33,15 @@ export default function WhyKeenCares() {
             </li>
           ))}
         </ul>
+      </div>
+    </section>
 
-        <div className="mt-10 grid gap-4 small:mt-24 small:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] small:gap-12">
+    <section className="kc-screen pb-7 small:py-[clamp(24px,5vh,96px)]">
+      <div className="content-container w-full">
+        <div className="grid gap-4 small:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] small:gap-12">
           <div>
             <div className="small:hidden"><SectionHead title="Quick answers" href="/faq" /></div>
-            <h2 className="kc-shout hidden text-[72px] text-blk-ink small:block">Quick answers</h2>
+            <h2 className="kc-shout hidden text-[clamp(48px,9vh,72px)] text-blk-ink small:block">Quick answers</h2>
             <LocalizedClientLink href="/faq" className="mt-6 hidden h-12 items-center gap-2 rounded-full border-2 border-blk-ink px-6 text-[16px] font-bold text-blk-ink transition-colors hover:bg-blk-ink hover:text-white small:inline-flex">
               All questions <span aria-hidden>→</span>
             </LocalizedClientLink>
@@ -55,5 +60,6 @@ export default function WhyKeenCares() {
         </div>
       </div>
     </section>
+    </>
   )
 }

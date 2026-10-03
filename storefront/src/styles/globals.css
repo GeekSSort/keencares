@@ -224,6 +224,13 @@ html {
 /* ---------- App-like feel on phones ---------- */
 :root { --kc-head: calc(52px + env(safe-area-inset-top)); }
 @media (min-width: 1024px) { :root { --kc-head: 143px; } }
+
+/* Home page, desktop: each section is one screen tall (the part below the sticky header) with its content
+   centred, so a section is seen whole without scrolling. Sizes inside use vh clamps to fit from ~800px tall;
+   it is a min-height, so on a shorter window a section grows instead of clipping. */
+@media (min-width: 1024px) {
+  .kc-screen { min-height: calc(100dvh - var(--kc-head)); display: flex; flex-direction: column; justify-content: center; scroll-margin-top: var(--kc-head); }
+}
 html { -webkit-tap-highlight-color: transparent; }
 a, button, [role="button"], label, summary, select { touch-action: manipulation; }
 @media (hover: none) {

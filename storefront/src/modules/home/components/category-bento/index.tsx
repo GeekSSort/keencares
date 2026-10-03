@@ -39,11 +39,11 @@ export default function CategoryBento({ categories }: { categories: BentoCategor
   const mobile = (i: number) => (hero && i === 0 ? "col-span-2 row-span-2" : (hero ? n - 1 : n) % 2 === 1 && i === n - 1 ? "col-span-2" : "")
 
   return (
-    <section className="py-7 small:py-24">
-      <div className="content-container">
+    <section className="kc-screen py-7 small:py-[clamp(24px,5vh,96px)]">
+      <div className="content-container w-full small:flex small:flex-1 small:flex-col">
         <div className="small:hidden"><SectionHead title="Shop by category" href="/categories" /></div>
-        <h2 className="hidden small:block kc-shout text-[96px] text-blk-ink">Shop by category</h2>
-        <ul className="mt-0 small:mt-12 grid grid-cols-2 small:grid-cols-12 auto-rows-[120px] small:auto-rows-[220px] gap-3 small:gap-4">
+        <h2 className="hidden small:block kc-shout text-[clamp(52px,10vh,96px)] text-blk-ink">Shop by category</h2>
+        <ul className="mt-0 small:mt-[clamp(16px,4vh,48px)] grid grid-cols-2 small:grid-cols-12 auto-rows-[120px] small:flex-1 small:[grid-auto-rows:minmax(120px,1fr)] gap-3 small:gap-4">
           {categories.map((c, i) => {
             const t = themeFor(c.handle)
             const big = hero && i === 0

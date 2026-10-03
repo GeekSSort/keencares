@@ -101,6 +101,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
         subtitle="What our customers reorder most"
         href="/store"
         products={bestSellerRail}
+        layout="carousel"
       />
       <CategoryBento
         categories={perCategory

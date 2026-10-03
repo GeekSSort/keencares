@@ -29,7 +29,7 @@ export default function ProductSection({
   const header = (
     <div className="flex items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
-        <h2 className={`kc-shout text-[52px] small:text-[88px] ${dark ? "text-white" : "text-blk-ink"}`}>{title}</h2>
+        <h2 className={`kc-shout text-[52px] small:text-[clamp(48px,9vh,88px)] ${dark ? "text-white" : "text-blk-ink"}`}>{title}</h2>
         {subtitle && (
           <p className={`mt-3 text-[16px] small:text-[18px] font-medium ${dark ? "text-white/70" : "text-blk-ink/70"}`}>{subtitle}</p>
         )}
@@ -39,7 +39,7 @@ export default function ProductSection({
 
   // "See all" sits under the products, not in the heading
   const seeAll = (onDark: boolean) => href && (
-    <div className="mt-6 flex justify-center small:mt-10">
+    <div className="mt-6 flex justify-center small:mt-[clamp(16px,3vh,40px)]">
       <LocalizedClientLink
         href={href}
         className={`inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border-2 px-8 text-[16px] font-bold transition-colors active:scale-[0.99] small:w-auto ${
@@ -68,8 +68,8 @@ export default function ProductSection({
     </div>
   )
   const deskWrap = (inner: React.ReactNode, foot?: React.ReactNode) => (
-    <div className={`hidden small:block py-24 ${dark ? "kc-light bg-blk-ink" : ""}`}>
-      <div className="content-container">{inner}{foot}</div>
+    <div className={`kc-screen hidden small:flex small:py-[clamp(24px,5vh,96px)] ${dark ? "kc-light bg-blk-ink" : ""}`}>
+      <div className="content-container w-full">{inner}{foot}</div>
     </div>
   )
 
