@@ -41,7 +41,7 @@ export default async function Footer() {
   const lastOfRest = contact.indexOf(rest[rest.length - 1])
 
   return (
-    <footer className="kc-light overflow-hidden bg-blk-ink text-white">
+    <footer className="overflow-hidden border-t-2 border-blk-ink bg-white text-blk-ink">
       {/* contact cards */}
       <div className="content-container pt-8 small:pt-16">
         <ul className={`grid grid-cols-2 gap-2.5 small:gap-3 ${contact.length === 4 ? "medium:grid-cols-4" : "medium:grid-cols-3"}`}>
@@ -70,22 +70,22 @@ export default async function Footer() {
 
       <div className="content-container grid grid-cols-1 gap-7 pt-8 small:grid-cols-12 small:gap-10 small:pt-16">
         <div className="text-center small:col-span-4 small:text-left">
-          <p className="kc-shout kc-bn text-balance text-[36px] text-blk-green [-webkit-text-stroke:2px_#fff] [paint-order:stroke_fill] small:text-[60px] small:[-webkit-text-stroke:3px_#fff]">সঠিক পণ্য, সঠিক যত্ন</p>
-          <p className="mx-auto mt-3 max-w-sm text-[15px] small:mx-0 small:mt-4 small:text-[16px] font-medium leading-relaxed text-white">
+          <p className="kc-shout kc-bn text-balance text-[36px] text-blk-green [-webkit-text-stroke:2px_rgb(var(--kc-ink))] [paint-order:stroke_fill] small:text-[60px] small:[-webkit-text-stroke:3px_rgb(var(--kc-ink))]">সঠিক পণ্য, সঠিক যত্ন</p>
+          <p className="mx-auto mt-3 max-w-sm text-[15px] small:mx-0 small:mt-4 small:text-[16px] font-medium leading-relaxed">
             Original supplements, health care, beauty and baby care - imported, checked and delivered across Bangladesh with cash on delivery.
           </p>
           <div className="mt-4 flex justify-center gap-2 small:mt-6 small:justify-start">
-            <a href={SITE.facebook} target="_blank" rel="noreferrer" aria-label="KeenCares on Facebook" className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-white/30 transition-colors hover:border-white hover:bg-white hover:text-blk-ink">
+            <a href={SITE.facebook} target="_blank" rel="noreferrer" aria-label="KeenCares on Facebook" className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink/30 transition-colors hover:border-blk-ink hover:bg-blk-ink hover:text-white">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M14 8h3V4h-3c-2.8 0-4 1.8-4 4.5V11H7v4h3v9h4v-9h3l1-4h-4V8.5c0-.3.2-.5.5-.5z" /></svg>
             </a>
-            <a href={SITE.instagram} target="_blank" rel="noreferrer" aria-label="KeenCares on Instagram" className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-white/30 transition-colors hover:border-white hover:bg-white hover:text-blk-ink">
+            <a href={SITE.instagram} target="_blank" rel="noreferrer" aria-label="KeenCares on Instagram" className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink/30 transition-colors hover:border-blk-ink hover:bg-blk-ink hover:text-white">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" /></svg>
             </a>
           </div>
         </div>
 
         <div className="text-center small:col-span-4 small:text-left">
-          <p className="mb-3 text-[14px] font-bold uppercase tracking-wide text-white">Shop</p>
+          <p className="mb-3 text-[14px] font-bold uppercase tracking-wide">Shop</p>
           <ul className="flex flex-wrap justify-center gap-2 small:justify-start" data-testid="footer-categories">
             {categories.map((c) => {
               const t = themeFor(c.handle)
@@ -93,10 +93,10 @@ export default async function Footer() {
                 <li key={c.id}>
                   <LocalizedClientLink
                     href={`/categories/${c.handle}`}
-                    className="inline-flex h-11 items-center gap-2 rounded-full bg-white/10 px-3.5 small:h-9 text-[14px] font-semibold transition-colors hover:bg-white hover:text-blk-ink"
+                    className="inline-flex h-11 items-center gap-2 rounded-full bg-blk-paper px-3.5 small:h-9 text-[14px] font-semibold transition-colors hover:bg-blk-ink hover:text-white"
                     data-testid="category-link"
                   >
-                    <span aria-hidden className="h-2.5 w-2.5 rounded-full ring-1 ring-white/40" style={{ background: t.bg === "#00873F" ? "#D4F53C" : t.bg }} />
+                    <span aria-hidden className="h-2.5 w-2.5 rounded-full ring-1 ring-blk-ink/30" style={{ background: t.bg === "#00873F" ? "#D4F53C" : t.bg }} />
                     {c.name}
                   </LocalizedClientLink>
                 </li>
@@ -111,11 +111,11 @@ export default async function Footer() {
             { title: "KeenCares", links: COMPANY },
           ].map((col) => (
             <div key={col.title}>
-              <p className="mb-4 text-[14px] font-bold uppercase tracking-wide text-white">{col.title}</p>
+              <p className="mb-4 text-[14px] font-bold uppercase tracking-wide">{col.title}</p>
               <ul className="flex flex-col text-[15px] font-medium small:gap-2.5">
                 {col.links.map((l) => (
                   <li key={l.href}>
-                    <LocalizedClientLink href={l.href} className="flex min-h-11 items-center underline-offset-4 transition-colors hover:text-blk-lime hover:underline small:min-h-0">{l.label}</LocalizedClientLink>
+                    <LocalizedClientLink href={l.href} className="flex min-h-11 items-center underline-offset-4 transition-colors hover:text-blk-leaf hover:underline small:min-h-0">{l.label}</LocalizedClientLink>
                   </li>
                 ))}
               </ul>
@@ -125,9 +125,9 @@ export default async function Footer() {
       </div>
 
       {/* payments + delivery */}
-      <div className="content-container mt-8 flex flex-col gap-6 border-t border-white/15 pt-6 medium:flex-row medium:items-center medium:justify-between">
+      <div className="content-container mt-8 flex flex-col gap-6 border-t border-blk-ink/15 pt-6 medium:flex-row medium:items-center medium:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 basis-full text-[13px] font-bold uppercase tracking-wide text-white medium:basis-auto">We accept</span>
+          <span className="mr-1 basis-full text-[13px] font-bold uppercase tracking-wide medium:basis-auto">We accept</span>
           <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border-2 border-blk-ink bg-blk-lime px-2 small:h-11 small:px-3 text-[12px] font-black text-blk-ink">
             <Icon name="cash" size={16} /> Cash on delivery
           </span>
@@ -140,12 +140,12 @@ export default async function Footer() {
           ].map(([label, file]) => (
             // official brand marks (80x80 SVG tiles), served from /public/payments
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={file} src={`/payments/${file}.svg`} alt={label} width={44} height={44} loading="lazy" className="h-9 w-9 rounded-lg border-2 border-blk-ink bg-white small:h-11 small:w-11" />
+            <img key={file} src={`/payments/${file}.svg`} alt={label} width={44} height={44} loading="lazy" className="h-9 w-9 rounded-lg border-2 border-blk-ink bg-[#fff] small:h-11 small:w-11" />
           ))}
         </div>
         {/* delivery fees as three pills, same language as the payment tiles */}
         <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 flex basis-full items-center gap-1.5 text-[13px] font-bold uppercase tracking-wide text-white medium:basis-auto">
+          <span className="mr-1 flex basis-full items-center gap-1.5 text-[13px] font-bold uppercase tracking-wide medium:basis-auto">
             <Icon name="truck" size={18} className="shrink-0" /> Delivery
           </span>
           {[
@@ -165,17 +165,17 @@ export default async function Footer() {
       </div>
 
       {/* giant wordmark */}
-      <p aria-hidden className="kc-shout mt-6 select-none small:mt-10 whitespace-nowrap text-center text-[22vw] leading-[0.78] text-blk-green [-webkit-text-stroke:max(3px,0.5vw)_#fff] [paint-order:stroke_fill]">
+      <p aria-hidden className="kc-shout mt-6 select-none small:mt-10 whitespace-nowrap text-center text-[22vw] leading-[0.78] text-blk-green [-webkit-text-stroke:max(3px,0.5vw)_rgb(var(--kc-ink))] [paint-order:stroke_fill]">
         keencares
       </p>
-      <div className="relative border-t border-white/15 bg-blk-ink">
-        <div className="content-container flex flex-col gap-2 py-5 text-[13px] text-white medium:flex-row medium:items-center medium:justify-between">
+      <div className="border-t border-blk-ink/15">
+        <div className="content-container flex flex-col gap-2 py-5 text-[13px] medium:flex-row medium:items-center medium:justify-between">
           <span>© {new Date().getFullYear()} KeenCares. All rights reserved.{licences.length ? ` · ${licences.join(" · ")}` : ""}</span>
           <span className="flex flex-wrap gap-x-4 gap-y-1">
-            <LocalizedClientLink href="/privacy" className="inline-flex min-h-11 items-center hover:text-white small:min-h-0">Privacy</LocalizedClientLink>
-            <LocalizedClientLink href="/terms" className="inline-flex min-h-11 items-center hover:text-white small:min-h-0">Terms</LocalizedClientLink>
-            <LocalizedClientLink href="/returns" className="inline-flex min-h-11 items-center hover:text-white small:min-h-0">Returns</LocalizedClientLink>
-            <LocalizedClientLink href="/contact" className="inline-flex min-h-11 items-center hover:text-white small:min-h-0">Contact</LocalizedClientLink>
+            <LocalizedClientLink href="/privacy" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-0">Privacy</LocalizedClientLink>
+            <LocalizedClientLink href="/terms" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-0">Terms</LocalizedClientLink>
+            <LocalizedClientLink href="/returns" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-0">Returns</LocalizedClientLink>
+            <LocalizedClientLink href="/contact" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-0">Contact</LocalizedClientLink>
           </span>
         </div>
       </div>
