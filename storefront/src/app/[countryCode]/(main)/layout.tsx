@@ -2,9 +2,11 @@ import { Metadata } from "next"
 
 import { retrieveCart } from "@lib/data/cart"
 import { retrieveCustomer } from "@lib/data/customer"
+import { getPopups } from "@lib/data/kc"
 import { itemCount } from "@lib/util/cart-groups"
 import { getBaseURL } from "@lib/util/env"
 import TabBar from "@modules/layout/components/app-shell/tab-bar"
+import PromoPopup from "@modules/layout/components/promo-popup"
 import MobileTopBar from "@modules/mobile/top-bar"
 import CartMismatchBanner from "@modules/layout/components/cart-mismatch-banner"
 import Footer from "@modules/layout/templates/footer"
@@ -15,7 +17,7 @@ export const metadata: Metadata = {
 }
 
 export default async function PageLayout(props: { children: React.ReactNode }) {
-  const [customer, cart] = await Promise.all([retrieveCustomer(), retrieveCart()])
+  const [customer, cart, popups] = await Promise.all([retrieveCustomer(), retrieveCart(), getPopups()])
 
   return (
     <>
@@ -31,6 +33,7 @@ export default async function PageLayout(props: { children: React.ReactNode }) {
         <Footer />
       </div>
       <TabBar bagCount={itemCount(cart)} />
+      <PromoPopup popups={popups} />
     </>
   )
 }

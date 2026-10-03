@@ -102,3 +102,17 @@ export async function getBanners() {
     .then((r) => r.banners)
     .catch(() => [] as PromoBanner[])
 }
+
+export type PromoPopupData = {
+  id: string; trigger: "delay" | "exit_intent" | "after_order"; delay_seconds: number; pages: string[]; frequency_days: number
+  headline: string; body: string | null; image: string | null; code: string | null; cta_label: string | null; cta_url: string | null
+  theme: "green" | "lime" | "ink"
+}
+
+/** Popups that are live right now (cached for a minute). The PromoPopup component decides which one to show and when. */
+export async function getPopups() {
+  return sdk.client
+    .fetch<{ popups: PromoPopupData[] }>("/store/popups", { next: { revalidate: 60, tags: ["popups"] }, cache: "force-cache" })
+    .then((r) => r.popups)
+    .catch(() => [] as PromoPopupData[])
+}
