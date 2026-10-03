@@ -5,7 +5,7 @@ import { Icon } from "@modules/common/icons/kc-icons"
 import QuickAdd from "@modules/products/components/quick-add"
 import Image from "next/image"
 import { ReactNode, useEffect, useRef, useState } from "react"
-import type { BundleTileData, DealTileData, HeroProduct } from "./hero-stage"
+import type { BundleTileData, CatSlide, DealTileData, HeroProduct } from "./hero-stage"
 
 const bleed = "-mx-4 px-4 xsmall:-mx-6 xsmall:px-6 scroll-px-4 xsmall:scroll-px-6"
 const GAP = 12
@@ -50,7 +50,10 @@ export default function MobileHero({
   deal,
   bundle,
   categories,
+  cats = [],
 }: {
+  /** category banners: the same slides the desktop hero shows */
+  cats?: CatSlide[]
   featured: HeroProduct[]
   deal: DealTileData | null
   bundle: BundleTileData | null
@@ -143,6 +146,36 @@ export default function MobileHero({
         </Banner>
       ),
     })
+
+  for (const c of cats) {
+    const parts = c.name.split(" & ")
+    const dark = c.theme.fg === "#FFFFFF"
+    slides.push({
+      key: c.handle,
+      node: (
+        <Banner
+          bg={c.theme.bg}
+          fg={c.theme.fg}
+          blob={c.theme.accent}
+          label={c.name}
+          visual={
+            <div className="flex -space-x-3">
+              {c.products.slice(0, 2).map((p, n) => (
+                <LocalizedClientLink key={p.handle} href={`/products/${p.handle}`} aria-label={`${p.title}${p.price ? `, ${p.price}` : ""}`} className={`${circle} h-[76px] w-[76px] active:scale-95`} style={{ rotate: `${n ? 6 : -6}deg`, marginTop: n ? 28 : 0 }}>
+                  <Image src={p.thumbnail} alt="" fill sizes="96px" className="rounded-full object-contain p-[14%] mix-blend-multiply" />
+                  {p.price && <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-blk-ink bg-blk-lime px-2 text-[12px] font-black text-blk-ink">{p.price}</span>}
+                </LocalizedClientLink>
+              ))}
+            </div>
+          }
+        >
+          <Head lines={parts.length > 1 ? [parts[0] + " &", parts[1]] : [c.name]} />
+          {c.description && <p className="mt-1.5 line-clamp-2 text-[14px] font-semibold leading-snug">{c.description}</p>}
+          <LocalizedClientLink href={`/categories/${c.handle}`} className={`${cta} ${dark ? "bg-blk-lime text-blk-ink" : "bg-blk-ink text-white"}`}>Shop now <span aria-hidden>→</span></LocalizedClientLink>
+        </Banner>
+      ),
+    })
+  }
 
   const step = () => {
     const first = track.current?.children[0] as HTMLElement | undefined

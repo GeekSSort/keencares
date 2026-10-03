@@ -5,8 +5,8 @@ import { Icon, IconName } from "@modules/common/icons/kc-icons"
 import { useParams, usePathname } from "next/navigation"
 
 /**
- * Phones only: iOS-style tab bar. Each tab is a screen (Search opens the full-screen
- * search). Translucent material, hairline top edge, tinted active tab, bag badge.
+ * Phones only: the app tab bar. Each tab is a screen (Search opens the full-screen search).
+ * A solid ink bar in both themes; the active tab sits on a lime pill, like the shop's buttons.
  */
 export default function TabBar({ bagCount }: { bagCount: number; categories?: unknown }) {
   const pathname = usePathname()
@@ -29,16 +29,16 @@ export default function TabBar({ bagCount }: { bagCount: number; categories?: un
     <nav
       aria-label="App navigation"
       style={{ viewTransitionName: "kc-tabbar" }}
-      className="fixed inset-x-0 bottom-0 z-[60] border-t border-blk-ink/10 bg-white/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150 small:hidden"
+      className="kc-light fixed inset-x-0 bottom-0 z-[60] rounded-t-[20px] bg-blk-ink pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_0_rgba(255,255,255,0.14)] small:hidden"
     >
       <ul className="grid h-[54px] grid-cols-5">
         {tabs.map((t) => {
           const inner = (
-            <span className={`relative flex h-full flex-col items-center justify-center gap-[3px] text-[12px] font-semibold transition-colors ${t.active ? "text-blk-leaf" : "text-blk-ink/70"}`}>
-              <span className="relative">
-                <Icon name={t.icon} size={25} className={`transition-transform duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] ${t.active ? "scale-105 [stroke-width:2.1]" : ""}`} />
+            <span className={`relative flex h-full flex-col items-center justify-center gap-[2px] text-[12px] transition-colors ${t.active ? "font-bold text-[#BDEB3B]" : "font-semibold text-[#FFFFFF]/75"}`}>
+              <span className={`relative flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-300 ${t.active ? "bg-[#BDEB3B] text-[#10201A]" : ""}`}>
+                <Icon name={t.icon} size={22} className={t.active ? "[stroke-width:2.1]" : ""} />
                 {!!t.badge && (
-                  <span key={t.badge} className="absolute -right-2.5 -top-1.5 min-w-[18px] rounded-full bg-blk-green px-1 text-center text-[12px] font-bold leading-[18px] text-white ring-2 ring-white motion-safe:animate-kc-pop">
+                  <span key={t.badge} className="absolute -top-1.5 right-0 min-w-[18px] rounded-full bg-[#BDEB3B] px-1 text-center text-[12px] font-bold leading-[18px] text-[#10201A] ring-2 ring-[#10201A] motion-safe:animate-kc-pop">
                     {t.badge}
                   </span>
                 )}

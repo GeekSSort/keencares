@@ -24,9 +24,9 @@ export default function WhyKeenCares() {
         <div className="small:hidden"><SectionHead title="Why KeenCares" /></div>
         <h2 className="kc-shout hidden text-[clamp(52px,10vh,96px)] text-blk-ink small:block">Why KeenCares</h2>
         <p className="kc-bn mt-3 hidden text-[20px] text-blk-ink/70 small:block">সঠিক পণ্য, সঠিক যত্ন</p>
-        <ul className="grid grid-cols-2 gap-3 small:mt-[clamp(16px,4vh,48px)] small:grid-cols-3 small:gap-4">
+        <ul tabIndex={0} aria-label="Why shop with KeenCares" className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 xsmall:-mx-6 xsmall:scroll-px-6 xsmall:px-6 small:mx-0 small:mt-[clamp(16px,4vh,48px)] small:grid small:grid-cols-3 small:gap-4 small:overflow-visible small:px-0 small:pb-0">
           {POINTS.map((p) => (
-            <li key={p.title} className={`rounded-2xl border-2 border-blk-ink p-3.5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-1 small:rounded-[28px] small:p-6 ${p.bg}`}>
+            <li key={p.title} className={`w-[62%] shrink-0 snap-start small:w-auto rounded-2xl border-2 border-blk-ink p-3.5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-1 small:rounded-[28px] small:p-6 ${p.bg}`}>
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-blk-ink small:h-12 small:w-12" aria-hidden><Icon name={p.icon} size={20} /></span>
               <p className="mt-3 text-[16px] font-black leading-tight small:mt-5 small:text-[28px]">{p.title}</p>
               <p className="mt-1 text-[14px] font-medium leading-snug small:mt-2 small:text-[16px]">{p.text}</p>

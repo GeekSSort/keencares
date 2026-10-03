@@ -101,13 +101,19 @@ function DefaultBar({ back }: { back: boolean }) {
         ) : (
           <span />
         )}
-        <p
-          className={`truncate text-center text-[16px] font-semibold transition-all duration-200 ${collapsed ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"}`}
-          aria-hidden={!collapsed}
-        >
-          {title}
-        </p>
-        <span />
+        {/* the logo fills the bar until the page title scrolls under it, so the bar is never an empty white strip */}
+        <div className="relative flex h-full min-w-0 items-center justify-center">
+          <BrandLogo className={`h-8 w-auto transition-all duration-200 ${collapsed ? "-translate-y-1 opacity-0" : "opacity-100"}`} />
+          <p
+            className={`absolute inset-x-0 truncate text-center text-[16px] font-semibold transition-all duration-200 ${collapsed ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"}`}
+            aria-hidden={!collapsed}
+          >
+            {title}
+          </p>
+        </div>
+        <a href={`tel:${SITE.phone}`} aria-label={`Call KeenCares, ${SITE.hours}`} className={iconBtn}>
+          <Icon name="phone" size={22} />
+        </a>
       </div>
     </header>
   )

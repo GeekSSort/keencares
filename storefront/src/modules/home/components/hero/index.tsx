@@ -94,9 +94,9 @@ export default function Hero({
 }) {
   const { deal, featured } = pickHero(pool, lead)
   const bun = pickBundle(bundles)
-  const cats: CatSlide[] = categories
-    .filter((c) => c.handle !== "supplements" && c.products.filter((p) => p.thumbnail).length >= 3)
-    .slice(0, 4)
+  // every category that has photos gets a banner; the desktop stage shows the first four
+  const allCats: CatSlide[] = categories
+    .filter((c) => c.handle !== "sexual-wellness" && c.products.filter((p) => p.thumbnail).length >= 2)
     .map((c) => ({
       handle: c.handle,
       name: c.name,
@@ -104,12 +104,14 @@ export default function Hero({
       theme: themeFor(c.handle),
       products: c.products.filter((p) => p.thumbnail).slice(0, 3).map(heroProduct),
     }))
+  const cats = allCats.filter((c) => c.handle !== "supplements" && c.products.length >= 3).slice(0, 4)
   return (
     <>
       <MobileHero
         featured={featured}
         deal={deal}
         bundle={bun}
+        cats={allCats}
         categories={categories.flatMap((c) => {
           const thumbnail = c.products.find((p) => p.thumbnail)?.thumbnail
           return thumbnail ? [{ handle: c.handle, name: c.name, thumbnail, tint: themeFor(c.handle).tint }] : []
