@@ -67,7 +67,7 @@ export default function VideoReels({ videos, poster, extras = [], autoplay = fal
             <li className="snap-start shrink-0">
               <button
                 onClick={() => setOpen(i)}
-                className={`group relative block aspect-[9/16] w-[150px] small:w-[230px] overflow-hidden rounded-[18px] small:rounded-[28px] border-2 border-blk-ink ${colours[i % colours.length]} text-left shadow-[5px_5px_0_rgb(var(--kc-shadow))] transition-all duration-500 hover:-translate-y-1.5 hover:-rotate-1 motion-safe:animate-kc-fade-up`}
+                className={`group relative block aspect-[9/16] ${extras.length ? "w-[190px]" : "w-[150px]"} small:w-[230px] overflow-hidden rounded-[18px] small:rounded-[28px] border-2 border-blk-ink ${colours[i % colours.length]} text-left shadow-[5px_5px_0_rgb(var(--kc-shadow))] transition-all duration-500 hover:-translate-y-1.5 hover:-rotate-1 motion-safe:animate-kc-fade-up`}
                 style={{ animationDelay: `${i * 90}ms` }}
                 aria-label={`Play video: ${vid.title || `video ${i + 1}`}`}
               >

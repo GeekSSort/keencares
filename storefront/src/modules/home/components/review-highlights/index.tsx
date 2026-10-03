@@ -19,9 +19,10 @@ export default function ReviewHighlights({ reviews, videos }: { reviews: HomeRev
   })
   if (!reviews.length && !reels.length) return null
 
-  // as tall as the video card beside it (the row stretches), a little wider so the text has room
+  // as tall as the video card beside it (the row stretches). Phones: the same width as the video card too;
+  // desktop: a little wider so the text has room
   const cards = reviews.map((r) => (
-    <article key={r.id} className="flex w-[230px] flex-col rounded-[18px] border-2 border-blk-ink bg-white p-4 small:w-[340px] small:rounded-[28px] small:p-6">
+    <article key={r.id} className="flex w-[190px] flex-col overflow-hidden rounded-[18px] max-small:aspect-[9/16] border-2 border-blk-ink bg-white p-3.5 small:w-[340px] small:rounded-[28px] small:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span role="img" aria-label={`${r.rating} out of 5 stars`}><Stars value={r.rating} size={18} /></span>
         {r.verified && (
