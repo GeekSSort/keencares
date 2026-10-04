@@ -3,15 +3,16 @@ import { Button, Drawer, Input, Text, toast } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { taka } from "../lib/kc"
+import { T, useT } from "../lib/lang"
 import { sdk } from "../lib/sdk"
 
-type Payment = "cash" | "bkash" | "card"
+type Payment = "cash" | "bkash" | "card" | "due"
 type ReturnOrder = {
   id: string; display_id: number; created_at: string; canceled: boolean; counter: boolean; payment: Payment | null
-  name: string; phone: string | null; total: number; paid: number; refunded: number
+  name: string; phone: string | null; total: number; paid: number; refunded: number; due_left: number
   items: { id: string; title: string; variant_title: string | null; thumbnail: string | null; quantity: number; returned: number; returnable: number; unit_refund: number; line_total: number; remaining: number }[]
 }
-const REFUND_BY: { key: Payment; label: string }[] = [{ key: "cash", label: "Cash" }, { key: "bkash", label: "bKash" }, { key: "card", label: "Card" }]
+const REFUND_BY: { key: Payment; label: string; bn: string }[] = [{ key: "cash", label: "Cash", bn: "নগদ" }, { key: "bkash", label: "bKash", bn: "বিকাশ" }, { key: "card", label: "Card", bn: "কার্ড" }]
 // the same formula as lineRefund() in backend/src/lib/finance.ts; the server works the real amount out again
 const lineRefund = (lineTotal: number, remaining: number, quantity: number) => (remaining <= 0 || quantity <= 0 ? 0 : Math.round(((lineTotal * Math.min(quantity, remaining)) / remaining) * 100) / 100)
 const tap = "outline-none transition-[background-color,transform] duration-150 focus-visible:shadow-borders-focus active:scale-[0.97]"
@@ -22,6 +23,7 @@ const tap = "outline-none transition-[background-color,transform] duration-150 f
  */
 export function CounterReturn({ code: scanned, onClose }: { code: string; onClose: () => void }) {
   const qc = useQueryClient()
+  const t = useT()
   // "?" opens the drawer with no receipt yet (the Return button); the cashier then scans or types one
   const [code, setCode] = useState("")
   const [typed, setTyped] = useState("")
@@ -36,7 +38,7 @@ export function CounterReturn({ code: scanned, onClose }: { code: string; onClos
   })
   const o = order.data
   // start from nothing selected, and refund the way the customer paid
-  useEffect(() => { setQty({}); if (o?.payment) setBy(o.payment) }, [o?.id])
+  useEffect(() => { setQty({}); if (o) setBy(o.due_left > 0 ? "due" : o.payment && o.payment !== "due" ? o.payment : "cash") }, [o?.id])
 
   const picked = (o?.items || []).filter((i) => qty[i.id] > 0).map((i) => ({ id: i.id, quantity: qty[i.id] }))
   const left = o ? Math.max(0, o.paid - o.refunded) : 0
@@ -46,45 +48,45 @@ export function CounterReturn({ code: scanned, onClose }: { code: string; onClos
   const save = useMutation({
     mutationFn: () => sdk.client.fetch<{ refunded: number; warning?: string }>("/admin/kc/counter/returns", { method: "POST", body: { order_id: o!.id, items: picked, refund_by: by } }),
     onSuccess: (r) => {
-      if (r.warning) toast.warning("Return saved", { description: r.warning })
-      else toast.success(`Give back ${taka(r.refunded)}`, { description: `Return saved on KC-${o!.display_id}. The items are back in stock.` })
+      if (r.warning) toast.warning(t("Return saved", "ফেরত সেভ হয়েছে"), { description: r.warning })
+      else toast.success(by === "due" ? t(`${taka(r.refunded)} taken off what they owe`, `বাকি থেকে ${taka(r.refunded)} বাদ গেছে`) : t(`Give back ${taka(r.refunded)}`, `${taka(r.refunded)} ফেরত দিন`), { description: t(`Return saved on KC-${o!.display_id}. The items are back in stock.`, `KC-${o!.display_id}-এ ফেরত সেভ হয়েছে। মাল আবার স্টকে উঠেছে।`) })
       for (const key of ["kc-counter", "kc-counter-items", "kc-stock", "kc-dashboard", "kc-counter-return"]) qc.invalidateQueries({ queryKey: [key] })
       onClose()
     },
-    onError: (e: any) => toast.error("Return not saved", { description: e.message }),
+    onError: (e: any) => toast.error(t("Return not saved", "ফেরত সেভ হয়নি"), { description: e.message }),
   })
 
   return (
     <Drawer open={!!scanned} onOpenChange={(open) => { if (!open) onClose() }}>
       <Drawer.Content>
         <Drawer.Header>
-          <Drawer.Title>{o ? `Return on KC-${o.display_id}` : "Return"}</Drawer.Title>
+          <Drawer.Title>{o ? t(`Return on KC-${o.display_id}`, `KC-${o.display_id}-এর ফেরত`) : t("Return", "ফেরত")}</Drawer.Title>
         </Drawer.Header>
         <Drawer.Body className="flex flex-col gap-4 overflow-y-auto">
           <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { setCode(typed.trim().toUpperCase()); setTyped("") } }}>
-            <div className="flex-1"><Input autoFocus={!code} autoComplete="off" placeholder="Scan the receipt, or type its number (KC-209)" aria-label="Receipt number" value={typed} onChange={(e) => setTyped(e.target.value)} /></div>
-            <Button type="submit" variant="secondary">Find</Button>
+            <div className="flex-1"><Input autoFocus={!code} autoComplete="off" placeholder={t("Scan the receipt, or type its number (KC-209)", "রসিদ স্ক্যান করুন, অথবা নম্বর লিখুন (KC-209)")} aria-label={t("Receipt number", "রসিদ নম্বর")} value={typed} onChange={(e) => setTyped(e.target.value)} /></div>
+            <Button type="submit" variant="secondary"><T en="Find" bn="খুঁজুন" /></Button>
           </form>
           {!code ? null : order.isLoading ? (
-            <Text size="small" className="text-ui-fg-muted">Looking up {code}</Text>
+            <Text size="small" className="text-ui-fg-muted">{t(`Looking up ${code}`, `${code} খোঁজা হচ্ছে`)}</Text>
           ) : order.isError || !o ? (
             <div className="rounded-xl bg-ui-tag-red-bg px-4 py-3">
-              <Text size="small" weight="plus">No order found for {code}</Text>
-              <Text size="small">{(order.error as any)?.message || "Scan the barcode on the receipt again, or type its number."}</Text>
+              <Text size="small" weight="plus">{t(`No order found for ${code}`, `${code} নম্বরে কোনো অর্ডার পাওয়া যায়নি`)}</Text>
+              <Text size="small">{(order.error as any)?.message || t("Scan the barcode on the receipt again, or type its number.", "রসিদের বারকোড আবার স্ক্যান করুন, অথবা নম্বর লিখুন।")}</Text>
             </div>
           ) : (
             <>
               <div className="rounded-xl bg-ui-bg-subtle px-4 py-3 tabular-nums">
-                <Text size="small" weight="plus">{o.counter ? "Counter sale" : "Website order"} · {new Date(o.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</Text>
-                <Text size="small" className="text-ui-fg-subtle">{[o.name && o.name !== "Walk-in customer" ? o.name : "", o.phone].filter(Boolean).join(" · ") || "Walk-in customer"}</Text>
-                <Text size="small" className="text-ui-fg-subtle">Paid {taka(o.paid)}{o.refunded ? ` · already refunded ${taka(o.refunded)}` : ""}</Text>
+                <Text size="small" weight="plus">{o.counter ? t("Counter sale", "কাউন্টার বিক্রি") : t("Website order", "ওয়েবসাইটের অর্ডার")} · {new Date(o.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</Text>
+                <Text size="small" className="text-ui-fg-subtle">{[o.name && o.name !== "Walk-in customer" ? o.name : "", o.phone].filter(Boolean).join(" · ") || t("Walk-in customer", "দোকানে আসা ক্রেতা")}</Text>
+                <Text size="small" className="text-ui-fg-subtle">{o.due_left > 0 ? t(`Sold for ${taka(o.paid)} · still owes ${taka(o.due_left)}`, `বিক্রি ${taka(o.paid)} · এখনো বাকি ${taka(o.due_left)}`) : t(`Paid ${taka(o.paid)}`, `দিয়েছে ${taka(o.paid)}`)}{o.refunded ? t(` · already refunded ${taka(o.refunded)}`, ` · আগে ফেরত দেওয়া ${taka(o.refunded)}`) : ""}</Text>
               </div>
               {o.canceled ? (
-                <Text size="small" className="rounded-xl bg-ui-tag-red-bg px-4 py-3">This order was cancelled, so nothing can be returned on it.</Text>
+                <Text size="small" className="rounded-xl bg-ui-tag-red-bg px-4 py-3"><T en="This order was cancelled, so nothing can be returned on it." bn="এই অর্ডার বাতিল হয়েছে, তাই এতে কিছু ফেরত নেওয়া যাবে না।" /></Text>
               ) : nothingLeft ? (
-                <Text size="small" className="rounded-xl bg-ui-tag-orange-bg px-4 py-3">{o.items.some((i) => i.returned) ? "Everything on this receipt has already been returned." : "Nothing on this order has been handed over yet, so there is nothing to return."}</Text>
+                <Text size="small" className="rounded-xl bg-ui-tag-orange-bg px-4 py-3">{o.items.some((i) => i.returned) ? t("Everything on this receipt has already been returned.", "এই রসিদের সব মাল আগেই ফেরত নেওয়া হয়েছে।") : t("Nothing on this order has been handed over yet, so there is nothing to return.", "এই অর্ডারের কিছুই এখনো ক্রেতাকে দেওয়া হয়নি, তাই ফেরতের কিছু নেই।")}</Text>
               ) : (
-                <Text size="small" className="text-ui-fg-subtle">Choose how many of each product the customer brought back.</Text>
+                <Text size="small" className="text-ui-fg-subtle"><T en="Choose how many of each product the customer brought back." bn="ক্রেতা কোন পণ্য কয়টি ফেরত এনেছে, বেছে নিন।" /></Text>
               )}
               <div className="divide-y divide-dashed divide-ui-border-base">
                 {o.items.map((i) => {
@@ -94,13 +96,13 @@ export function CounterReturn({ code: scanned, onClose }: { code: string; onClos
                       <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white shadow-borders-base">{i.thumbnail && <img src={i.thumbnail} alt="" className="h-full w-full object-contain" />}</div>
                       <div className="min-w-0 flex-1">
                         <p className="txt-compact-small-plus line-clamp-2 text-ui-fg-base">{i.title}{i.variant_title ? ` · ${i.variant_title}` : ""}</p>
-                        <p className="txt-compact-xsmall tabular-nums text-ui-fg-muted">Bought {i.quantity}{i.remaining > 0 ? ` · ${taka(i.unit_refund)} each` : ""}{i.returned ? ` · ${i.returned} already returned` : ""}</p>
+                        <p className="txt-compact-xsmall tabular-nums text-ui-fg-muted">{t(`Bought ${i.quantity}`, `কিনেছে ${i.quantity}টি`)}{i.remaining > 0 ? t(` · ${taka(i.unit_refund)} each`, ` · ${taka(i.unit_refund)} প্রতিটি`) : ""}{i.returned ? t(` · ${i.returned} already returned`, ` · ${i.returned}টি আগেই ফেরত`) : ""}</p>
                       </div>
                       {i.returnable > 0 && !o.canceled && (
                         <div className="flex shrink-0 items-center rounded-full bg-ui-bg-subtle">
-                          <button type="button" aria-label={`One fewer ${i.title}`} disabled={n <= 0} onClick={() => setQty((q) => ({ ...q, [i.id]: n - 1 }))} className={`flex h-9 w-9 items-center justify-center rounded-full hover:bg-ui-bg-subtle-hover disabled:opacity-40 ${tap}`}><Minus /></button>
-                          <span className="txt-compact-small-plus w-7 text-center tabular-nums" aria-label={`${n} of ${i.title} to return`}>{n}</span>
-                          <button type="button" aria-label={`One more ${i.title}`} disabled={n >= i.returnable} onClick={() => setQty((q) => ({ ...q, [i.id]: n + 1 }))} className={`flex h-9 w-9 items-center justify-center rounded-full hover:bg-ui-bg-subtle-hover disabled:opacity-40 ${tap}`}><Plus /></button>
+                          <button type="button" aria-label={t(`One fewer ${i.title}`, `${i.title} একটি কম`)} disabled={n <= 0} onClick={() => setQty((q) => ({ ...q, [i.id]: n - 1 }))} className={`flex h-9 w-9 items-center justify-center rounded-full hover:bg-ui-bg-subtle-hover disabled:opacity-40 ${tap}`}><Minus /></button>
+                          <span className="txt-compact-small-plus w-7 text-center tabular-nums" aria-label={t(`${n} of ${i.title} to return`, `${i.title} ${n}টি ফেরত`)}>{n}</span>
+                          <button type="button" aria-label={t(`One more ${i.title}`, `${i.title} আরও একটি`)} disabled={n >= i.returnable} onClick={() => setQty((q) => ({ ...q, [i.id]: n + 1 }))} className={`flex h-9 w-9 items-center justify-center rounded-full hover:bg-ui-bg-subtle-hover disabled:opacity-40 ${tap}`}><Plus /></button>
                         </div>
                       )}
                     </div>
@@ -109,14 +111,14 @@ export function CounterReturn({ code: scanned, onClose }: { code: string; onClos
               </div>
               {!!picked.length && (
                 <div className="space-y-3">
-                  <div role="radiogroup" aria-label="Give the money back by" className="grid grid-cols-3 gap-2">
-                    {REFUND_BY.map((p) => (
+                  <div role="radiogroup" aria-label={t("Give the money back by", "কীভাবে টাকা ফেরত দেবেন")} className={`grid gap-2 ${o.due_left > 0 ? "grid-cols-4" : "grid-cols-3"}`}>
+                    {[...REFUND_BY, ...(o.due_left > 0 ? [{ key: "due" as Payment, label: "Off what they owe", bn: "বাকি থেকে বাদ" }] : [])].map((p) => (
                       <button key={p.key} type="button" role="radio" aria-checked={by === p.key} onClick={() => setBy(p.key)}
-                        className={`txt-compact-small-plus rounded-xl py-3 ${tap} ${by === p.key ? "bg-ui-bg-highlight text-ui-fg-interactive shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-subtle text-ui-fg-subtle hover:bg-ui-bg-subtle-hover"}`}>{p.label}</button>
+                        className={`txt-compact-small-plus rounded-xl py-3 ${tap} ${by === p.key ? "bg-ui-bg-highlight text-ui-fg-interactive shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-subtle text-ui-fg-subtle hover:bg-ui-bg-subtle-hover"}`}>{t(p.label, p.bn)}</button>
                     ))}
                   </div>
                   <div className="flex items-center justify-between rounded-xl bg-[#BDEB3B] px-4 py-3 tabular-nums text-[#10201A]">
-                    <span className="txt-compact-small-plus">Money to give back</span>
+                    <span className="txt-compact-small-plus">{by === "due" ? t("Taken off what they owe", "বাকি থেকে বাদ যাবে") : t("Money to give back", "ফেরত দিতে হবে")}</span>
                     <span className="text-[24px] font-semibold leading-none">{taka(refund)}</span>
                   </div>
                 </div>
@@ -125,8 +127,8 @@ export function CounterReturn({ code: scanned, onClose }: { code: string; onClos
           )}
         </Drawer.Body>
         <Drawer.Footer>
-          <Button variant="secondary" onClick={onClose}>Close</Button>
-          <Button disabled={!picked.length || save.isPending} isLoading={save.isPending} onClick={() => save.mutate()}>Confirm return{picked.length ? ` · ${taka(refund)}` : ""}</Button>
+          <Button variant="secondary" onClick={onClose}><T en="Close" bn="বন্ধ" /></Button>
+          <Button disabled={!picked.length || save.isPending} isLoading={save.isPending} onClick={() => save.mutate()}>{t("Confirm return", "ফেরত নিশ্চিত")}{picked.length ? ` · ${taka(refund)}` : ""}</Button>
         </Drawer.Footer>
       </Drawer.Content>
     </Drawer>

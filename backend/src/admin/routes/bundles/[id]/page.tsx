@@ -168,7 +168,8 @@ const BundleEditor = () => {
           <Text size="xsmall" className="mt-2 text-ui-fg-muted">The shop always uses today's price (including sales) and applies the bundle discount on top.</Text>
         </div>
       </Container>
-      <div className="flex justify-end">
+      <div className="flex items-center justify-end gap-3">
+        {(items.length < 2 || !(form.title || "").trim()) && <Text size="small" className="text-ui-fg-muted">{!(form.title || "").trim() ? "Give the bundle a name" : "Add at least two products"} to save.</Text>}
         <Button isLoading={save.isPending} disabled={items.length < 2 || !(form.title || "").trim()} onClick={() => save.mutate()}>Save bundle</Button>
       </div>
     </div>

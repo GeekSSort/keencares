@@ -1,5 +1,10 @@
 import type { AuthenticatedMedusaRequest, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { record, tk } from "../../../../../lib/activity"
+import { SMS } from "../../../../../lib/bd"
 import { cashHistory, cashState, closeCash } from "../../../../../lib/cashup"
+import { dashboard } from "../../../../../lib/dashboard"
+import { getRules } from "../../../../../lib/shop-rules"
+import { sendSms } from "../../../../../lib/sms"
 import { CashClosingBodyType } from "../validators"
 
 /** GET /admin/kc/counter/closing — what the drawer should hold now, and the last closings. */
@@ -9,5 +14,16 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
 
 /** POST /admin/kc/counter/closing — save a count of the drawer. */
 export async function POST(req: AuthenticatedMedusaRequest<CashClosingBodyType>, res: MedusaResponse) {
-  res.status(201).json({ closing: await closeCash(req.scope, req.validatedBody, req.auth_context?.actor_id) })
+  const closing = await closeCash(req.scope, req.validatedBody, req.auth_context?.actor_id)
+  const diff = Number(closing.difference)
+  await record(req, "closing.add", "Day closed", `Counted ${tk(Number(closing.counted))}, expected ${tk(Number(closing.expected))}: ${diff === 0 ? "matched" : `${tk(Math.abs(diff))} ${diff < 0 ? "short" : "over"}`}`)
+  res.status(201).json({ closing })
+  // the owner's end-of-day text: sent after the answer, so a slow SMS never holds the cashier up; it never throws
+  try {
+    const { owner_phone } = await getRules(req.scope)
+    if (owner_phone) {
+      const d = await dashboard(req.scope)
+      await sendSms(req.scope, owner_phone, SMS.dayClosed({ sales: d.today.total, orders: d.today.orders, profit: d.profit.today.profit, diff }), "day-closed")
+    }
+  } catch (e: any) { console.error(`[closing] owner SMS: ${e.message}`) }
 }

@@ -9,7 +9,11 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const expenses = await kc(req.scope).listExpenses({ spent_on: { $gte: `${month}-01`, $lte: `${month}-31` } } as any, { order: { spent_on: "DESC", created_at: "DESC" }, take: 2000 })
   const by_category: Record<string, number> = {}
   for (const e of expenses) by_category[e.category] = (by_category[e.category] || 0) + Number(e.amount)
-  res.json({ month, expenses, total: expenses.reduce((s, e) => s + Number(e.amount), 0), by_category })
+  // what each kind of expense cost the last time, so a regular one (rent, salaries) is one tap to enter again
+  const recent = await kc(req.scope).listExpenses({}, { order: { spent_on: "DESC", created_at: "DESC" }, take: 300, select: ["category", "amount"] })
+  const last: Record<string, number> = {}
+  for (const e of recent) if (last[e.category] === undefined) last[e.category] = Number(e.amount)
+  res.json({ month, expenses, total: expenses.reduce((s, e) => s + Number(e.amount), 0), by_category, last })
 }
 
 /** POST /admin/kc/expenses */

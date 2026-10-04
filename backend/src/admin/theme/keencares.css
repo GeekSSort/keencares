@@ -100,16 +100,21 @@ aside nav .gap-y-1 > div:has(> div > a[href$="/counter"]) { order: 11; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/app/orders"]) { order: 12; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/support"]) { order: 13; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/expenses"]) { order: 14; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/app/tax"]) { order: 15; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/history"]) { order: 16; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/app/products"]) { order: 20; }           /* Catalogue */
 aside nav .gap-y-1 > div:has(> div > a[href$="/stock"]) { order: 21; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/purchases"]) { order: 21; }
 /* Medusa's own Inventory page is replaced in the menu by the simpler Stock page; it is still there at /inventory (Stock > Advanced) */
 aside nav .gap-y-1 > div:has(> div > a[href$="/app/inventory"]) { display: none; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/bundles"]) { order: 22; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/price-lists"]) { order: 23; }
+/* selling and old prices are set on the Inventory page; Medusa's Price Lists screen stays reachable at /app/price-lists */
+aside nav .gap-y-1 > div:has(> div > a[href$="/price-lists"]) { display: none; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/reviews"]) { order: 24; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/customers"]) { order: 30; }             /* Customers and marketing */
-aside nav .gap-y-1 > div:has(> div > a[href$="/promotions"]) { order: 31; }
+/* the short Discount codes page stands in for Medusa's Promotions screens (still reachable from it as "More options") */
+aside nav .gap-y-1 > div:has(> div > a[href$="/promotions"]) { display: none; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/discounts"]) { order: 31; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/banners"]) { order: 32; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/popups"]) { order: 33; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/blog"]) { order: 34; }

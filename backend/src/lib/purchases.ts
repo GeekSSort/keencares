@@ -1,16 +1,17 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
-import { dhakaDay } from "./bd"
-import { costOf, setCost, setStock } from "./counter"
-import { averageCost, purchaseTotal } from "./finance"
+import { dhakaDay, dhakaMidnight } from "./bd"
+import { costOf, LOW_STOCK, setCost, setExpiry, setPrice, setStock } from "./counter"
+import { averageCost, countsAsSale, purchaseTotal } from "./finance"
 import { kc } from "./reviews"
 
 export type PurchaseInput = {
   supplier: string
   bought_on: string
   invoice_no?: string | null
-  items: { variant_id: string; quantity: number; cost: number }[]
+  items: { variant_id: string; quantity: number; cost: number; price?: number | null; expiry?: string | null }[]
   paid: number
+  tax?: number | null
   note?: string | null
 }
 
@@ -23,7 +24,7 @@ export async function receivePurchase(container: MedusaContainer, input: Purchas
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
     entity: "variant",
-    fields: ["id", "title", "metadata", "manage_inventory", "product.title", "inventory_items.inventory.location_levels.stocked_quantity"],
+    fields: ["id", "title", "metadata", "manage_inventory", "product.id", "product.title", "inventory_items.inventory.location_levels.stocked_quantity"],
     filters: { id: input.items.map((i) => i.variant_id) },
   })
   const variants = new Map((data as any[]).map((v) => [v.id, v]))
@@ -31,7 +32,7 @@ export async function receivePurchase(container: MedusaContainer, input: Purchas
     const v = variants.get(i.variant_id)
     if (!v) throw new MedusaError(MedusaError.Types.NOT_FOUND, "A product on this purchase no longer exists")
     const onShelf = v.manage_inventory ? ((v.inventory_items || []) as any[]).flatMap((ii) => ii.inventory?.location_levels || []).reduce((s: number, l: any) => s + Number(l.stocked_quantity || 0), 0) : 0
-    return { ...i, title: (v.product?.title || v.title) as string, stock: Math.max(0, onShelf) + i.quantity, average: averageCost(onShelf, costOf(v), i.quantity, i.cost) }
+    return { ...i, onShelf, product_id: v.product?.id as string, title: (v.product?.title || v.title) as string, stock: Math.max(0, onShelf) + i.quantity, average: averageCost(onShelf, costOf(v), i.quantity, i.cost) }
   })
   const total = purchaseTotal(lines)
   if (input.paid > total) throw new MedusaError(MedusaError.Types.INVALID_DATA, "The amount paid is more than the purchase total")
@@ -39,14 +40,28 @@ export async function receivePurchase(container: MedusaContainer, input: Purchas
   // the purchase is saved first: if a stock update then fails, the record of what arrived is not lost
   const purchase = await kc(container).createPurchases({
     supplier: input.supplier.trim(), bought_on: input.bought_on, invoice_no: input.invoice_no || null,
-    items: lines.map((l) => ({ variant_id: l.variant_id, title: l.title, quantity: l.quantity, cost: l.cost })) as any,
-    total, paid: input.paid, note: input.note || null, created_by: staffId || null,
+    items: lines.map((l) => ({ variant_id: l.variant_id, title: l.title, quantity: l.quantity, cost: l.cost, ...(l.expiry ? { expiry: l.expiry } : {}) })) as any,
+    total, paid: input.paid, tax: Math.min(input.tax || 0, total), note: input.note || null, created_by: staffId || null,
   } as any)
   for (const l of lines) {
     await setStock(container, l.variant_id, l.stock)
     await setCost(container, l.variant_id, l.average)
+    if (l.price) await setPrice(container, l.variant_id, l.price)
+    // The delivery's expiry is kept on the purchase line as its own batch (lib/batches.ts). The product's own date
+    // is only filled in when the shelf was empty: pieces already there keep their date, or stay undated.
+    if (l.expiry && l.product_id && l.onShelf <= 0) await setExpiry(container, l.product_id, l.expiry, false)
   }
   return purchase
+}
+
+/** What the Purchases page shows beside a product being bought: what is on the shelf and what it cost last time. */
+export async function purchaseFacts(container: MedusaContainer, variantId: string) {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data } = await query.graph({ entity: "variant", fields: ["id", "metadata", "manage_inventory", "inventory_items.inventory.location_levels.stocked_quantity"], filters: { id: variantId } })
+  const v = data[0] as any
+  if (!v) return { stocked: null, cost: null }
+  const stocked = v.manage_inventory ? ((v.inventory_items || []) as any[]).flatMap((ii) => ii.inventory?.location_levels || []).reduce((s: number, l: any) => s + Number(l.stocked_quantity || 0), 0) : null
+  return { stocked: stocked as number | null, cost: costOf(v) }
 }
 
 /** Purchases of one month, newest first, plus what is still owed to each supplier (over all time). */
@@ -74,4 +89,90 @@ export async function payPurchase(container: MedusaContainer, id: string, amount
   const due = Number(p.total) - Number(p.paid)
   if (amount > due) throw new MedusaError(MedusaError.Types.INVALID_DATA, `Only ৳${due} is still owed on this purchase`)
   return service.updatePurchases({ id, paid: Number(p.paid) + amount } as any)
+}
+
+/**
+ * Records money paid to a supplier. It goes against their unpaid purchases, oldest first, so the owner only
+ * has to know "I paid Rahim ৳5,000", not which delivery it was for.
+ */
+export async function paySupplier(container: MedusaContainer, supplier: string, amount: number) {
+  const service = kc(container)
+  const open = (await service.listPurchases({ supplier }, { order: { bought_on: "ASC", created_at: "ASC" }, take: 5000 })).filter((p) => Number(p.total) > Number(p.paid))
+  const owed = open.reduce((s, p) => s + Number(p.total) - Number(p.paid), 0)
+  if (amount > owed) throw new MedusaError(MedusaError.Types.INVALID_DATA, `You only owe ${supplier} ৳${owed}`)
+  let left = amount
+  for (const p of open) {
+    if (left <= 0) break
+    const part = Math.min(left, Number(p.total) - Number(p.paid))
+    await service.updatePurchases({ id: p.id, paid: Number(p.paid) + part } as any)
+    left -= part
+  }
+  return { supplier, paid: amount, still_owed: owed - amount }
+}
+
+export type PurchaseEdit = { supplier: string; bought_on: string; invoice_no?: string | null; note?: string | null; tax?: number | null }
+
+/** Corrects a purchase's details (who, when, invoice number, tax, note). The products on it are not changed here. */
+export async function editPurchase(container: MedusaContainer, id: string, input: PurchaseEdit) {
+  const service = kc(container)
+  const p = await service.retrievePurchase(id)
+  return service.updatePurchases({ id, supplier: input.supplier.trim(), bought_on: input.bought_on, invoice_no: input.invoice_no || null, note: input.note || null, tax: Math.min(input.tax || 0, Number(p.total)) } as any)
+}
+
+/**
+ * Removes a purchase entered by mistake and takes its quantities back off the shelf counts (never below zero).
+ * Cost prices are left as they are: an average cannot be un-averaged, so the owner checks them on Inventory.
+ */
+export async function deletePurchase(container: MedusaContainer, id: string) {
+  const service = kc(container)
+  const p = await service.retrievePurchase(id)
+  const items = ((p.items as unknown) as any[]) || []
+  for (const item of items) {
+    const facts = await purchaseFacts(container, item.variant_id)
+    if (facts.stocked !== null) await setStock(container, item.variant_id, Math.max(0, facts.stocked - Number(item.quantity)))
+  }
+  await service.deletePurchases(id)
+  return { id, pieces: items.reduce((s, i) => s + Number(i.quantity), 0) }
+}
+
+/**
+ * What to buy: products that are out or running low, grouped by the supplier they last came from, with the last
+ * buying price and how many sold in the last 30 days (a guide to how many to order).
+ */
+export async function reorderList(container: MedusaContainer) {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data: variants } = await query.graph({
+    entity: "variant",
+    fields: ["id", "product.title", "product.thumbnail", "product.status", "inventory_items.inventory.location_levels.stocked_quantity", "inventory_items.inventory.location_levels.reserved_quantity"],
+    filters: { manage_inventory: true } as any,
+    pagination: { take: 5000 },
+  })
+  const { data: orders } = await query.graph({
+    entity: "order",
+    fields: ["id", "status", "metadata", "items.variant_id", "items.quantity"],
+    filters: { created_at: { $gte: dhakaMidnight(29) } } as any,
+    pagination: { take: 5000 },
+  })
+  const sold = new Map<string, number>()
+  for (const o of (orders as any[]).filter(countsAsSale)) for (const i of o.items || []) sold.set(i.variant_id, (sold.get(i.variant_id) || 0) + Number(i.quantity))
+  // the newest purchase that carried each product
+  const last = new Map<string, { supplier: string; cost: number; bought_on: string }>()
+  for (const p of await kc(container).listPurchases({}, { select: ["supplier", "bought_on", "items"], order: { bought_on: "DESC", created_at: "DESC" }, take: 10000 }))
+    for (const i of ((p.items as unknown) as any[]) || []) if (!last.has(i.variant_id)) last.set(i.variant_id, { supplier: p.supplier, cost: Number(i.cost), bought_on: p.bought_on })
+
+  const groups = new Map<string, { supplier: string; items: { variant_id: string; title: string; thumbnail: string | null; available: number; sold_30: number; suggest: number; last_cost: number | null }[] }>()
+  for (const v of variants as any[]) {
+    if (v.product?.status !== "published") continue
+    const levels = ((v.inventory_items || []) as any[]).flatMap((ii) => ii.inventory?.location_levels || [])
+    const available = levels.reduce((s: number, l: any) => s + Number(l.stocked_quantity || 0) - Number(l.reserved_quantity || 0), 0)
+    if (available > LOW_STOCK) continue
+    const from = last.get(v.id)
+    const sold_30 = sold.get(v.id) || 0
+    const g = groups.get(from?.supplier || "") || { supplier: from?.supplier || "", items: [] }
+    // enough for another month at the rate it sold, and never fewer than a handful
+    g.items.push({ variant_id: v.id, title: v.product.title, thumbnail: v.product.thumbnail || null, available: Math.max(0, available), sold_30, suggest: Math.max(sold_30 - Math.max(0, available), LOW_STOCK + 1), last_cost: from?.cost ?? null })
+    groups.set(g.supplier, g)
+  }
+  const list = [...groups.values()].map((g) => ({ ...g, items: g.items.sort((a, b) => b.sold_30 - a.sold_30) })).sort((a, b) => (a.supplier ? 0 : 1) - (b.supplier ? 0 : 1) || a.supplier.localeCompare(b.supplier))
+  return { groups: list, count: list.reduce((n, g) => n + g.items.length, 0) }
 }

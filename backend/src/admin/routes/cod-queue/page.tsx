@@ -1,22 +1,24 @@
+import { T, useT } from "../../lib/lang"
 import { defineRouteConfig } from "@medusajs/admin-sdk"
 import { Phone } from "@medusajs/icons"
-import { Badge, Button, Checkbox, Container, Input, Table, Text, toast } from "@medusajs/ui"
+import { Badge, Button, Checkbox, Container, Input, Table, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { Empty, LoadError, PageHead, Pager, Pills, RowsSkeleton } from "../../components/kc"
-import { getQueue, openPrint, QueueRow, syncCouriers, taka } from "../../lib/kc"
+import { bookCourier, decide, getQueue, openPrint, QueueRow, syncCouriers, taka } from "../../lib/kc"
 
 const TABS = [
-  { key: "to_confirm", label: "To confirm", hint: "Call these customers, or wait for them to tap the SMS link.", empty: "No orders are waiting for a call." },
-  { key: "to_ship", label: "To ship", hint: "Confirmed. Open the order and book Steadfast or Pathao.", empty: "Every confirmed order has a courier." },
-  { key: "in_transit", label: "With courier", hint: "Status is checked every 30 minutes.", empty: "No parcels are on the way." },
+  { key: "to_confirm", label: "To confirm", bn: "নিশ্চিত করতে হবে", hint: "Call these customers, or wait for them to tap the SMS link.", hintBn: "এই ক্রেতাদের কল করুন, অথবা তারা SMS-এর লিংকে চাপা পর্যন্ত অপেক্ষা করুন।", empty: "No orders are waiting for a call.", emptyBn: "কল করার মতো কোনো অর্ডার নেই।" },
+  { key: "to_ship", label: "To ship", bn: "পাঠাতে হবে", hint: "Confirmed and ready to pack. Book the courier from the row.", hintBn: "নিশ্চিত হয়েছে, প্যাক করার জন্য তৈরি। সারি থেকেই কুরিয়ার বুক করুন।", empty: "Every confirmed order has a courier.", emptyBn: "নিশ্চিত হওয়া সব অর্ডার কুরিয়ারে দেওয়া হয়েছে।" },
+  { key: "in_transit", label: "With courier", bn: "কুরিয়ারে", hint: "Status is checked every 30 minutes.", hintBn: "প্রতি 30 মিনিটে অবস্থা দেখা হয়।", empty: "No parcels are on the way.", emptyBn: "পথে কোনো পার্সেল নেই।" },
 ] as const
 type Tab = (typeof TABS)[number]["key"]
 const PAGE = 25
 
 const CodQueuePage = () => {
   const qc = useQueryClient()
+  const tt = useT()
   const [tab, setTab] = useState<Tab>("to_confirm")
   const [picked, setPicked] = useState<string[]>([])
   const [q, setQ] = useState("")
@@ -24,61 +26,81 @@ const CodQueuePage = () => {
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["kc-queue"], queryFn: getQueue, refetchInterval: 60_000 })
   const sync = useMutation({
     mutationFn: syncCouriers,
-    onSuccess: (r) => { toast.success(r.changed ? `${r.changed} order(s) updated` : "No courier changes"); qc.invalidateQueries({ queryKey: ["kc-queue"] }) },
-    onError: (e: any) => toast.error("Could not reach the courier", { description: e?.message }),
+    onSuccess: (r) => { toast.success(r.changed ? tt(`${r.changed} order(s) updated`, `${r.changed}টি অর্ডার আপডেট হয়েছে`) : tt("No courier changes", "কুরিয়ারে নতুন কিছু নেই")); qc.invalidateQueries({ queryKey: ["kc-queue"] }) },
+    onError: (e: any) => toast.error(tt("Could not reach the courier", "কুরিয়ারের সাথে যোগাযোগ হয়নি"), { description: e?.message }),
   })
-  const all: QueueRow[] = data?.[tab] ?? []
+  // Confirm or cancel straight from the list: no need to open each order just to press one button
+  const prompt = usePrompt()
+  const answer = useMutation({
+    mutationFn: ({ id, decision }: { id: string; decision: "confirmed" | "cancelled"; display_id: number }) => decide(id, decision),
+    onSuccess: (_r, v) => { toast.success(v.decision === "confirmed" ? tt(`#${v.display_id} confirmed. The customer got an SMS.`, `#${v.display_id} নিশ্চিত হয়েছে। ক্রেতা SMS পেয়েছে।`) : tt(`#${v.display_id} cancelled`, `#${v.display_id} বাতিল হয়েছে`)); qc.invalidateQueries({ queryKey: ["kc-queue"] }); qc.invalidateQueries({ queryKey: ["kc-dashboard"] }) },
+    onError: (e: any) => toast.error(tt("Not saved", "সেভ হয়নি"), { description: e?.message }),
+  })
+  const cancel = async (r: QueueRow) => {
+    if (await prompt({ title: tt(`Cancel order #${r.display_id}?`, `#${r.display_id} অর্ডার বাতিল করবেন?`), description: tt(`${r.name} · ${taka(r.total)}. The customer is told by SMS. This cannot be undone.`, `${r.name} · ${taka(r.total)}। ক্রেতাকে SMS-এ জানানো হবে। বাতিল করলে আর ফেরানো যাবে না।`), confirmText: tt("Cancel the order", "অর্ডার বাতিল করুন"), cancelText: tt("Keep it", "রাখুন") })) answer.mutate({ id: r.id, decision: "cancelled", display_id: r.display_id })
+  }
+  // ...and hand a confirmed order to the courier from the list as well
+  const book = useMutation({
+    mutationFn: ({ id, courier }: { id: string; courier: "steadfast" | "pathao"; display_id: number }) => bookCourier(id, courier),
+    onSuccess: (r, v) => { toast.success(tt(`#${v.display_id} booked with ${v.courier === "steadfast" ? "Steadfast" : "Pathao"}`, `#${v.display_id} ${v.courier === "steadfast" ? "Steadfast" : "Pathao"}-এ বুক হয়েছে`), { description: r.courier?.tracking_code ? tt(`Tracking ${r.courier.tracking_code}. The customer got an SMS.`, `ট্র্যাকিং ${r.courier.tracking_code}। ক্রেতা SMS পেয়েছে।`) : undefined }); qc.invalidateQueries({ queryKey: ["kc-queue"] }) },
+    onError: (e: any) => toast.error(tt("Courier not booked", "কুরিয়ার বুক হয়নি"), { description: e?.message }),
+  })
+  const couriers = data?.couriers
+  const anyCourier = !!couriers && (couriers.steadfast || couriers.pathao)
+  const all: QueueRow[] = (data?.[tab] as QueueRow[] | undefined) ?? []
   // find one customer without scrolling: order number, name, phone or city
   const word = q.trim().toLowerCase()
-  const found = word ? all.filter((r) => [`#${r.display_id}`, r.name, r.phone, r.city].some((t) => String(t || "").toLowerCase().includes(word))) : all
+  const found = word ? all.filter((r) => [`#${r.display_id}`, r.name, r.phone, r.city, ...(r.items || [])].some((t) => String(t || "").toLowerCase().includes(word))) : all
   const rows = found.slice(page * PAGE, page * PAGE + PAGE)
   const current = TABS.find((t) => t.key === tab)!
 
   return (
     <Container className="divide-y p-0">
-      <PageHead title="Order desk" hint="Confirm Cash-on-Delivery orders and hand them to the courier.">
-        <Button size="small" variant="secondary" isLoading={sync.isPending} onClick={() => sync.mutate()}>Check courier updates</Button>
+      <PageHead title={tt("Order desk", "অর্ডার ডেস্ক")} hint={tt("Confirm Cash-on-Delivery orders and hand them to the courier.", "ক্যাশ অন ডেলিভারির অর্ডার নিশ্চিত করুন, তারপর কুরিয়ারে দিন।")}>
+        <Button size="small" variant="secondary" isLoading={sync.isPending} onClick={() => sync.mutate()}><T en="Check courier updates" bn="কুরিয়ারের খবর দেখুন" /></Button>
       </PageHead>
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
-        <Pills label="Order stage" value={tab} onChange={(k) => { setTab(k); setPicked([]); setPage(0) }}
-          tabs={TABS.map((t) => ({ key: t.key, label: t.label, count: data?.[t.key]?.length }))} />
+        <Pills label={tt("Order stage", "অর্ডারের ধাপ")} value={tab} onChange={(k) => { setTab(k); setPicked([]); setPage(0) }}
+          tabs={TABS.map((t) => ({ key: t.key, label: tt(t.label, t.bn), count: data?.[t.key]?.length }))} />
         <div className="flex items-center gap-2">
-          <Text size="xsmall" className="tabular-nums text-ui-fg-subtle">{picked.length ? `${picked.length} selected` : "Select orders to print"}</Text>
-          <Button size="small" variant="secondary" disabled={!picked.length} onClick={() => openPrint("label", picked)}>Labels</Button>
-          <Button size="small" variant="secondary" disabled={!picked.length} onClick={() => openPrint("slip", picked)}>Packing slips</Button>
-          <Button size="small" variant="secondary" disabled={!picked.length} onClick={() => openPrint("invoice", picked)}>Invoices</Button>
+          <Text size="xsmall" className="tabular-nums text-ui-fg-subtle">{picked.length ? tt(`${picked.length} selected`, `${picked.length}টি বাছা হয়েছে`) : tt("Select orders to print", "প্রিন্ট করতে অর্ডার বাছুন")}</Text>
+          <Button size="small" variant="secondary" disabled={!picked.length} onClick={() => openPrint("label", picked)}><T en="Labels" bn="লেবেল" /></Button>
+          <Button size="small" variant="secondary" disabled={!picked.length} onClick={() => openPrint("slip", picked)}><T en="Packing slips" bn="প্যাকিং স্লিপ" /></Button>
+          <Button size="small" variant="secondary" disabled={!picked.length} onClick={() => openPrint("invoice", picked)}><T en="Invoices" bn="ইনভয়েস" /></Button>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
-        <div className="w-full max-w-[320px]"><Input size="small" type="search" placeholder="Order number, name, phone or city" aria-label="Search orders" value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
-        <Text size="xsmall" className="text-ui-fg-muted">{current.hint}</Text>
+        <div className="w-full max-w-[320px]"><Input size="small" type="search" placeholder={tt("Order number, name, phone or city", "অর্ডার নম্বর, নাম, ফোন বা শহর")} aria-label={tt("Search orders", "অর্ডার খুঁজুন")} value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
+        <Text size="xsmall" className="text-ui-fg-muted">{tt(current.hint, current.hintBn)}</Text>
       </div>
 
       {isError ? (
-        <LoadError what="the order desk" onRetry={() => refetch()} />
+        <LoadError what={tt("the order desk", "অর্ডার ডেস্ক")} onRetry={() => refetch()} />
       ) : isLoading ? (
         <RowsSkeleton rows={6} />
       ) : !rows.length ? (
-        <Empty title={word ? "No order matches that search" : "All caught up"} hint={word ? "Check the number or try part of the name." : current.empty} />
+        <Empty title={word ? tt("No order matches that search", "এই খোঁজে কোনো অর্ডার পাওয়া যায়নি") : tt("All caught up", "সব কাজ শেষ")} hint={word ? tt("Check the number or try part of the name.", "নম্বর ঠিক আছে কি না দেখুন, অথবা নামের কিছু অংশ লিখুন।") : tt(current.empty, current.emptyBn)} />
       ) : (
         <>
-          <Table>
+          <div className="overflow-x-auto"><Table>
             <Table.Header>
               <Table.Row>
                 <Table.HeaderCell>
                   {/* the label widens the tap area around the small box */}
                   <label className="flex h-9 w-9 cursor-pointer items-center justify-center">
-                    <Checkbox checked={rows.every((r) => picked.includes(r.id))} aria-label="Select all on this page"
+                    <Checkbox checked={rows.every((r) => picked.includes(r.id))} aria-label={tt("Select all on this page", "এই পাতার সব বাছুন")}
                       onCheckedChange={(v) => setPicked((p) => (v ? [...new Set([...p, ...rows.map((r) => r.id)])] : p.filter((id) => !rows.some((r) => r.id === id))))} />
                   </label>
                 </Table.HeaderCell>
-                <Table.HeaderCell>Order</Table.HeaderCell>
-                <Table.HeaderCell>Customer</Table.HeaderCell>
-                <Table.HeaderCell>Phone</Table.HeaderCell>
-                <Table.HeaderCell className="text-right">Total</Table.HeaderCell>
-                <Table.HeaderCell>Payment</Table.HeaderCell>
-                <Table.HeaderCell>{tab === "in_transit" ? "Courier" : "Placed"}</Table.HeaderCell>
+                <Table.HeaderCell><T en="Order" bn="অর্ডার" /></Table.HeaderCell>
+                <Table.HeaderCell><T en="Customer" bn="ক্রেতা" /></Table.HeaderCell>
+                <Table.HeaderCell><T en="Phone" bn="ফোন" /></Table.HeaderCell>
+                <Table.HeaderCell className="text-right"><T en="Total" bn="মোট" /></Table.HeaderCell>
+                <Table.HeaderCell><T en="Payment" bn="পেমেন্ট" /></Table.HeaderCell>
+                <Table.HeaderCell>{tab === "in_transit" ? tt("Courier", "কুরিয়ার") : tt("Placed", "অর্ডারের সময়")}</Table.HeaderCell>
+                {tab === "to_confirm" && <Table.HeaderCell className="w-64"><T en="After the call" bn="কলের পরে" /></Table.HeaderCell>}
+                {tab === "to_ship" && <Table.HeaderCell className="w-64"><T en="Hand to courier" bn="কুরিয়ারে দিন" /></Table.HeaderCell>}
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -86,24 +108,48 @@ const CodQueuePage = () => {
                 <Table.Row key={r.id}>
                   <Table.Cell>
                     <label className="flex h-9 w-9 cursor-pointer items-center justify-center">
-                      <Checkbox checked={picked.includes(r.id)} aria-label={`Select #${r.display_id}`}
+                      <Checkbox checked={picked.includes(r.id)} aria-label={tt(`Select #${r.display_id}`, `#${r.display_id} বাছুন`)}
                         onCheckedChange={(v) => setPicked((p) => (v ? [...p, r.id] : p.filter((x) => x !== r.id)))} />
                     </label>
                   </Table.Cell>
                   <Table.Cell><Link className="txt-compact-small-plus tabular-nums text-ui-fg-interactive hover:text-ui-fg-interactive-hover" to={`/orders/${r.id}`}>#{r.display_id}</Link></Table.Cell>
-                  <Table.Cell>{r.name}<div className="txt-compact-xsmall text-ui-fg-muted">{r.city}</div></Table.Cell>
+                  <Table.Cell>
+                    <div className="max-w-[46ch] py-2">
+                      {r.name}<span className="txt-compact-xsmall text-ui-fg-muted"> · {[r.address, r.city].filter(Boolean).join(", ")}</span>
+                      {/* what they ordered, so staff can read it back on the call without opening the order */}
+                      <div className="txt-compact-xsmall text-ui-fg-subtle">{(r.items || []).join(", ")}</div>
+                    </div>
+                  </Table.Cell>
                   <Table.Cell><a href={`tel:${r.phone}`} className="tabular-nums text-ui-fg-interactive hover:text-ui-fg-interactive-hover">{r.phone}</a></Table.Cell>
                   <Table.Cell className="text-right tabular-nums">{taka(r.total)}</Table.Cell>
-                  <Table.Cell><Badge size="2xsmall" color={r.payment === "cod" ? "orange" : "green"}>{r.payment === "cod" ? "COD" : "Paid"}</Badge></Table.Cell>
+                  <Table.Cell><Badge size="2xsmall" color={r.payment === "cod" ? "orange" : "green"}>{r.payment === "cod" ? "COD" : tt("Paid", "পেইড")}</Badge></Table.Cell>
                   <Table.Cell className="tabular-nums">
                     {tab === "in_transit" && r.courier
                       ? <><span className="capitalize">{r.courier.name}</span> · {r.courier.courier_status || r.courier.status}</>
                       : new Date(r.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
                   </Table.Cell>
+                  {tab === "to_ship" && (
+                    <Table.Cell>
+                      {anyCourier ? (
+                        <div className="flex gap-2">
+                          {couriers!.steadfast && <Button size="small" disabled={book.isPending} onClick={() => book.mutate({ id: r.id, courier: "steadfast", display_id: r.display_id })}>Steadfast</Button>}
+                          {couriers!.pathao && <Button size="small" variant={couriers!.steadfast ? "secondary" : "primary"} disabled={book.isPending} onClick={() => book.mutate({ id: r.id, courier: "pathao", display_id: r.display_id })}>Pathao</Button>}
+                        </div>
+                      ) : <Text size="xsmall" className="text-ui-fg-muted"><T en="No courier is connected yet" bn="এখনো কোনো কুরিয়ার যুক্ত হয়নি" /></Text>}
+                    </Table.Cell>
+                  )}
+                  {tab === "to_confirm" && (
+                    <Table.Cell>
+                      <div className="flex gap-2">
+                        <Button size="small" disabled={answer.isPending} onClick={() => answer.mutate({ id: r.id, decision: "confirmed", display_id: r.display_id })}><T en="Confirm" bn="নিশ্চিত" /></Button>
+                        <Button size="small" variant="secondary" disabled={answer.isPending} onClick={() => cancel(r)}><T en="Cancel" bn="বাতিল" /></Button>
+                      </div>
+                    </Table.Cell>
+                  )}
                 </Table.Row>
               ))}
             </Table.Body>
-          </Table>
+          </Table></div>
           <Pager page={page} pageSize={PAGE} count={found.length} onPage={setPage} />
         </>
       )}

@@ -1,124 +1,193 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { CurrencyDollar, Trash } from "@medusajs/icons"
-import { Button, Container, IconButton, Input, Label, Select, Table, Text, toast, usePrompt } from "@medusajs/ui"
+import { CurrencyDollar, PencilSquare, Trash } from "@medusajs/icons"
+import { Button, Container, IconButton, Input, Label, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
-import { Empty, LoadError, PageHead, RowsSkeleton } from "../../components/kc"
+import { useEffect, useRef, useState } from "react"
+import { Key, LoadError, PageHead, RowsSkeleton } from "../../components/kc"
 import { taka } from "../../lib/kc"
+import { T, useLang, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
 // keys match EXPENSE_CATEGORIES in api/admin/kc/expenses/validators.ts
-const CATEGORIES = [
-  { key: "rent", label: "Rent" }, { key: "salaries", label: "Salaries" }, { key: "ads", label: "Ads and marketing" },
-  { key: "courier", label: "Courier charges" }, { key: "packaging", label: "Packaging" }, { key: "utilities", label: "Electricity, internet, phone" },
-  { key: "payment_fees", label: "bKash and card fees" }, { key: "stock_purchase_other", label: "Import, customs, transport" }, { key: "other", label: "Other" },
+const KINDS = [
+  { key: "rent", label: "Rent", bn: "ভাড়া" },
+  { key: "salaries", label: "Salaries", bn: "বেতন" },
+  { key: "ads", label: "Ads", bn: "বিজ্ঞাপন" },
+  { key: "courier", label: "Courier", bn: "কুরিয়ার" },
+  { key: "packaging", label: "Packaging", bn: "প্যাকেজিং" },
+  { key: "utilities", label: "Bills", bn: "বিদ্যুৎ, নেট, ফোন" },
+  { key: "payment_fees", label: "bKash / card fees", bn: "ফি" },
+  { key: "stock_purchase_other", label: "Transport, customs", bn: "পরিবহন" },
+  { key: "other", label: "Other", bn: "অন্যান্য" },
 ] as const
-const label = (key: string) => CATEGORIES.find((c) => c.key === key)?.label || key
 type Expense = { id: string; spent_on: string; category: string; amount: number; note: string | null }
-type Data = { month: string; expenses: Expense[]; total: number; by_category: Record<string, number> }
+type Data = { month: string; expenses: Expense[]; total: number; by_category: Record<string, number>; last: Record<string, number> }
 
 // today and this month as Dhaka calendar days, the same days the backend uses
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" })
-const day = (iso: string) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", weekday: "short", timeZone: "UTC" })
+const day = (iso: string) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
+const tap = "outline-none transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
 
 /**
- * The shop's running costs: rent, salaries, ads and so on. One line per payment. The dashboard takes the last
- * 30 days of these off the profit on products to show net profit. The cost of the products themselves is not
- * entered here; that is the cost price on the Inventory page.
+ * The shop's running costs. Two things on the page, in the order they are used:
+ *   1. Add one: tap what it was for, type the amount, press Enter. The date is today unless changed.
+ *   2. This month: the total, a bar per kind, and the list.
+ * The cost of the products themselves is not entered here; that is a purchase.
  */
 const ExpensesPage = () => {
   const qc = useQueryClient()
   const prompt = usePrompt()
+  const lang = useLang()
+  const t = useT()
+  const label = (key: string) => { const k = KINDS.find((c) => c.key === key); return k ? t(k.label, k.bn) : key }
   const [month, setMonth] = useState(today().slice(0, 7))
-  const [form, setForm] = useState({ spent_on: today(), category: "", amount: "", note: "" })
+  const [kind, setKind] = useState("")
+  const [amount, setAmount] = useState("")
+  const [date, setDate] = useState(today())
+  const [note, setNote] = useState("")
+  const [more, setMore] = useState(false) // date and note are tucked away: most expenses are today's and need no note
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["kc-expenses", month], queryFn: () => sdk.client.fetch<Data>("/admin/kc/expenses", { query: { month } }) })
   const refresh = () => { qc.invalidateQueries({ queryKey: ["kc-expenses"] }); qc.invalidateQueries({ queryKey: ["kc-dashboard"] }) }
 
-  const amount = Number(form.amount)
-  const ready = !!form.spent_on && !!form.category && Number.isInteger(amount) && amount > 0
+  const n = Number(amount)
+  const ready = !!kind && amount !== "" && Number.isInteger(n) && n > 0 && !!date
   const add = useMutation({
-    mutationFn: () => sdk.client.fetch("/admin/kc/expenses", { method: "POST", body: { spent_on: form.spent_on, category: form.category, amount, note: form.note.trim() || null } }),
-    onSuccess: () => {
-      toast.success("Expense added", { description: `${label(form.category)} · ${taka(amount)}` })
-      // show the month the expense went into, and keep the date for entering several bills from one day
-      setMonth(form.spent_on.slice(0, 7))
-      setForm((f) => ({ ...f, category: "", amount: "", note: "" }))
+    mutationFn: (value: number) => sdk.client.fetch("/admin/kc/expenses", { method: "POST", body: { spent_on: date, category: kind, amount: value, note: note.trim() || null } }),
+    onSuccess: (_r, value) => {
+      toast.success(t(`${label(kind)} · ${taka(value)} added`, `${label(kind)} · ${taka(value)} যোগ হয়েছে`))
+      setMonth(date.slice(0, 7)); setKind(""); setAmount(""); setNote(""); setMore(false); setDate(today())
       refresh()
     },
-    onError: (e: any) => toast.error("Expense not saved", { description: e.message }),
+    onError: (e: any) => toast.error(t("Expense not saved", "খরচ সেভ হয়নি"), { description: e.message }),
   })
   const remove = useMutation({
     mutationFn: (id: string) => sdk.client.fetch(`/admin/kc/expenses/${id}`, { method: "DELETE" }),
-    onSuccess: () => { toast.success("Expense deleted"); refresh() },
-    onError: (e: any) => toast.error("Could not delete", { description: e.message }),
+    onSuccess: () => { toast.success(t("Expense deleted", "খরচ মুছে ফেলা হয়েছে")); refresh() },
+    onError: (e: any) => toast.error(t("Could not delete", "মোছা যায়নি"), { description: e.message }),
   })
   const confirmRemove = async (e: Expense) => {
-    if (await prompt({ title: "Delete this expense?", description: `${label(e.category)} · ${taka(e.amount)} on ${day(e.spent_on)}. This cannot be undone.`, confirmText: "Delete", cancelText: "Keep" })) remove.mutate(e.id)
+    if (await prompt({ title: t("Delete this expense?", "এই খরচ মুছবেন?"), description: t(`${label(e.category)} · ${taka(e.amount)} on ${day(e.spent_on)}. This cannot be undone.`, `${label(e.category)} · ${taka(e.amount)}, ${day(e.spent_on)}। মুছলে আর ফেরত আনা যাবে না।`), confirmText: t("Delete", "মুছুন"), cancelText: t("Keep", "রাখুন") })) remove.mutate(e.id)
   }
+  // correcting a line: it turns into boxes where it stands
+  const [editing, setEditing] = useState<Expense | null>(null)
+  const edit = useMutation({
+    mutationFn: (e: Expense) => sdk.client.fetch(`/admin/kc/expenses/${e.id}`, { method: "POST", body: { spent_on: e.spent_on, category: e.category, amount: Number(e.amount), note: e.note?.trim() || null } }),
+    onSuccess: () => { toast.success(t("Expense corrected", "খরচ ঠিক করা হয়েছে")); setEditing(null); refresh() },
+    onError: (e: any) => toast.error(t("Not saved", "সেভ হয়নি"), { description: e.message }),
+  })
+  const editOk = !!editing && Number.isInteger(Number(editing.amount)) && Number(editing.amount) > 0 && !!editing.spent_on
+  const pick = (key: string) => { setKind(key); setAmount(""); setTimeout(() => document.getElementById("x-amount")?.focus(), 30) }
+  // keys 1-9 pick what it was for (when the cursor is not in a box), then the amount and Enter: no mouse needed
+  const pickRef = useRef(pick)
+  pickRef.current = pick
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) { if (e.key === "Escape") { setKind(""); (e.target as HTMLElement).blur?.() } return }
+      const k = KINDS[Number(e.key) - 1]
+      if (k) { e.preventDefault(); pickRef.current(k.key) }
+    }
+    window.addEventListener("keydown", on)
+    return () => window.removeEventListener("keydown", on)
+  }, [])
   const groups = Object.entries(data?.by_category || {}).sort((a, b) => b[1] - a[1])
+  const biggest = groups[0]?.[1] || 1
+  const lastTime = kind ? data?.last?.[kind] : undefined
 
   return (
     <div className="flex flex-col gap-3">
       <Container className="divide-y p-0">
-        <PageHead title="Expenses" hint="What the shop spends to run: rent, salaries, ads, courier bills. The dashboard takes these off your profit to show what is really left. Do not enter what you paid for products here; that is the cost price on the Inventory page." />
-        <form className="grid items-end gap-3 px-6 py-4 sm:grid-cols-2 lg:grid-cols-[150px_220px_140px_minmax(0,1fr)_auto]" onSubmit={(e) => { e.preventDefault(); if (ready) add.mutate() }}>
-          <div className="space-y-1"><Label htmlFor="x-date" size="small">Date</Label><Input id="x-date" type="date" max={today()} value={form.spent_on} onChange={(e) => setForm({ ...form, spent_on: e.target.value })} /></div>
-          <div className="space-y-1">
-            <Label htmlFor="x-cat" size="small">What for</Label>
-            <Select value={form.category} onValueChange={(category) => setForm({ ...form, category })}>
-              <Select.Trigger id="x-cat"><Select.Value placeholder="Choose" /></Select.Trigger>
-              <Select.Content>{CATEGORIES.map((c) => <Select.Item key={c.key} value={c.key}>{c.label}</Select.Item>)}</Select.Content>
-            </Select>
+        <PageHead title={t("Expenses", "খরচ")} hint={t("Money the shop spends to run. Not what you pay for products: that is a purchase.", "দোকান চালাতে যে টাকা খরচ হয়। মাল কেনার টাকা এখানে নয়: সেটা “মাল কেনা”।")} />
+
+        {/* ---------- 1. add one ---------- */}
+        <div className="space-y-4 px-6 py-5">
+          <Text weight="plus"><T en="1. What did you pay for?" bn="১. কীসের খরচ?" /></Text>
+          <div role="radiogroup" aria-label={t("What the expense was for", "কীসের খরচ")} className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            {KINDS.map((k, i) => (
+              <button key={k.key} type="button" role="radio" aria-checked={kind === k.key} onClick={() => pick(k.key)}
+                className={`flex min-h-[52px] items-center rounded-xl px-4 py-2.5 text-left ${tap} ${kind === k.key ? "bg-ui-bg-highlight shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`}>
+                <span className="txt-compact-medium-plus flex w-full items-center justify-between gap-2 text-ui-fg-base"><T en={k.label} bn={k.bn} /> <Key>{String(i + 1)}</Key></span>
+              </button>
+            ))}
           </div>
-          <div className="space-y-1"><Label htmlFor="x-amount" size="small">Amount (৳)</Label><Input id="x-amount" type="number" min={1} step={1} inputMode="numeric" placeholder="0" className="tabular-nums" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></div>
-          <div className="space-y-1"><Label htmlFor="x-note" size="small">Note (optional)</Label><Input id="x-note" maxLength={200} placeholder="October shop rent" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></div>
-          <Button type="submit" disabled={!ready} isLoading={add.isPending}>Add expense</Button>
-        </form>
+
+          {kind && (
+            <form className="space-y-3 rounded-xl bg-ui-bg-subtle p-4" onSubmit={(e) => { e.preventDefault(); if (ready) add.mutate(n) }}>
+              <Text weight="plus">{lang === "bn" ? <span lang="bn">২. কত টাকা?</span> : <>2. How much was the {label(kind).toLowerCase()}?</>}</Text>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[24px] font-semibold text-ui-fg-muted">৳</span>
+                  <input id="x-amount" type="number" min={1} step={1} inputMode="numeric" aria-label={t("Amount in taka", "কত টাকা")} value={amount} onChange={(e) => setAmount(e.target.value)}
+                    className="h-14 w-56 rounded-xl bg-ui-bg-field pl-10 pr-4 text-[24px] font-semibold tabular-nums text-ui-fg-base shadow-borders-base outline-none transition-shadow [appearance:textfield] focus:shadow-borders-interactive-with-active [&::-webkit-inner-spin-button]:appearance-none" />
+                </div>
+                <Button type="submit" size="large" className="h-14 px-6" disabled={!ready} isLoading={add.isPending}><T en="Save" bn="সেভ" /> <Key>Enter</Key></Button>
+                {/* a regular cost is one tap: the same amount as the last time this kind was entered */}
+                {!!lastTime && <Button type="button" variant="secondary" className="h-14" disabled={add.isPending} onClick={() => add.mutate(lastTime)}><T en="Same as last time" bn="আগের বারের মতো" /> · {taka(lastTime)}</Button>}
+              </div>
+              {amount !== "" && !(Number.isInteger(n) && n > 0) && <Text size="small" className="text-ui-fg-error"><T en="Type the amount in whole taka." bn="পুরো টাকায় লিখুন।" /></Text>}
+              {!more ? (
+                <Text size="small" className="text-ui-fg-subtle"><T en="Saved for today." bn="আজকের তারিখে সেভ হবে।" /> <button type="button" className="text-ui-fg-interactive outline-none hover:underline focus-visible:underline" onClick={() => setMore(true)}><T en="Another day, or add a note" bn="অন্য দিন, অথবা নোট দিন" /></button></Text>
+              ) : (
+                <div className="flex flex-wrap items-end gap-3">
+                  <div className="space-y-1"><Label htmlFor="x-date" size="small"><T en="Day it was paid" bn="যেদিন দেওয়া হয়েছে" /></Label><Input id="x-date" type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} /></div>
+                  <div className="min-w-[14rem] flex-1 space-y-1"><Label htmlFor="x-note" size="small"><T en="Note (optional)" bn="নোট (চাইলে)" /></Label><Input id="x-note" maxLength={200} placeholder={t("October shop rent", "অক্টোবরের দোকান ভাড়া")} value={note} onChange={(e) => setNote(e.target.value)} /></div>
+                </div>
+              )}
+            </form>
+          )}
+        </div>
       </Container>
 
+      {/* ---------- 2. this month ---------- */}
       <Container className="divide-y p-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
-          <div className="flex items-center gap-2"><Label htmlFor="x-month" size="small">Month</Label><Input id="x-month" type="month" size="small" max={today().slice(0, 7)} value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} /></div>
-          <Text weight="plus" className="tabular-nums">{data ? `${taka(data.total)} spent` : ""}</Text>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
+          <div>
+            <Text size="small" className="text-ui-fg-subtle"><T en="Spent in" bn="যে মাসের খরচ" /></Text>
+            <Input type="month" size="small" aria-label={t("Month", "মাস")} max={today().slice(0, 7)} value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
+          </div>
+          <p className="text-[32px] font-semibold leading-none tracking-tight tabular-nums text-ui-fg-base">{data ? taka(data.total) : ""}</p>
         </div>
-        {!!groups.length && (
-          <dl className="flex flex-wrap gap-1.5 px-6 py-3 tabular-nums">
-            {groups.map(([key, sum]) => (
-              <div key={key} className="flex items-baseline gap-1.5 rounded-full bg-ui-bg-subtle px-3 py-1">
-                <dt className="txt-compact-xsmall text-ui-fg-subtle">{label(key)}</dt><dd className="txt-compact-small-plus">{taka(sum)}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
         {isError ? (
-          <LoadError what="the expenses" onRetry={() => refetch()} />
+          <LoadError what={t("the expenses", "খরচ")} onRetry={() => refetch()} />
         ) : isLoading ? (
           <RowsSkeleton rows={4} />
         ) : !data?.expenses.length ? (
-          <Empty title="No expenses in this month" hint="Add the first one above. Start with the big regular ones: rent, salaries and ads." />
+          <Text size="small" className="px-6 py-8 text-ui-fg-muted"><T en="Nothing entered for this month yet. Tap what you paid for above." bn="এই মাসে এখনো কিছু তোলা হয়নি। উপরে কীসের খরচ, সেটায় চাপুন।" /></Text>
         ) : (
-          <Table>
-            <Table.Header>
-              <Table.Row>
-                <Table.HeaderCell className="w-36">Date</Table.HeaderCell>
-                <Table.HeaderCell className="w-56">What for</Table.HeaderCell>
-                <Table.HeaderCell>Note</Table.HeaderCell>
-                <Table.HeaderCell className="w-32 text-right">Amount</Table.HeaderCell>
-                <Table.HeaderCell className="w-12"><span className="sr-only">Delete</span></Table.HeaderCell>
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {data.expenses.map((e) => (
-                <Table.Row key={e.id}>
-                  <Table.Cell className="tabular-nums">{day(e.spent_on)}</Table.Cell>
-                  <Table.Cell>{label(e.category)}</Table.Cell>
-                  <Table.Cell className="text-ui-fg-subtle">{e.note}</Table.Cell>
-                  <Table.Cell className="text-right tabular-nums">{taka(e.amount)}</Table.Cell>
-                  <Table.Cell><IconButton size="small" variant="transparent" aria-label={`Delete ${label(e.category)} ${taka(e.amount)}`} onClick={() => confirmRemove(e)}><Trash /></IconButton></Table.Cell>
-                </Table.Row>
+          <>
+            {/* where the money went: one bar per kind, longest first */}
+            <div className="space-y-2 px-6 py-4">
+              {groups.map(([key, sum]) => (
+                <div key={key} className="flex items-center gap-3">
+                  <Text size="small" className="w-40 shrink-0 truncate">{label(key)}</Text>
+                  <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-ui-bg-subtle"><div className="h-full rounded-full bg-[#00873F]" style={{ width: `${Math.max(2, (sum / biggest) * 100)}%` }} /></div>
+                  <Text size="small" weight="plus" className="w-24 shrink-0 text-right tabular-nums">{taka(sum)}</Text>
+                </div>
               ))}
-            </Table.Body>
-          </Table>
+            </div>
+            {data.expenses.map((e) => editing?.id === e.id ? (
+              <form key={e.id} className="flex flex-wrap items-center gap-2 bg-ui-bg-subtle px-6 py-2.5" onSubmit={(ev) => { ev.preventDefault(); if (editOk) edit.mutate(editing) }}
+                onKeyDown={(ev) => { if (ev.key === "Escape") setEditing(null) }}>
+                <Input type="date" size="small" aria-label={t("Day it was paid", "যেদিন দেওয়া হয়েছে")} max={today()} className="w-40" value={editing.spent_on} onChange={(ev) => setEditing({ ...editing, spent_on: ev.target.value })} />
+                <select aria-label={t("What it was for", "কীসের খরচ")} value={editing.category} onChange={(ev) => setEditing({ ...editing, category: ev.target.value })}
+                  className="txt-compact-small h-8 rounded-md bg-ui-bg-field px-2 text-ui-fg-base shadow-borders-base outline-none focus:shadow-borders-interactive-with-active">
+                  {KINDS.map((k) => <option key={k.key} value={k.key}>{lang === "bn" ? k.bn : k.label}</option>)}
+                </select>
+                <Input autoFocus type="number" min={1} step={1} size="small" aria-label={t("Amount in taka", "কত টাকা")} className="w-28 tabular-nums" value={String(editing.amount)} onChange={(ev) => setEditing({ ...editing, amount: ev.target.value as any })} />
+                <div className="min-w-[10rem] flex-1"><Input size="small" maxLength={200} aria-label={t("Note", "নোট")} placeholder={t("Note", "নোট")} value={editing.note || ""} onChange={(ev) => setEditing({ ...editing, note: ev.target.value })} /></div>
+                <Button size="small" type="submit" disabled={!editOk} isLoading={edit.isPending}><T en="Save" bn="সেভ" /> <Key>Enter</Key></Button>
+                <Button size="small" type="button" variant="secondary" onClick={() => setEditing(null)}><T en="Cancel" bn="বাতিল" /> <Key>Esc</Key></Button>
+              </form>
+            ) : (
+              <div key={e.id} className="flex items-center gap-4 px-6 py-2.5">
+                <Text size="small" className="w-16 shrink-0 tabular-nums text-ui-fg-muted">{day(e.spent_on)}</Text>
+                <Text size="small" weight="plus" className="w-44 shrink-0 truncate">{label(e.category)}</Text>
+                <Text size="small" className="min-w-0 flex-1 truncate text-ui-fg-subtle">{e.note}</Text>
+                <Text size="small" weight="plus" className="tabular-nums">{taka(e.amount)}</Text>
+                <IconButton size="small" variant="transparent" aria-label={t(`Edit ${label(e.category)} ${taka(e.amount)}`, `${label(e.category)} ${taka(e.amount)} বদলান`)} onClick={() => setEditing(e)}><PencilSquare /></IconButton>
+                <IconButton size="small" variant="transparent" aria-label={t(`Delete ${label(e.category)} ${taka(e.amount)}`, `${label(e.category)} ${taka(e.amount)} মুছুন`)} onClick={() => confirmRemove(e)}><Trash /></IconButton>
+              </div>
+            ))}
+          </>
         )}
       </Container>
     </div>

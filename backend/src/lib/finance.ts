@@ -14,6 +14,13 @@
  * The books keep those paisa exactly, so paid, refunded and profit always add up. Only the drawer is rounded to
  * whole taka, because that is all a cashier can count.
  *   owed supplier  = purchase total - paid
+ *   till discount  = a taka amount shared over the lines by their value; the shares add up to it exactly
+ *   tax in a price = price x rate / (100 + rate) when prices include it;  price x rate / 100 when it is added on top
+ *   tax to pay     = tax collected from customers - tax paid to suppliers on purchases (never below zero to pay)
+ *   split payment  = a second method takes a fixed part; the main method takes the rest; the parts add up to the total
+ *   customer owes  = sold on credit - collected since - taken off by returns (never below zero)
+ *   written off    = pieces thrown away x their cost price; it comes off net profit like an expense
+ *   discount limit = a cashier may give up to a percent of the sale, rounded down to whole taka
  */
 
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
@@ -75,8 +82,30 @@ export function grossProfit(lines: ProfitLine[]): Profit {
   return p
 }
 
-/** What is left after the running costs of the same period. */
-export const netProfit = (gross: number, expenses: number) => round2(gross - expenses)
+/** What is left after the running costs and the stock thrown away in the same period. */
+export const netProfit = (gross: number, expenses: number, writtenOff = 0) => round2(gross - expenses - writtenOff)
+
+/** What stock that was thrown away (damaged, expired, lost) cost the shop. Pieces with no cost price count as ৳0. */
+export const writeOffLoss = (rows: { quantity: number; cost: number | null }[]) => round2(rows.reduce((s, r) => s + r.quantity * (r.cost ?? 0), 0))
+
+/**
+ * How a sale's total was paid, per method. `also` is a second method that took a fixed part (cash ৳300 of a
+ * ৳500 sale, the rest by bKash); the main method takes whatever is left. The parts always add up to the total.
+ * "due" as a method means sold on credit: no money came in for that part.
+ */
+export function splitPayment(total: number, main: string, also?: { method: string; amount: number } | null): Record<string, number> {
+  const second = also && also.method !== main ? round2(Math.max(0, Math.min(also.amount, total))) : 0
+  const parts: Record<string, number> = {}
+  if (round2(total - second) > 0 || !second) parts[main] = round2(total - second)
+  if (second > 0) parts[also!.method] = second
+  return parts
+}
+
+/** What a customer still owes on a credit sale. */
+export const dueLeft = (due: number, collected: number, takenOffByReturns: number) => round2(Math.max(0, due - collected - takenOffByReturns))
+
+/** The most a cashier may take off a sale worth `worth`: a percent of it in whole taka; null = no limit. */
+export const maxDiscount = (worth: number, percent: number | null) => (percent === null ? worth : Math.floor((worth * Math.max(0, percent)) / 100))
 
 /** What the cash drawer should hold, in whole taka, and how far the count is from it (negative = short). */
 export function drawer(opening: number, cashTaken: number, cashRefunded: number, counted?: number) {
@@ -86,3 +115,35 @@ export function drawer(opening: number, cashTaken: number, cashRefunded: number,
 
 /** Change to hand back at the till (negative = the customer still owes). */
 export const changeDue = (received: number, total: number) => round2(received - total)
+
+/**
+ * Shares a discount given at the till over the sale's lines, in proportion to each line's value, to the paisa.
+ * The last line takes whatever is left, so the shares always add up to exactly the discount.
+ * A discount larger than the sale is cut down to the sale.
+ */
+export function spreadDiscount(lineTotals: number[], discount: number) {
+  const sum = lineTotals.reduce((s, t) => s + t, 0)
+  const give = Math.max(0, Math.min(discount, sum))
+  if (!give || !sum) return lineTotals.map(() => 0)
+  let left = give
+  return lineTotals.map((t, i) => {
+    const share = i === lineTotals.length - 1 ? round2(left) : Math.min(round2(left), round2((give * t) / sum))
+    left -= share
+    return share
+  })
+}
+
+/** The tax inside (or on top of) an amount. `included`: the amount already contains the tax. */
+export function taxPart(amount: number, rate: number, included: boolean) {
+  if (rate <= 0 || amount <= 0) return 0
+  return round2(included ? (amount * rate) / (100 + rate) : (amount * rate) / 100)
+}
+
+/**
+ * What the shop owes the tax office for a period: tax collected on sales less tax paid on purchases.
+ * When more was paid than collected nothing is owed, and the difference is a credit to carry forward.
+ */
+export function taxDue(collected: number, paidOnPurchases: number) {
+  const net = round2(collected - paidOnPurchases)
+  return { to_pay: Math.max(0, net), credit: Math.max(0, -net) }
+}

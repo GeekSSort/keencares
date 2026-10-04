@@ -47,6 +47,8 @@ export type QueueRow = {
   phone: string
   city: string
   total: number
+  items: string[]
+  address: string
   confirmation: string
   payment: string
   courier: CourierInfo | null
@@ -58,7 +60,7 @@ export const decide = (id: string, decision: "confirmed" | "cancelled", note?: s
 export const bookCourier = (id: string, courier: "steadfast" | "pathao", note?: string) =>
   sdk.client.fetch<{ courier: CourierInfo }>(`/admin/kc/orders/${id}/courier`, { method: "POST", body: { courier, note } })
 export const getQueue = () =>
-  sdk.client.fetch<{ to_confirm: QueueRow[]; to_ship: QueueRow[]; in_transit: QueueRow[] }>(`/admin/kc/cod-queue`)
+  sdk.client.fetch<{ couriers?: { steadfast: boolean; pathao: boolean }; to_confirm: QueueRow[]; to_ship: QueueRow[]; in_transit: QueueRow[] }>(`/admin/kc/cod-queue`)
 export const syncCouriers = () => sdk.client.fetch<{ changed: number }>(`/admin/kc/courier-sync`, { method: "POST" })
 
 export const RISK_COLOR = { low: "green", medium: "orange", high: "red", new: "blue" } as const

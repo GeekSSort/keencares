@@ -1,12 +1,17 @@
 import { z } from "@medusajs/framework/zod"
-import { COUNTER_PAYMENTS } from "../../../../lib/counter"
+import { COUNTER_PAYMENTS, SALE_PAYMENTS } from "../../../../lib/counter"
 
 export const CounterSaleBody = z.object({
   items: z.array(z.object({ variant_id: z.string().min(1), quantity: z.number().int().min(1).max(999) })).min(1, "Add at least one product").max(100),
-  payment: z.enum(COUNTER_PAYMENTS),
+  // "due" = sold on credit; the customer's number is then required (checked in sellAtCounter)
+  payment: z.enum(SALE_PAYMENTS),
+  // paid in two parts: this method took this much, `payment` took the rest
+  also: z.object({ method: z.enum(SALE_PAYMENTS), amount: z.number().positive().max(10000000) }).nullish(),
   phone: z.string().trim().max(20).nullish(),
   name: z.string().trim().max(80).nullish(),
   promo_code: z.string().trim().max(40).nullish(),
+  // money taken off at the till, in whole taka; spread over the lines by sellAtCounter
+  discount: z.number().int("Use whole taka").min(0).max(10000000).nullish(),
   // the TrxID from the customer's bKash confirmation; required when payment is bkash (checked in sellAtCounter)
   transaction_id: z.string().trim().max(40).nullish(),
 })
@@ -22,7 +27,8 @@ export const CounterReturnBody = z.object({
   order_id: z.string().min(1),
   items: z.array(z.object({ id: z.string().min(1), quantity: z.number().int().min(1).max(999) })).min(1, "Choose at least one product to return").max(100),
   // how the money goes back to the customer
-  refund_by: z.enum(COUNTER_PAYMENTS),
+  // "due" takes it off what the customer owes instead of handing money back
+  refund_by: z.enum(SALE_PAYMENTS),
   note: z.string().trim().max(200).nullish(),
 })
 export type CounterReturnBodyType = z.infer<typeof CounterReturnBody>
@@ -38,3 +44,26 @@ export const CashClosingBody = z.object({
   note: z.string().trim().max(200).nullish(),
 })
 export type CashClosingBodyType = z.infer<typeof CashClosingBody>
+
+// what the customer pays for one unit, in whole taka
+// `price` is what the customer pays; `was` is the old, crossed-out price shown beside it. One of the two per call.
+export const PriceBody = z.object({
+  variant_id: z.string().min(1),
+  price: z.number().int("Use whole taka").min(1, "Enter a price").max(10000000).optional(),
+  was: z.number().int("Use whole taka").min(1).max(10000000).optional(),
+}).refine((b) => (b.price === undefined) !== (b.was === undefined), "Send the selling price or the old price")
+export type PriceBodyType = z.infer<typeof PriceBody>
+
+// the month printed on the pack, "YYYY-MM"; null clears it
+export const ExpiryBody = z.object({ product_id: z.string().min(1), expiry: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Choose the month and year").nullable() })
+export type ExpiryBodyType = z.infer<typeof ExpiryBody>
+
+export const CounterPaymentEditBody = z.object({ payment: z.enum(COUNTER_PAYMENTS), transaction_id: z.string().trim().max(40).nullish() })
+export type CounterPaymentEditBodyType = z.infer<typeof CounterPaymentEditBody>
+
+export const CashClosingEditBody = z.object({ counted: z.number().int("Use whole taka").min(0).max(100000000), carried: z.number().int().min(0).max(100000000), note: z.string().trim().max(200).nullish() })
+export type CashClosingEditBodyType = z.infer<typeof CashClosingEditBody>
+
+// money a customer pays towards what they owe
+export const DueCollectBody = z.object({ phone: z.string().trim().min(6).max(20), amount: z.number().positive("Enter the amount").max(100000000), by: z.enum(COUNTER_PAYMENTS) })
+export type DueCollectBodyType = z.infer<typeof DueCollectBody>

@@ -1,4 +1,4 @@
-import { averageCost, changeDue, countsAsSale, drawer, grossProfit, lineRefund, netProfit, purchaseTotal, refundTotal } from "../finance"
+import { averageCost, changeDue, countsAsSale, drawer, grossProfit, lineRefund, netProfit, purchaseTotal, refundTotal, spreadDiscount, taxDue, taxPart, dueLeft, maxDiscount, splitPayment, writeOffLoss } from "../finance"
 
 describe("which orders count as sales", () => {
   it("leaves out cancelled orders, refused calls and parcels that came back", () => {
@@ -108,5 +108,77 @@ describe("the cash drawer", () => {
     expect(changeDue(600, 544.05)).toBe(55.95)
     expect(changeDue(7000, 6580)).toBe(420)
     expect(changeDue(6000, 6580)).toBe(-580)
+  })
+})
+
+describe("a discount at the till", () => {
+  const sum = (a: number[]) => Math.round(a.reduce((s, x) => s + x, 0) * 100) / 100
+  it("is shared by value and adds up exactly", () => {
+    expect(spreadDiscount([390, 395], 50)).toEqual([24.84, 25.16])
+    expect(sum(spreadDiscount([390, 395], 50))).toBe(50)
+    expect(spreadDiscount([585], 50)).toEqual([50])
+    // three equal lines and ৳100: 33.33 + 33.33 + 33.34
+    expect(spreadDiscount([200, 200, 200], 100)).toEqual([33.33, 33.33, 33.34])
+    expect(sum(spreadDiscount([195, 2940, 3290, 150], 777))).toBe(777)
+  })
+  it("gives nothing for no discount and never more than the sale", () => {
+    expect(spreadDiscount([390, 395], 0)).toEqual([0, 0])
+    expect(spreadDiscount([], 50)).toEqual([])
+    expect(spreadDiscount([100, 50], 500)).toEqual([100, 50])
+    expect(spreadDiscount([100, 50], -20)).toEqual([0, 0])
+  })
+})
+
+describe("sales tax (VAT / GST)", () => {
+  it("finds the tax inside a price that includes it", () => {
+    expect(taxPart(115, 15, true)).toBe(15) // Bangladesh, Saudi Arabia
+    expect(taxPart(195, 15, true)).toBe(25.43)
+    expect(taxPart(105, 5, true)).toBe(5) // UAE
+    expect(taxPart(118, 18, true)).toBe(18) // India
+  })
+  it("adds the tax on top of a price that does not include it", () => {
+    expect(taxPart(100, 15, false)).toBe(15)
+    expect(taxPart(195, 9, false)).toBe(17.55) // Singapore
+  })
+  it("is nothing where there is no tax", () => {
+    expect(taxPart(195, 0, true)).toBe(0)
+    expect(taxPart(0, 15, true)).toBe(0)
+  })
+  it("owes what was collected less what was paid to suppliers", () => {
+    expect(taxDue(1500, 400)).toEqual({ to_pay: 1100, credit: 0 })
+    expect(taxDue(300, 450)).toEqual({ to_pay: 0, credit: 150 })
+    expect(taxDue(0, 0)).toEqual({ to_pay: 0, credit: 0 })
+  })
+})
+
+describe("split payment, credit, write-offs, discount limit", () => {
+  it("gives the second method its part and the main method the rest", () => {
+    expect(splitPayment(500, "cash", { method: "bkash", amount: 200 })).toEqual({ cash: 300, bkash: 200 })
+    expect(splitPayment(544.05, "cash", { method: "due", amount: 44.05 })).toEqual({ cash: 500, due: 44.05 })
+  })
+  it("is the whole total on one method when there is no second one", () => {
+    expect(splitPayment(500, "card")).toEqual({ card: 500 })
+    expect(splitPayment(500, "cash", { method: "cash", amount: 100 })).toEqual({ cash: 500 })
+  })
+  it("never lets the second part exceed the total", () => {
+    expect(splitPayment(500, "cash", { method: "due", amount: 900 })).toEqual({ due: 500 })
+  })
+  it("parts always add up to the total", () => {
+    const parts = splitPayment(333.33, "cash", { method: "card", amount: 111.11 })
+    expect(Math.round((parts.cash + parts.card) * 100) / 100).toBe(333.33)
+  })
+  it("works out what a customer still owes", () => {
+    expect(dueLeft(500, 200, 0)).toBe(300)
+    expect(dueLeft(500, 200, 300)).toBe(0)
+    expect(dueLeft(500, 600, 0)).toBe(0)
+  })
+  it("values written-off stock at cost, unknown cost as nothing", () => {
+    expect(writeOffLoss([{ quantity: 3, cost: 118.75 }, { quantity: 2, cost: null }])).toBe(356.25)
+    expect(netProfit(1000, 300, 356.25)).toBe(343.75)
+  })
+  it("caps a cashier's discount at a percent, in whole taka", () => {
+    expect(maxDiscount(585, 10)).toBe(58)
+    expect(maxDiscount(585, null)).toBe(585)
+    expect(maxDiscount(585, 0)).toBe(0)
   })
 })

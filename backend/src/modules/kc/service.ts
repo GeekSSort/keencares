@@ -1,4 +1,5 @@
 import { MedusaService } from "@medusajs/framework/utils"
+import Activity from "./models/activity"
 import Banner from "./models/banner"
 import Bundle from "./models/bundle"
 import CashClosing from "./models/cash-closing"
@@ -9,7 +10,8 @@ import Purchase from "./models/purchase"
 import Review from "./models/review"
 import StockAlert from "./models/stock-alert"
 import SupportTicket from "./models/support-ticket"
+import WriteOff from "./models/write-off"
 
-class KcModuleService extends MedusaService({ Review, StockAlert, SupportTicket, OtpCode, Popup, Bundle, Banner, Expense, Purchase, CashClosing }) {}
+class KcModuleService extends MedusaService({ Review, StockAlert, SupportTicket, OtpCode, Popup, Bundle, Banner, Expense, Purchase, CashClosing, Activity, WriteOff }) {}
 
 export default KcModuleService

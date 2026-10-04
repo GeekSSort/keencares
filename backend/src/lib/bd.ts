@@ -56,6 +56,9 @@ export const SMS = {
   abandoned: (url: string) => `KeenCares: আপনার কার্টে পণ্য রয়ে গেছে। অর্ডার শেষ করুন: ${url}`,
   backInStock: (title: string, url: string) => `KeenCares: "${title.slice(0, 40)}" আবার স্টকে এসেছে। ${url}`,
   refill: (title: string, url: string) => `KeenCares: "${title.slice(0, 40)}" শেষের দিকে? আবার অর্ডার করুন: ${url}`,
+  // to the owner when the day is closed; diff < 0 = the drawer was short
+  dayClosed: (d: { sales: number; orders: number; profit: number; diff: number }) =>
+    `KeenCares আজ: বিক্রি ${taka(d.sales)} (${d.orders}টি), লাভ ${taka(d.profit)}। ক্যাশ ${d.diff === 0 ? "ঠিক আছে" : `${taka(Math.abs(d.diff))} ${d.diff < 0 ? "কম" : "বেশি"}`}।`,
   ticket: (no: string) => `KeenCares: অভিযোগ/প্রশ্ন #${no} পেয়েছি। ৭২ ঘণ্টার মধ্যে জানাবো।`,
 }
 

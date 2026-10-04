@@ -19,7 +19,7 @@ const EmailsPage = () => {
   const src = `${import.meta.env.VITE_BACKEND_URL || ""}/admin/kc/email-preview?template=${t}`
   return (
     <Container className="divide-y p-0">
-      <PageHead title="Customer e-mails" hint="Sent automatically to customers who gave an e-mail address (SMS goes to everyone). Set SMTP_HOST, SMTP_USER, SMTP_PASS and EMAIL_FROM on the server to switch sending on." />
+      <PageHead title="Customer e-mails" hint="These go out by themselves to customers who gave an e-mail address; everyone gets the SMS. This page only shows what they look like. If e-mails are not arriving, ask your developer to connect the shop e-mail account." />
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
         <Pills label="E-mail" tabs={TEMPLATES} value={t} onChange={setT} />
         <Pills label="Preview width" tabs={WIDTHS} value={w} onChange={setW} />

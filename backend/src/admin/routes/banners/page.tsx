@@ -1,10 +1,11 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
 import { Photo, Trash } from "@medusajs/icons"
-import { Badge, Button, Container, Input, Label, Select, Switch, Text, toast, usePrompt } from "@medusajs/ui"
+import { Badge, Button, Container, Input, Label, Switch, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Empty, LoadError, PageHead, RowsSkeleton } from "../../components/kc"
 import { uploadImage } from "../../lib/blog"
+import { T } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
 type Banner = {
@@ -15,19 +16,26 @@ type Form = Omit<Banner, "id" | "starts_at" | "ends_at"> & { id?: string; starts
 
 // home page slots, top to bottom (the same list as the API validator); a banner shows after the named section
 const PLACES = {
-  after_hero: "After the hero",
-  after_best_sellers: "After Best sellers",
-  after_why: "After Why KeenCares",
-  after_categories: "After Shop by category",
-  after_reviews: "After Reviews",
-  after_trending: "After Trending now",
-  after_shelves: "After the category shelves",
-  after_order_story: "After the order story",
-  after_new_arrivals: "After New arrivals",
-  after_faq: "After Quick answers",
-  after_blog: "After the blog (above the footer)",
+  after_hero: "Near the top, under the big slider",
+  after_best_sellers: "Under Best sellers",
+  after_why: "Under Why KeenCares",
+  after_categories: "Under Shop by category",
+  after_reviews: "Under Reviews",
+  after_trending: "Under Trending now",
+  after_shelves: "Under the category shelves",
+  after_order_story: "Under the order story",
+  after_new_arrivals: "Under New arrivals",
+  after_faq: "Under Quick answers",
+  after_blog: "At the bottom, above the footer",
 } as const
 type Place = keyof typeof PLACES
+// the places most banners go; the full list opens with "more places"
+const COMMON: Place[] = ["after_hero", "after_best_sellers", "after_categories", "after_trending", "after_new_arrivals", "after_blog"]
+const tap = "outline-none transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
+const choice = (on: boolean) => `rounded-xl px-4 py-3 text-left ${tap} ${on ? "bg-ui-bg-highlight shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`
+const StepTitle = ({ n, title, bn }: { n: number; title: string; bn: string }) => (
+  <Text weight="plus" className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#10201A] text-[12px] text-white">{n}</span><T en={title} bn={bn} /></Text>
+)
 const EMPTY: Form = { title: "", image: "", image_mobile: null, link: "", placement: "after_hero", active: true, starts_at: "", ends_at: "", rank: 0 }
 
 // <input type="datetime-local"> works in local time; the API stores UTC
@@ -49,6 +57,7 @@ const BannersPage = () => {
   const prompt = usePrompt()
   const [form, setForm] = useState<Form | null>(null)
   const [uploading, setUploading] = useState<"image" | "image_mobile" | null>(null)
+  const [more, setMore] = useState(false) // dates, phone picture, every place
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => (f ? { ...f, [k]: v } : f))
 
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["kc-banners"], queryFn: () => sdk.client.fetch<{ banners: Banner[] }>("/admin/kc/banners") })
@@ -57,7 +66,8 @@ const BannersPage = () => {
     mutationFn: ({ id, ...f }: Form) =>
       sdk.client.fetch(id ? `/admin/kc/banners/${id}` : "/admin/kc/banners", {
         method: "POST",
-        body: { ...f, link: f.link || null, starts_at: toIso(f.starts_at), ends_at: toIso(f.ends_at), rank: Number(f.rank) || 0 },
+        // only the fields the server accepts: an edited banner also carries id and dates, which it refuses
+        body: { title: f.title, image: f.image, image_mobile: f.image_mobile || null, link: f.link || null, placement: f.placement, active: f.active, starts_at: toIso(f.starts_at), ends_at: toIso(f.ends_at), rank: Number(f.rank) || 0 },
       }),
     onSuccess: () => { done("Banner saved"); setForm(null) },
     onError: (e: any) => toast.error(e.message),
@@ -86,7 +96,7 @@ const BannersPage = () => {
   }
   const picker = (field: "image" | "image_mobile", label: string, hint: string) => (
     <div className="space-y-1.5">
-      <Label>{label}</Label>
+      {label && <Label>{label}</Label>}
       {form?.[field] ? (
         <div className="relative overflow-hidden rounded-md border">
           <img src={form[field]!} alt="" className={`w-full object-cover ${field === "image" ? "aspect-[4/1]" : "aspect-[4/3]"}`} />
@@ -102,66 +112,93 @@ const BannersPage = () => {
     </div>
   )
 
+  // the shop's categories, so "a tap goes to a category" is a choice, not a typed address
+  const categories = useQuery({ queryKey: ["kc-banner-cats"], queryFn: () => sdk.admin.productCategory.list({ limit: 100, fields: "id,name,handle,parent_category_id" } as any), enabled: !!form })
+  const cats = ((categories.data?.product_categories || []) as any[]).filter((c) => !c.parent_category_id).map((c) => ({ name: c.name as string, handle: c.handle as string }))
+  const link = form?.link || ""
+  const goes = !link ? "none" : link === "/store" ? "store" : link.startsWith("/categories/") ? "category" : "other"
   const banners = data?.banners ?? []
   const badDates = !!form?.starts_at && !!form?.ends_at && new Date(form.ends_at) <= new Date(form.starts_at)
+  // the one thing still missing, said in plain words beside the Save button
+  const missing = !form ? "" : !form.image ? "Choose the picture first" : !form.title.trim() ? "Say what the picture shows" : goes === "other" && link.trim().length < 2 ? "Type where a tap goes" : badDates ? "Check the dates" : ""
 
   return (
     <Container className="divide-y p-0">
-      <PageHead title="Banners" hint="Promotional images on the shop's home page, placed between any two sections. Set a start and end time and a banner goes live and comes down by itself. The shop updates within a minute.">
-        {!form && <Button size="small" onClick={() => setForm(EMPTY)}>Add banner</Button>}
+      <PageHead title="Banners" hint="Big pictures on the shop's home page for your offers. Changes show in the shop within a minute.">
+        {!form && <Button size="small" onClick={() => { setMore(false); setForm(EMPTY) }}>Add banner</Button>}
       </PageHead>
 
       {form && (
-        <div className="grid gap-4 px-6 py-5 md:grid-cols-2">
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="b-title">Name</Label>
-              <Input id="b-title" value={form.title} onChange={(e) => set("title", e.target.value)} placeholder="Eid sale - 20% off supplements" />
-              <Text size="xsmall" className="text-ui-fg-muted">Say what the banner shows. Screen readers read this out in place of the image.</Text>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="b-link">Link (optional)</Label>
-              <Input id="b-link" value={form.link ?? ""} onChange={(e) => set("link", e.target.value)} placeholder="/categories/supplements" />
-              <Text size="xsmall" className="text-ui-fg-muted">Where a tap goes: a shop path like /categories/beauty or /products/handle, or a full https:// address.</Text>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
+        <div className="space-y-7 px-6 py-6">
+          {/* 1 */}
+          <section className="space-y-3">
+            <StepTitle n={1} title="Choose the picture" bn="ছবি দিন" />
+            <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+              {picker("image", "", "A wide picture works best (about 1600 × 400).")}
               <div className="space-y-1.5">
-                <Label htmlFor="b-start">Starts (optional)</Label>
-                <Input id="b-start" type="datetime-local" size="small" value={form.starts_at} onChange={(e) => set("starts_at", e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="b-end">Ends (optional)</Label>
-                <Input id="b-end" type="datetime-local" size="small" value={form.ends_at} onChange={(e) => set("ends_at", e.target.value)} />
+                <Label htmlFor="b-title">What does it say?</Label>
+                <Input id="b-title" value={form.title} onChange={(e) => set("title", e.target.value)} placeholder="Eid sale: 20% off supplements" />
+                <Text size="xsmall" className="text-ui-fg-muted">A short name for the picture, so you can find it in the list.</Text>
               </div>
             </div>
-            {badDates && <Text size="small" className="text-ui-fg-error">The end time must be after the start time.</Text>}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Where</Label>
-                <Select size="small" value={form.placement} onValueChange={(v) => set("placement", v as Place)}>
-                  <Select.Trigger><Select.Value /></Select.Trigger>
-                  <Select.Content>
-                    {Object.entries(PLACES).map(([k, v]) => <Select.Item key={k} value={k}>{v}</Select.Item>)}
-                  </Select.Content>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="b-rank">Order</Label>
-                <Input id="b-rank" type="number" size="small" value={form.rank} onChange={(e) => set("rank", Number(e.target.value))} />
-              </div>
+          </section>
+
+          {/* 2 */}
+          <section className="space-y-3">
+            <StepTitle n={2} title="Where does a tap take the shopper?" bn="ট্যাপ করলে কোথায় যাবে?" />
+            <div role="radiogroup" aria-label="Where a tap goes" className="grid gap-2 sm:grid-cols-4">
+              {([["none", "Nowhere", "Just a picture"], ["store", "All products", "The shop page"], ["category", "A category", "Pick one below"], ["other", "Something else", "A product or web page"]] as const).map(([key, title, hint]) => (
+                <button key={key} type="button" role="radio" aria-checked={goes === key} className={choice(goes === key)}
+                  onClick={() => set("link", key === "none" ? "" : key === "store" ? "/store" : key === "category" ? `/categories/${cats[0]?.handle || ""}` : "/products/")}>
+                  <span className="txt-compact-medium-plus block text-ui-fg-base">{title}</span><span className="txt-compact-small text-ui-fg-subtle">{hint}</span>
+                </button>
+              ))}
             </div>
-            <div className="flex items-center gap-3">
-              <Switch id="b-active" checked={form.active} onCheckedChange={(on) => set("active", on)} />
-              <Label htmlFor="b-active">Switched on</Label>
+            {goes === "category" && (
+              <div className="flex flex-wrap gap-2">
+                {cats.map((c) => <button key={c.handle} type="button" aria-pressed={form.link === `/categories/${c.handle}`} onClick={() => set("link", `/categories/${c.handle}`)} className={`txt-compact-small-plus h-9 rounded-full px-4 ${tap} ${form.link === `/categories/${c.handle}` ? "bg-[#10201A] text-white" : "bg-ui-bg-subtle text-ui-fg-base hover:bg-ui-bg-subtle-hover"}`}>{c.name}</button>)}
+              </div>
+            )}
+            {goes === "other" && (
+              <div className="max-w-[520px] space-y-1.5">
+                <Input id="b-link" aria-label="Link" value={form.link ?? ""} onChange={(e) => set("link", e.target.value)} placeholder="/products/vitamin-c-1000" />
+                <Text size="xsmall" className="text-ui-fg-muted">Open the product or page on the website and copy the end of its address, from the / onwards. A full https:// address also works.</Text>
+              </div>
+            )}
+          </section>
+
+          {/* 3 */}
+          <section className="space-y-3">
+            <StepTitle n={3} title="Where on the home page?" bn="হোম পেজের কোথায়?" />
+            <div role="radiogroup" aria-label="Place on the home page" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {(more ? Object.entries(PLACES) : Object.entries(PLACES).filter(([k]) => COMMON.includes(k as Place) || k === form.placement)).map(([k, v]) => (
+                <button key={k} type="button" role="radio" aria-checked={form.placement === k} onClick={() => set("placement", k as Place)} className={choice(form.placement === k)}>
+                  <span className="txt-compact-small-plus text-ui-fg-base">{v}</span>
+                </button>
+              ))}
             </div>
-          </div>
-          <div className="space-y-4">
-            {picker("image", "Banner image", "Wide image, 1600 x 400 px (4:1) works best. It is shown whole, never cropped; banners in the same spot should be the same shape.")}
-            {picker("image_mobile", "Phone image (optional)", "About 800 x 600 px. Without it, phones show the whole wide image, just smaller.")}
-          </div>
-          <div className="flex gap-2 md:col-span-2">
-            <Button size="small" isLoading={save.isPending} disabled={!form.title.trim() || !form.image || badDates || !!uploading} onClick={() => save.mutate(form)}>Save banner</Button>
-            <Button size="small" variant="secondary" onClick={() => setForm(null)}>Cancel</Button>
+          </section>
+
+          {/* the rest is rarely needed: dates, a separate phone picture, the order among banners in the same place */}
+          {!more ? (
+            <Text size="small" className="text-ui-fg-subtle">Shows from now until you switch it off. <button type="button" className="text-ui-fg-interactive outline-none hover:underline focus-visible:underline" onClick={() => setMore(true)}>Set dates, a phone picture or more places</button></Text>
+          ) : (
+            <section className="space-y-4 rounded-xl bg-ui-bg-subtle p-4">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="space-y-1.5"><Label htmlFor="b-start">Start showing on</Label><Input id="b-start" type="datetime-local" size="small" value={form.starts_at} onChange={(e) => set("starts_at", e.target.value)} /></div>
+                <div className="space-y-1.5"><Label htmlFor="b-end">Stop showing on</Label><Input id="b-end" type="datetime-local" size="small" value={form.ends_at} onChange={(e) => set("ends_at", e.target.value)} /></div>
+                <div className="space-y-1.5"><Label htmlFor="b-rank">Position among banners here</Label><Input id="b-rank" type="number" size="small" value={form.rank} onChange={(e) => set("rank", Number(e.target.value))} /><Text size="xsmall" className="text-ui-fg-muted">1 shows first.</Text></div>
+              </div>
+              {badDates && <Text size="small" className="text-ui-fg-error">The stop time must be after the start time.</Text>}
+              <div className="max-w-[320px]">{picker("image_mobile", "A different picture for phones (optional)", "About 800 × 600. Without it, phones show the wide picture, smaller.")}</div>
+            </section>
+          )}
+
+          <div className="flex flex-wrap items-center gap-3 border-t border-ui-border-base pt-4">
+            <Button isLoading={save.isPending} disabled={!!missing || !!uploading} onClick={() => save.mutate(form)}><T en="Save banner" bn="সেভ" /></Button>
+            <Button variant="secondary" onClick={() => setForm(null)}>Cancel</Button>
+            <div className="flex items-center gap-2"><Switch id="b-active" checked={form.active} onCheckedChange={(on) => set("active", on)} /><Label htmlFor="b-active">{form.active ? "Showing in the shop" : "Hidden for now"}</Label></div>
+            {missing && <Text size="small" className="text-ui-fg-muted">{missing}</Text>}
           </div>
         </div>
       )}
@@ -170,7 +207,7 @@ const BannersPage = () => {
       {isLoading && <RowsSkeleton rows={3} />}
       {!isLoading && !isError && !banners.length && !form && (
         <Empty title="No banners yet" hint="Add one for your next offer. It can go live and come down on a schedule.">
-          <Button size="small" variant="secondary" onClick={() => setForm(EMPTY)}>Add a banner</Button>
+          <Button size="small" variant="secondary" onClick={() => { setMore(false); setForm(EMPTY) }}>Add a banner</Button>
         </Empty>
       )}
 
@@ -191,7 +228,7 @@ const BannersPage = () => {
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <Switch checked={b.active} onCheckedChange={() => toggle.mutate(b)} aria-label={`${b.title}: switched on`} />
-              <Button size="small" variant="secondary" onClick={() => setForm({ ...b, link: b.link ?? "", starts_at: toLocal(b.starts_at), ends_at: toLocal(b.ends_at) })}>Edit</Button>
+              <Button size="small" variant="secondary" onClick={() => { setMore(!!(b.starts_at || b.ends_at || b.image_mobile || !COMMON.includes(b.placement))); setForm({ ...b, link: b.link ?? "", starts_at: toLocal(b.starts_at), ends_at: toLocal(b.ends_at) }); window.scrollTo({ top: 0 }) }}>Edit</Button>
               <Button size="small" variant="transparent" className="h-8 w-8 p-0" aria-label={`Delete ${b.title}`} onClick={async () => {
                 if (await prompt({ title: "Delete this banner?", description: `"${b.title}" will be removed from the shop.`, confirmText: "Delete" })) remove.mutate(b.id)
               }}><Trash /></Button>

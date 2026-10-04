@@ -3,8 +3,10 @@ import { Sparkles, Trash } from "@medusajs/icons"
 import { Badge, Button, Container, Input, Label, Select, Switch, Text, Textarea, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
+import { Link } from "react-router-dom"
 import { Empty, LoadError, PageHead, RowsSkeleton } from "../../components/kc"
 import { uploadImage } from "../../lib/blog"
+import { T } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
 const TRIGGERS = { delay: "After a wait on the page", exit_intent: "When the visitor is about to leave", after_order: "On the thank-you page after an order" } as const
@@ -51,6 +53,22 @@ function state(p: Popup): { label: string; color: "green" | "orange" | "grey" | 
   return { label: "Live", color: "green" }
 }
 
+const tap = "outline-none transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
+const choice = (on: boolean) => `rounded-xl px-4 py-3 text-left ${tap} ${on ? "bg-ui-bg-highlight shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`
+const chip = (on: boolean) => `txt-compact-small-plus h-9 rounded-full px-4 ${tap} ${on ? "bg-[#10201A] text-white" : "bg-ui-bg-subtle text-ui-fg-base hover:bg-ui-bg-subtle-hover"}`
+const StepTitle = ({ n, title, bn }: { n: number; title: string; bn: string }) => (
+  <Text weight="plus" className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#10201A] text-[12px] text-white">{n}</span><T en={title} bn={bn} /></Text>
+)
+const Pick = ({ label, value, options, onChange }: { label: string; value: string; options: Record<string, string>; onChange: (v: string) => void }) => (
+  <div className="w-44 space-y-1.5">
+    <Label>{label}</Label>
+    <Select size="small" value={value} onValueChange={onChange}>
+      <Select.Trigger><Select.Value /></Select.Trigger>
+      <Select.Content>{Object.entries(options).map(([k, v]) => <Select.Item key={k} value={k}>{v}</Select.Item>)}</Select.Content>
+    </Select>
+  </div>
+)
+
 /** The popup as shoppers on a computer will see it, drawn from the form as it is typed. */
 const Preview = ({ f }: { f: Form }) => {
   const c = LOOK[f.theme]
@@ -85,6 +103,7 @@ const PopupsPage = () => {
   const prompt = usePrompt()
   const [form, setForm] = useState<Form | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [more, setMore] = useState(false) // button, picture, pages, dates: all have sensible answers already
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => (f ? { ...f, [k]: v } : f))
 
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["kc-popups"], queryFn: () => sdk.client.fetch<{ popups: Popup[] }>("/admin/kc/popups") })
@@ -125,8 +144,12 @@ const PopupsPage = () => {
     }
   }
 
+  // the shop's discount codes that are switched on, to pick from
+  const promos = useQuery({ queryKey: ["kc-discounts"], queryFn: () => sdk.client.fetch<{ promotions: { code: string; status: string }[] }>("/admin/promotions", { query: { limit: 100, order: "-created_at", fields: "id,code,status,is_automatic,*application_method" } }), enabled: !!form })
+  const codes = (promos.data?.promotions || []).filter((x) => x.status === "active").map((x) => x.code)
   const popups = data?.popups ?? []
   const badDates = !!form?.starts_at && !!form?.ends_at && new Date(form.ends_at) <= new Date(form.starts_at)
+  const missing = !form ? "" : !form.headline.trim() ? "Type what the popup says" : badDates ? "Check the dates" : ""
   const edit = (p: Popup): Form => ({
     ...p, ...STYLE, ...(p.style || {}), page: (p.pages?.[0] as Page) || "all", theme: (p.theme in THEMES ? p.theme : "green") as Theme,
     body: p.body ?? "", code: p.code ?? "", cta_label: p.cta_label ?? "", cta_url: p.cta_url ?? "", starts_at: toLocal(p.starts_at), ends_at: toLocal(p.ends_at),
@@ -134,143 +157,123 @@ const PopupsPage = () => {
 
   return (
     <Container className="divide-y p-0">
-      <PageHead title="Popups" hint="A small offer that slides in for shoppers. A visitor sees at most one popup per visit, never during checkout, and a closed popup stays away for the number of days you set.">
-        {!form && <Button size="small" onClick={() => setForm(EMPTY)}>Add popup</Button>}
+      <PageHead title="Popups" hint="A small offer that pops up for shoppers. They see one per visit at most, and never while paying.">
+        {!form && <Button size="small" onClick={() => { setMore(false); setForm(EMPTY) }}>Add popup</Button>}
       </PageHead>
 
       {form && (
-        <div className="grid gap-4 px-6 py-5 md:grid-cols-2">
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="p-name">Name (only you see this)</Label>
-              <Input id="p-name" value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="First order 10% off" />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="p-headline">Headline</Label>
-              <Input id="p-headline" value={form.headline} onChange={(e) => set("headline", e.target.value)} placeholder="৳100 off your first order" />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="p-body">Text (optional)</Label>
-              <Textarea id="p-body" rows={2} value={form.body ?? ""} onChange={(e) => set("body", e.target.value)} placeholder="Use the code at checkout. Cash on delivery works too." />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="p-code">Discount code (optional)</Label>
-                <Input id="p-code" size="small" value={form.code ?? ""} onChange={(e) => set("code", e.target.value)} placeholder="WELCOME100" />
+        <div className="grid items-start gap-6 px-6 py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
+          <div className="space-y-7">
+            {/* 1 */}
+            <section className="space-y-3">
+              <StepTitle n={1} title="What does it say?" bn="কী লেখা থাকবে?" />
+              <Input id="p-headline" aria-label="Headline" className="max-w-[520px]" value={form.headline} onChange={(e) => set("headline", e.target.value)} placeholder="৳100 off your first order" />
+              <Textarea id="p-body" aria-label="A line or two under the headline (optional)" rows={2} className="max-w-[520px]" value={form.body ?? ""} onChange={(e) => set("body", e.target.value)} placeholder="A line or two more, if you want. Cash on delivery works too." />
+            </section>
+
+            {/* 2: codes are picked, never typed, so the popup cannot show a code that does not work */}
+            <section className="space-y-3">
+              <StepTitle n={2} title="Give a discount code?" bn="ডিসকাউন্ট কোড দেবেন?" />
+              <div className="flex flex-wrap gap-2">
+                <button type="button" aria-pressed={!form.code} onClick={() => set("code", "")} className={chip(!form.code)}>No code</button>
+                {codes.map((c) => <button key={c} type="button" aria-pressed={form.code === c} onClick={() => set("code", c)} className={`font-mono ${chip(form.code === c)}`}>{c}</button>)}
+                {!!form.code && !codes.includes(form.code) && <button type="button" aria-pressed className={`font-mono ${chip(true)}`}>{form.code}</button>}
               </div>
-              <div className="space-y-1.5">
-                <Label>Colour</Label>
-                <Select size="small" value={form.theme} onValueChange={(v) => set("theme", v as Theme)}>
-                  <Select.Trigger><Select.Value /></Select.Trigger>
-                  <Select.Content>{Object.entries(THEMES).map(([k, v]) => <Select.Item key={k} value={k}>{v}</Select.Item>)}</Select.Content>
-                </Select>
+              <Text size="xsmall" className="text-ui-fg-muted">{codes.length ? "These are your codes that are switched on." : "You have no discount codes yet."} <Link to="/discounts" className="text-ui-fg-interactive">Make a new code</Link></Text>
+            </section>
+
+            {/* 3 */}
+            <section className="space-y-3">
+              <StepTitle n={3} title="When should it appear?" bn="কখন দেখাবে?" />
+              <div role="radiogroup" aria-label="When the popup appears" className="grid gap-2 sm:grid-cols-3">
+                {([["delay", "After a short wait", "While they are browsing"], ["exit_intent", "When they are leaving", "A last offer before they go"], ["after_order", "After they order", "On the thank-you page"]] as const).map(([key, title, hint]) => (
+                  <button key={key} type="button" role="radio" aria-checked={form.trigger === key} onClick={() => set("trigger", key)} className={choice(form.trigger === key)}>
+                    <span className="txt-compact-medium-plus block text-ui-fg-base">{title}</span><span className="txt-compact-small text-ui-fg-subtle">{hint}</span>
+                  </button>
+                ))}
               </div>
-            </div>
-            <Text size="xsmall" className="text-ui-fg-muted">The code must already exist in Promotions; the popup only shows it and lets the shopper copy it.</Text>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="p-cta">Button text (optional)</Label>
-                <Input id="p-cta" size="small" value={form.cta_label ?? ""} onChange={(e) => set("cta_label", e.target.value)} placeholder="Shop best sellers" />
+            </section>
+
+            {/* 4 */}
+            <section className="space-y-3">
+              <StepTitle n={4} title="Choose a colour" bn="রঙ বাছুন" />
+              <div role="radiogroup" aria-label="Colour" className="flex flex-wrap gap-2">
+                {(Object.keys(THEMES) as Theme[]).map((k) => (
+                  <button key={k} type="button" role="radio" aria-checked={form.theme === k} aria-label={THEMES[k]} onClick={() => set("theme", k)}
+                    className={`h-11 w-11 rounded-full border border-ui-border-strong ${tap} ${form.theme === k ? "shadow-[0_0_0_2px_var(--bg-base),0_0_0_4px_#00873F]" : ""}`} style={{ background: LOOK[k].bg }} />
+                ))}
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="p-url">Button goes to</Label>
-                <Input id="p-url" size="small" value={form.cta_url ?? ""} onChange={(e) => set("cta_url", e.target.value)} placeholder="/store" />
-              </div>
+            </section>
+
+            {/* everything else has a sensible answer already */}
+            {!more ? (
+              <Text size="small" className="text-ui-fg-subtle">The button says "{form.cta_label || "Shop now"}" and opens the shop. <button type="button" className="text-ui-fg-interactive outline-none hover:underline focus-visible:underline" onClick={() => setMore(true)}>Change the button, add a picture, set dates or pages</button></Text>
+            ) : (
+              <section className="space-y-4 rounded-xl bg-ui-bg-subtle p-4">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5"><Label htmlFor="p-cta">Words on the button</Label><Input id="p-cta" size="small" value={form.cta_label ?? ""} onChange={(e) => set("cta_label", e.target.value)} placeholder="Shop now" /></div>
+                  <div className="space-y-1.5">
+                    <Label>The button opens</Label>
+                    <Select size="small" value={["/store", "/", "/bundles"].includes(form.cta_url || "/store") ? form.cta_url || "/store" : "other"} onValueChange={(v) => set("cta_url", v === "other" ? "/products/" : v)}>
+                      <Select.Trigger><Select.Value /></Select.Trigger>
+                      <Select.Content><Select.Item value="/store">All products</Select.Item><Select.Item value="/">The home page</Select.Item><Select.Item value="/bundles">Bundles</Select.Item><Select.Item value="other">Something else</Select.Item></Select.Content>
+                    </Select>
+                    {!["/store", "/", "/bundles", ""].includes(form.cta_url || "") && <Input size="small" aria-label="Address the button opens" value={form.cta_url ?? ""} onChange={(e) => set("cta_url", e.target.value)} placeholder="/products/vitamin-c-1000" />}
+                  </div>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {form.trigger === "delay" && <div className="space-y-1.5"><Label htmlFor="p-delay">Wait this many seconds</Label><Input id="p-delay" type="number" min={0} size="small" value={form.delay_seconds} onChange={(e) => set("delay_seconds", Number(e.target.value))} /></div>}
+                  {form.trigger !== "after_order" && (
+                    <div className="space-y-1.5">
+                      <Label>Show it on</Label>
+                      <Select size="small" value={form.page} onValueChange={(v) => set("page", v as Page)}>
+                        <Select.Trigger><Select.Value /></Select.Trigger>
+                        <Select.Content>{Object.entries(PAGES).map(([k, v]) => <Select.Item key={k} value={k}>{v}</Select.Item>)}</Select.Content>
+                      </Select>
+                    </div>
+                  )}
+                  <div className="space-y-1.5"><Label htmlFor="p-freq">After closing, stay away (days)</Label><Input id="p-freq" type="number" min={0} size="small" value={form.frequency_days} onChange={(e) => set("frequency_days", Number(e.target.value))} /></div>
+                </div>
+                {form.trigger === "delay" && form.delay_seconds < 20 && <Text size="xsmall" className="text-ui-fg-muted">Under 20 seconds interrupts people who have only just arrived. 30 or more works better.</Text>}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5"><Label htmlFor="p-start">Start showing on</Label><Input id="p-start" type="datetime-local" size="small" value={form.starts_at} onChange={(e) => set("starts_at", e.target.value)} /></div>
+                  <div className="space-y-1.5"><Label htmlFor="p-end">Stop showing on</Label><Input id="p-end" type="datetime-local" size="small" value={form.ends_at} onChange={(e) => set("ends_at", e.target.value)} /></div>
+                </div>
+                {badDates && <Text size="small" className="text-ui-fg-error">The stop time must be after the start time.</Text>}
+                <div className="flex flex-wrap items-end gap-4">
+                  <div className="space-y-1.5">
+                    <Label>Picture (optional)</Label>
+                    {form.image ? (
+                      <div className="relative w-28 overflow-hidden rounded-md border">
+                        <img src={form.image} alt="" className="aspect-square w-full object-cover" />
+                        <Button size="small" variant="secondary" className="absolute right-1 top-1" aria-label="Remove picture" onClick={() => set("image", null)}><Trash /></Button>
+                      </div>
+                    ) : (
+                      <label className="flex h-28 w-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-ui-border-strong text-center transition-colors duration-200 focus-within:shadow-borders-focus hover:bg-ui-bg-base">
+                        <Text size="small" weight="plus">{uploading ? "Uploading" : "Add a picture"}</Text>
+                        <input type="file" accept="image/*" className="sr-only" onChange={(e) => upload(e.target.files?.[0])} />
+                      </label>
+                    )}
+                  </div>
+                  {form.image && <Pick label="Picture goes" value={form.picture} options={PICTURE} onChange={(v) => set("picture", v as Style["picture"])} />}
+                  <Pick label="Text" value={form.align} options={ALIGN} onChange={(v) => set("align", v as Style["align"])} />
+                  <Pick label="Button" value={form.button} options={BUTTON} onChange={(v) => set("button", v as Style["button"])} />
+                </div>
+              </section>
+            )}
+
+            <div className="flex flex-wrap items-center gap-3 border-t border-ui-border-base pt-4">
+              <Button isLoading={save.isPending} disabled={!!missing || uploading} onClick={() => save.mutate({ ...form, name: form.name.trim() || form.headline.trim().slice(0, 60) })}><T en="Save popup" bn="সেভ" /></Button>
+              <Button variant="secondary" onClick={() => setForm(null)}>Cancel</Button>
+              <div className="flex items-center gap-2"><Switch id="p-active" checked={form.active} onCheckedChange={(on) => set("active", on)} /><Label htmlFor="p-active">{form.active ? "Showing in the shop" : "Hidden for now"}</Label></div>
+              {missing && <Text size="small" className="text-ui-fg-muted">{missing}</Text>}
             </div>
           </div>
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>When it shows</Label>
-                <Select size="small" value={form.trigger} onValueChange={(v) => set("trigger", v as Trigger)}>
-                  <Select.Trigger><Select.Value /></Select.Trigger>
-                  <Select.Content>{Object.entries(TRIGGERS).map(([k, v]) => <Select.Item key={k} value={k}>{v}</Select.Item>)}</Select.Content>
-                </Select>
-              </div>
-              {form.trigger === "delay" && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="p-delay">Wait (seconds)</Label>
-                  <Input id="p-delay" type="number" min={0} size="small" value={form.delay_seconds} onChange={(e) => set("delay_seconds", Number(e.target.value))} />
-                </div>
-              )}
-              {form.trigger !== "after_order" && (
-                <div className="space-y-1.5">
-                  <Label>On which pages</Label>
-                  <Select size="small" value={form.page} onValueChange={(v) => set("page", v as Page)}>
-                    <Select.Trigger><Select.Value /></Select.Trigger>
-                    <Select.Content>{Object.entries(PAGES).map(([k, v]) => <Select.Item key={k} value={k}>{v}</Select.Item>)}</Select.Content>
-                  </Select>
-                </div>
-              )}
-              <div className="space-y-1.5">
-                <Label htmlFor="p-freq">Show again after (days)</Label>
-                <Input id="p-freq" type="number" min={0} size="small" value={form.frequency_days} onChange={(e) => set("frequency_days", Number(e.target.value))} />
-              </div>
-            </div>
-            {form.trigger === "delay" && form.delay_seconds < 20 && <Text size="xsmall" className="text-ui-fg-muted">Under 20 seconds interrupts people who have only just arrived. 30 or more works better.</Text>}
-            {form.trigger === "exit_intent" && <Text size="xsmall" className="text-ui-fg-muted">On a computer this is the mouse heading for the tab bar. Phones have no such signal, so there it shows when the visitor scrolls back up after reading half the page.</Text>}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="p-start">Starts (optional)</Label>
-                <Input id="p-start" type="datetime-local" size="small" value={form.starts_at} onChange={(e) => set("starts_at", e.target.value)} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="p-end">Ends (optional)</Label>
-                <Input id="p-end" type="datetime-local" size="small" value={form.ends_at} onChange={(e) => set("ends_at", e.target.value)} />
-              </div>
-            </div>
-            {badDates && <Text size="small" className="text-ui-fg-error">The end time must be after the start time.</Text>}
-            <div className="space-y-1.5">
-              <Label>Picture (optional)</Label>
-              {form.image ? (
-                <div className="relative w-40 overflow-hidden rounded-md border">
-                  <img src={form.image} alt="" className="aspect-square w-full object-cover" />
-                  <Button size="small" variant="secondary" className="absolute right-2 top-2" aria-label="Remove picture" onClick={() => set("image", null)}><Trash /></Button>
-                </div>
-              ) : (
-                <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-ui-border-strong px-3 py-4 text-center transition-colors duration-200 focus-within:shadow-borders-focus hover:bg-ui-bg-subtle">
-                  <Text size="small" weight="plus">{uploading ? "Uploading…" : "Choose an image"}</Text>
-                  <Text size="xsmall" className="text-ui-fg-muted">Square, about 600 x 600 px.</Text>
-                  <input type="file" accept="image/*" className="sr-only" onChange={(e) => upload(e.target.files?.[0])} />
-                </label>
-              )}
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              <div className="space-y-1.5">
-                <Label>Picture goes</Label>
-                <Select size="small" value={form.picture} onValueChange={(v) => set("picture", v as Style["picture"])}>
-                  <Select.Trigger><Select.Value /></Select.Trigger>
-                  <Select.Content>{Object.entries(PICTURE).map(([k, v]) => <Select.Item key={k} value={k}>{v}</Select.Item>)}</Select.Content>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label>Text</Label>
-                <Select size="small" value={form.align} onValueChange={(v) => set("align", v as Style["align"])}>
-                  <Select.Trigger><Select.Value /></Select.Trigger>
-                  <Select.Content>{Object.entries(ALIGN).map(([k, v]) => <Select.Item key={k} value={k}>{v}</Select.Item>)}</Select.Content>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label>Button</Label>
-                <Select size="small" value={form.button} onValueChange={(v) => set("button", v as Style["button"])}>
-                  <Select.Trigger><Select.Value /></Select.Trigger>
-                  <Select.Content>{Object.entries(BUTTON).map(([k, v]) => <Select.Item key={k} value={k}>{v}</Select.Item>)}</Select.Content>
-                </Select>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <Switch id="p-active" checked={form.active} onCheckedChange={(on) => set("active", on)} />
-              <Label htmlFor="p-active">Switched on</Label>
-            </div>
-          </div>
-          <div className="space-y-1.5 md:col-span-2">
-            <Label>Preview</Label>
+
+          {/* what the shopper will see, updated as you type */}
+          <div className="space-y-1.5 lg:sticky lg:top-3">
+            <Text size="small" weight="plus">This is what shoppers see</Text>
             <Preview f={form} />
-            <Text size="xsmall" className="text-ui-fg-muted">How it looks on a computer. On phones it is a sheet at the bottom of the screen with the picture on top, and the shop's own headline font is heavier than this one.</Text>
-          </div>
-          <div className="flex gap-2 md:col-span-2">
-            <Button size="small" isLoading={save.isPending} disabled={!form.name.trim() || !form.headline.trim() || badDates || uploading} onClick={() => save.mutate(form)}>Save popup</Button>
-            <Button size="small" variant="secondary" onClick={() => setForm(null)}>Cancel</Button>
           </div>
         </div>
       )}
@@ -279,7 +282,7 @@ const PopupsPage = () => {
       {isLoading && <RowsSkeleton rows={3} />}
       {!isLoading && !isError && !popups.length && !form && (
         <Empty title="No popups yet" hint="Show a discount code to new visitors, or thank people after they order.">
-          <Button size="small" variant="secondary" onClick={() => setForm(EMPTY)}>Add a popup</Button>
+          <Button size="small" variant="secondary" onClick={() => { setMore(false); setForm(EMPTY) }}>Add a popup</Button>
         </Empty>
       )}
 
@@ -299,7 +302,7 @@ const PopupsPage = () => {
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <Switch checked={p.active} onCheckedChange={() => toggle.mutate(p)} aria-label={`${p.name}: switched on`} />
-              <Button size="small" variant="secondary" onClick={() => setForm(edit(p))}>Edit</Button>
+              <Button size="small" variant="secondary" onClick={() => { setMore(false); setForm(edit(p)); window.scrollTo({ top: 0 }) }}>Edit</Button>
               <Button size="small" variant="transparent" className="h-8 w-8 p-0" aria-label={`Delete ${p.name}`} onClick={async () => {
                 if (await prompt({ title: "Delete this popup?", description: `"${p.name}" will stop showing in the shop.`, confirmText: "Delete" })) remove.mutate(p.id)
               }}><Trash /></Button>

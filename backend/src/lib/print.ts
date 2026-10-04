@@ -1,6 +1,7 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { code128Svg, escapeHtml as e, qrSvg } from "./barcode"
+import { getTax } from "./tax"
 import { env, storefrontUrl, taka } from "./bd"
 import { LOGO_SVG } from "./brand-logo"
 import { ORDER_FIELDS } from "./orders"
@@ -34,8 +35,10 @@ export async function ordersForPrint(container: MedusaContainer, ids: string[]) 
     ],
     filters: { id: ids },
   })
+  // the tax name and registration number come from the Tax page, not from the server's settings file
+  const tax = await getTax(container)
   // keep the order the ids were given in
-  return ids.map((id) => (data as any[]).find((o) => o.id === id)).filter(Boolean) as any[]
+  return (ids.map((id) => (data as any[]).find((o) => o.id === id)).filter(Boolean) as any[]).map((o) => ({ ...o, kc_tax: tax }))
 }
 
 const pays = (o: any) => (o.payment_collections || []).flatMap((pc: any) => pc.payments || [])
@@ -80,13 +83,13 @@ function invoice(o: any) {
       <div><span>Items</span><span>${taka(o.item_subtotal ?? o.subtotal)}</span></div>
       ${Number(o.discount_total) ? `<div><span>Discount</span><span>−${taka(o.discount_total)}</span></div>` : ""}
       <div><span>Delivery${o.shipping_methods?.[0]?.name ? ` (${e(o.shipping_methods[0].name)})` : ""}</span><span>${Number(o.shipping_total) ? taka(o.shipping_total) : "Free"}</span></div>
-      ${Number(o.tax_total) ? `<div><span>VAT</span><span>${taka(o.tax_total)}</span></div>` : ""}
+      ${Number(o.tax_total) ? `<div><span>${e(taxLabel(o))}</span><span>${taka(o.tax_total)}</span></div>` : ""}
       <div class="grand"><span>${paid ? "Total paid" : "Amount to pay"}</span><span>${taka(o.total)}</span></div>
     </div>
     <div class="barcode">${code128Svg(`KC${o.display_id}`, { height: 40, module: 1.6 })}${qrSvg(`KC${o.display_id}`, 72)}</div>
     <footer class="inv-foot">
       <div><b>Thank you for shopping with ${e(s.name)}!</b> 100% original products. Keep this invoice for returns and warranty.</div>
-      <div class="muted">${e(s.name)} · ${e(s.address)}${s.phone ? ` · ${e(s.phone)}` : ""}${s.email ? ` · ${e(s.email)}` : ""} · ${e(s.web)}${s.bin ? ` · BIN ${e(s.bin)}` : ""}${s.tradeLicense ? ` · Trade licence ${e(s.tradeLicense)}` : ""}</div>
+      <div class="muted">${e(s.name)} · ${e(s.address)}${s.phone ? ` · ${e(s.phone)}` : ""}${s.email ? ` · ${e(s.email)}` : ""} · ${e(s.web)}${taxNo(o, s.bin) ? ` · ${e(taxNo(o, s.bin))}` : ""}${s.tradeLicense ? ` · Trade licence ${e(s.tradeLicense)}` : ""}</div>
     </footer>
   </section>`
 }
@@ -157,27 +160,38 @@ function label(o: any) {
   </section>`
 }
 
+/** "VAT 15%" / "GST 18%" as the shop named it; the rate is left off when products on the order differ. */
+const taxLabel = (o: any) => `${o.kc_tax?.name || "VAT"}${o.kc_tax?.included ? " (included in the prices)" : ""}`
+/** The registration number line: "VAT no. 123" from the Tax page, else the BIN from the server settings. */
+const taxNo = (o: any, bin: string) => (o.kc_tax?.number ? `${o.kc_tax.name || "VAT"} no. ${o.kc_tax.number}` : bin ? `BIN ${bin}` : "")
+
 /** Money already given back on this order at the counter (order.metadata.kc_returns). */
 const returned = (o: any) => ((o.metadata?.kc_returns || []) as any[]).reduce((s, r) => s + Number(r.amount || 0), 0)
 
 /** Till receipt for a counter sale, sized for an 80 mm thermal printer. */
 function receipt(o: any) {
   const s = store()
-  const paidBy = ({ cash: "Cash", bkash: "bKash", card: "Card" } as Record<string, string>)[o.metadata?.kc_counter_payment] || PAY[provider(o)] || "Cash"
+  const METHOD = { cash: "Cash", bkash: "bKash", card: "Card", due: "On credit (due)" } as Record<string, string>
+  const paidBy = METHOD[o.metadata?.kc_counter_payment] || PAY[provider(o)] || "Cash"
+  // a sale paid in two parts, or partly on credit, lists each part
+  const parts = Object.entries((o.metadata?.kc_counter_parts || {}) as Record<string, number>)
+  const paidRows = parts.length > 1 || parts[0]?.[0] === "due"
+    ? parts.map(([m, a]) => `<div class="rc-row"><span>${e(METHOD[m] || m)}</span><span>${taka(Number(a))}</span></div>`).join("")
+    : `<div class="rc-row"><span>Paid by</span><span>${e(paidBy)}</span></div>`
   const rows = (o.items || [])
     .map((i: any) => `<tr><td>${e(i.product_title || i.title)}${variantLabel(i) ? ` <span class="muted">${e(variantLabel(i))}</span>` : ""}<div class="muted">${i.quantity} × ${taka(i.unit_price)}</div></td><td class="r">${taka(Number(i.unit_price) * Number(i.quantity))}</td></tr>`)
     .join("")
   return `<section class="page receipt">
-    <div class="rc-head"><div class="rc-name">${e(s.name)}</div><div>${e(s.address)}</div>${s.phone ? `<div>${e(s.phone)}</div>` : ""}${s.bin ? `<div>BIN ${e(s.bin)}</div>` : ""}</div>
+    <div class="rc-head"><div class="rc-name">${e(s.name)}</div><div>${e(s.address)}</div>${s.phone ? `<div>${e(s.phone)}</div>` : ""}${taxNo(o, s.bin) ? `<div>${e(taxNo(o, s.bin))}</div>` : ""}</div>
     <div class="rc-row"><span>Receipt KC-${o.display_id}</span><span>${new Date(o.created_at).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dhaka" })}</span></div>
     ${name(o) && name(o) !== "Walk-in customer" ? `<div>${e(name(o))}${o.shipping_address?.phone ? ` · ${e(o.shipping_address.phone)}` : ""}</div>` : ""}
     <table class="rc-items"><tbody>${rows}</tbody></table>
     <div class="rc-row"><span>Items</span><span>${taka(o.item_subtotal ?? o.subtotal)}</span></div>
     ${Number(o.discount_total) ? `<div class="rc-row"><span>Discount</span><span>−${taka(o.discount_total)}</span></div>` : ""}
-    ${Number(o.tax_total) ? `<div class="rc-row"><span>VAT</span><span>${taka(o.tax_total)}</span></div>` : ""}
+    ${Number(o.tax_total) ? `<div class="rc-row"><span>${e(taxLabel(o))}</span><span>${taka(o.tax_total)}</span></div>` : ""}
     ${returned(o) ? `<div class="rc-row"><span>Returned, money given back</span><span>−${taka(returned(o))}</span></div>` : ""}
     <div class="rc-row rc-total"><span>${returned(o) ? "Total after returns" : "Total"}</span><span>${taka(o.total)}</span></div>
-    <div class="rc-row"><span>Paid by</span><span>${e(paidBy)}</span></div>
+    ${paidRows}
     ${o.metadata?.kc_counter_trx ? `<div class="rc-row"><span>bKash TrxID</span><span>${e(o.metadata.kc_counter_trx)}</span></div>` : ""}
     <div class="rc-bar">${code128Svg(`KC${o.display_id}`, { height: 36, module: 1.4 })}</div>
     <div class="rc-qr">${qrSvg(`KC${o.display_id}`, 88)}</div>
@@ -245,6 +259,27 @@ export function renderPrint(doc: DocType, orders: any[]) {
 <link rel="preconnect" href="https://fonts.gstatic.com"><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet"><style>${CSS}${pageSize}</style></head><body>
 <div class="toolbar"><span>${title} · ${orders.length} order${orders.length === 1 ? "" : "s"}</span><button onclick="window.print()">🖨 Print</button></div>
 ${orders.map(render).join("\n")}
+<script>window.addEventListener("load",function(){if(new URLSearchParams(location.search).get("auto")==="1")setTimeout(function(){window.print()},300)})</script>
+</body></html>`
+}
+
+/** Label sizes for a thermal label printer, width x height in mm. The printer's own roll decides which one fits. */
+export const LABEL_SIZES = { "38x25": [38, 25], "50x30": [50, 30] } as const
+export type LabelSize = keyof typeof LABEL_SIZES
+
+/** Shelf / product barcode labels: the name, the price and a Code 128 barcode, one label per page, `count` copies. */
+export function renderBarcodeLabels(item: { title: string; price: number; code: string }, count: number, size: LabelSize) {
+  const [w, h] = LABEL_SIZES[size]
+  const one = `<section class="page bl"><div class="bl-name">${e(item.title)}</div>${code128Svg(item.code, { height: 40, module: 1.4 })}<div class="bl-price">${taka(item.price)}</div></section>`
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Barcode labels · ${e(item.title)}</title><style>${CSS}
+.bl{width:${w}mm;height:${h}mm;padding:1.5mm 2mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;margin:8px auto}
+.bl-name{font-size:8px;line-height:1.15;font-weight:700;max-height:2.3em;overflow:hidden;width:100%}
+.bl svg{width:100%;height:auto;max-height:${Math.round(h * 0.5)}mm}
+.bl-price{font-size:12px;font-weight:900;line-height:1}
+@page{size:${w}mm ${h}mm;margin:0}</style></head><body>
+<div class="toolbar"><span>${count} label${count === 1 ? "" : "s"} · ${w} × ${h} mm</span><button onclick="window.print()">🖨 Print</button></div>
+${Array.from({ length: count }, () => one).join("\n")}
 <script>window.addEventListener("load",function(){if(new URLSearchParams(location.search).get("auto")==="1")setTimeout(function(){window.print()},300)})</script>
 </body></html>`
 }

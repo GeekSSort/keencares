@@ -8,9 +8,14 @@ import { ExpenseBody } from "./admin/kc/expenses/validators"
 import { PopupBody, PopupUpdateBody } from "./admin/kc/popups/validators"
 import { BundleBody } from "./admin/kc/bundles/validators"
 import { PostBody, PostUpdateBody } from "./admin/blog-posts/validators"
-import { BarcodeBody, CashClosingBody, CostBody, CounterReturnBody, CounterSaleBody, StockBody } from "./admin/kc/counter/validators"
-import { PurchaseBody, PurchasePayBody } from "./admin/kc/purchases/validators"
+import { BarcodeBody, CashClosingBody, CashClosingEditBody, CostBody, CounterPaymentEditBody, CounterReturnBody, CounterSaleBody, DueCollectBody, ExpiryBody, PriceBody, StockBody } from "./admin/kc/counter/validators"
+import { PurchaseBody, PurchaseEditBody, PurchasePayBody, SupplierPayBody } from "./admin/kc/purchases/validators"
+import { RulesBody } from "./admin/kc/rules/validators"
 import { StaffRoleBody } from "./admin/kc/staff/validators"
+import { CategoryTaxBody, ProductTaxBody, TaxBody } from "./admin/kc/tax/validators"
+import { QuickProductBody, QuickProductEditBody } from "./admin/kc/products/validators"
+import { WriteOffBody } from "./admin/kc/writeoffs/validators"
+import { auditNative } from "../lib/activity"
 import { cashierGuard } from "../lib/roles"
 import { ReviewBody, StockAlertBody } from "./store/reviews/validators"
 import { TicketBody, TicketUpdateBody } from "./store/support-tickets/validators"
@@ -24,9 +29,23 @@ export default defineMiddlewares({
   routes: [
     // staff roles: a cashier login is refused everything outside the till
     { matcher: "/admin/*", middlewares: [cashierGuard] },
+    // changes made on Medusa's own screens go into the History too
+    { matcher: "/admin/*", middlewares: [auditNative] },
     { matcher: "/admin/kc/staff/:id", method: "POST", middlewares: [validateAndTransformBody(StaffRoleBody)] },
+    { matcher: "/admin/kc/writeoffs", method: "POST", middlewares: [validateAndTransformBody(WriteOffBody)] },
+    { matcher: "/admin/kc/rules", method: "POST", middlewares: [validateAndTransformBody(RulesBody)] },
+    { matcher: "/admin/kc/counter/dues", method: "POST", middlewares: [validateAndTransformBody(DueCollectBody)] },
+    { matcher: "/admin/kc/tax", method: "POST", middlewares: [validateAndTransformBody(TaxBody)] },
+    { matcher: "/admin/kc/tax/products", method: "POST", middlewares: [validateAndTransformBody(ProductTaxBody)] },
+    { matcher: "/admin/kc/tax/category", method: "POST", middlewares: [validateAndTransformBody(CategoryTaxBody)] },
+    { matcher: "/admin/kc/products", method: "POST", middlewares: [validateAndTransformBody(QuickProductBody)] },
+    { matcher: "/admin/kc/products/:id", method: "POST", middlewares: [validateAndTransformBody(QuickProductEditBody)] },
+    { matcher: "/admin/kc/purchases/:id", method: "POST", middlewares: [validateAndTransformBody(PurchaseEditBody)] },
+    { matcher: "/admin/kc/counter/sales/:id", method: "POST", middlewares: [validateAndTransformBody(CounterPaymentEditBody)] },
+    { matcher: "/admin/kc/counter/closing/:id", method: "POST", middlewares: [validateAndTransformBody(CashClosingEditBody)] },
     { matcher: "/admin/kc/purchases", method: "POST", middlewares: [validateAndTransformBody(PurchaseBody)] },
     { matcher: "/admin/kc/purchases/:id/pay", method: "POST", middlewares: [validateAndTransformBody(PurchasePayBody)] },
+    { matcher: "/admin/kc/purchases/pay-supplier", method: "POST", middlewares: [validateAndTransformBody(SupplierPayBody)] },
     { matcher: "/admin/kc/counter/closing", method: "POST", middlewares: [validateAndTransformBody(CashClosingBody)] },
     { matcher: "/admin/blog-posts", method: "POST", middlewares: [validateAndTransformBody(PostBody)] },
     { matcher: "/admin/blog-posts/:id", method: "POST", middlewares: [validateAndTransformBody(PostUpdateBody)] },
@@ -51,6 +70,8 @@ export default defineMiddlewares({
     { matcher: "/admin/kc/counter/returns", method: "POST", middlewares: [validateAndTransformBody(CounterReturnBody)] },
     { matcher: "/admin/kc/counter/stock", method: "POST", middlewares: [validateAndTransformBody(StockBody)] },
     { matcher: "/admin/kc/counter/cost", method: "POST", middlewares: [validateAndTransformBody(CostBody)] },
+    { matcher: "/admin/kc/counter/price", method: "POST", middlewares: [validateAndTransformBody(PriceBody)] },
+    { matcher: "/admin/kc/counter/expiry", method: "POST", middlewares: [validateAndTransformBody(ExpiryBody)] },
     { matcher: "/admin/kc/counter/barcode", method: "POST", middlewares: [validateAndTransformBody(BarcodeBody)] },
     { matcher: "/store/otp/request", method: "POST", middlewares: [rateLimit(8, 10 * 60_000)] },
     { matcher: "/store/otp/verify", method: "POST", middlewares: [rateLimit(20, 10 * 60_000)] },

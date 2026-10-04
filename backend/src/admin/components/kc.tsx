@@ -1,5 +1,6 @@
 import { Button, Heading, Skeleton, Text } from "@medusajs/ui"
 import type { ReactNode } from "react"
+import { T, useT } from "../lib/lang"
 
 /** Page title, one line of help (kept to a readable width) and the page's main action. */
 export const PageHead = ({ title, hint, children }: { title: string; hint?: ReactNode; children?: ReactNode }) => (
@@ -30,16 +31,19 @@ export function Pills<K extends string>({ tabs, value, onChange, label, scroll }
   )
 }
 
-export const Pager = ({ page, pageSize, count, onPage }: { page: number; pageSize: number; count: number; onPage: (p: number) => void }) =>
-  count > pageSize ? (
+export const Pager = ({ page, pageSize, count, onPage }: { page: number; pageSize: number; count: number; onPage: (p: number) => void }) => {
+  const t = useT()
+  const range = `${page * pageSize + 1}–${Math.min(count, (page + 1) * pageSize)}`
+  return count > pageSize ? (
     <div className="flex items-center justify-between px-6 py-3">
-      <Text size="small" className="tabular-nums text-ui-fg-subtle">{page * pageSize + 1}–{Math.min(count, (page + 1) * pageSize)} of {count}</Text>
+      <Text size="small" className="tabular-nums text-ui-fg-subtle">{t(`${range} of ${count}`, `${count}টির মধ্যে ${range}`)}</Text>
       <div className="flex gap-2">
-        <Button size="small" variant="secondary" disabled={!page} onClick={() => onPage(page - 1)}>Previous</Button>
-        <Button size="small" variant="secondary" disabled={(page + 1) * pageSize >= count} onClick={() => onPage(page + 1)}>Next</Button>
+        <Button size="small" variant="secondary" disabled={!page} onClick={() => onPage(page - 1)}><T en="Previous" bn="আগের" /></Button>
+        <Button size="small" variant="secondary" disabled={(page + 1) * pageSize >= count} onClick={() => onPage(page + 1)}><T en="Next" bn="পরের" /></Button>
       </div>
     </div>
   ) : null
+}
 
 export const Empty = ({ title, hint, children }: { title: string; hint?: string; children?: ReactNode }) => (
   <div className="flex flex-col items-start gap-1 px-6 py-12">
@@ -50,8 +54,10 @@ export const Empty = ({ title, hint, children }: { title: string; hint?: string;
 )
 
 /** Placeholder rows shaped like the list they stand in for. */
-export const RowsSkeleton = ({ rows = 4 }: { rows?: number }) => (
-  <div aria-busy="true" aria-label="Loading">
+export const RowsSkeleton = ({ rows = 4 }: { rows?: number }) => {
+  const t = useT()
+  return (
+  <div aria-busy="true" aria-label={t("Loading", "লোড হচ্ছে")}>
     {Array.from({ length: rows }, (_, i) => (
       <div key={i} className="flex items-center gap-4 px-6 py-4">
         <Skeleton className="h-10 w-10 shrink-0 rounded-md" />
@@ -63,10 +69,32 @@ export const RowsSkeleton = ({ rows = 4 }: { rows?: number }) => (
       </div>
     ))}
   </div>
+  )
+}
+
+/** `what` is the thing that did not load, already in the chosen language: what={t("products", "পণ্য")}. */
+export const LoadError = ({ what, onRetry }: { what: string; onRetry: () => void }) => {
+  const t = useT()
+  return (
+  <Empty title={t(`Could not load ${what}`, `${what} আনা যায়নি`)} hint={t("Check your connection, then try again.", "ইন্টারনেট ঠিক আছে কি না দেখে আবার চেষ্টা করুন।")}>
+    <Button size="small" variant="secondary" onClick={onRetry}><T en="Try again" bn="আবার চেষ্টা করুন" /></Button>
+  </Empty>
+  )
+}
+
+/** The key that does the same as a button, shown on it for staff who work from the keyboard. */
+export const Key = ({ children }: { children: string }) => (
+  <kbd className="rounded border border-current px-1 font-sans text-[11px] font-medium leading-4 opacity-70">{children}</kbd>
 )
 
-export const LoadError = ({ what, onRetry }: { what: string; onRetry: () => void }) => (
-  <Empty title={`Could not load ${what}`} hint="Check your connection, then try again.">
-    <Button size="small" variant="secondary" onClick={onRetry}>Try again</Button>
-  </Empty>
-)
+/**
+ * Enter moves to the next box, like Tab, so a form can be filled from the keyboard without reaching for the mouse.
+ * Put it on the element that wraps the boxes: onKeyDown={(e) => enterNext(e, save)}. On the last box, Enter calls `onLast`.
+ */
+export function enterNext(e: React.KeyboardEvent<HTMLElement>, onLast?: () => void) {
+  if (e.key !== "Enter" || e.shiftKey || !(e.target instanceof HTMLInputElement) || ["file", "search", "checkbox"].includes(e.target.type)) return
+  const boxes = [...e.currentTarget.querySelectorAll<HTMLInputElement>("input:not([type=file]):not([type=search]):not([disabled])")].filter((b) => b.offsetParent !== null)
+  const next = boxes[boxes.indexOf(e.target) + 1]
+  e.preventDefault()
+  if (next) { next.focus(); next.select?.() } else onLast?.()
+}

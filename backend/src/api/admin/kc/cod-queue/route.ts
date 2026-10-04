@@ -1,6 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { isCounterOrder } from "../../../../lib/counter"
+import { courierEnabled } from "../../../../lib/couriers"
 import { ORDER_FIELDS } from "../../../../lib/orders"
 
 /** Orders waiting for a phone call / confirmation, and confirmed orders waiting for a courier. */
@@ -22,11 +23,16 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     phone: o.shipping_address?.phone,
     city: o.shipping_address?.city,
     total: o.total,
+    // what to read back to the customer on the call
+    items: ((o.items || []) as any[]).map((i) => `${i.quantity} × ${i.product_title || i.title}`),
+    address: [o.shipping_address?.address_1, o.shipping_address?.address_2].filter(Boolean).join(", "),
     confirmation: o.metadata?.kc_confirmation || "pending",
     payment: o.metadata?.kc_payment || "cod",
     courier: o.metadata?.kc_courier || null,
   }))
   res.json({
+    // which couriers have keys on the server; the list offers a Book button only for those
+    couriers: { steadfast: courierEnabled("steadfast"), pathao: courierEnabled("pathao") },
     to_confirm: rows.filter((r) => r.confirmation === "pending"),
     to_ship: rows.filter((r) => r.confirmation === "confirmed" && !r.courier),
     in_transit: rows.filter((r) => r.courier && !["delivered", "cancelled"].includes(r.courier.status)),

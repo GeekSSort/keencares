@@ -1,9 +1,15 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { dhakaDay, dhakaMidnight } from "./bd"
-import { costOf, isCounterOrder } from "./counter"
+import { cashState } from "./cashup"
+import { batchesSince, purchaseBatches } from "./batches"
+import { costOf, isCounterOrder, listDues, refundsSince } from "./counter"
+import { costLookup, profitLine } from "./profit"
+import { listWriteOffs } from "./writeoffs"
+import { batchesLeft, daysToExpiry, EXPIRY_SOON_DAYS, validExpiry } from "./expiry"
 import { countsAsSale, grossProfit, netProfit, ProfitLine } from "./finance"
 import { kc } from "./reviews"
+import { taxReport } from "./tax-report"
 
 const DAYS = 30
 const CHART_DAYS = 14
@@ -19,13 +25,15 @@ export async function dashboard(container: MedusaContainer) {
   const { data } = await query.graph({
     entity: "order",
     fields: ["id", "created_at", "total", "status", "metadata", "items.product_title", "items.title", "items.quantity", "items.unit_price", "items.thumbnail",
-      "items.id", "items.variant_id", "items.total", "items.detail.return_requested_quantity", "items.detail.return_received_quantity"],
+      "items.id", "items.variant_id", "items.product_id", "items.total", "items.tax_total", "items.detail.return_requested_quantity", "items.detail.return_received_quantity",
+      "payment_collections.payments.captured_at"],
     filters: { created_at: { $gte: dhakaMidnight(DAYS - 1) } } as any,
     // ponytail: reads a month of orders and adds them up in memory; fine to a few thousand orders a month, then aggregate in SQL
     pagination: { take: 5000, order: { created_at: "DESC" } },
   })
   // cancelled orders, refused calls and parcels the courier brought back are not sales
   const orders = (data as any[]).filter(countsAsSale)
+  const lost = (data as any[]).length - orders.length
 
   const sum = (list: any[]) => ({ total: list.reduce((s, o) => s + Number(o.total), 0), orders: list.length })
   const onDay = (daysAgo: number) => { const day = dhakaDay(dhakaMidnight(daysAgo)); return orders.filter((o) => dhakaDay(o.created_at) === day) }
@@ -62,26 +70,15 @@ export async function dashboard(container: MedusaContainer) {
    * fall back to today's cost price. Returned pieces are left out of both sides. Products with no cost price
    * cannot be judged, so they are counted separately instead of being treated as free.
    */
-  const { data: costs } = await query.graph({ entity: "variant", fields: ["id", "metadata"], pagination: { take: 5000 } })
-  const costNow = new Map((costs as any[]).map((v) => [v.id, costOf(v)]))
-  // The cost saved at the time of sale. Read from the line items themselves: an order read returns the versioned
-  // order-item metadata instead, which does not carry what the order.placed subscriber wrote.
-  const { data: lines } = await query.graph({
-    entity: "order_line_item",
-    fields: ["id", "metadata"],
-    filters: { created_at: { $gte: new Date(dhakaMidnight(DAYS - 1).getTime() - 60_000) } } as any,
-    pagination: { take: 20000 },
-  })
-  const costThen = new Map((lines as any[]).map((l) => [l.id, costOf(l)]))
+  const { costNow, unitCost: costFor } = await costLookup(container, dhakaMidnight(DAYS - 1))
   const earned = new Map<string, { title: string; thumbnail: string | null; units: number; sales: number; cost: number }>()
   const profit = (list: any[], perProduct = false) => {
     const lines: ProfitLine[] = []
     for (const o of list) for (const i of o.items || []) {
-      const pieces = Number(i.quantity) - Number(i.detail?.return_requested_quantity || 0) - Number(i.detail?.return_received_quantity || 0)
-      if (pieces <= 0) continue
-      const unitCost = costThen.get(i.id) ?? costNow.get(i.variant_id) ?? null
-      const sales = Number(i.total) // discounts included; already covers only the pieces not returned
-      lines.push({ sales, pieces, unitCost })
+      const line = profitLine(i, costFor)
+      if (!line) continue
+      const { sales, pieces, unitCost } = line
+      lines.push(line)
       if (perProduct && unitCost !== null) {
         const title = i.product_title || i.title
         const row = earned.get(title) || { title, thumbnail: i.thumbnail || null, units: 0, sales: 0, cost: 0 }
@@ -94,7 +91,8 @@ export async function dashboard(container: MedusaContainer) {
 
   const { data: variants } = await query.graph({
     entity: "variant",
-    fields: ["id", "allow_backorder", "product.id", "product.title", "product.thumbnail", "product.status", "inventory_items.required_quantity", "inventory_items.inventory.location_levels.available_quantity"],
+    fields: ["id", "allow_backorder", "product.id", "product.title", "product.thumbnail", "product.status", "inventory_items.required_quantity", "inventory_items.inventory.location_levels.available_quantity",
+      "inventory_items.inventory.location_levels.stocked_quantity"],
     filters: { manage_inventory: true } as any,
     pagination: { take: 2000 },
   })
@@ -110,20 +108,100 @@ export async function dashboard(container: MedusaContainer) {
     service.listAndCountReviews({ status: "pending" }, { take: 1 }),
   ])
 
+  /* ---------- what needs the owner's eye: expiry, empty shelves, stock that does not sell ---------- */
+  const { data: products } = await query.graph({
+    entity: "product",
+    fields: ["id", "title", "thumbnail", "status", "metadata", "variants.id", "variants.manage_inventory", "variants.metadata",
+      "variants.inventory_items.inventory.location_levels.stocked_quantity"],
+    pagination: { take: 5000 },
+  })
+  const batches = await purchaseBatches(container)
+  const soldUnits = new Map<string, number>()
+  for (const o of orders) for (const i of o.items || []) if (i.product_id) soldUnits.set(i.product_id, (soldUnits.get(i.product_id) || 0) + Number(i.quantity))
+  const todayDay = dhakaDay(new Date())
+  const shelf = (products as any[]).filter((p) => p.status === "published").map((p) => {
+    const tracked = ((p.variants || []) as any[]).filter((v) => v.manage_inventory)
+    const stocked = tracked.reduce((n, v) => n + ((v.inventory_items || []) as any[]).flatMap((ii) => ii.inventory?.location_levels || []).reduce((s: number, l: any) => s + Number(l.stocked_quantity || 0), 0), 0)
+    const cost = costOf((p.variants || [])[0])
+    return {
+      product_id: p.id as string, title: p.title as string, thumbnail: (p.thumbnail || null) as string | null,
+      counted: tracked.length > 0, stocked, value: cost != null ? Math.round(cost * stocked) : null,
+      expiry: validExpiry(p.metadata?.kc_expiry) ? (p.metadata.kc_expiry as string) : null,
+      sold: soldUnits.get(p.id) || 0,
+      // the dated deliveries of this product that still count (lib/batches.ts)
+      batches: ((p.variants || []) as any[]).flatMap((v) => batchesSince(batches.get(v.id), p.metadata?.kc_expiry_at)),
+    }
+  })
+  // One line per expiry date still on the shelf: a product bought twice can have old pieces expiring behind new ones.
+  // A product whose stock is not counted shows its own date, with no piece count.
+  const dated = shelf.flatMap((p) => p.counted
+    ? batchesLeft(p.stocked, p.batches, p.expiry).map((b) => ({ ...p, expiry: b.expiry, pieces: b.quantity as number | null }))
+    : p.expiry ? [{ ...p, pieces: null as number | null }] : []
+  ).map((p) => ({ ...p, batches: undefined, days: daysToExpiry(p.expiry!, todayDay) })).sort((a, b) => a.days - b.days)
+  const attention = {
+    expired: dated.filter((p) => p.days < 0).slice(0, 8),
+    expiring: dated.filter((p) => p.days >= 0 && p.days <= EXPIRY_SOON_DAYS).slice(0, 8),
+    expired_count: dated.filter((p) => p.days < 0).length,
+    expiring_count: dated.filter((p) => p.days >= 0 && p.days <= EXPIRY_SOON_DAYS).length,
+    with_expiry: shelf.filter((p) => p.expiry || p.batches.length).length,
+    products: shelf.length,
+    out: shelf.filter((p) => p.counted && p.stocked <= 0).sort((a, b) => b.sold - a.sold).slice(0, 8),
+    out_count: shelf.filter((p) => p.counted && p.stocked <= 0).length,
+    // money tied up in stock nobody bought in 30 days, biggest first
+    not_selling: shelf.filter((p) => p.counted && p.stocked > 0 && p.sold === 0).sort((a, b) => (b.value || 0) - (a.value || 0)).slice(0, 8),
+    not_selling_count: shelf.filter((p) => p.counted && p.stocked > 0 && p.sold === 0).length,
+  }
+
+  /* ---------- money right now ---------- */
+  // cash on delivery still to come in: website orders that count as sales and have not been paid yet
+  const unpaid = orders.filter((o) => !isCounterOrder(o) && !((o.payment_collections || []) as any[]).some((pc) => (pc.payments || []).some((p: any) => p.captured_at)))
+  // what the stock on the shelf cost to buy: counted quantity x cost price, for products that have both
+  let stockValue = 0, stockUnits = 0
+  for (const v of variants as any[]) {
+    const cost = costNow.get(v.id)
+    const stocked = ((v.inventory_items || []) as any[]).flatMap((ii) => ii.inventory?.location_levels || []).reduce((n: number, l: any) => n + Number(l.stocked_quantity || 0), 0)
+    if (cost != null && stocked > 0) { stockValue += cost * stocked; stockUnits += stocked }
+  }
+  const purchases = await service.listPurchases({}, { select: ["total", "paid"], take: 10000 })
+  const monthStart = `${dhakaDay(new Date()).slice(0, 7)}-01`
+  const monthSpend = await service.listExpenses({ spent_on: { $gte: monthStart } } as any, { take: 5000, select: ["amount"] })
+  const refundsToday = Object.values(await refundsSince(container, dhakaMidnight())).reduce((a, b) => a + b, 0)
+  const todayRow = days[days.length - 1]
+
   const month = since(DAYS - 1)
   const monthProfit = profit(month, true)
   // running costs entered on the Expenses page, for the same 30 days
   const spent = await service.listExpenses({ spent_on: { $gte: dhakaDay(dhakaMidnight(DAYS - 1)) } } as any, { take: 5000, select: ["amount"] })
   const expenses = spent.reduce((s, e) => s + Number(e.amount), 0)
+  // stock thrown away in the same 30 days, at cost
+  const writtenOff = (await listWriteOffs(container, DAYS)).loss
+  const dues = await listDues(container)
   const byProfit = [...earned.values()].map((r) => ({ ...r, cost: Math.round(r.cost * 100) / 100, profit: Math.round((r.sales - r.cost) * 100) / 100 })).sort((a, b) => b.profit - a.profit)
   return {
+    tax: await taxReport(container),
+    attention,
+    today_split: { online: todayRow.online, counter: todayRow.counter, refunds: Math.round(refundsToday * 100) / 100 },
+    money: {
+      drawer: (await cashState(container)).expected,
+      cod_due: { total: unpaid.reduce((s, o) => s + Number(o.total), 0), orders: unpaid.length },
+      supplier_due: purchases.reduce((s, p) => s + Number(p.total) - Number(p.paid), 0),
+      // what customers who bought on credit still owe the shop
+      customer_due: { total: dues.total, customers: dues.customers.length },
+      expenses_month: monthSpend.reduce((s, e) => s + Number(e.amount), 0),
+      stock_value: Math.round(stockValue), stock_units: stockUnits,
+    },
+    // orders of the last 30 days that did not become sales: cancelled, refused on the call, or returned by the courier
+    lost: { orders: lost, all: (data as any[]).length },
+    // products still without a cost price: profit cannot be worked out for them
+    setup: { products: costNow.size, without_cost: [...costNow.values()].filter((c) => c === null).length },
     profit: {
       today: profit(onDay(0)),
       week: profit(since(6)),
       month: monthProfit,
-      // net = gross profit minus the running costs of the same 30 days
+      // net = gross profit minus the running costs and the stock written off in the same 30 days
       expenses,
-      net: netProfit(monthProfit.profit, expenses),
+      written_off: writtenOff,
+      net: netProfit(monthProfit.profit, expenses, writtenOff),
       costed: [...costNow.values()].filter((c) => c !== null).length,
       best: byProfit.slice(0, 6),
       // sold for less than they cost

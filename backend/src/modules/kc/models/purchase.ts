@@ -10,10 +10,12 @@ const Purchase = model.define("kc_purchase", {
   bought_on: model.text().index(),
   // the supplier's own invoice / memo number, if any
   invoice_no: model.text().nullable(),
-  // [{ variant_id, title, quantity, cost }] - cost is per unit, in taka
+  // [{ variant_id, title, quantity, cost, expiry? }] - cost is per unit, in taka; an expiry ("YYYY-MM") makes the line a batch
   items: model.json(),
   total: model.number(),
   paid: model.number().default(0),
+  // the tax (VAT / GST) on the supplier's invoice, already inside `total`; it comes off the tax the shop owes
+  tax: model.float().default(0),
   note: model.text().nullable(),
   created_by: model.text().nullable(),
 })

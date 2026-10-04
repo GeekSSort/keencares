@@ -1,0 +1,34 @@
+import { MedusaContainer } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { countryPath, normalizeBdPhone, SMS, storefrontUrl } from "../lib/bd"
+import { sendSms } from "../lib/sms"
+
+/**
+ * Every 30 minutes: one text to shoppers who left products in the bag. Only carts that ticked "SMS updates"
+ * at checkout (cart.metadata.kc_sms_ok), gave a number, were last touched 1 to 24 hours ago, and whose number
+ * has not ordered since. A cart is texted once (metadata.kc_abandoned_sms).
+ */
+export default async function abandonedCart(container: MedusaContainer) {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const now = Date.now()
+  const { data } = await query.graph({
+    entity: "cart",
+    fields: ["id", "metadata", "completed_at", "updated_at", "items.id", "shipping_address.phone"],
+    filters: { completed_at: null, updated_at: { $gte: new Date(now - 24 * 3600_000), $lte: new Date(now - 3600_000) } } as any,
+    pagination: { take: 500 },
+  })
+  const carts = container.resolve(Modules.CART)
+  const orders = container.resolve(Modules.ORDER)
+  for (const c of data as any[]) {
+    const m = c.metadata || {}
+    const phone = normalizeBdPhone(m.kc_phone || c.shipping_address?.phone)
+    if (!m.kc_sms_ok || m.kc_abandoned_sms || !phone || !(c.items || []).length) continue
+    // they finished the order another way (a new cart, a call, the shop counter)
+    const since = await orders.listOrders({ shipping_address: { phone: [phone, "+88" + phone, "88" + phone] }, created_at: { $gte: c.updated_at } } as any, { select: ["id"], take: 1 })
+    // marked either way, so the same cart is never looked at twice
+    await carts.updateCarts(c.id, { metadata: { ...m, kc_abandoned_sms: new Date().toISOString() } })
+    if (!since.length) await sendSms(container, phone, SMS.abandoned(`${storefrontUrl()}/${countryPath()}/cart`), "abandoned-cart")
+  }
+}
+
+export const config = { name: "kc-abandoned-cart", schedule: "*/30 * * * *" }

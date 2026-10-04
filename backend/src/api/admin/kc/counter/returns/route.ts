@@ -1,4 +1,5 @@
 import type { AuthenticatedMedusaRequest, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { record, tk } from "../../../../../lib/activity"
 import { findReturnOrder, returnAtCounter } from "../../../../../lib/counter"
 import { CounterReturnBodyType } from "../validators"
 
@@ -9,5 +10,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
 
 /** POST /admin/kc/counter/returns — take items back, restock them and record the refund. */
 export async function POST(req: AuthenticatedMedusaRequest<CounterReturnBodyType>, res: MedusaResponse) {
-  res.status(201).json(await returnAtCounter(req.scope, req.validatedBody, req.auth_context?.actor_id))
+  const r = await returnAtCounter(req.scope, req.validatedBody, req.auth_context?.actor_id)
+  await record(req, "sale.return", `Return on KC-${r.display_id}`, `${req.validatedBody.items.reduce((n, i) => n + i.quantity, 0)} piece(s) taken back; ${tk(r.refunded)} given back by ${r.refund_by}`)
+  res.status(201).json(r)
 }
