@@ -1,14 +1,27 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
 import { ChatBubbleLeftRight, Trash } from "@medusajs/icons"
-import { Badge, Button, Container, Heading, Input, Label, Select, Switch, Text, Textarea, toast, usePrompt } from "@medusajs/ui"
+import { Badge, Button, Container, Input, Label, Select, Switch, Text, Textarea, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
+import { Empty, LoadError, PageHead, RowsSkeleton } from "../../components/kc"
 import { uploadImage } from "../../lib/blog"
 import { sdk } from "../../lib/sdk"
 
 const TRIGGERS = { delay: "After a wait on the page", exit_intent: "When the visitor is about to leave", after_order: "On the thank-you page after an order" } as const
 const PAGES = { all: "Every page", home: "Home page", product: "Product pages", category: "Category and shop pages", blog: "Blog" } as const
-const THEMES = { green: "Green", lime: "Lime", ink: "Black" } as const
+const THEMES = { green: "Green", lime: "Lime", ink: "Black", white: "White" } as const
+const PICTURE = { top: "Above the text", side: "Beside the text (computers)" } as const
+const ALIGN = { left: "Left", center: "Centred" } as const
+const BUTTON = { filled: "Filled", outline: "Outline" } as const
+type Style = { picture: keyof typeof PICTURE; align: keyof typeof ALIGN; button: keyof typeof BUTTON }
+const STYLE: Style = { picture: "top", align: "left", button: "filled" }
+// the shop's colours for each block, for the preview only
+const LOOK = {
+  green: { bg: "#00873F", fg: "#FFFFFF", cta: "#BDEB3B", ctaFg: "#10201A" },
+  lime: { bg: "#BDEB3B", fg: "#10201A", cta: "#10201A", ctaFg: "#FFFFFF" },
+  ink: { bg: "#10201A", fg: "#FFFFFF", cta: "#BDEB3B", ctaFg: "#10201A" },
+  white: { bg: "#FFFFFF", fg: "#10201A", cta: "#00873F", ctaFg: "#FFFFFF" },
+} as const
 type Trigger = keyof typeof TRIGGERS
 type Page = keyof typeof PAGES
 type Theme = keyof typeof THEMES
@@ -16,14 +29,14 @@ type Theme = keyof typeof THEMES
 type Popup = {
   id: string; name: string; active: boolean; trigger: Trigger; delay_seconds: number; pages: Page[] | null; frequency_days: number
   headline: string; body: string | null; image: string | null; code: string | null; cta_label: string | null; cta_url: string | null
-  theme: string; starts_at: string | null; ends_at: string | null
+  theme: string; style: Partial<Style> | null; starts_at: string | null; ends_at: string | null
 }
-type Form = Omit<Popup, "id" | "starts_at" | "ends_at" | "pages" | "theme"> & { id?: string; starts_at: string; ends_at: string; page: Page; theme: Theme }
+type Form = Omit<Popup, "id" | "starts_at" | "ends_at" | "pages" | "theme" | "style"> & { id?: string; starts_at: string; ends_at: string; page: Page; theme: Theme } & Style
 
 // 30 seconds: long enough that the visitor is reading, not just arriving
 const EMPTY: Form = {
   name: "", active: false, trigger: "delay", delay_seconds: 30, page: "all", frequency_days: 7,
-  headline: "", body: "", image: null, code: "", cta_label: "", cta_url: "", theme: "green", starts_at: "", ends_at: "",
+  headline: "", body: "", image: null, code: "", cta_label: "", cta_url: "", theme: "green", starts_at: "", ends_at: "", ...STYLE,
 }
 
 // <input type="datetime-local"> works in local time; the API stores UTC
@@ -38,6 +51,35 @@ function state(p: Popup): { label: string; color: "green" | "orange" | "grey" | 
   return { label: "Live", color: "green" }
 }
 
+/** The popup as shoppers on a computer will see it, drawn from the form as it is typed. */
+const Preview = ({ f }: { f: Form }) => {
+  const c = LOOK[f.theme]
+  const side = f.picture === "side" && !!f.image
+  return (
+    <div className="rounded-lg bg-[#0A110D]/50 p-6">
+      <div className={`mx-auto overflow-hidden rounded-[28px] border-2 border-[#10201A] shadow-[6px_6px_0_#10201A] ${side ? "flex max-w-[640px]" : "max-w-[440px]"}`} style={{ background: c.bg, color: c.fg }}>
+        {f.image && <img src={f.image} alt="" className={`border-[#10201A] object-cover ${side ? "w-2/5 border-r-2" : "max-h-[200px] w-full border-b-2"}`} />}
+        <div className={`min-w-0 flex-1 p-6 ${f.align === "center" ? "text-center" : ""}`}>
+          <p className="text-[32px] font-black leading-none tracking-tight">{f.headline || "Your headline"}</p>
+          {f.body && <p className="mt-3 text-[14px] font-medium leading-relaxed">{f.body}</p>}
+          {f.code && (
+            <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-current px-4 py-2 text-left">
+              <span>
+                <span className="block text-[11px] font-bold uppercase tracking-widest">Your code</span>
+                <span className="block text-[20px] font-black tracking-wider">{f.code.toUpperCase()}</span>
+              </span>
+              <span className="rounded-full border-2 border-current px-3 py-0.5 text-[13px] font-bold">Copy</span>
+            </div>
+          )}
+          <div className="mt-4 flex h-11 items-center justify-center rounded-full border-2 px-6 text-[15px] font-black"
+            style={f.button === "outline" ? { borderColor: "currentColor" } : { background: c.cta, color: c.ctaFg, borderColor: "#10201A" }}>{f.cta_label || "Shop now"}</div>
+          <p className="mt-3 text-[14px] font-bold underline underline-offset-4">No thanks</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 const PopupsPage = () => {
   const qc = useQueryClient()
   const prompt = usePrompt()
@@ -45,13 +87,18 @@ const PopupsPage = () => {
   const [uploading, setUploading] = useState(false)
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => (f ? { ...f, [k]: v } : f))
 
-  const { data, isLoading } = useQuery({ queryKey: ["kc-popups"], queryFn: () => sdk.client.fetch<{ popups: Popup[] }>("/admin/kc/popups") })
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["kc-popups"], queryFn: () => sdk.client.fetch<{ popups: Popup[] }>("/admin/kc/popups") })
   const done = (msg: string) => { qc.invalidateQueries({ queryKey: ["kc-popups"] }); toast.success(msg) }
   const save = useMutation({
-    mutationFn: ({ id, page, ...f }: Form) =>
-      sdk.client.fetch(id ? `/admin/kc/popups/${id}` : "/admin/kc/popups", {
+    // only the fields the API knows: it rejects extras such as created_at, which come along when editing
+    mutationFn: (f: Form) =>
+      sdk.client.fetch(f.id ? `/admin/kc/popups/${f.id}` : "/admin/kc/popups", {
         method: "POST",
-        body: { ...f, pages: [page], delay_seconds: Number(f.delay_seconds) || 0, frequency_days: Number(f.frequency_days) || 0, starts_at: toIso(f.starts_at), ends_at: toIso(f.ends_at) },
+        body: {
+          name: f.name, active: f.active, trigger: f.trigger, pages: [f.page], delay_seconds: Number(f.delay_seconds) || 0, frequency_days: Number(f.frequency_days) || 0,
+          headline: f.headline, body: f.body, image: f.image, code: f.code, cta_label: f.cta_label, cta_url: f.cta_url, theme: f.theme,
+          style: { picture: f.picture, align: f.align, button: f.button }, starts_at: toIso(f.starts_at), ends_at: toIso(f.ends_at),
+        },
       }),
     onSuccess: () => { done("Popup saved"); setForm(null) },
     onError: (e: any) => toast.error(e.message),
@@ -81,19 +128,15 @@ const PopupsPage = () => {
   const popups = data?.popups ?? []
   const badDates = !!form?.starts_at && !!form?.ends_at && new Date(form.ends_at) <= new Date(form.starts_at)
   const edit = (p: Popup): Form => ({
-    ...p, page: (p.pages?.[0] as Page) || "all", theme: (p.theme in THEMES ? p.theme : "green") as Theme,
+    ...p, ...STYLE, ...(p.style || {}), page: (p.pages?.[0] as Page) || "all", theme: (p.theme in THEMES ? p.theme : "green") as Theme,
     body: p.body ?? "", code: p.code ?? "", cta_label: p.cta_label ?? "", cta_url: p.cta_url ?? "", starts_at: toLocal(p.starts_at), ends_at: toLocal(p.ends_at),
   })
 
   return (
     <Container className="divide-y p-0">
-      <div className="flex items-center justify-between gap-4 px-6 py-4">
-        <div>
-          <Heading level="h1">Popups</Heading>
-          <Text size="small" className="text-ui-fg-subtle">A small offer that slides in for shoppers. A visitor sees at most one popup per visit, never during checkout, and a closed popup stays away for the number of days you set.</Text>
-        </div>
+      <PageHead title="Popups" hint="A small offer that slides in for shoppers. A visitor sees at most one popup per visit, never during checkout, and a closed popup stays away for the number of days you set.">
         {!form && <Button size="small" onClick={() => setForm(EMPTY)}>Add popup</Button>}
-      </div>
+      </PageHead>
 
       {form && (
         <div className="grid gap-4 px-6 py-5 md:grid-cols-2">
@@ -182,20 +225,48 @@ const PopupsPage = () => {
               {form.image ? (
                 <div className="relative w-40 overflow-hidden rounded-md border">
                   <img src={form.image} alt="" className="aspect-square w-full object-cover" />
-                  <Button size="small" variant="secondary" className="absolute right-2 top-2" onClick={() => set("image", null)}><Trash /></Button>
+                  <Button size="small" variant="secondary" className="absolute right-2 top-2" aria-label="Remove picture" onClick={() => set("image", null)}><Trash /></Button>
                 </div>
               ) : (
-                <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed px-3 py-4 text-center hover:bg-ui-bg-subtle">
+                <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-ui-border-strong px-3 py-4 text-center transition-colors duration-200 focus-within:shadow-borders-focus hover:bg-ui-bg-subtle">
                   <Text size="small" weight="plus">{uploading ? "Uploading…" : "Choose an image"}</Text>
                   <Text size="xsmall" className="text-ui-fg-muted">Square, about 600 x 600 px.</Text>
-                  <input type="file" accept="image/*" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
+                  <input type="file" accept="image/*" className="sr-only" onChange={(e) => upload(e.target.files?.[0])} />
                 </label>
               )}
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="space-y-1.5">
+                <Label>Picture goes</Label>
+                <Select size="small" value={form.picture} onValueChange={(v) => set("picture", v as Style["picture"])}>
+                  <Select.Trigger><Select.Value /></Select.Trigger>
+                  <Select.Content>{Object.entries(PICTURE).map(([k, v]) => <Select.Item key={k} value={k}>{v}</Select.Item>)}</Select.Content>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Text</Label>
+                <Select size="small" value={form.align} onValueChange={(v) => set("align", v as Style["align"])}>
+                  <Select.Trigger><Select.Value /></Select.Trigger>
+                  <Select.Content>{Object.entries(ALIGN).map(([k, v]) => <Select.Item key={k} value={k}>{v}</Select.Item>)}</Select.Content>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Button</Label>
+                <Select size="small" value={form.button} onValueChange={(v) => set("button", v as Style["button"])}>
+                  <Select.Trigger><Select.Value /></Select.Trigger>
+                  <Select.Content>{Object.entries(BUTTON).map(([k, v]) => <Select.Item key={k} value={k}>{v}</Select.Item>)}</Select.Content>
+                </Select>
+              </div>
             </div>
             <div className="flex items-center gap-3">
               <Switch id="p-active" checked={form.active} onCheckedChange={(on) => set("active", on)} />
               <Label htmlFor="p-active">Switched on</Label>
             </div>
+          </div>
+          <div className="space-y-1.5 md:col-span-2">
+            <Label>Preview</Label>
+            <Preview f={form} />
+            <Text size="xsmall" className="text-ui-fg-muted">How it looks on a computer. On phones it is a sheet at the bottom of the screen with the picture on top, and the shop's own headline font is heavier than this one.</Text>
           </div>
           <div className="flex gap-2 md:col-span-2">
             <Button size="small" isLoading={save.isPending} disabled={!form.name.trim() || !form.headline.trim() || badDates || uploading} onClick={() => save.mutate(form)}>Save popup</Button>
@@ -204,7 +275,13 @@ const PopupsPage = () => {
         </div>
       )}
 
-      {!isLoading && !popups.length && !form && <Text size="small" className="px-6 py-10 text-center text-ui-fg-muted">No popups yet.</Text>}
+      {isError && <LoadError what="popups" onRetry={() => refetch()} />}
+      {isLoading && <RowsSkeleton rows={3} />}
+      {!isLoading && !isError && !popups.length && !form && (
+        <Empty title="No popups yet" hint="Show a discount code to new visitors, or thank people after they order.">
+          <Button size="small" variant="secondary" onClick={() => setForm(EMPTY)}>Add a popup</Button>
+        </Empty>
+      )}
 
       {popups.map((p) => {
         const s = state(p)
@@ -216,7 +293,7 @@ const PopupsPage = () => {
                 <Badge size="2xsmall" color={s.color}>{s.label}</Badge>
               </div>
               <Text size="small">{p.headline}{p.code ? ` · code ${p.code}` : ""}</Text>
-              <Text size="xsmall" className="text-ui-fg-muted">
+              <Text size="xsmall" className="tabular-nums text-ui-fg-muted">
                 {TRIGGERS[p.trigger]}{p.trigger === "delay" ? ` (${p.delay_seconds}s)` : ""}{p.trigger !== "after_order" ? ` · ${PAGES[(p.pages?.[0] as Page) || "all"]}` : ""} · again after {p.frequency_days} days
               </Text>
             </div>

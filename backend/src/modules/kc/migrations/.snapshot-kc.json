@@ -973,9 +973,26 @@
             "sky",
             "sun",
             "cobalt",
-            "ink"
+            "ink",
+            "white"
           ],
           "mappedType": "enum"
+        },
+        "style": {
+          "name": "style",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "json"
         },
         "starts_at": {
           "name": "starts_at",

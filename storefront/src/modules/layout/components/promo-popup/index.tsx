@@ -10,6 +10,7 @@ const THEME: Record<PromoPopupData["theme"], { box: string; cta: string }> = {
   green: { box: "bg-blk-green text-white", cta: "bg-blk-lime text-blk-ink" },
   lime: { box: "bg-blk-lime text-blk-ink", cta: "bg-blk-ink text-white" },
   ink: { box: "kc-light bg-blk-ink text-white", cta: "bg-blk-lime text-blk-ink" },
+  white: { box: "bg-white text-blk-ink", cta: "bg-blk-green text-white" },
 }
 const SESSION = "kc-popup-seen" // one popup per visit
 const closedKey = (id: string) => `kc-popup-${id}`
@@ -121,7 +122,10 @@ export default function PromoPopup({ popups }: { popups: PromoPopupData[] }) {
   if (!open) return null
   const t = THEME[open.theme] ?? THEME.green
   const href = open.cta_url || "/store"
-  const cta = `flex h-12 items-center justify-center rounded-full border-2 border-blk-ink px-6 text-[16px] font-black transition-transform hover:-translate-y-0.5 active:translate-y-0.5 ${t.cta}`
+  // design options from the admin form; popups saved before they existed have none
+  const side = open.style?.picture === "side" && !!open.image
+  const center = open.style?.align === "center"
+  const cta = `flex h-12 items-center justify-center rounded-full border-2 px-6 text-[16px] font-black transition-transform hover:-translate-y-0.5 active:translate-y-0.5 ${open.style?.button === "outline" ? "border-current" : `border-blk-ink ${t.cta}`}`
   const copy = async () => {
     try { await navigator.clipboard.writeText(open.code!); setCopied(true) } catch {}
   }
@@ -134,16 +138,16 @@ export default function PromoPopup({ popups }: { popups: PromoPopupData[] }) {
         aria-modal="true"
         aria-labelledby="kc-popup-title"
         onClick={(e) => e.stopPropagation()}
-        className={`relative w-full overflow-hidden rounded-t-[28px] border-2 border-b-0 border-blk-ink pb-[env(safe-area-inset-bottom)] motion-safe:animate-[kc-sheet-up_.35s_cubic-bezier(0.16,1,0.3,1)] small:max-w-[520px] small:rounded-[28px] small:border-b-2 small:pb-0 small:shadow-[6px_6px_0_rgb(var(--kc-shadow))] small:motion-safe:animate-kc-pop ${t.box}`}
+        className={`relative w-full overflow-hidden rounded-t-[28px] border-2 border-b-0 border-blk-ink pb-[env(safe-area-inset-bottom)] motion-safe:animate-[kc-sheet-up_.35s_cubic-bezier(0.16,1,0.3,1)] small:rounded-[28px] small:border-b-2 small:pb-0 small:shadow-[6px_6px_0_rgb(var(--kc-shadow))] small:motion-safe:animate-kc-pop ${side ? "small:flex small:max-w-[720px]" : "small:max-w-[520px]"} ${t.box}`}
         data-testid="promo-popup"
       >
         <button onClick={close} aria-label="Close" className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-blk-ink transition-transform hover:rotate-90">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
         {/* eslint-disable-next-line @next/next/no-img-element -- uploaded in the admin, any host */}
-        {open.image && <img src={open.image} alt="" className="max-h-[32vh] w-full border-b-2 border-blk-ink object-cover small:max-h-[240px]" />}
-        <div className="p-5 pt-6 small:p-8">
-          <h2 id="kc-popup-title" className="kc-shout pr-12 text-[36px] leading-[0.95] small:text-[48px]">{open.headline}</h2>
+        {open.image && <img src={open.image} alt="" className={`max-h-[32vh] w-full border-b-2 border-blk-ink object-cover ${side ? "small:max-h-none small:w-2/5 small:border-b-0 small:border-r-2" : "small:max-h-[240px]"}`} />}
+        <div className={`min-w-0 flex-1 p-5 pt-6 small:p-8 ${center ? "text-center" : ""}`}>
+          <h2 id="kc-popup-title" className={`kc-shout text-[36px] leading-[0.95] ${center ? "px-12" : "pr-12"} ${side ? "small:text-[40px]" : "small:text-[48px]"}`}>{open.headline}</h2>
           {open.body && <p className="mt-3 text-[16px] font-medium leading-relaxed small:text-[16px]">{open.body}</p>}
           {open.code && (
             <button onClick={copy} className="mt-5 flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-current px-4 py-3 text-left" aria-live="polite">

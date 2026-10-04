@@ -2,6 +2,15 @@ import { z } from "@medusajs/framework/zod"
 
 export const POPUP_PAGES = ["all", "home", "product", "category", "blog"] as const
 
+export const POPUP_THEMES = ["green", "lime", "ink", "white"] as const
+/** How the popup is laid out; anything left out falls back to POPUP_STYLE. */
+export const PopupStyle = z.object({
+  picture: z.enum(["top", "side"]).optional(),
+  align: z.enum(["left", "center"]).optional(),
+  button: z.enum(["filled", "outline"]).optional(),
+})
+export const POPUP_STYLE = { picture: "top", align: "left", button: "filled" } as const
+
 export const PopupBody = z.object({
   name: z.string().min(1),
   active: z.boolean().optional(),
@@ -15,8 +24,9 @@ export const PopupBody = z.object({
   code: z.string().nullish(),
   cta_label: z.string().nullish(),
   cta_url: z.string().nullish(),
-  // the interface uses four colours, so only these three blocks are offered (the column still allows the old names)
-  theme: z.enum(["green", "lime", "ink"]).optional(),
+  // the interface uses four colours, so only these blocks are offered (the column still allows the old names)
+  theme: z.enum(POPUP_THEMES).optional(),
+  style: PopupStyle.nullish(),
   starts_at: z.string().nullish(),
   ends_at: z.string().nullish(),
 })

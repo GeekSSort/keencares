@@ -20,7 +20,9 @@ const Popup = model.define("kc_popup", {
   cta_label: model.text().nullable(),
   cta_url: model.text().nullable(),
   // colour block from the brand palette
-  theme: model.enum(["green", "lime", "rose", "sky", "sun", "cobalt", "ink"]).default("green"),
+  theme: model.enum(["green", "lime", "rose", "sky", "sun", "cobalt", "ink", "white"]).default("green"),
+  // design options: { picture: top | side, align: left | center, button: filled | outline }
+  style: model.json().nullable(),
   starts_at: model.dateTime().nullable(),
   ends_at: model.dateTime().nullable(),
 })

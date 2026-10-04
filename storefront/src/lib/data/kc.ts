@@ -107,7 +107,8 @@ export async function getBanners() {
 export type PromoPopupData = {
   id: string; trigger: "delay" | "exit_intent" | "after_order"; delay_seconds: number; pages: string[]; frequency_days: number
   headline: string; body: string | null; image: string | null; code: string | null; cta_label: string | null; cta_url: string | null
-  theme: "green" | "lime" | "ink"
+  theme: "green" | "lime" | "ink" | "white"
+  style: { picture: "top" | "side"; align: "left" | "center"; button: "filled" | "outline" }
 }
 
 /** Popups that are live right now (cached for a minute). The PromoPopup component decides which one to show and when. */
