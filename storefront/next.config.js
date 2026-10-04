@@ -17,6 +17,8 @@ const MEDUSA_IMAGE_HOST = process.env.MEDUSA_IMAGE_HOSTNAME
 
 const nextConfig = {
   reactStrictMode: true,
+  // no floating "N" badge in development: it sits on top of the phone tab bar
+  devIndicators: false,
   poweredByHeader: false,
   async headers() {
     return [
