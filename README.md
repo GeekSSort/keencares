@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Single-vendor e-commerce for original healthcare, supplements, beauty & baby care in Bangladesh.</b><br>
-  Medusa 2 + Next.js 16 · runs on one low-cost Contabo VPS · no monthly SaaS fees
+  Cash on delivery, bKash, SMS and couriers built in · Medusa 2 + Next.js 16 · one low-cost VPS · no monthly SaaS fees
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
   <img alt="PWA" src="https://img.shields.io/badge/PWA-installable-5A0FC8?logo=pwa&logoColor=white">
 </p>
 <p align="center">
-  <img alt="Cash on delivery" src="https://img.shields.io/badge/💵_Cash_on_Delivery-✓-009245">
+  <img alt="Cash on delivery" src="https://img.shields.io/badge/💵_Cash_on_Delivery-✓-00873F">
   <img alt="bKash" src="https://img.shields.io/badge/bKash-✓-E2136E">
   <img alt="SSLCommerz" src="https://img.shields.io/badge/SSLCommerz-cards_·_Nagad_·_Rocket-2B6CB0">
   <img alt="Steadfast" src="https://img.shields.io/badge/Steadfast-✓-10201A">
@@ -31,10 +31,15 @@
 </p>
 
 <p align="center">
+  <a href="#screenshots"><b>📸 Screenshots</b></a> ·
   <a href="#run-locally"><b>🚀 Quick start</b></a> ·
   <a href="#contabo"><b>☁️ Deploy to Contabo</b></a> ·
   <a href="#operations"><b>📦 Daily operations</b></a> ·
   <a href="#troubleshooting"><b>🛠 Troubleshooting</b></a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/web/home.png" alt="KeenCares home page on desktop" width="100%">
 </p>
 
 ---
@@ -72,31 +77,134 @@
 
 ## ✨ 2. Feature tour
 
+<a id="screenshots"></a>
+
+### 📸 Screenshots
+
+#### 💻 The shop on desktop
+
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/home.png" alt="Home page"><p align="center"><sub><b>Home</b> — colour-blocked design, mega menu, instant search</sub></p></td>
-    <td width="50%"><img src="docs/screenshots/product.png" alt="Product page"><p align="center"><sub><b>Product page</b> — gallery, MRP, stock, Buy now, delivery dates</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/web/product.png" alt="Product page"><p align="center"><sub><b>Product page</b> — gallery, MRP vs price, stock, Buy now, delivery dates</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/web/store.png" alt="All products"><p align="center"><sub><b>All products</b> — filters, brands, quick add</sub></p></td>
   </tr>
 </table>
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/screenshots/mobile-home.png" alt="Mobile home"><p align="center"><sub><b>Phone</b> — app-style tab bar</sub></p></td>
-    <td width="33%"><img src="docs/screenshots/mobile-bag.png" alt="Mobile bag"><p align="center"><sub><b>Bag</b> — bottom sheet + free-delivery bar</sub></p></td>
-    <td width="33%"><img src="docs/screenshots/mobile-checkout.png" alt="Mobile checkout"><p align="center"><sub><b>Checkout</b> — one page, COD / bKash / card</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/web/categories.png" alt="Categories"><p align="center"><sub><b>Categories</b> — one bright block per department</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/web/checkout.png" alt="Checkout"><p align="center"><sub><b>Checkout</b> — one page: details, district, payment</sub></p></td>
+  </tr>
+</table>
+
+<details>
+<summary><b>More shop screens</b> — bag, thank-you page, sign-in, tracking, blog, contact</summary>
+<br>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/web/bag.png" alt="Bag"><p align="center"><sub><b>Bag</b> — free-delivery bar, promo code</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/web/order-confirmed.png" alt="Order confirmed"><p align="center"><sub><b>Thank you</b> — order progress and what happens next</sub></p></td>
   </tr>
 </table>
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/screenshots/admin-login.png" alt="Admin login"><p align="center"><sub><b>Admin login</b> — KeenCares branded</sub></p></td>
-    <td width="33%"><img src="docs/screenshots/admin-order-desk.png" alt="Order desk"><p align="center"><sub><b>Order desk</b> — confirm → ship → courier</sub></p></td>
-    <td width="33%"><img src="docs/screenshots/admin-order.png" alt="Order page"><p align="center"><sub><b>Order page</b> — the next step in plain words</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/web/account.png" alt="Sign in"><p align="center"><sub><b>Account</b> — mobile number + password, or an SMS code</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/web/track.png" alt="Track order"><p align="center"><sub><b>Track order</b> — phone + order number, no login</sub></p></td>
   </tr>
 </table>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/web/blog.png" alt="Blog"><p align="center"><sub><b>Blog</b> — guides in English and Bangla</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/web/contact.png" alt="Contact"><p align="center"><sub><b>Contact</b> — call, WhatsApp, e-mail, ticket form</sub></p></td>
+  </tr>
+</table>
+
+</details>
+
+<details>
+<summary><b>The whole home page, top to bottom</b></summary>
+<br>
+<p align="center"><img src="docs/screenshots/web/home-full.jpg" alt="Full home page on desktop" width="78%"> <img src="docs/screenshots/mobile/home-full.jpg" alt="Full home page on a phone" width="20%"></p>
+</details>
+
+#### 📱 The shop on a phone
+
+Built to feel like an app: a bottom tab bar, bottom sheets, a sticky buy bar, and it installs to the home screen.
+
+<table>
+  <tr>
+    <td width="25%"><img src="docs/screenshots/mobile/home.png" alt="Phone home"><p align="center"><sub><b>Home</b> — search first, best sellers</sub></p></td>
+    <td width="25%"><img src="docs/screenshots/mobile/categories.png" alt="Phone categories"><p align="center"><sub><b>Categories</b> — nine departments</sub></p></td>
+    <td width="25%"><img src="docs/screenshots/mobile/product.png" alt="Phone product page"><p align="center"><sub><b>Product</b> — sticky Add to bag / Buy now</sub></p></td>
+    <td width="25%"><img src="docs/screenshots/mobile/bag.png" alt="Phone bag"><p align="center"><sub><b>Bag</b> — free-delivery progress</sub></p></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="25%"><img src="docs/screenshots/mobile/checkout.png" alt="Phone checkout"><p align="center"><sub><b>Checkout</b> — short form, one button</sub></p></td>
+    <td width="25%"><img src="docs/screenshots/mobile/order-confirmed.png" alt="Phone thank-you page"><p align="center"><sub><b>Thank you</b> — live order steps</sub></p></td>
+    <td width="25%"><img src="docs/screenshots/mobile/account.png" alt="Phone sign in"><p align="center"><sub><b>Sign in</b> — phone number or SMS code</sub></p></td>
+    <td width="25%"><img src="docs/screenshots/mobile/store.png" alt="Phone product list"><p align="center"><sub><b>All products</b> — sort, brand and category chips</sub></p></td>
+  </tr>
+</table>
+
+#### 🧑‍💼 The admin
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/admin/order-desk.png" alt="Order desk"><p align="center"><sub><b>Order desk</b> — To confirm → To ship → With courier</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/admin/order.png" alt="Order page"><p align="center"><sub><b>Order page</b> — the next step in plain words</sub></p></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/admin/popup-editor.png" alt="Popup editor"><p align="center"><sub><b>Popups</b> — design a promo popup with a live preview</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/admin/banners.png" alt="Banners"><p align="center"><sub><b>Banners</b> — schedule images between home page sections</sub></p></td>
+  </tr>
+</table>
+
+<details>
+<summary><b>More admin screens</b> — sign-in, product details, reviews, support, e-mails, blog, bundles</summary>
+<br>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/admin/sign-in.png" alt="Admin sign-in"><p align="center"><sub><b>Sign-in</b> — KeenCares branded</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/admin/product-details.png" alt="Product details"><p align="center"><sub><b>Product</b> — origin, batch, expiry, prescription lock</sub></p></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/admin/reviews.png" alt="Reviews"><p align="center"><sub><b>Reviews</b> — approve, hide or reply</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/admin/support.png" alt="Support"><p align="center"><sub><b>Support</b> — contact-form tickets with due times</sub></p></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/admin/emails.png" alt="E-mail preview"><p align="center"><sub><b>E-mails</b> — see what customers receive</sub></p></td>
+    <td width="50%"><img src="docs/screenshots/admin/blog-editor.png" alt="Blog editor"><p align="center"><sub><b>Blog</b> — Markdown with a side-by-side preview</sub></p></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/admin/bundle-new.png" alt="New bundle"><p align="center"><sub><b>Bundles</b> — pick products, set % off or a fixed price</sub></p></td>
+  </tr>
+</table>
+
+</details>
 
 ### 🛍 Shop (customers)
-- **Home:** colour-blocked KeenCares design, animated hero, category tiles, "shop by need" shelves, brand marquee, blog teaser.
+- **Home:** colour-blocked KeenCares design, animated hero, category shelves, "Why KeenCares", an animated order story, customer reviews and videos in one carousel, blog highlights.
+- **Dark mode:** follows the device, with a toggle that remembers the choice.
+- **Banners and popups:** promotional banners between home page sections and promo popups (after a wait, when leaving, or on the thank-you page), both scheduled by staff in the admin.
 - **Header:** centred mega menu with live product previews and instant search with suggestions.
 - **Phones:** a bottom tab bar (Home · Categories · Search · Bag · Account), a header that hides on scroll, bottom sheets, a light haptic tick on "add to bag", and install to the home screen.
 - **Product page:**
@@ -128,9 +236,11 @@
 - **Contact form:** creates a support ticket (`KC-T…`) and texts the customer the ticket number with a 72-hour reply promise.
 - **Footer:** contact cards (call, WhatsApp, e-mail, map), category links, help links and payment badges.
 - **Also on the site:** blog (English and Bangla posts), bundles page (`/bundles`), offline page.
+- **Apps:** an Android app that wraps the shop in a web view (`mobile/`, Capacitor) and a native React Native app on the same store API (`app/`, Expo).
 
 ### 🧑‍💼 Admin (staff) — `https://API_DOMAIN/app`
-- **KeenCares branding:** logo login page, green theme.
+- **KeenCares branding:** logo login page, and every page in the shop's green and lime.
+- **Dashboard:** sales by day (website vs counter) and a to-do list of what needs attention.
 - **Order desk:**
   - three tabs: *To confirm* → *To ship* → *With courier*
   - tap-to-call phone numbers
@@ -144,6 +254,11 @@
   - A4 invoice / cash memo with BIN
   - packing slip with batch, expiry and a checklist
   - 4×6" delivery label with a big COD amount and a scannable barcode
+- **Counter sale:** ring up a walk-in customer (cash, bKash or card) from the same stock.
+- **Stock:** one list of every product with *Running low* / *Out of stock* filters and quick plus / minus.
+- **Analytics:** live visitors and an activity map.
+- **Banners:** image, optional phone image, link, position on the home page, start and end time.
+- **Popups:** headline, text, picture, discount code, colour, trigger, pages and schedule, with a live preview.
 - **Reviews:** approve, hide or reply. Verified buyers are published automatically.
 - **Bundles:** pick products and set % off or a fixed price, with optional start and end dates.
 - **Blog:** Markdown editor with preview, cover image, tags, SEO fields, scheduled publishing.
@@ -222,13 +337,12 @@ flowchart TB
     BE <--> COU
     BE --> MAIL
 
-    classDef green fill:#009245,stroke:#10201A,color:#fff;
-    classDef lime fill:#D4F53C,stroke:#10201A,color:#10201A;
-    classDef sky fill:#8FD3FF,stroke:#10201A,color:#10201A;
+    classDef green fill:#00873F,stroke:#10201A,color:#fff;
+    classDef lime fill:#BDEB3B,stroke:#10201A,color:#10201A;
     classDef paper fill:#F3F6F1,stroke:#10201A,color:#10201A;
     class SF,BE green
     class CA lime
-    class PG,RD,UP sky
+    class PG,RD,UP paper
     class PAY,SMS,COU,MAIL paper
 ```
 
@@ -249,14 +363,15 @@ keencares/
 │   ├── data/                    offline sample catalogue (22 products)
 │   └── src/
 │       ├── admin/               admin extensions
-│       │   ├── routes/          Order desk, Bundles, Reviews, Support, Blog, E-mails pages
+│       │   ├── routes/          Dashboard, Order desk, Counter sale, Stock, Analytics, Banners, Popups,
+│       │   │                    Bundles, Reviews, Support, Blog, E-mails pages
 │       │   ├── widgets/         order cockpit, product page details, login logo
 │       │   └── theme/           KeenCares admin colours + logo
 │       ├── api/                 custom API routes (store/*, admin/*, hooks/*, payments/*)
 │       ├── jobs/                courier status sync, back-in-stock SMS (every 30 min)
 │       ├── lib/                 shared logic: SMS texts, couriers, risk, OTP, print, e-mails
 │       ├── modules/
-│       │   ├── kc/              reviews, stock alerts, bundles, OTP codes, popups, tickets
+│       │   ├── kc/              reviews, stock alerts, bundles, OTP codes, banners, popups, tickets
 │       │   ├── blog/            blog posts
 │       │   ├── sslcommerz/      SSLCommerz payment provider
 │       │   ├── bkash/           bKash tokenized-checkout payment provider
@@ -270,6 +385,11 @@ keencares/
 │       ├── app/[countryCode]/   pages (home, products, cart, checkout, account, blog, bundles, track…)
 │       ├── lib/data/            server actions that call the Medusa API
 │       └── modules/             UI components by area (products, kc-cart, kc-checkout, account, layout…)
+├── mobile/                      Android app: the shop in a web view (Capacitor)
+├── app/                         native shopping app (Expo / React Native)
+├── e2e/                         Playwright end-to-end tests + load test
+├── tools/mock-gateways/         fake SSLCommerz / bKash / Steadfast / Pathao / SMS for local tests
+├── .github/workflows/           CI (typecheck + lint) and SSH deploy
 ├── deploy/                      setup-vps.sh, deploy.sh, backup.sh
 ├── docker-compose.yml           production stack (Contabo)
 ├── docker-compose.dev.yml       Postgres + Redis for local development
@@ -424,6 +544,8 @@ stateDiagram-v2
 ### 📝 Content
 - **Blog:** *Blog › New post* (Markdown, English or Bangla, cover image, tags, SEO title and description, scheduled date).
 - **Reviews:** *Reviews › Pending* → Approve / Hide / Reply. Reviews from verified buyers appear straight away.
+- **Banners:** *Banners › Add banner* → image (1600×400, optional 800×600 for phones), link, where on the home page, start and end time. Changes show within a minute.
+- **Popups:** *Popups › Add popup* → headline, text, discount code, trigger and schedule. The code is only displayed, so create it in *Promotions* first.
 - **E-mails:** *E-mails* shows what customers receive.
 
 ---
@@ -507,7 +629,7 @@ flowchart LR
     C --> D["⚙️ .env<br/>domains + keys"]
     D --> E["🚀 deploy.sh<br/>build · HTTPS · import products"]
     E --> F(["✅ Live<br/>shop + admin"])
-    classDef s fill:#D4F53C,stroke:#10201A,color:#10201A;
+    classDef s fill:#BDEB3B,stroke:#10201A,color:#10201A;
     class F s
 ```
 
@@ -682,7 +804,13 @@ Restore into an **empty** database, i.e. on a fresh server or after `docker comp
   - SMS and e-mail never throw, so a failed message can't break an order.
 - **Shop:** Next.js 16 (App Router, `proxy.ts` instead of `middleware.ts`, Turbopack).
   - Data access is in `storefront/src/lib/data/*` (server actions).
-  - Check your work with `npx tsc --noEmit` and `npx eslint src`.
+  - Check your work with `npx tsc --noEmit`, `npx eslint src` and `npx next build`.
+- **Tests:**
+  - `yarn test:unit` in `backend/` for the unit tests.
+  - `bash e2e/run.sh` runs the Playwright suite against mock gateways: COD checkout, phone sign-up and sign-in, order tracking, the admin order desk, SEO, accessibility, visual snapshots and the 390px phone layout. See `e2e/README.md`.
+  - `node tools/mock-gateways/server.js` fakes SSLCommerz, bKash, Steadfast, Pathao and SMS on port 4010, so nothing real is charged or texted.
+- **CI:** GitHub Actions runs the typecheck and lint on every push (`.github/workflows/ci.yml`); `deploy.yml` deploys over SSH.
+- **More context:** `CLAUDE.md` holds the conventions, the design system and the version rules.
 
 ---
 
@@ -690,10 +818,10 @@ Restore into an **empty** database, i.e. on a fresh server or after `docker comp
 
 ## 🧭 14. Still to build
 
-- **Promo popups:** delay, exit-intent and after-order "thank you + next-order code" (the database model is ready).
 - **Bangla / English switch** for the whole site.
 - **Tracking:** Meta Pixel + Conversions API, and Google Analytics 4.
 - **Abandoned-bag SMS** and refill reminders (consent is already collected at checkout).
+- **In the native app:** bKash / SSLCommerz payments, reviews, bundles, promo codes and dark mode.
 
 ---
 
