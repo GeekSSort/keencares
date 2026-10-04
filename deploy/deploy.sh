@@ -54,6 +54,13 @@ fi
 echo "==> Building and starting the Next.js storefront"
 docker compose build storefront
 docker compose up -d storefront
+
+echo "==> Waiting for the storefront to answer"
+for i in $(seq 1 45); do
+  docker compose exec -T storefront node -e "fetch('http://127.0.0.1:8000/',{redirect:'manual'}).then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))" </dev/null >/dev/null 2>&1 && break
+  sleep 2
+  [ "$i" = 45 ] && { echo "Storefront did not start. Check: docker compose logs storefront"; exit 1; }
+done
 # only this project's leftover images: the server may be shared with other apps
 docker image prune -f --filter "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME:-$(basename "$PWD" | tr '[:upper:]' '[:lower:]')}" >/dev/null
 

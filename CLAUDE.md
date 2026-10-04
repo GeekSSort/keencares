@@ -127,6 +127,11 @@ Without keys, SMS and e-mail are **logged**, not sent. Look for `[sms:dev]`, `[e
 - **End-to-end:** Playwright against `localhost:8000` and `localhost:9000/app` covers checkout (COD / bKash / SSLCommerz), phone sign-up, sign-in and reset, reviews with photos, bundles, and the admin order cockpit (confirm → book courier).
 - **Before pushing:** run tsc + eslint + `next build`, and look at changed UI at desktop width and at 390px.
 
+## Deploy
+- **Live now:** shared Contabo VPS `13.140.141.131`, code in `/opt/apps/keencares`, plain http on the IP (`docker-compose.ip.yml`): shop `:3040`, API and admin `:4040`. Traefik there belongs to other sites; don't run `setup-vps.sh` on it.
+- **Pipeline:** push to `main` → CI → `.github/workflows/deploy.yml` sends that commit over ssh and the server runs `deploy/ci-receive.sh` (database copy, `deploy.sh`, back to the previous images if it fails). Host, user and URLs are written in the workflow; the only secret is `VPS_SSH_KEY`.
+- The server runs an installed copy of `ci-receive.sh` (`/usr/local/bin/keencares-deploy`): reinstall it by hand after changing that file.
+
 ## Git
 - **Remote:** `https://github.com/GeekSSort/keencares`, branch `main`.
 - **Commit identity:** `Sirajul Islam <shirajulislamparvez@gmail.com>`.

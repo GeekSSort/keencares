@@ -1,24 +1,69 @@
 name: Deploy
+# After CI passes on main, send that commit to the server and run deploy.sh there.
+# The one secret is VPS_SSH_KEY (the private deploy key). Everything else is written here.
+# On the server that key can only run deploy/ci-receive.sh, never a shell.
 on:
   workflow_run:
     workflows: [CI]
     branches: [main]
     types: [completed]
   workflow_dispatch:
-concurrency: deploy
+# one deploy at a time; a second push waits for the first to finish instead of cutting it off
+concurrency: { group: deploy, cancel-in-progress: false }
+
+env:
+  VPS_HOST: 13.140.141.131
+  VPS_USER: root
+  # The server's own key, so the runner only ever talks to this machine.
+  # If the server is rebuilt: cat /etc/ssh/ssh_host_ed25519_key.pub
+  VPS_HOST_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDuzOkeZZT25FRT0ek6Z2I4iEAq/wVwtXFWBG4LV9vg0
+  SHOP_URL: http://13.140.141.131:3040
+  API_URL: http://13.140.141.131:4040
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
-      - name: Pull and run deploy.sh on the VPS
+      - uses: actions/checkout@v4
+        with:
+          # the commit CI passed, not whatever main has moved on to since
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Set up the deploy key
         env:
           KEY: ${{ secrets.VPS_SSH_KEY }}
-          HOST: ${{ secrets.VPS_HOST }}
-          USER_: ${{ secrets.VPS_USER }}
-          DIR: ${{ secrets.VPS_PATH }}
         run: |
-          install -m 600 /dev/null key && printf '%s\n' "$KEY" > key
-          ssh -i key -o StrictHostKeyChecking=accept-new "$USER_@$HOST" \
-            "cd '$DIR' && git pull --ff-only origin main && bash deploy/deploy.sh"
+          [ -n "$KEY" ] || { echo "::error::Add the deploy key as the repository secret VPS_SSH_KEY (Settings > Secrets and variables > Actions)."; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          install -m 600 /dev/null ~/.ssh/deploy
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/deploy
+          echo "$VPS_HOST $VPS_HOST_KEY" > ~/.ssh/known_hosts
+
+      - name: Send the code and deploy
+        run: |
+          set -o pipefail
+          git archive --format=tar.gz HEAD -- . ':(exclude)mobile' ':(exclude)docs' \
+            | ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+                  -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
+                  "$VPS_USER@$VPS_HOST" "$(git rev-parse HEAD)"
+
+      - name: Check the live shop
+        run: |
+          check() { # <name> <url> <text the answer must contain>
+            for i in $(seq 1 12); do
+              if curl -fsSL -m 30 -c /tmp/jar -b /tmp/jar -o /tmp/page "$2" && grep -q "$3" /tmp/page; then echo "$1 is up: $2"; return 0; fi
+              sleep 5
+            done
+            echo "::error::$1 did not answer as expected at $2"; return 1
+          }
+          check "API" "$API_URL/health" "OK"
+          check "Admin" "$API_URL/app" "<html"
+          check "Shop" "$SHOP_URL/" "KeenCares"
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/deploy
