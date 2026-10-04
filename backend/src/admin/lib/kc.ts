@@ -66,5 +66,5 @@ export const RISK_LABEL = { low: "Low risk", medium: "Medium risk", high: "High 
 export const taka = (n: number) => "৳" + Math.round(Number(n) || 0).toLocaleString("en-IN")
 
 /** Opens the printable page in a new tab (admin session cookie authorises it). */
-export const openPrint = (doc: "invoice" | "slip" | "label", ids: string[]) =>
+export const openPrint = (doc: "invoice" | "slip" | "label" | "receipt", ids: string[]) =>
   window.open(`${import.meta.env.VITE_BACKEND_URL || ""}/admin/kc/print?doc=${doc}&ids=${ids.join(",")}&auto=1`, "_blank", "noopener")

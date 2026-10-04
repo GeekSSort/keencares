@@ -3,6 +3,7 @@ import { countryPath, signToken, SMS, storefrontUrl } from "../lib/bd"
 import { getOrder, isCod, orderPhone, setOrderMeta } from "../lib/orders"
 import { sendSms } from "../lib/sms"
 import { emailOrder } from "../lib/emails"
+import { isCounterOrder } from "../lib/counter"
 
 /**
  * New order:
@@ -12,6 +13,8 @@ import { emailOrder } from "../lib/emails"
 export default async function orderPlaced({ event, container }: SubscriberArgs<{ id: string }>) {
   const order = await getOrder(container, event.data.id)
   if (!order) return
+  // sold at the shop counter: already confirmed, paid and handed over, so nothing to text
+  if (isCounterOrder(order)) return
   const cod = isCod(order)
   const confirmUrl = cod
     ? `${storefrontUrl()}/${countryPath()}/confirm/${order.id}?t=${signToken(order.id)}`

@@ -204,7 +204,7 @@ const BlogEditorPage = () => {
             <Label htmlFor="slug">Web address</Label>
             <div className="flex items-center gap-2">
               <Text size="small" className="shrink-0 text-ui-fg-muted">/blog/</Text>
-              <Input id="slug" size="small" value={form.slug} onChange={(e) => set("slug", e.target.value)} placeholder="made from the title if left empty" />
+              <div className="flex-1"><Input id="slug" size="small" value={form.slug} onChange={(e) => set("slug", e.target.value)} placeholder="made from the title if left empty" /></div>
             </div>
           </div>
           <div className="flex flex-col gap-1.5">

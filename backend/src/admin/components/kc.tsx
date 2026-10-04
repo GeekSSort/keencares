@@ -15,9 +15,10 @@ export const PageHead = ({ title, hint, children }: { title: string; hint?: Reac
 export type Pill<K extends string> = { key: K; label: string; count?: number; alert?: boolean }
 
 /** Segmented filter used at the top of every list page. */
-export function Pills<K extends string>({ tabs, value, onChange, label }: { tabs: readonly Pill<NoInfer<K>>[]; value: K; onChange: (k: NoInfer<K>) => void; label: string }) {
+/** `scroll` keeps a long row on one line and lets it scroll sideways instead of wrapping onto a second row. */
+export function Pills<K extends string>({ tabs, value, onChange, label, scroll }: { tabs: readonly Pill<NoInfer<K>>[]; value: K; onChange: (k: NoInfer<K>) => void; label: string; scroll?: boolean }) {
   return (
-    <div role="tablist" aria-label={label} className="inline-flex flex-wrap gap-1 rounded-lg bg-ui-bg-subtle p-1">
+    <div role="tablist" aria-label={label} className={`inline-flex gap-1 rounded-lg bg-ui-bg-subtle p-1 ${scroll ? "whitespace-nowrap" : "flex-wrap"}`}>
       {tabs.map((t) => (
         <button key={t.key} type="button" role="tab" aria-selected={value === t.key} onClick={() => onChange(t.key)}
           className={`txt-compact-small-plus rounded-md px-3 py-1.5 outline-none transition-[background-color,color,transform] duration-200 focus-visible:shadow-borders-focus active:scale-[0.98] ${value === t.key ? "bg-ui-bg-base text-ui-fg-base shadow-elevation-card-rest" : "text-ui-fg-subtle hover:text-ui-fg-base"}`}>

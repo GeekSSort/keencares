@@ -1,11 +1,11 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { code128Svg, escapeHtml as e } from "./barcode"
+import { code128Svg, escapeHtml as e, qrSvg } from "./barcode"
 import { env, storefrontUrl, taka } from "./bd"
 import { LOGO_SVG } from "./brand-logo"
 import { ORDER_FIELDS } from "./orders"
 
-export type DocType = "invoice" | "slip" | "label"
+export type DocType = "invoice" | "slip" | "label" | "receipt"
 
 export const store = () => ({
   name: env("STORE_NAME", "KeenCares"),
@@ -83,7 +83,7 @@ function invoice(o: any) {
       ${Number(o.tax_total) ? `<div><span>VAT</span><span>${taka(o.tax_total)}</span></div>` : ""}
       <div class="grand"><span>${paid ? "Total paid" : "Amount to pay"}</span><span>${taka(o.total)}</span></div>
     </div>
-    <div class="barcode">${code128Svg(`KC${o.display_id}`, { height: 40, module: 1.6 })}</div>
+    <div class="barcode">${code128Svg(`KC${o.display_id}`, { height: 40, module: 1.6 })}${qrSvg(`KC${o.display_id}`, 72)}</div>
     <footer class="inv-foot">
       <div><b>Thank you for shopping with ${e(s.name)}!</b> 100% original products. Keep this invoice for returns and warranty.</div>
       <div class="muted">${e(s.name)} · ${e(s.address)}${s.phone ? ` · ${e(s.phone)}` : ""}${s.email ? ` · ${e(s.email)}` : ""} · ${e(s.web)}${s.bin ? ` · BIN ${e(s.bin)}` : ""}${s.tradeLicense ? ` · Trade licence ${e(s.tradeLicense)}` : ""}</div>
@@ -157,6 +157,30 @@ function label(o: any) {
   </section>`
 }
 
+/** Till receipt for a counter sale, sized for an 80 mm thermal printer. */
+function receipt(o: any) {
+  const s = store()
+  const paidBy = ({ cash: "Cash", bkash: "bKash", card: "Card" } as Record<string, string>)[o.metadata?.kc_counter_payment] || PAY[provider(o)] || "Cash"
+  const rows = (o.items || [])
+    .map((i: any) => `<tr><td>${e(i.product_title || i.title)}${variantLabel(i) ? ` <span class="muted">${e(variantLabel(i))}</span>` : ""}<div class="muted">${i.quantity} × ${taka(i.unit_price)}</div></td><td class="r">${taka(Number(i.unit_price) * Number(i.quantity))}</td></tr>`)
+    .join("")
+  return `<section class="page receipt">
+    <div class="rc-head"><div class="rc-name">${e(s.name)}</div><div>${e(s.address)}</div>${s.phone ? `<div>${e(s.phone)}</div>` : ""}${s.bin ? `<div>BIN ${e(s.bin)}</div>` : ""}</div>
+    <div class="rc-row"><span>Receipt KC-${o.display_id}</span><span>${new Date(o.created_at).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dhaka" })}</span></div>
+    ${name(o) && name(o) !== "Walk-in customer" ? `<div>${e(name(o))}${o.shipping_address?.phone ? ` · ${e(o.shipping_address.phone)}` : ""}</div>` : ""}
+    <table class="rc-items"><tbody>${rows}</tbody></table>
+    <div class="rc-row"><span>Items</span><span>${taka(o.item_subtotal ?? o.subtotal)}</span></div>
+    ${Number(o.discount_total) ? `<div class="rc-row"><span>Discount</span><span>−${taka(o.discount_total)}</span></div>` : ""}
+    ${Number(o.tax_total) ? `<div class="rc-row"><span>VAT</span><span>${taka(o.tax_total)}</span></div>` : ""}
+    <div class="rc-row rc-total"><span>Total</span><span>${taka(o.total)}</span></div>
+    <div class="rc-row"><span>Paid by</span><span>${e(paidBy)}</span></div>
+    ${o.metadata?.kc_counter_trx ? `<div class="rc-row"><span>bKash TrxID</span><span>${e(o.metadata.kc_counter_trx)}</span></div>` : ""}
+    <div class="rc-bar">${code128Svg(`KC${o.display_id}`, { height: 36, module: 1.4 })}</div>
+    <div class="rc-qr">${qrSvg(`KC${o.display_id}`, 88)}</div>
+    <div class="rc-foot">Thank you. 100% original products.<br>Keep this receipt for returns: we scan the code above.${s.web ? `<br>${e(s.web)}` : ""}</div>
+  </section>`
+}
+
 const CSS = `
 *{box-sizing:border-box}body{margin:0;background:#e9ece8;font-family:"Hind Siliguri","Segoe UI",Arial,sans-serif;color:#10201A;font-size:13px}
 .toolbar{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;justify-content:center;padding:10px;background:#10201A;color:#fff}
@@ -180,7 +204,7 @@ table.items td{padding:9px 8px;border-bottom:1px dashed #cfd8d2;vertical-align:t
 table.items tbody tr:nth-child(even) td{background:#f5f8f6}
 .totals{margin:14px 0 0 auto;width:280px}.totals div{display:flex;justify-content:space-between;padding:4px 0}
 .totals .grand{margin-top:6px;padding:10px 12px;border-radius:10px;background:#00873F;color:#fff;font-size:17px;font-weight:900}
-.barcode{margin-top:18px}.barcode svg{height:52px;width:auto}
+.barcode{margin-top:18px;display:flex;align-items:center;gap:16px}.barcode svg{height:52px;width:auto}.barcode svg[shape-rendering]{height:72px}
 .inv-foot{position:absolute;left:14mm;right:14mm;bottom:12mm;border-top:2px solid #10201A;padding-top:8px;display:grid;gap:4px}
 .slip-head{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:3px solid #10201A;padding-bottom:10px}
 .order-no{font-size:44px;font-weight:900}.slip-head svg{height:62px;width:auto}
@@ -196,6 +220,11 @@ table.check td.box{font-size:20px;width:28px}.qty{font-size:20px;font-weight:900
 .lab-bar{text-align:center}.lab-bar svg{width:100%;height:auto;max-height:24mm}
 .lab-meta{display:flex;justify-content:space-between;font-size:12px}.lab-note{font-size:12px;font-weight:700}
 .lab-from{border-top:1px dashed #000;padding-top:1.5mm;font-size:10px}
+.receipt{width:80mm;padding:4mm 4mm 8mm;font-size:12px;line-height:1.35}
+.rc-head{text-align:center;border-bottom:1px dashed #000;padding-bottom:2mm;margin-bottom:2mm}.rc-name{font-size:18px;font-weight:900}
+.rc-row{display:flex;justify-content:space-between;gap:8px}.rc-total{font-size:16px;font-weight:900;border-top:1px dashed #000;border-bottom:1px dashed #000;padding:1.5mm 0;margin:1.5mm 0}
+.rc-items{width:100%;border-collapse:collapse;margin:2mm 0;border-top:1px dashed #000;border-bottom:1px dashed #000}.rc-items td{padding:1.2mm 0;vertical-align:top}
+.rc-bar{text-align:center;margin-top:3mm}.rc-bar svg{height:36px;width:auto;max-width:100%}.rc-qr{text-align:center;margin-top:2mm}.rc-foot{text-align:center;margin-top:2mm}
 @page{margin:0}
 @media print{
   body{background:#fff}.toolbar{display:none}.page{margin:0;box-shadow:none;page-break-after:always;break-after:page}
@@ -204,9 +233,9 @@ table.check td.box{font-size:20px;width:28px}.qty{font-size:20px;font-weight:900
 `
 
 export function renderPrint(doc: DocType, orders: any[]) {
-  const render = doc === "invoice" ? invoice : doc === "slip" ? slip : label
-  const pageSize = doc === "label" ? "@page{size:100mm 150mm;margin:0}" : "@page{size:A4;margin:0}"
-  const title = { invoice: "Invoice", slip: "Packing slip", label: "Delivery label" }[doc]
+  const render = { invoice, slip, label, receipt }[doc]
+  const pageSize = doc === "label" ? "@page{size:100mm 150mm;margin:0}" : doc === "receipt" ? "@page{size:80mm auto;margin:0}" : "@page{size:A4;margin:0}"
+  const title = { invoice: "Invoice", slip: "Packing slip", label: "Delivery label", receipt: "Receipt" }[doc]
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}${orders.length === 1 ? ` #${orders[0].display_id}` : ` × ${orders.length}`} · KeenCares</title>
 <link rel="preconnect" href="https://fonts.gstatic.com"><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet"><style>${CSS}${pageSize}</style></head><body>

@@ -1,0 +1,92 @@
+import { MedusaContainer } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { dhakaDay, dhakaMidnight } from "./bd"
+import { isCounterOrder } from "./counter"
+import { kc } from "./reviews"
+
+const DAYS = 30
+const CHART_DAYS = 14
+const LOW = 5 // same "running low" line as the Counter sale tiles
+
+/**
+ * Everything the admin dashboard shows, in one read: sales by day (website and counter), what is waiting for
+ * staff, the best sellers and what is running out. "Sales" is the value of orders placed, not money collected:
+ * a cash-on-delivery order counts on the day it is ordered. Cancelled orders are left out.
+ */
+export async function dashboard(container: MedusaContainer) {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data } = await query.graph({
+    entity: "order",
+    fields: ["id", "created_at", "total", "status", "metadata", "items.product_title", "items.title", "items.quantity", "items.unit_price", "items.thumbnail"],
+    filters: { created_at: { $gte: dhakaMidnight(DAYS - 1) } } as any,
+    // ponytail: reads a month of orders and adds them up in memory; fine to a few thousand orders a month, then aggregate in SQL
+    pagination: { take: 5000, order: { created_at: "DESC" } },
+  })
+  const orders = (data as any[]).filter((o) => o.status !== "canceled" && o.metadata?.kc_confirmation !== "cancelled")
+
+  const sum = (list: any[]) => ({ total: list.reduce((s, o) => s + Number(o.total), 0), orders: list.length })
+  const onDay = (daysAgo: number) => { const day = dhakaDay(dhakaMidnight(daysAgo)); return orders.filter((o) => dhakaDay(o.created_at) === day) }
+  const since = (daysAgo: number) => { const from = dhakaMidnight(daysAgo).getTime(); return orders.filter((o) => new Date(o.created_at).getTime() >= from) }
+
+  const days = Array.from({ length: CHART_DAYS }, (_, i) => {
+    const list = onDay(CHART_DAYS - 1 - i)
+    const counter = list.filter(isCounterOrder)
+    return { date: dhakaDay(dhakaMidnight(CHART_DAYS - 1 - i)), online: sum(list).total - sum(counter).total, counter: sum(counter).total, orders: list.length }
+  })
+
+  // what the Order desk is waiting on (website orders only; counter sales are finished at the till)
+  const waiting = { to_confirm: 0, to_ship: 0, in_transit: 0 }
+  for (const o of orders) {
+    if (isCounterOrder(o)) continue
+    const m = o.metadata || {}
+    if ((m.kc_confirmation || "pending") === "pending") waiting.to_confirm++
+    else if (m.kc_confirmation === "confirmed" && !m.kc_courier) waiting.to_ship++
+    else if (m.kc_courier && !["delivered", "cancelled"].includes(m.kc_courier.status)) waiting.in_transit++
+  }
+
+  const sold = new Map<string, { title: string; thumbnail: string | null; units: number; value: number }>()
+  for (const o of orders) for (const i of o.items || []) {
+    const title = i.product_title || i.title
+    const row = sold.get(title) || { title, thumbnail: i.thumbnail || null, units: 0, value: 0 }
+    row.units += Number(i.quantity)
+    row.value += Number(i.unit_price) * Number(i.quantity)
+    sold.set(title, row)
+  }
+
+  const { data: variants } = await query.graph({
+    entity: "variant",
+    fields: ["id", "allow_backorder", "product.id", "product.title", "product.thumbnail", "product.status", "inventory_items.required_quantity", "inventory_items.inventory.location_levels.available_quantity"],
+    filters: { manage_inventory: true } as any,
+    pagination: { take: 2000 },
+  })
+  const counted = (variants as any[]).filter((v) => v.product?.status === "published" && !v.allow_backorder).map((v) => ({
+    product_id: v.product.id as string, title: v.product.title as string, thumbnail: (v.product.thumbnail || null) as string | null,
+    available: Math.min(...((v.inventory_items || []) as any[]).map((ii) => Math.floor(((ii.inventory?.location_levels || []) as any[]).reduce((s, l) => s + Number(l.available_quantity || 0), 0) / Math.max(1, Number(ii.required_quantity) || 1))), Infinity),
+  })).map((v) => ({ ...v, available: v.available === Infinity ? 0 : v.available }))
+
+  const service = kc(container)
+  const [[, open], [, overdue], [, reviews]] = await Promise.all([
+    service.listAndCountSupportTickets({ status: "open" }, { take: 1 }),
+    service.listAndCountSupportTickets({ status: "open", due_at: { $lt: new Date() } } as any, { take: 1 }),
+    service.listAndCountReviews({ status: "pending" }, { take: 1 }),
+  ])
+
+  const month = since(DAYS - 1)
+  return {
+    today: sum(onDay(0)),
+    yesterday: sum(onDay(1)),
+    week: sum(since(6)),
+    month: sum(month),
+    month_counter: sum(month.filter(isCounterOrder)),
+    days,
+    waiting,
+    support: { open, overdue },
+    reviews_pending: reviews,
+    top_products: [...sold.values()].sort((a, b) => b.units - a.units).slice(0, 6),
+    stock: {
+      counted: counted.length,
+      out: counted.filter((v) => v.available <= 0).length,
+      low: counted.filter((v) => v.available > 0 && v.available <= LOW).sort((a, b) => a.available - b.available).slice(0, 8),
+    },
+  }
+}

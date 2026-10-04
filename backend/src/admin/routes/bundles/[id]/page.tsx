@@ -7,7 +7,8 @@ import { Bundle, BundleItem, deleteBundle, getBundle, saveBundle, taka } from ".
 import { sdk } from "../../../lib/sdk"
 
 type Picked = BundleItem & { title: string; variant_title?: string; thumbnail?: string | null; price: number }
-const THEMES = ["green", "lime", "rose", "sky", "sun", "cobalt", "ink"]
+// the shop uses four colours, so only these blocks are offered; a bundle saved with an older colour keeps it until changed
+const THEMES: Record<string, string> = { green: "Green", lime: "Lime", ink: "Black" }
 const priceOf = (v: any) => Number((v?.prices || []).find((p: any) => p.currency_code === "bdt")?.amount ?? 0)
 const local = (iso?: string | null) => {
   if (!iso) return ""
@@ -98,8 +99,8 @@ const BundleEditor = () => {
           </div>
         </div>
         <div className="grid grid-cols-2 gap-4 px-6 py-4">
-          <div className="col-span-2 flex flex-col gap-1"><Label size="small">Name</Label><Input value={form.title || ""} onChange={set("title")} placeholder="Immunity pack" /></div>
-          <div className="col-span-2 flex flex-col gap-1"><Label size="small">Short description</Label><Textarea rows={2} value={form.description || ""} onChange={set("description")} placeholder="Everything you need for the flu season" /></div>
+          <div className="col-span-2 flex flex-col gap-1"><Label size="small" htmlFor="b-name">Name</Label><Input id="b-name" value={form.title || ""} onChange={set("title")} placeholder="Immunity pack" /></div>
+          <div className="col-span-2 flex flex-col gap-1"><Label size="small" htmlFor="b-desc">Short description</Label><Textarea id="b-desc" rows={2} value={form.description || ""} onChange={set("description")} placeholder="Everything you need for the flu season" /></div>
           <div className="flex flex-col gap-1">
             <Label size="small">Discount</Label>
             <Select value={form.discount_type} onValueChange={set("discount_type")}>
@@ -110,18 +111,18 @@ const BundleEditor = () => {
               </Select.Content>
             </Select>
           </div>
-          <div className="flex flex-col gap-1"><Label size="small">{form.discount_type === "percent" ? "% off" : "Bundle price (৳)"}</Label><Input type="number" value={String(form.discount_value ?? "")} onChange={set("discount_value")} /></div>
-          <div className="flex flex-col gap-1"><Label size="small">Badge (optional)</Label><Input value={form.badge || ""} onChange={set("badge")} placeholder="Best value" /></div>
+          <div className="flex flex-col gap-1"><Label size="small" htmlFor="b-value">{form.discount_type === "percent" ? "% off" : "Bundle price (৳)"}</Label><Input id="b-value" type="number" min={1} value={String(form.discount_value ?? "")} onChange={set("discount_value")} /></div>
+          <div className="flex flex-col gap-1"><Label size="small" htmlFor="b-badge">Badge (optional)</Label><Input id="b-badge" value={form.badge || ""} onChange={set("badge")} placeholder="Best value" /></div>
           <div className="flex flex-col gap-1">
             <Label size="small">Colour</Label>
             <Select value={form.theme} onValueChange={set("theme")}>
               <Select.Trigger><Select.Value /></Select.Trigger>
-              <Select.Content>{THEMES.map((t) => <Select.Item key={t} value={t}>{t}</Select.Item>)}</Select.Content>
+              <Select.Content>{[...new Set([...Object.keys(THEMES), form.theme || "green"])].map((t) => <Select.Item key={t} value={t}>{THEMES[t] || `${t} (old colour)`}</Select.Item>)}</Select.Content>
             </Select>
           </div>
-          <div className="flex flex-col gap-1"><Label size="small">Starts (optional)</Label><Input type="datetime-local" value={local(form.starts_at)} onChange={(e) => setForm((f) => ({ ...f, starts_at: e.target.value ? new Date(e.target.value).toISOString() : null }))} /></div>
-          <div className="flex flex-col gap-1"><Label size="small">Ends (optional)</Label><Input type="datetime-local" value={local(form.ends_at)} onChange={(e) => setForm((f) => ({ ...f, ends_at: e.target.value ? new Date(e.target.value).toISOString() : null }))} /></div>
-          <div className="col-span-2 flex items-center gap-3"><Switch checked={!!form.active} onCheckedChange={(v) => setForm((f) => ({ ...f, active: v }))} /><Label size="small">Active (visible in the shop)</Label></div>
+          <div className="flex flex-col gap-1"><Label size="small" htmlFor="b-start">Starts (optional)</Label><Input id="b-start" type="datetime-local" value={local(form.starts_at)} onChange={(e) => setForm((f) => ({ ...f, starts_at: e.target.value ? new Date(e.target.value).toISOString() : null }))} /></div>
+          <div className="flex flex-col gap-1"><Label size="small" htmlFor="b-end">Ends (optional)</Label><Input id="b-end" type="datetime-local" value={local(form.ends_at)} onChange={(e) => setForm((f) => ({ ...f, ends_at: e.target.value ? new Date(e.target.value).toISOString() : null }))} /></div>
+          <div className="col-span-2 flex items-center gap-3"><Switch id="b-active" checked={!!form.active} onCheckedChange={(v) => setForm((f) => ({ ...f, active: v }))} /><Label size="small" htmlFor="b-active">Active (visible in the shop)</Label></div>
         </div>
       </Container>
 
@@ -167,6 +168,9 @@ const BundleEditor = () => {
           <Text size="xsmall" className="mt-2 text-ui-fg-muted">The shop always uses today's price (including sales) and applies the bundle discount on top.</Text>
         </div>
       </Container>
+      <div className="flex justify-end">
+        <Button isLoading={save.isPending} disabled={items.length < 2 || !(form.title || "").trim()} onClick={() => save.mutate()}>Save bundle</Button>
+      </div>
     </div>
   )
 }

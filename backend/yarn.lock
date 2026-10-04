@@ -9049,6 +9049,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@types/qrcode@npm:^1":
+  version: 1.5.6
+  resolution: "@types/qrcode@npm:1.5.6"
+  dependencies:
+    "@types/node": "npm:*"
+  checksum: 10c0/84844ca63e5f32bc47d44dda0f8a6f7cdcc7ce44e7b24f10f19d50796f31d12c058f702a8f7d352c9e82a023a9abc36fa1ad01ddf0a209dd8ed4562ea76481fc
+  languageName: node
+  linkType: hard
+
 "@types/qs@npm:*":
   version: 6.14.0
   resolution: "@types/qs@npm:6.14.0"
@@ -13366,6 +13375,7 @@ __metadata:
     "@types/leaflet": "npm:^1.9.12"
     "@types/node": "npm:^22.0.0"
     "@types/nodemailer": "npm:^8.0.2"
+    "@types/qrcode": "npm:^1"
     "@types/react": "npm:^18.3.2"
     "@types/react-dom": "npm:^18.2.25"
     jest: "npm:^29.7.0"
@@ -13374,6 +13384,7 @@ __metadata:
     multer: "npm:^2.4.0"
     nodemailer: "npm:^7"
     prop-types: "npm:^15.8.1"
+    qrcode: "npm:1.5.4"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
     react-leaflet: "npm:^4.2.1"
@@ -14802,7 +14813,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"qrcode@npm:^1.5.4":
+"qrcode@npm:1.5.4, qrcode@npm:^1.5.4":
   version: 1.5.4
   resolution: "qrcode@npm:1.5.4"
   dependencies:

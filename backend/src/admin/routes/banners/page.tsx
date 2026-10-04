@@ -192,7 +192,7 @@ const BannersPage = () => {
             <div className="flex shrink-0 items-center gap-2">
               <Switch checked={b.active} onCheckedChange={() => toggle.mutate(b)} aria-label={`${b.title}: switched on`} />
               <Button size="small" variant="secondary" onClick={() => setForm({ ...b, link: b.link ?? "", starts_at: toLocal(b.starts_at), ends_at: toLocal(b.ends_at) })}>Edit</Button>
-              <Button size="small" variant="transparent" aria-label={`Delete ${b.title}`} onClick={async () => {
+              <Button size="small" variant="transparent" className="h-8 w-8 p-0" aria-label={`Delete ${b.title}`} onClick={async () => {
                 if (await prompt({ title: "Delete this banner?", description: `"${b.title}" will be removed from the shop.`, confirmText: "Delete" })) remove.mutate(b.id)
               }}><Trash /></Button>
             </div>

@@ -1,5 +1,5 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { ChatBubbleLeftRight, Trash } from "@medusajs/icons"
+import { Sparkles, Trash } from "@medusajs/icons"
 import { Badge, Button, Container, Input, Label, Select, Switch, Text, Textarea, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
@@ -300,7 +300,7 @@ const PopupsPage = () => {
             <div className="flex shrink-0 items-center gap-2">
               <Switch checked={p.active} onCheckedChange={() => toggle.mutate(p)} aria-label={`${p.name}: switched on`} />
               <Button size="small" variant="secondary" onClick={() => setForm(edit(p))}>Edit</Button>
-              <Button size="small" variant="transparent" aria-label={`Delete ${p.name}`} onClick={async () => {
+              <Button size="small" variant="transparent" className="h-8 w-8 p-0" aria-label={`Delete ${p.name}`} onClick={async () => {
                 if (await prompt({ title: "Delete this popup?", description: `"${p.name}" will stop showing in the shop.`, confirmText: "Delete" })) remove.mutate(p.id)
               }}><Trash /></Button>
             </div>
@@ -311,5 +311,5 @@ const PopupsPage = () => {
   )
 }
 
-export const config = defineRouteConfig({ label: "Popups", icon: ChatBubbleLeftRight })
+export const config = defineRouteConfig({ label: "Popups", icon: Sparkles })
 export default PopupsPage

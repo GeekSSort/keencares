@@ -1,5 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { isCounterOrder } from "../../../../lib/counter"
 import { ORDER_FIELDS } from "../../../../lib/orders"
 
 /** Orders waiting for a phone call / confirmation, and confirmed orders waiting for a courier. */
@@ -12,7 +13,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     filters: { created_at: { $gte: since }, status: { $ne: "canceled" } } as any,
     pagination: { take: 300, order: { created_at: "DESC" } },
   })
-  const rows = data.map((o: any) => ({
+  // counter sales are finished at the till; they never need a call or a courier
+  const rows = data.filter((o: any) => !isCounterOrder(o)).map((o: any) => ({
     id: o.id,
     display_id: o.display_id,
     created_at: o.created_at,

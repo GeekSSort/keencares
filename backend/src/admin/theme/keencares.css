@@ -34,6 +34,12 @@
   --border-interactive: rgba(52, 199, 112, 1);
   --bg-highlight: rgba(10, 52, 32, 1);
   --bg-highlight-hover: rgba(14, 70, 42, 1);
+  /* the light values above would otherwise win in dark mode and leave white panels with pale text */
+  --bg-subtle: rgba(24, 24, 27, 1);
+  --bg-subtle-hover: rgba(39, 39, 42, 1);
+  --contrast-bg-base: rgba(39, 39, 42, 1);
+  --contrast-bg-base-hover: rgba(63, 63, 70, 1);
+  --contrast-bg-base-pressed: rgba(82, 82, 91, 1);
   --button-inverted: rgba(0, 135, 63, 1);
   --button-inverted-hover: rgba(0, 170, 82, 1);
   --button-inverted-pressed: rgba(0, 190, 92, 1);
@@ -80,6 +86,45 @@ aside a:hover { transform: translateX(2px); }
 /* store avatar: white K on green */
 aside span.rounded-md > span { background: #00873f !important; color: #fff !important; font-weight: 800; }
 aside span.rounded-md { box-shadow: 0 0 0 2px #bdeb3b !important; }
+/* ---------------- Sidebar: grouped by the job being done ----------------
+   Medusa lists its own pages first and ours after them in file order, which buried the two screens staff use all
+   day (Order desk, Counter sale) at the bottom. The list is one flex column, so `order` regroups it and the first
+   item of each group carries the group's name. A new admin page with no rule here lands in the last group. */
+aside nav .gap-y-1 > div { order: 39; }
+aside nav .gap-y-1 > div:has(> button) { order: 0; }                                   /* Search */
+aside nav .gap-y-1 > div:has(> div > a[href$="/dashboard"]) { order: 9; }              /* Today */
+aside nav .gap-y-1 > div:has(> div > a[href$="/cod-queue"]) { order: 10; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/counter"]) { order: 11; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/app/orders"]) { order: 12; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/support"]) { order: 13; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/app/products"]) { order: 20; }           /* Catalogue */
+aside nav .gap-y-1 > div:has(> div > a[href$="/stock"]) { order: 21; }
+/* Medusa's own Inventory page is replaced in the menu by the simpler Stock page; it is still there at /inventory (Stock > Advanced) */
+aside nav .gap-y-1 > div:has(> div > a[href$="/app/inventory"]) { display: none; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/bundles"]) { order: 22; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/price-lists"]) { order: 23; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/reviews"]) { order: 24; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/customers"]) { order: 30; }             /* Customers and marketing */
+aside nav .gap-y-1 > div:has(> div > a[href$="/promotions"]) { order: 31; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/banners"]) { order: 32; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/popups"]) { order: 33; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/blog"]) { order: 34; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/emails"]) { order: 35; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/dashboard"])::before,
+aside nav .gap-y-1 > div:has(> div > a[href$="/app/products"])::before,
+aside nav .gap-y-1 > div:has(> div > a[href$="/customers"])::before {
+  display: block; padding: 8px 8px 2px; font-size: 12px; font-weight: 500; color: rgba(226, 243, 232, 0.6);
+}
+aside nav .gap-y-1 > div:has(> div > a[href$="/dashboard"])::before { content: "Today"; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/app/products"])::before { content: "Catalogue"; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/customers"])::before { content: "Customers and marketing"; }
+/* a little more room to tap, and a visible keyboard focus on the dark background */
+aside nav a { min-height: 30px; }
+/* 16 items and 3 group names have to fit an 800px-high laptop without scrolling */
+aside nav .gap-y-1 { row-gap: 1px; }
+aside nav.py-3 { padding-top: 6px; padding-bottom: 6px; }
+aside a:focus-visible, aside button:focus-visible { outline: 2px solid #bdeb3b; outline-offset: 1px; }
+
 /* green accent bar under the top header */
 body::before {
   content: ""; position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 100;

@@ -90,7 +90,7 @@ export default function MarkdownEditor({ value, onChange }: { value: string; onC
             type="button"
             title={t.title}
             onClick={t.run}
-            className="rounded px-2 py-1 text-xs font-semibold text-ui-fg-subtle hover:bg-ui-bg-base hover:text-ui-fg-base"
+            className="flex h-8 min-w-8 items-center justify-center rounded px-2 text-[13px] font-semibold text-ui-fg-subtle outline-none hover:bg-ui-bg-base hover:text-ui-fg-base focus-visible:shadow-borders-focus"
           >
             {t.label}
           </button>
@@ -131,7 +131,7 @@ export default function MarkdownEditor({ value, onChange }: { value: string; onC
               const file = Array.from(e.dataTransfer.files).find((f) => f.type.startsWith("image/"))
               if (file) { e.preventDefault(); onImage(file) }
             }}
-            placeholder={"Write your post here.\n\n## A heading\n\nParagraph text with **bold** and _italic_.\n\nPaste or drop images straight in."}
+            placeholder={"Write your post here, like an e-mail.\n\nTo make a heading, bold text, a list or a link, select the words and press a button above.\n\nPaste or drop pictures straight in."}
             className="min-h-[520px] w-full resize-y bg-ui-bg-base p-4 font-mono text-[13px] leading-relaxed text-ui-fg-base outline-none"
           />
         )}

@@ -1,0 +1,454 @@
+import { MedusaContainer } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys, MedusaError, Modules, QueryContext } from "@medusajs/framework/utils"
+import {
+  completeCartWorkflow,
+  createCartWorkflow,
+  createPaymentCollectionForCartWorkflow,
+  createPaymentSessionsWorkflow,
+  createShippingOptionsWorkflow,
+  beginReceiveReturnWorkflow,
+  beginReturnOrderWorkflow,
+  confirmReturnReceiveWorkflow,
+  confirmReturnRequestWorkflow,
+  receiveItemReturnRequestWorkflow,
+  refundPaymentWorkflow,
+  requestItemReturnWorkflow,
+} from "@medusajs/medusa/core-flows"
+import { dhakaMidnight, normalizeBdPhone } from "./bd"
+import { regionFor } from "./bundles"
+import { COD_PROVIDER, getOrder, markDelivered, setOrderMeta, shipWholeOrder } from "./orders"
+
+/**
+ * Sales made at the shop counter. They are ordinary orders, built the same way as a website order (cart -> order),
+ * so prices, promotions and the shared stock behave identically. What marks them is metadata.kc_channel = "counter":
+ * no confirmation SMS, no call queue, no courier; paid and handed over on the spot.
+ */
+export const COUNTER = "counter"
+export const COUNTER_PAYMENTS = ["cash", "bkash", "card"] as const
+export type CounterPayment = (typeof COUNTER_PAYMENTS)[number]
+export const isCounterOrder = (o: { metadata?: Record<string, any> | null }) => o.metadata?.kc_channel === COUNTER
+
+const OPTION_NAME = "Shop counter"
+
+/** The ৳0 "handed over in the shop" delivery option. Hidden from the website (enabled_in_store = false); made on first use. */
+async function counterOption(container: MedusaContainer, regionId: string) {
+  const fulfillment = container.resolve(Modules.FULFILLMENT)
+  const [existing] = await fulfillment.listShippingOptions({ name: OPTION_NAME }, { take: 1 })
+  if (existing) return existing
+  // same service zone and shipping profile as the delivery options, so it covers every product
+  const [like] = await fulfillment.listShippingOptions({}, { take: 1, select: ["id", "service_zone_id", "shipping_profile_id", "provider_id"] })
+  if (!like) throw new MedusaError(MedusaError.Types.NOT_FOUND, "No delivery options are set up yet. Run the store setup first.")
+  const { result } = await createShippingOptionsWorkflow(container).run({
+    input: [
+      {
+        name: OPTION_NAME,
+        price_type: "flat",
+        provider_id: like.provider_id,
+        service_zone_id: like.service_zone_id,
+        shipping_profile_id: like.shipping_profile_id,
+        type: { label: OPTION_NAME, description: "Handed over in the shop", code: "shop-counter" },
+        prices: [{ currency_code: "bdt", amount: 0 }, { region_id: regionId, amount: 0 }],
+        rules: [
+          { attribute: "enabled_in_store", value: "false", operator: "eq" },
+          { attribute: "is_return", value: "false", operator: "eq" },
+        ],
+      },
+    ] as any,
+  })
+  return result[0]
+}
+
+export type CounterItem = {
+  variant_id: string; product_id: string; title: string; variant_title: string | null; sku: string | null; barcode: string | null
+  thumbnail: string | null; price: number; was: number; available: number | null
+}
+
+const VARIANT_FIELDS = [
+  "id", "title", "sku", "barcode", "manage_inventory", "allow_backorder",
+  "inventory_items.required_quantity", "inventory_items.inventory.location_levels.available_quantity",
+  "product.id", "product.title", "product.thumbnail", "product.status",
+  "calculated_price.*",
+]
+
+async function pricedVariants(container: MedusaContainer, filters: Record<string, unknown>, take: number): Promise<CounterItem[]> {
+  const region = await regionFor(container)
+  if (!region) return []
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data } = await query.graph({
+    entity: "variant",
+    fields: VARIANT_FIELDS,
+    filters,
+    pagination: { take },
+    context: { calculated_price: QueryContext({ region_id: region.id, currency_code: region.currency_code }) },
+  })
+  return (data as any[])
+    .filter((v) => v.product?.status === "published")
+    .map((v) => {
+      // units on the shelf; null when the product's stock is not tracked
+      const available = v.manage_inventory && !v.allow_backorder
+        ? Math.min(
+            ...((v.inventory_items || []) as any[]).map((ii) =>
+              Math.floor(((ii.inventory?.location_levels || []) as any[]).reduce((s, l) => s + Number(l.available_quantity || 0), 0) / Math.max(1, Number(ii.required_quantity) || 1))
+            ),
+            Infinity
+          )
+        : null
+      return {
+        variant_id: v.id, product_id: v.product.id, title: v.product.title,
+        // imported products have one variant named after the product; only a real choice (size, flavour) is worth showing
+        variant_title: ["Default variant", "Default", v.product.title].includes(v.title) ? null : v.title,
+        sku: v.sku, barcode: v.barcode, thumbnail: v.product.thumbnail,
+        price: Number(v.calculated_price?.calculated_amount ?? 0), was: Number(v.calculated_price?.original_amount ?? 0),
+        available: available === Infinity ? null : available,
+      }
+    })
+}
+
+/** A scanned or typed code that matches a barcode or SKU exactly wins; otherwise products are searched by name. */
+export async function findCounterItems(container: MedusaContainer, q: string) {
+  const code = q.trim()
+  if (!code) return { exact: false, items: [] as CounterItem[] }
+  const exact = await pricedVariants(container, { $or: [{ barcode: code }, { ean: code }, { upc: code }, { sku: code }] }, 5)
+  if (exact.length) return { exact: true, items: exact }
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data: products } = await query.graph({ entity: "product", fields: ["id", "variants.id"], filters: { q: code, status: "published" } as any, pagination: { take: 8 } })
+  const ids = (products as any[]).flatMap((p) => (p.variants || []).map((v: any) => v.id))
+  return { exact: false, items: ids.length ? await pricedVariants(container, { id: ids }, 40) : [] }
+}
+
+/** Products for the till's grid: one category (or all), alphabetical, a page at a time. */
+export async function listCounterItems(container: MedusaContainer, opts: { category_id?: string; offset?: number; limit?: number }) {
+  const take = Math.min(opts.limit || 40, 100)
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data: products, metadata } = await query.graph({
+    entity: "product",
+    fields: ["id", "variants.id"],
+    filters: { status: "published", ...(opts.category_id ? { categories: { id: opts.category_id } } : {}) } as any,
+    pagination: { take, skip: opts.offset || 0, order: { title: "ASC" } },
+  })
+  const ids = (products as any[]).flatMap((p) => (p.variants || []).map((v: any) => v.id))
+  const items = ids.length ? await pricedVariants(container, { id: ids }, 400) : []
+  // the variant query returns in its own order; put the tiles back in alphabetical order
+  items.sort((a, b) => a.title.localeCompare(b.title))
+  return { items, count: metadata?.count ?? items.length, offset: opts.offset || 0, limit: take }
+}
+
+/** At or under this many on the shelf, a product counts as running low. */
+export const LOW_STOCK = 5
+export type StockStatus = "in" | "low" | "out" | "uncounted"
+
+/**
+ * Every product with its shelf count, for the admin Stock page. "stocked" is what was last counted minus what has
+ * shipped since; "reserved" is promised to orders that have not shipped yet; "available" is what can still be sold.
+ */
+export async function listStock(container: MedusaContainer, opts: { q?: string; status?: string; offset?: number; limit?: number }) {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data } = await query.graph({
+    entity: "variant",
+    fields: [
+      "id", "title", "sku", "barcode", "manage_inventory", "allow_backorder", "product.id", "product.title", "product.thumbnail", "product.status",
+      "inventory_items.inventory.location_levels.stocked_quantity", "inventory_items.inventory.location_levels.reserved_quantity",
+    ],
+    // ponytail: loads every variant and filters in memory, because status depends on stock levels; fine to a few thousand products
+    pagination: { take: 5000 },
+  })
+  const rows = (data as any[]).filter((v) => v.product?.status === "published").map((v) => {
+    const levels = ((v.inventory_items || []) as any[]).flatMap((ii) => ii.inventory?.location_levels || [])
+    const stocked = levels.reduce((s: number, l: any) => s + Number(l.stocked_quantity || 0), 0)
+    const reserved = levels.reduce((s: number, l: any) => s + Number(l.reserved_quantity || 0), 0)
+    const available = stocked - reserved
+    const tracked = !!v.manage_inventory
+    const status: StockStatus = !tracked ? "uncounted" : available <= 0 ? "out" : available <= LOW_STOCK ? "low" : "in"
+    return {
+      variant_id: v.id as string, product_id: v.product.id as string, title: v.product.title as string,
+      variant_title: ["Default variant", "Default", v.product.title].includes(v.title) ? null : (v.title as string),
+      sku: v.sku as string | null, barcode: v.barcode as string | null, thumbnail: (v.product.thumbnail || null) as string | null,
+      status, stocked: tracked ? stocked : null, reserved: tracked ? reserved : 0, available: tracked ? available : null,
+    }
+  }).sort((a, b) => a.title.localeCompare(b.title))
+
+  const word = (opts.q || "").trim().toLowerCase()
+  const found = word ? rows.filter((r) => [r.title, r.sku, r.barcode].some((t) => t?.toLowerCase().includes(word))) : rows
+  const counts = { all: found.length, in: 0, low: 0, out: 0, uncounted: 0 }
+  for (const r of found) counts[r.status]++
+  const shown = ["in", "low", "out", "uncounted"].includes(opts.status || "") ? found.filter((r) => r.status === opts.status) : found
+  const take = Math.min(opts.limit || 50, 200)
+  const skip = opts.offset || 0
+  return { items: shown.slice(skip, skip + take), count: shown.length, counts, offset: skip, limit: take }
+}
+
+/** Saves the barcode printed on the pack to a product, so the next scan finds it. A barcode belongs to one product only. */
+export async function linkBarcode(container: MedusaContainer, variantId: string, barcode: string) {
+  const code = barcode.trim()
+  const products = container.resolve(Modules.PRODUCT)
+  const [taken] = await products.listProductVariants({ barcode: code }, { take: 1, select: ["id"] })
+  if (taken && taken.id !== variantId) throw new MedusaError(MedusaError.Types.DUPLICATE_ERROR, "Another product already uses this barcode")
+  await products.updateProductVariants(variantId, { barcode: code })
+}
+
+/**
+ * Records how many units of a product are on the shelf, and switches stock tracking on for it if it was off.
+ * From then on every sale, online or at the counter, lowers this number and the product stops selling at zero.
+ * The count is everything physically in the shop, including items already promised to unshipped online orders.
+ */
+export async function setStock(container: MedusaContainer, variantId: string, quantity: number) {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data } = await query.graph({ entity: "variant", fields: ["id", "sku", "product.title", "inventory_items.inventory_item_id"], filters: { id: variantId } })
+  const variant = data[0] as any
+  if (!variant) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Product not found")
+  const [location] = await container.resolve(Modules.STOCK_LOCATION).listStockLocations({}, { take: 1 })
+  if (!location) throw new MedusaError(MedusaError.Types.NOT_FOUND, "No stock location is set up. Run the store setup first.")
+  const inventory = container.resolve(Modules.INVENTORY)
+
+  let itemId: string | undefined = variant.inventory_items?.[0]?.inventory_item_id
+  if (!itemId) {
+    const item = await inventory.createInventoryItems({ sku: variant.sku || undefined, title: variant.product?.title })
+    itemId = item.id
+    await container.resolve(ContainerRegistrationKeys.LINK).create({
+      [Modules.PRODUCT]: { variant_id: variantId },
+      [Modules.INVENTORY]: { inventory_item_id: itemId },
+    })
+  }
+  const [level] = await inventory.listInventoryLevels({ inventory_item_id: itemId, location_id: location.id }, { take: 1 })
+  if (level) await inventory.updateInventoryLevels([{ inventory_item_id: itemId, location_id: location.id, stocked_quantity: quantity }])
+  else await inventory.createInventoryLevels([{ inventory_item_id: itemId, location_id: location.id, stocked_quantity: quantity }])
+  await container.resolve(Modules.PRODUCT).updateProductVariants(variantId, { manage_inventory: true, allow_backorder: false })
+}
+
+const phoneForms = (p: string) => [p, "+88" + p, "88" + p]
+
+/**
+ * Who a mobile number belongs to, for the till. The number is the customer's ID: no name is asked for.
+ * Returns their name if they have an account, and how many orders (website or counter) carry this number.
+ */
+export async function counterCustomer(container: MedusaContainer, rawPhone: string) {
+  const phone = normalizeBdPhone(rawPhone)
+  if (!phone) return null
+  const [account] = await container.resolve(Modules.CUSTOMER).listCustomers({ phone: phoneForms(phone), has_account: true } as any, { take: 1 })
+  const orders = await container.resolve(Modules.ORDER).listOrders({ shipping_address: { phone: phoneForms(phone) } } as any, { select: ["id"], take: 200 })
+  return {
+    phone,
+    customer_id: (account?.id as string) || null,
+    name: [account?.first_name, account?.last_name].filter(Boolean).join(" ") || null,
+    orders: orders.length,
+  }
+}
+
+export type CounterSaleInput = {
+  items: { variant_id: string; quantity: number }[]
+  payment: CounterPayment
+  phone?: string | null
+  name?: string | null
+  promo_code?: string | null
+  transaction_id?: string | null
+}
+
+/** Rings up a counter sale: order placed, payment recorded, items handed over. Returns the order id. */
+export async function sellAtCounter(container: MedusaContainer, input: CounterSaleInput, staffId?: string) {
+  const region = await regionFor(container)
+  if (!region) throw new MedusaError(MedusaError.Types.NOT_FOUND, "No region is set up")
+  const phone = input.phone ? normalizeBdPhone(input.phone) : null
+  if (input.phone && !phone) throw new MedusaError(MedusaError.Types.INVALID_DATA, "That mobile number is not valid (01XXXXXXXXX)")
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+
+  // bKash: the sale is tied to the transaction the customer shows, so the money can be matched in the bKash statement
+  const trx = (input.transaction_id || "").trim().toUpperCase()
+  if (input.payment === "bkash") {
+    if (!/^[A-Z0-9]{8,12}$/.test(trx)) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Enter the bKash transaction ID from the customer's payment message (letters and numbers, like AGK7X2L9QP)")
+    // one payment pays for one sale: an ID that was already used is refused
+    const { data: recent } = await query.graph({
+      entity: "order",
+      fields: ["id", "display_id", "metadata"],
+      filters: { created_at: { $gte: dhakaMidnight(90) } } as any,
+      // ponytail: scans 90 days of orders in memory; fine to a few thousand orders, then index the ID in its own column
+      pagination: { take: 5000, order: { created_at: "DESC" } },
+    })
+    const used = (recent as any[]).find((o) => o.metadata?.kc_counter_trx === trx)
+    if (used) throw new MedusaError(MedusaError.Types.DUPLICATE_ERROR, `This bKash transaction ID was already used for sale KC-${used.display_id}`)
+  }
+
+  const { data: channels } = await query.graph({ entity: "sales_channel", fields: ["id"], pagination: { take: 1, order: { created_at: "ASC" } } })
+  const option = await counterOption(container, region.id)
+
+  // the mobile number identifies the customer: a sale to a number with an account goes into that account
+  const known = phone ? await counterCustomer(container, phone) : null
+  const [first, ...rest] = (input.name || known?.name || "").trim().split(/\s+/).filter(Boolean)
+  const address = { first_name: first || "Walk-in", last_name: rest.join(" ") || (first ? "" : "customer"), phone: phone || "", address_1: "Shop counter", city: "Dhaka City", country_code: "bd" }
+  const { result: cart } = await createCartWorkflow(container).run({
+    input: {
+      region_id: region.id,
+      sales_channel_id: (channels[0] as any)?.id,
+      currency_code: region.currency_code,
+      customer_id: known?.customer_id || undefined,
+      // same placeholder rule as the website: orders group by phone and the address is never mailed
+      email: phone ? `${phone}@phone.invalid` : "counter@phone.invalid",
+      shipping_address: address,
+      billing_address: address,
+      items: input.items,
+      promo_codes: input.promo_code ? [input.promo_code.trim().toUpperCase()] : undefined,
+      // copied onto the order: tells the order.placed subscriber and the order desk to leave this one alone
+      metadata: { kc_channel: COUNTER, kc_confirmation: "confirmed", kc_confirmed_by: "staff", kc_payment: "prepaid", kc_counter_payment: input.payment, kc_counter_trx: input.payment === "bkash" ? trx : null, kc_staff: staffId || null, kc_phone: phone },
+    } as any,
+  })
+
+  // added through the cart module: the option is hidden from the store API on purpose, so the store workflow would refuse it
+  await container.resolve(Modules.CART).addShippingMethods([{ cart_id: cart.id, name: OPTION_NAME, amount: 0, shipping_option_id: option.id }] as any)
+  await createPaymentCollectionForCartWorkflow(container).run({ input: { cart_id: cart.id } })
+  const { data: carts } = await query.graph({ entity: "cart", fields: ["id", "payment_collection.id"], filters: { id: cart.id } })
+  await createPaymentSessionsWorkflow(container).run({ input: { payment_collection_id: (carts[0] as any).payment_collection.id, provider_id: COD_PROVIDER } })
+  const { result } = await completeCartWorkflow(container).run({ input: { id: cart.id } })
+
+  // The sale is recorded at this point. Handing over and recording the money follow; if either fails the order
+  // still exists, so the caller gets the id plus a warning rather than an error that would invite a second sale.
+  let warning: string | undefined
+  try {
+    const order = await getOrder(container, result.id)
+    await shipWholeOrder(container, order!, { tracking_number: `COUNTER-${order!.display_id}` })
+    await markDelivered(container, (await getOrder(container, result.id))!)
+  } catch (e: any) {
+    warning = `Sale saved, but it could not be marked as handed over: ${e.message}. Open the order to finish it.`
+    container.resolve(ContainerRegistrationKeys.LOGGER).error(`[counter] ${result.id}: ${e.message}`)
+  }
+  const placed = await getOrder(container, result.id)
+  return { order_id: result.id as string, display_id: placed?.display_id as number | undefined, total: Number(placed?.total ?? 0), warning }
+}
+
+/** Counter sales since midnight in Dhaka, with totals per payment type, for counting the cash drawer. */
+export async function counterSummary(container: MedusaContainer) {
+  const since = dhakaMidnight()
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data } = await query.graph({
+    entity: "order",
+    fields: ["id", "display_id", "created_at", "total", "status", "metadata", "shipping_address.first_name", "shipping_address.phone"],
+    filters: { created_at: { $gte: since }, status: { $ne: "canceled" } } as any,
+    // ponytail: reads the day's orders and filters in memory; fine up to ~1000 orders a day, then filter in SQL
+    pagination: { take: 1000, order: { created_at: "DESC" } },
+  })
+  const sales = (data as any[]).filter(isCounterOrder)
+  const by: Record<string, number> = Object.fromEntries(COUNTER_PAYMENTS.map((p) => [p, 0]))
+  for (const o of sales) by[o.metadata.kc_counter_payment] = (by[o.metadata.kc_counter_payment] || 0) + Number(o.total)
+  return {
+    since,
+    count: sales.length,
+    total: sales.reduce((s, o) => s + Number(o.total), 0),
+    by_payment: by,
+    recent: sales.slice(0, 10).map((o) => ({ id: o.id, display_id: o.display_id, created_at: o.created_at, total: Number(o.total), payment: o.metadata.kc_counter_payment, transaction_id: o.metadata.kc_counter_trx || null, phone: o.shipping_address?.phone || null })),
+  }
+}
+
+/* ---------- returns at the counter ---------- */
+
+/** What a receipt or invoice barcode / QR code holds: KC209 (also typed as KC-209, #209 or 209). */
+export const receiptNumber = (code: string) => Number(/^(?:KC-?|#)?(\d{1,9})$/i.exec(String(code).trim())?.[1] || 0) || null
+
+const RETURN_FIELDS = [
+  "id", "display_id", "created_at", "status", "total", "metadata", "shipping_address.first_name", "shipping_address.last_name", "shipping_address.phone",
+  "items.id", "items.title", "items.product_title", "items.variant_title", "items.thumbnail", "items.quantity", "items.total",
+  "items.detail.delivered_quantity", "items.detail.return_requested_quantity", "items.detail.return_received_quantity",
+  "payment_collections.payments.id", "payment_collections.payments.amount", "payment_collections.payments.captured_at",
+  "payment_collections.payments.refunds.amount",
+]
+
+/** The order a scanned receipt belongs to, with what can still be brought back and what each piece refunds. */
+export async function findReturnOrder(container: MedusaContainer, code: string) {
+  const display_id = receiptNumber(code)
+  if (!display_id) throw new MedusaError(MedusaError.Types.INVALID_DATA, "That is not a receipt number. Scan the barcode on the receipt, or type the number (KC-209).")
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data } = await query.graph({ entity: "order", fields: RETURN_FIELDS, filters: { display_id } as any })
+  const o = data[0] as any
+  if (!o) throw new MedusaError(MedusaError.Types.NOT_FOUND, `No order has the number KC-${display_id}`)
+  const pays = ((o.payment_collections || []) as any[]).flatMap((pc) => pc.payments || []).filter((p) => p.captured_at)
+  const paid = pays.reduce((s, p) => s + Number(p.amount), 0)
+  const refunded = pays.reduce((s, p) => s + ((p.refunds || []) as any[]).reduce((r, x) => r + Number(x.amount), 0), 0)
+  return {
+    id: o.id as string,
+    display_id: o.display_id as number,
+    created_at: o.created_at,
+    canceled: o.status === "canceled",
+    counter: isCounterOrder(o),
+    payment: (o.metadata?.kc_counter_payment || null) as CounterPayment | null,
+    name: [o.shipping_address?.first_name, o.shipping_address?.last_name].filter(Boolean).join(" "),
+    phone: o.shipping_address?.phone || null,
+    total: Number(o.total),
+    paid,
+    refunded,
+    items: ((o.items || []) as any[]).map((i) => {
+      const d = i.detail || {}
+      const back = Number(d.return_requested_quantity || 0) + Number(d.return_received_quantity || 0)
+      return {
+        id: i.id as string,
+        title: (i.product_title || i.title) as string,
+        variant_title: i.variant_title && i.variant_title !== "Default Title" && i.variant_title !== (i.product_title || i.title) ? (i.variant_title as string) : null,
+        thumbnail: (i.thumbnail || null) as string | null,
+        quantity: Number(i.quantity),
+        returned: back,
+        // only what the customer actually received can come back
+        returnable: Math.max(0, Number(d.delivered_quantity || 0) - back),
+        // what the customer paid per piece, discounts included. The line total only covers the pieces not yet returned.
+        unit_refund: Math.round(Number(i.total) / Math.max(1, Number(i.quantity) - back)),
+      }
+    }),
+  }
+}
+
+export type CounterReturnInput = { order_id: string; items: { id: string; quantity: number }[]; refund_by: CounterPayment; note?: string | null }
+
+/**
+ * Takes items back over the counter: the return is recorded on the order, the items go back on the shelf
+ * (for products whose stock is counted) and the money is recorded as refunded. One step for the cashier.
+ */
+export async function returnAtCounter(container: MedusaContainer, input: CounterReturnInput, staffId?: string) {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data } = await query.graph({ entity: "order", fields: ["id", "display_id"], filters: { id: input.order_id } })
+  if (!data[0]) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Order not found")
+  const order = await findReturnOrder(container, String((data[0] as any).display_id))
+  if (order.canceled) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "This order was cancelled, so nothing can be returned on it")
+
+  let amount = 0
+  for (const line of input.items) {
+    const item = order.items.find((i) => i.id === line.id)
+    if (!item) throw new MedusaError(MedusaError.Types.INVALID_DATA, "That product is not on this receipt")
+    if (line.quantity > item.returnable) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `Only ${item.returnable} of "${item.title}" can still be returned`)
+    amount += item.unit_refund * line.quantity
+  }
+  // never give back more than was paid and not yet refunded
+  amount = Math.min(amount, Math.max(0, order.paid - order.refunded))
+
+  const [location] = await container.resolve(Modules.STOCK_LOCATION).listStockLocations({}, { take: 1 })
+  if (!location) throw new MedusaError(MedusaError.Types.NOT_FOUND, "No stock location is set up. Run the store setup first.")
+
+  const by = staffId || undefined
+  const { result: change } = await beginReturnOrderWorkflow(container).run({ input: { order_id: order.id, location_id: location.id, created_by: by } })
+  const return_id = (change as any).return_id as string
+  await requestItemReturnWorkflow(container).run({ input: { return_id, items: input.items.map((i) => ({ id: i.id, quantity: i.quantity, internal_note: input.note || undefined })) } })
+  await confirmReturnRequestWorkflow(container).run({ input: { return_id, confirmed_by: by } as any })
+  // the items are in the cashier's hands, so they are received straight away; this is what puts stock back
+  await beginReceiveReturnWorkflow(container).run({ input: { return_id, created_by: by } })
+  await receiveItemReturnRequestWorkflow(container).run({ input: { return_id, items: input.items.map((i) => ({ id: i.id, quantity: i.quantity })) } })
+  await confirmReturnReceiveWorkflow(container).run({ input: { return_id, confirmed_by: by } as any })
+
+  // The items are back at this point. If recording the money fails the return still stands, so say so instead of failing.
+  let warning: string | undefined
+  if (amount > 0) {
+    try {
+      const { data: fresh } = await query.graph({ entity: "order", fields: ["payment_collections.payments.id", "payment_collections.payments.amount", "payment_collections.payments.captured_at", "payment_collections.payments.refunds.amount"], filters: { id: order.id } })
+      let left = amount
+      for (const p of ((fresh[0] as any).payment_collections || []).flatMap((pc: any) => pc.payments || [])) {
+        if (!p.captured_at || left <= 0) continue
+        const room = Number(p.amount) - ((p.refunds || []) as any[]).reduce((r, x) => r + Number(x.amount), 0)
+        const part = Math.min(left, room)
+        if (part <= 0) continue
+        await refundPaymentWorkflow(container).run({ input: { payment_id: p.id, amount: part, created_by: by } })
+        left -= part
+      }
+    } catch (e: any) {
+      warning = `Items returned, but the refund of ৳${amount} was not recorded: ${e.message}. Open the order to record it.`
+      container.resolve(ContainerRegistrationKeys.LOGGER).error(`[counter] return ${order.id}: ${e.message}`)
+    }
+  }
+  const full = await getOrder(container, order.id)
+  await setOrderMeta(container, full!, {
+    kc_returns: [...((full!.metadata?.kc_returns as any[]) || []), { at: new Date().toISOString(), amount, by: input.refund_by, staff: staffId || null, note: input.note || null, items: input.items }],
+  })
+  return { order_id: order.id, display_id: order.display_id, refunded: amount, refund_by: input.refund_by, warning }
+}

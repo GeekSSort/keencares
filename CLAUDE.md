@@ -90,6 +90,7 @@ Without keys, SMS and e-mail are **logged**, not sent. Look for `[sms:dev]`, `[e
   - `kc_videos` [{url, title}], `kc_restricted` (blocks add-to-cart server-side)
 - **Bundles:** line items carry `metadata.kc_bundle_group/kc_bundle_id/kc_bundle_title` with custom `unit_price` + `compare_at_unit_price`. Middleware locks quantity changes, and removing one item removes the whole group.
 - **Rate limits** are in-memory per IP (`lib/rate-limit.ts`). That's fine for the single-server setup; move to Redis if you ever scale out.
+  - The IP comes from `clientIp()`: `X-Forwarded-For` is believed only when the peer is on a private address (Caddy, the storefront container, localhost). The storefront forwards the shopper's IP on non-GET `sdk.client.fetch` calls (`lib/config.ts`). Checked by `yarn test:unit`.
 - **Storefront data access** goes through server actions in `src/lib/data`. Revalidate with `revalidateTag(await getCacheTag("carts"), { expire: 0 })`. Cookies use `sameSite: "lax"`, which is required for the gateway round trip.
 - **Admin extensions** use `@medusajs/ui`, `@tanstack/react-query`, and `sdk` from `src/admin/lib/sdk.ts` (session auth). Admin print pages open via `openPrint()`.
 
@@ -98,14 +99,46 @@ Without keys, SMS and e-mail are **logged**, not sent. Look for `[sms:dev]`, `[e
 - Info pages live under `app/[countryCode]/(main)/{about,contact,faq,delivery,returns,terms,privacy}` and share `modules/info/info-page.tsx` (hero, Bangla summary, side nav, numbered sections). Add a new page to `INFO_PAGES` there.
 - Contact form → `POST /store/support-tickets` → `SupportTicket` (`KC-Tyymmdd-XXXX`, due in 72 h). It sends an SMS receipt, e-mails `SUPPORT_EMAIL`/`STORE_EMAIL`, and sends an e-mail receipt if the customer gave one. Staff work tickets in admin **Support**.
 
+## Admin dashboard
+- Admin **Dashboard** (`backend/src/admin/routes/dashboard`), data from `lib/dashboard.ts` via `GET /admin/kc/dashboard`: sales today / 7 days / 30 days, a 14-day chart (website and counter stacked), what is waiting for staff, best sellers and products running low.
+- "Sales" means the value of orders placed, cancelled ones left out; a COD order counts on the day it is ordered. Days are Dhaka days (`dhakaMidnight()` / `dhakaDay()` in `lib/bd.ts`).
+- The chart is inline SVG, no chart library. Its two series colours were checked with the dataviz palette validator for light and dark; keep the legend, tooltip and table view if you change it.
+- The sidebar's grouping (Today / Catalogue / Customers and marketing) is CSS `order` rules in `src/admin/theme/keencares.css`; a new admin page needs a rule there or it lands in the last group.
+
+## Counter sales (the physical shop)
+- Staff ring up walk-in customers in admin **Counter sale** (`backend/src/admin/routes/counter`): scan a barcode or search by name, choose cash / bKash / card, optional customer phone, then a till receipt prints (80 mm, `doc=receipt` in `lib/print.ts`).
+- Logic is in `backend/src/lib/counter.ts`; API under `/admin/kc/counter/{items,sales,barcode}`.
+- A counter sale is a normal order built the same way as a website order (cart → `completeCartWorkflow`), so prices, promotions and stock are shared. It is then captured and marked delivered at once.
+- What marks it is `order.metadata.kc_channel = "counter"` (plus `kc_counter_payment`). Check with `isCounterOrder()`: the `order.placed` subscriber sends nothing for these and the Order desk leaves them out.
+- It uses a ৳0 delivery option named "Shop counter", created on first use with `enabled_in_store = false` so the website can never pick it.
+- Stock: the Shopify import left stock tracking **off** for products that were available (`manage_inventory: false`), so they sell without limit until counted. Entering a quantity (admin **Inventory**, or `STOCK_FILE=stock.csv yarn set-stock` for a `sku,quantity` file) calls `setStock()`, which creates the inventory item and level and turns tracking on. Tiles show Not counted / N in stock / Low (≤5) / Out of stock.
+- Admin **Inventory** (`backend/src/admin/routes/stock`, `GET /admin/kc/stock`, `listStock()`) is the simple inventory page: every product, its status, and one box for the shelf count. It replaces Medusa's Inventory link in the sidebar (hidden by CSS; still at `/app/inventory`, linked as "Advanced").
+- Returns: receipts and invoices print `KC<display_id>` as a Code 128 barcode and a QR code (`qrSvg()` in `lib/barcode.ts`). Scanning one at the till (or typing `KC-209`, or the Return button) opens the return drawer (`admin/components/counter-return.tsx`). `returnAtCounter()` runs Medusa's return workflows in one go (request → confirm → receive, which restocks counted products), records the refund on the payment and logs it in `order.metadata.kc_returns`. API: `GET/POST /admin/kc/counter/returns`. Today's drawer totals do not subtract refunds yet.
+- Scanner: a keyboard-mode scanner types into the scan box. A serial-mode scanner is read with Web Serial (`useScanner` in the counter page; Chrome / Edge only, "Connect scanner" once).
+- Barcodes: a scanned code matches a variant's `barcode`, `ean`, `upc` or `sku`. An unknown barcode can be linked to a product from the same screen ("Use this barcode").
+
+## Promotional banners
+- The client adds them in admin **Banners** (`backend/src/admin/routes/banners`): image (1600x400), optional phone image (800x600), link, where (after any home page section: `placement` is a slot such as `after_hero`, `after_why` or `after_trending`, listed in `api/admin/kc/banners/validators.ts`; there is no slot above the hero), start and end time, on/off, order.
+- Model `kc_banner` in `src/modules/kc`; admin API `/admin/kc/banners`; `GET /store/banners` returns only banners that are live now (active and inside their dates).
+- Storefront: `getBanners()` in `lib/data/kc.ts` (cached 60 s, so schedules take effect within a minute) and `modules/home/components/promo-banners`. Nothing renders when no banner is live.
+
+## Promo popups
+- The client adds them in admin **Popups** (`backend/src/admin/routes/popups`): headline, text, optional picture, discount code and button, colour, trigger (after a wait / when leaving / on the thank-you page), which pages, "show again after N days", start and end time, on/off. The code is only displayed; it must exist in Promotions.
+- Model `kc_popup`; admin API `/admin/kc/popups`; `GET /store/popups` returns the live ones (cached 60 s by `getPopups()`).
+- Storefront: `modules/layout/components/promo-popup`, mounted in the `(main)` layout. Rules: one popup per visit (`sessionStorage`), a closed popup stays away for its frequency (`localStorage`), never on bag / checkout / account, bottom sheet on phones. Phones have no exit-intent signal, so a scroll back up after half the page stands in.
+
 ## Design system (storefront)
 - **Look:** "colour-blocked & bold". Brand green `#00873F` is primary (darkened from the logo's `#009245` so white text on it passes WCAG AA at 4.6:1; don't revert). Use `text-blk-leaf` for green text on light surfaces.
-- **Colour tokens** (`tailwind.config.js` `blk.*`): ink `#10201A`, lime `#D4F53C`, rose `#FF7EB0`, sky `#8FD3FF`, sun `#FFC93C`, cobalt, tangerine, violet, paper `#F3F6F1`. Category colours come from `lib/util/category-theme.ts`.
+- **Colour tokens:** the interface uses four colours only: white / paper `#F3F6F1`, ink `#10201A`, brand green `#00873F` and one bright accent, lime `#BDEB3B` (`blk-lime`; a touch greener and less fluorescent than the original `#D4F53C`. A pale pastel version was tried and looked dull).
+  - Rose, sky, sun, cobalt, tangerine, violet and plum are still defined in `tailwind.config.js` but are no longer used in components; don't reintroduce them.
+  - Outside the four on purpose: `bg-red-100` for cancelled / error states and amber for warnings and low stock (add `kc-light` so the text stays dark in dark mode).
+  - Category colours live in `lib/util/category-theme.ts`: bright, clear blocks with ink text (supplements keeps the brand green with white text); product photos sit on the pale `tint`, never on the bright block. They are for the nav dots, the bento, category banners and hero slides only.
 - **Dark mode:** `class="dark"` on `<html>`, set before paint by `THEME_SCRIPT` (saved choice in `localStorage["kc-theme"]`, else the device). Toggle: `modules/layout/components/theme/theme-toggle.tsx`; logo swaps via `BrandLogo`.
   - `blk-ink`, `blk-paper`, `white`, `kc-ink/forest/muted/mist` and the hard shadow (`rgb(var(--kc-shadow))`) are CSS variables in `globals.css` ("Theme"), so most UI flips with no `dark:` classes.
   - Colour blocks (lime, sun, rose, sky, green, cobalt…) keep light-mode inks inside them. A dark band that must stay dark (marquee, "Trending" section, bundle tile) gets `kc-light`.
   - Product photo wells stay white (multiply-blended images). Scrims use a fixed `bg-[#0A110D]/50`, never `bg-blk-ink/…`.
   - Write new hard shadows as `shadow-[4px_4px_0_rgb(var(--kc-shadow))]`, never a hex.
+- **Type scale:** `text-[Npx]` uses only 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 44, 48, 56, 64, 72, 80, 96 (a few giant banner headings above 96 are one-offs). Don't add in-between sizes such as 13, 15 or 17.
 - **Type:** headlines use `.kc-shout` (Anek Bangla, condensed, heavy). Body is Hind Siliguri. Use `.kc-bn` for Bangla display text. Fonts are self-hosted via fontsource; no Google Fonts requests.
 - **Components:** `border-2 border-blk-ink`, big radii (`rounded-[28px]`, pills), hard offset shadows `shadow-[4px_4px_0_#10201A]`.
 - **Animation:** user-facing UI should be animated (`animate-kc-pop`, `kc-fade-up`, `kc-wiggle`, sheet / slide keyframes in `globals.css`), always behind `motion-safe:` or a reduced-motion fallback.
@@ -124,7 +157,12 @@ Without keys, SMS and e-mail are **logged**, not sent. Look for `[sms:dev]`, `[e
 
 ## Testing approach
 - **Gateways:** run `node tools/mock-gateways/server.js` and set the `*_BASE_URL` overrides (see its README). Use `curl localhost:4010/_log?path=sms` to read sent SMS.
-- **End-to-end:** Playwright against `localhost:8000` and `localhost:9000/app` covers checkout (COD / bKash / SSLCommerz), phone sign-up, sign-in and reset, reviews with photos, bundles, and the admin order cockpit (confirm → book courier).
+- **End-to-end:** the Playwright suite lives in `e2e/` (see `e2e/README.md`). `bash e2e/run.sh` starts the mocks and the stack with the mock env, runs everything, and stops what it started.
+  - It covers COD checkout (validation, totals, tracking, SMS confirm link), phone sign-up / sign-in / reset, Store API edge cases, the admin order desk (confirm → book courier → delivered), SEO, accessibility (axe), visual snapshots and the 390px layout.
+  - Not covered yet: bKash / SSLCommerz (specs skip until the providers are enabled for the region), bundles, restricted products, review photo upload.
+  - Tests that send SMS only run with `E2E_MOCKS=1`, so they can never text real numbers. Specs use page objects from `e2e/pages`; never put selectors in a spec.
+  - Open bugs are tracked in `e2e/bugs/bugs.json` (→ `bug-log.xlsx`), and their tests are marked `knownBug("BUG-00X")`.
+  - `node e2e/load/load.mjs` is a read-only load test; run it against `next build && next start`, not `next dev`.
 - **Before pushing:** run tsc + eslint + `next build`, and look at changed UI at desktop width and at 390px.
 
 ## Deploy
@@ -139,7 +177,6 @@ Without keys, SMS and e-mail are **logged**, not sent. Look for `[sms:dev]`, `[e
 - **Commit messages:** a short imperative subject plus a body explaining *why*.
 
 ## Still to build (as of Oct 2026)
-- **Promo popups** (the `Popup` model exists): delay, exit-intent and after-order triggers.
 - **Bangla/English switch.**
 - **Meta Pixel + CAPI and GA4.**
 - **Abandoned-cart SMS and refill reminders.** Consent is stored as `cart.metadata.kc_sms_ok`.

@@ -29,3 +29,16 @@ export function code128Svg(text: string, opts: { height?: number; module?: numbe
 
 export const escapeHtml = (s: unknown) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!)
+
+// no type package is installed for qrcode; only its matrix builder is used
+const { create: qrCreate } = require("qrcode") as { create: (text: string, opts?: { errorCorrectionLevel?: string }) => { modules: { size: number; get(row: number, col: number): number } } }
+
+/** QR code as an SVG string, for scanners and phone cameras. `size` is the printed width in px. */
+export function qrSvg(text: string, size = 96) {
+  const { modules } = qrCreate(String(text), { errorCorrectionLevel: "M" })
+  const n = modules.size
+  const quiet = 4
+  let path = ""
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (modules.get(r, c)) path += `M${c + quiet} ${r + quiet}h1v1h-1z`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + quiet * 2} ${n + quiet * 2}" width="${size}" height="${size}" shape-rendering="crispEdges" role="img" aria-label="QR code ${escapeHtml(text)}"><path fill="#000" d="${path}"/></svg>`
+}

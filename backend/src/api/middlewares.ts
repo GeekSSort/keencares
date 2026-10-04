@@ -7,6 +7,7 @@ import { BannerBody, BannerUpdateBody } from "./admin/kc/banners/validators"
 import { PopupBody, PopupUpdateBody } from "./admin/kc/popups/validators"
 import { BundleBody } from "./admin/kc/bundles/validators"
 import { PostBody, PostUpdateBody } from "./admin/blog-posts/validators"
+import { BarcodeBody, CounterReturnBody, CounterSaleBody, StockBody } from "./admin/kc/counter/validators"
 import { ReviewBody, StockAlertBody } from "./store/reviews/validators"
 import { TicketBody, TicketUpdateBody } from "./store/support-tickets/validators"
 
@@ -34,6 +35,10 @@ export default defineMiddlewares({
     { matcher: "/admin/kc/banners/:id", method: "POST", middlewares: [validateAndTransformBody(BannerUpdateBody)] },
     { matcher: "/admin/kc/popups", method: "POST", middlewares: [validateAndTransformBody(PopupBody)] },
     { matcher: "/admin/kc/popups/:id", method: "POST", middlewares: [validateAndTransformBody(PopupUpdateBody)] },
+    { matcher: "/admin/kc/counter/sales", method: "POST", middlewares: [validateAndTransformBody(CounterSaleBody)] },
+    { matcher: "/admin/kc/counter/returns", method: "POST", middlewares: [validateAndTransformBody(CounterReturnBody)] },
+    { matcher: "/admin/kc/counter/stock", method: "POST", middlewares: [validateAndTransformBody(StockBody)] },
+    { matcher: "/admin/kc/counter/barcode", method: "POST", middlewares: [validateAndTransformBody(BarcodeBody)] },
     { matcher: "/store/otp/request", method: "POST", middlewares: [rateLimit(8, 10 * 60_000)] },
     { matcher: "/store/otp/verify", method: "POST", middlewares: [rateLimit(20, 10 * 60_000)] },
     { matcher: "/store/phone-auth/*", method: "POST", middlewares: [rateLimit(15, 10 * 60_000)] },
