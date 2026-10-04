@@ -1,0 +1,25 @@
+import { expect } from "@playwright/test"
+import { BasePage } from "./base.page"
+
+export class HomePage extends BasePage {
+  async goto() {
+    await this.open()
+  }
+
+  async expectLoaded() {
+    await expect(this.page).toHaveTitle(/KeenCares/)
+    await expect(this.visible(this.page.getByRole("heading", { name: "Best sellers" }))).toBeVisible()
+  }
+
+  get productLinks() {
+    return this.page.locator('a[href*="/products/"]')
+  }
+
+  get darkModeToggle() {
+    return this.visible(this.page.getByRole("button", { name: "Switch to dark mode" }))
+  }
+
+  get html() {
+    return this.page.locator("html")
+  }
+}

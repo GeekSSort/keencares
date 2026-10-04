@@ -1,0 +1,12 @@
+/** Small parsers for server-rendered HTML (the SEO specs read pages without a browser). */
+export const jsonLdTypes = (html: string): string[] =>
+  [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].flatMap((m) => {
+    const d = JSON.parse(m[1])
+    return (Array.isArray(d) ? d : [d]).map((x) => x["@type"])
+  })
+
+export const canonicals = (html: string): string[] => [...html.matchAll(/rel="canonical" href="([^"]+)"/g)].map((m) => m[1])
+
+export const pageTitle = (html: string): string => html.match(/<title>(.*?)<\/title>/)?.[1] ?? ""
+
+export const isNoindex = (html: string): boolean => /name="robots" content="noindex/.test(html)

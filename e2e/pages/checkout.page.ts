@@ -1,0 +1,118 @@
+import { expect } from "@playwright/test"
+import { BasePage } from "./base.page"
+import { Customer, taka } from "../config/test-data"
+
+export type PaymentMethod = "Cash on Delivery" | "bKash" | "Card, Nagad, Rocket & more"
+
+/** The exact messages the checkout form shows under each field. */
+export const CHECKOUT_ERRORS = {
+  name: "Your name, please",
+  phone: "11-digit mobile number",
+  email: "Check the email",
+  district: "Choose your district",
+  address: "House, road and area",
+} as const
+
+export class CheckoutPage extends BasePage {
+  /** Opens checkout and waits for the order form (needs something in the bag). */
+  async goto() {
+    await this.open("/checkout")
+    await this.waitForHydration(this.placeOrderButton)
+  }
+
+  get nameInput() {
+    return this.page.getByTestId("shipping-first-name-input")
+  }
+  get phoneInput() {
+    return this.page.getByTestId("shipping-phone-input")
+  }
+  get emailInput() {
+    return this.page.getByTestId("shipping-email-input")
+  }
+  get areaInput() {
+    return this.page.locator("#co-area")
+  }
+  get addressInput() {
+    return this.page.getByTestId("shipping-address-input")
+  }
+
+  get placeOrderButton() {
+    return this.visible(this.page.getByTestId("submit-order-button"))
+  }
+
+  /** Every Place order button in view (none when the bag is empty). */
+  get placeOrderButtons() {
+    return this.page.getByTestId("submit-order-button").locator("visible=true")
+  }
+
+  get deliveryChargeText() {
+    return this.visible(this.page.getByTestId("delivery-option-price"))
+  }
+
+  /** Order total: the sticky bar on phones, the order summary on desktop. */
+  get totalText() {
+    return this.visible(this.page.getByTestId(this.isPhone ? "checkout-bar-total" : "cart-total"))
+  }
+
+  async deliveryCharge(): Promise<number> {
+    return taka(await this.deliveryChargeText.innerText())
+  }
+
+  async total(): Promise<number> {
+    return taka(await this.totalText.innerText())
+  }
+
+  /** Waits until the total includes the delivery charge, then returns it. */
+  async settledTotal(itemsTotal: number): Promise<number> {
+    await expect.poll(async () => (await this.total()) - (await this.deliveryCharge()), { message: "total never became items + delivery" }).toBe(itemsTotal)
+    return this.total()
+  }
+
+  error(field: keyof typeof CHECKOUT_ERRORS) {
+    return this.text(CHECKOUT_ERRORS[field])
+  }
+
+  paymentOption(method: PaymentMethod) {
+    return this.page.getByRole("radiogroup", { name: "Payment method" }).locator("label").filter({ hasText: method })
+  }
+
+  async chooseDistrict(district: string) {
+    if (this.isPhone) {
+      await this.page.locator("#co-district-m").click()
+      const sheet = this.page.getByRole("dialog")
+      await sheet.getByLabel("Search districts").fill(district)
+      await sheet.getByRole("button", { name: new RegExp(district, "i") }).first().click()
+    } else {
+      await this.page.locator("#co-district").selectOption(district)
+    }
+    // the delivery method is set as soon as the district is known
+    await expect(this.deliveryChargeText, "delivery charge did not appear after choosing a district").toBeVisible({ timeout: 20_000 })
+  }
+
+  /** Fills the contact + address fields. Pass `district: ""` to leave the district unchosen. */
+  async fill(c: Customer) {
+    await this.nameInput.fill(c.name)
+    await this.phoneInput.fill(c.phone)
+    if (c.email) await this.emailInput.fill(c.email)
+    if (c.district) await this.chooseDistrict(c.district)
+    await this.areaInput.fill(c.area)
+    await this.addressInput.fill(c.address)
+  }
+
+  async pay(method: PaymentMethod) {
+    await this.paymentOption(method).click()
+  }
+
+  async placeOrder() {
+    await this.placeOrderButton.click()
+  }
+
+  /** Parts of the page that depend on the live catalogue (masked in visual tests). */
+  get catalogueDrivenRegions() {
+    return [this.page.getByTestId("cart-totals"), this.page.getByTestId("product-row"), this.page.getByTestId("checkout-bar-total"), this.page.locator("aside")]
+  }
+
+  async expectStillOnCheckout() {
+    await expect(this.page).toHaveURL(/\/checkout$/)
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "keencares-e2e",
+  "private": true,
+  "description": "Playwright end-to-end tests for the KeenCares storefront and admin",
+  "scripts": {
+    "test": "playwright test",
+    "test:mocks": "bash run.sh",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report reports/html",
+    "load": "node load/load.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^22",
+    "typescript": "^5.9.3"
+  }
+}
