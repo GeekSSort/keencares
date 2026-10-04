@@ -5,17 +5,17 @@ import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, View } 
 import { Btn, Field, Skeleton, T, TopBar, useLoad, useTabPad } from '@/components/ui'
 import { api, normalizeBdPhone, taka } from '@/lib/api'
 import { useShop } from '@/lib/store'
-import { BORDER, C, R, S } from '@/lib/theme'
+import { C, M, R, S } from '@/lib/theme'
 
-const card = [{ backgroundColor: C.bg, borderWidth: BORDER, borderColor: C.ink, borderRadius: R.lg, padding: S.lg, gap: S.lg }]
+const card = [{ backgroundColor: C.paper, borderRadius: R.lg, padding: S.lg, gap: S.lg }]
 
 export default function Account() {
   const { signedIn } = useShop()
   const pad = useTabPad()
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <TopBar title="Account" />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: S.lg, paddingTop: S.sm, gap: S.lg, paddingBottom: pad }}>
+      <TopBar title="You" />
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: M, paddingTop: S.sm, gap: S.lg, paddingBottom: pad }}>
         {signedIn ? <Profile /> : <SignIn />}
         <Track />
         <Help />
@@ -48,12 +48,14 @@ function Help() {
   )
 }
 
-/** Sign in with a code sent by SMS: the phone number is the account. */
+/** Sign in with a code sent by SMS, or with the account's password, as on the website. The phone number is the account. */
 function SignIn() {
   const { signIn } = useShop()
   const [phone, setPhone] = useState('')
   const [code, setCode] = useState('')
   const [sent, setSent] = useState(false)
+  const [usePassword, setUsePassword] = useState(false)
+  const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const run = async (fn: () => Promise<void>) => {
@@ -71,10 +73,29 @@ function SignIn() {
     await signIn(token)
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
   })
+  const withPassword = () => run(async () => {
+    if (!normalizeBdPhone(phone)) throw new Error('Enter a valid 11-digit mobile number (01XXXXXXXXX)')
+    const { token } = await api('/store/phone-auth/login', { body: { phone, password } })
+    await signIn(token)
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+  })
+  if (usePassword) return (
+    <View style={card}>
+      <View style={{ gap: S.xs }}>
+        <T size="t" heavy>Sign in</T>
+        <T dim>Use your mobile number and the password you set on keencares.com.</T>
+      </View>
+      <Field label="Mobile number" value={phone} onChangeText={setPhone} placeholder="01XXXXXXXXX" keyboardType="phone-pad" autoComplete="tel" />
+      <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" autoCapitalize="none" onSubmitEditing={withPassword} />
+      {!!problem && <T size="s" bold color={C.red}>{problem}</T>}
+      <Btn title="Sign in" loading={busy} disabled={!phone || !password} onPress={withPassword} />
+      <Btn title="Use an SMS code instead" kind="ghost" onPress={() => { setUsePassword(false); setProblem('') }} />
+    </View>
+  )
   return (
     <View style={card}>
       <View style={{ gap: S.xs }}>
-        <T size="t" bold>Sign in</T>
+        <T size="t" heavy>Sign in</T>
         <T dim>{sent ? `Enter the 6-digit code we sent to ${normalizeBdPhone(phone)}.` : 'Use your mobile number. We send a code by SMS; no password needed.'}</T>
       </View>
       {sent
@@ -82,7 +103,9 @@ function SignIn() {
         : <Field label="Mobile number" value={phone} onChangeText={setPhone} placeholder="01XXXXXXXXX" keyboardType="phone-pad" autoComplete="tel" />}
       {!!problem && <T size="s" bold color={C.red}>{problem}</T>}
       <Btn title={sent ? 'Sign in' : 'Send code'} loading={busy} disabled={sent && code.length < 6} onPress={sent ? verify : request} />
-      {sent && <Btn title="Use a different number" kind="ghost" onPress={() => { setSent(false); setCode(''); setProblem('') }} />}
+      {sent
+        ? <Btn title="Use a different number" kind="ghost" onPress={() => { setSent(false); setCode(''); setProblem('') }} />
+        : <Btn title="Sign in with a password" kind="ghost" onPress={() => { setUsePassword(true); setProblem('') }} />}
     </View>
   )
 }
@@ -95,16 +118,16 @@ function Profile() {
   return (
     <>
       <View style={[...card, { flexDirection: 'row', alignItems: 'center' }]}>
-        <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: C.lime, borderWidth: BORDER, borderColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
-          <T size="t" bold>{(name || 'K').charAt(0).toUpperCase()}</T>
+        <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}>
+          <T size="t" heavy color="#FFFFFF">{(name || 'K').charAt(0).toUpperCase()}</T>
         </View>
         <View style={{ flex: 1 }}>
-          {me.loading ? <Skeleton width="60%" /> : <T size="t" bold>{name || 'Welcome back'}</T>}
+          {me.loading ? <Skeleton width="60%" /> : <T size="t" heavy>{name || 'Signed in'}</T>}
           <T dim style={{ fontVariant: ['tabular-nums'] }}>{me.data?.phone || ''}</T>
         </View>
       </View>
       <View style={card}>
-        <T size="t" bold>Your orders</T>
+        <T size="t" heavy>Your orders</T>
         {orders.loading ? <><Skeleton /><Skeleton width="70%" /></> : orders.error ? <T dim>{orders.error}</T> : !orders.data?.length ? (
           <T dim>No orders yet. Your first one will show up here.</T>
         ) : orders.data.map((o) => (
@@ -138,7 +161,7 @@ function Track() {
   return (
     <View style={card}>
       <View style={{ gap: S.xs }}>
-        <T size="t" bold>Track an order</T>
+        <T size="t" heavy>Track an order</T>
         <T dim>Enter the order number from your SMS and the mobile number you ordered with.</T>
       </View>
       <Field label="Order number" value={order} onChangeText={setOrder} placeholder="e.g. 199" keyboardType="number-pad" />
@@ -147,9 +170,9 @@ function Track() {
       <Btn title="Track order" kind="soft" loading={busy} disabled={!order || !phone} onPress={find} />
 
       {found && (
-        <View style={{ gap: S.lg, borderTopWidth: BORDER, borderTopColor: C.ink, paddingTop: S.lg }}>
+        <View style={{ gap: S.lg, borderTopWidth: 0.5, borderTopColor: C.line, paddingTop: S.lg }}>
           <View style={{ gap: S.xs }}>
-            <T size="h" style={{ fontSize: 28 }} color={found.cancelled ? C.red : C.ink}>{found.cancelled ? 'This order was cancelled' : current?.key === 'delivered' ? 'Delivered' : current?.key === 'shipped' ? 'Your parcel is on the way' : current?.key === 'confirmed' ? 'Confirmed. We are packing it.' : 'We have your order'}</T>
+            <T size="t" heavy color={found.cancelled ? C.red : C.ink}>{found.cancelled ? 'This order was cancelled' : current?.key === 'delivered' ? 'Delivered' : current?.key === 'shipped' ? 'Your parcel is on the way' : current?.key === 'confirmed' ? 'Confirmed. We are packing it.' : 'We have your order'}</T>
             <T dim style={{ fontVariant: ['tabular-nums'] }}>Order #{found.display_id} · {taka(found.total)} · {found.city}</T>
           </View>
           {!found.cancelled && (
@@ -157,10 +180,10 @@ function Track() {
               {found.steps.map((s: any, i: number) => (
                 <View key={s.key} style={{ flexDirection: 'row', gap: S.md }}>
                   <View style={{ alignItems: 'center' }}>
-                    <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: s.done ? C.lime : C.bg, borderWidth: BORDER, borderColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
-                      {s.done && <Ionicons name="checkmark" size={16} color={C.ink} />}
+                    <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: s.done ? C.green : '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+                      {s.done && <Ionicons name="checkmark" size={16} color="#FFFFFF" />}
                     </View>
-                    {i < found.steps.length - 1 && <View style={{ width: BORDER, flex: 1, minHeight: 24, backgroundColor: found.steps[i + 1].done ? C.ink : C.line }} />}
+                    {i < found.steps.length - 1 && <View style={{ width: 2, flex: 1, minHeight: 24, backgroundColor: found.steps[i + 1].done ? C.green : C.line }} />}
                   </View>
                   <View style={{ flex: 1, paddingBottom: S.lg }}>
                     <T bold={s.done} dim={!s.done}>{s.label}</T>

@@ -50,11 +50,12 @@ export type Product = {
 }
 const FIELDS = 'id,title,handle,thumbnail,description,*images,+metadata,*variants.calculated_price,+variants.inventory_quantity'
 
-export async function listProducts(params: Record<string, string | number | undefined> = {}) {
+/** A list value (`id: [a, b]`) is sent the way Medusa reads lists: `id[]=a&id[]=b`. */
+export async function listProducts(params: Record<string, string | number | string[] | undefined> = {}) {
   const { id } = await getRegion()
   const q = Object.entries({ region_id: id, fields: FIELDS, limit: 20, ...params })
     .filter(([, v]) => v !== undefined && v !== '')
-    .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
+    .flatMap(([k, v]) => (Array.isArray(v) ? v.map((x) => `${k}[]=${encodeURIComponent(x)}`) : [`${k}=${encodeURIComponent(String(v))}`]))
     .join('&')
   return api<{ products: Product[]; count: number }>(`/store/products?${q}`)
 }
@@ -65,6 +66,19 @@ export async function listCategories(): Promise<Category[]> {
   const { product_categories } = await api<{ product_categories: any[] }>('/store/product-categories?limit=50&fields=id,name,handle,description,parent_category_id')
   const top = product_categories.filter((c) => !c.parent_category_id)
   return Promise.all(top.map(async (c) => ({ ...c, image: (await listProducts({ category_id: c.id, limit: 1 }).catch(() => null))?.products[0]?.thumbnail ?? null })))
+}
+
+/**
+ * What the items in a bag come to at the prices the shopper saw. `item_subtotal` cannot be used for this: when
+ * prices include tax it has the tax taken out. Same rule as the website (storefront/src/lib/util/tax.ts).
+ */
+export const shelfSubtotal = (cart: any) => ((cart?.items || []) as any[]).reduce((s, i) => s + Number(i.unit_price || 0) * Number(i.quantity || 0), 0)
+/** The tax on a bag: how much, what the shop calls it, and whether it is already inside the prices. Null when there is none. */
+export function taxLine(cart: any) {
+  const amount = Number(cart?.tax_total || 0)
+  if (!(amount > 0)) return null
+  const items = (cart?.items || []) as any[]
+  return { amount, name: (items.find((i) => i.tax_lines?.length)?.tax_lines[0].description as string) || 'Tax', included: !!items[0]?.is_tax_inclusive }
 }
 
 export const taka = (n?: number | null) => '৳' + Math.round(Number(n) || 0).toLocaleString('en-IN')

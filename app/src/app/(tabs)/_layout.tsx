@@ -1,38 +1,81 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Tabs } from 'expo-router'
-import { View } from 'react-native'
+import type { ComponentProps } from 'react'
+import { Pressable, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { T } from '@/components/ui'
 import { useShop } from '@/lib/store'
-import { C, F, FONT, R, TAB_BAR } from '@/lib/theme'
+import { C, M, TAB_BAR } from '@/lib/theme'
 
-// as on the website's phone tab bar: the active tab's icon sits on a lime pill
-const icon = (on: keyof typeof Ionicons.glyphMap, off: keyof typeof Ionicons.glyphMap) =>
-  function TabIcon({ focused }: { focused: boolean }) {
-    return (
-      <View style={{ width: 56, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: focused ? C.lime : 'transparent' }}>
-        <Ionicons name={focused ? on : off} size={22} color={focused ? C.ink : '#FFFFFF'} />
-      </View>
-    )
+type Glyph = keyof typeof Ionicons.glyphMap
+// the four tabs in the capsule; Search is its own round button beside it
+const TABS: { name: string; label: string; on: Glyph; off: Glyph }[] = [
+  { name: 'index', label: 'Shelf', on: 'file-tray-stacked', off: 'file-tray-stacked-outline' },
+  { name: 'shop', label: 'Shop', on: 'storefront', off: 'storefront-outline' },
+  { name: 'bag', label: 'Bag', on: 'bag-handle', off: 'bag-handle-outline' },
+  { name: 'account', label: 'You', on: 'person', off: 'person-outline' },
+]
+// screens that sit on the green field; the others sit on the pale page
+const FIELD = ['index', 'shop', 'search']
+
+type BarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0]
+
+/**
+ * The floating navigation: a capsule of four tabs and a separate search button, over the content.
+ * On the green it is a deep green glass with white glyphs (products scroll beneath it, so it must stay readable over
+ * a white niche); on the page, white with ink glyphs. The selected tab is a pill.
+ */
+function Bar({ state, navigation }: BarProps) {
+  const { count } = useShop()
+  const insets = useSafeAreaInsets()
+  const current = state.routes[state.index].name
+  const field = FIELD.includes(current)
+  const glass = field ? 'rgba(0,74,35,0.90)' : 'rgba(255,255,255,0.92)'
+  const fg = field ? '#FFFFFF' : C.ink
+  const go = (name: string) => {
+    const route = state.routes.find((r) => r.name === name)
+    if (!route) return
+    const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true })
+    if (!event.defaultPrevented) navigation.navigate(route.name)
   }
+  const shadow = field ? {} : { shadowColor: '#12261B', shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6 }
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: M, right: M, bottom: Math.max(insets.bottom - 13, 12), flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+      <View accessibilityRole="tablist" style={[{ flex: 1, height: TAB_BAR, borderRadius: TAB_BAR / 2, backgroundColor: glass, flexDirection: 'row', padding: 4 }, shadow]}>
+        {TABS.map((t) => {
+          const on = current === t.name
+          const pill = on ? (field ? '#FFFFFF' : C.green) : 'transparent'
+          const ink = on ? (field ? C.plank : '#FFFFFF') : fg
+          return (
+            <Pressable key={t.name} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.name === 'bag' && count ? `Bag, ${count} item${count === 1 ? '' : 's'}` : t.label} onPress={() => go(t.name)}
+              style={{ flex: 1, borderRadius: 27, backgroundColor: pill, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name={on ? t.on : t.off} size={22} color={ink} />
+              <T size="s" bold color={ink} style={{ fontSize: 11, lineHeight: 14 }}>{t.label}</T>
+              {t.name === 'bag' && count > 0 && (
+                <View style={{ position: 'absolute', top: 4, left: '54%', minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
+                  <T heavy color={C.onAccent} style={{ fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] }}>{count}</T>
+                </View>
+              )}
+            </Pressable>
+          )
+        })}
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Search" accessibilityState={{ selected: current === 'search' }} onPress={() => go('search')}
+        style={[{ width: TAB_BAR, height: TAB_BAR, borderRadius: TAB_BAR / 2, backgroundColor: current === 'search' ? '#FFFFFF' : glass, alignItems: 'center', justifyContent: 'center' }, shadow]}>
+        <Ionicons name="search" size={24} color={current === 'search' ? C.plank : fg} />
+      </Pressable>
+    </View>
+  )
+}
 
 export default function TabsLayout() {
-  const { count } = useShop()
-  const bottom = useSafeAreaInsets().bottom
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: C.lime,
-        tabBarInactiveTintColor: 'rgba(255,255,255,0.85)',
-        tabBarLabelStyle: { fontFamily: FONT.bold, fontSize: F.s, lineHeight: 20, marginTop: 2 },
-        tabBarStyle: { backgroundColor: C.ink, borderTopWidth: 0, borderTopLeftRadius: R.lg, borderTopRightRadius: R.lg, paddingTop: 10, height: TAB_BAR + bottom, position: 'absolute' },
-        sceneStyle: { backgroundColor: C.bg },
-      }}>
-      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('home', 'home-outline') }} />
-      <Tabs.Screen name="categories" options={{ title: 'Categories', tabBarIcon: icon('grid', 'grid-outline') }} />
-      <Tabs.Screen name="search" options={{ title: 'Search', tabBarIcon: icon('search', 'search-outline') }} />
-      <Tabs.Screen name="bag" options={{ title: 'Bag', tabBarIcon: icon('bag-handle', 'bag-handle-outline'), tabBarBadge: count || undefined, tabBarBadgeStyle: { backgroundColor: C.lime, color: C.ink, fontFamily: FONT.bold } }} />
-      <Tabs.Screen name="account" options={{ title: 'Account', tabBarIcon: icon('person', 'person-outline') }} />
+    <Tabs tabBar={(props) => <Bar {...props} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: C.bg } }}>
+      <Tabs.Screen name="index" options={{ title: 'Shelf', sceneStyle: { backgroundColor: C.field } }} />
+      <Tabs.Screen name="shop" options={{ title: 'Shop', sceneStyle: { backgroundColor: C.field } }} />
+      <Tabs.Screen name="bag" options={{ title: 'Bag' }} />
+      <Tabs.Screen name="account" options={{ title: 'You' }} />
+      <Tabs.Screen name="search" options={{ title: 'Search', sceneStyle: { backgroundColor: C.field } }} />
     </Tabs>
   )
 }

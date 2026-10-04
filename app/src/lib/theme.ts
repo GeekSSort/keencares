@@ -1,30 +1,37 @@
-// Design tokens, taken from the website so the app and the shop look like one product:
-// white and paper surfaces, ink text and borders, brand green, one lime accent.
+// Design tokens for "your medicine shelf" (the direction is written down in the KeenCares App Design folder).
+// Two grounds: the green FIELD is the cabinet (Shelf, Shop, Search), the pale PAGE is one thing up close
+// (a product's details, the bag, checkout, You). Amber is the only colour that buys.
 export const C = {
-  bg: '#FFFFFF',
-  paper: '#F3F6F1',
-  ink: '#10201A',
-  ink80: 'rgba(16,32,26,0.8)',
-  ink60: 'rgba(16,32,26,0.62)',
-  line: 'rgba(16,32,26,0.12)',
-  green: '#00873F',
-  lime: '#BDEB3B',
+  field: '#007637',
+  plank: '#00592A',
+  plankEdge: '#3FA36A',
+  well: '#FFFFFF',
+  onField: '#FFFFFF',
+  onField2: '#D3EEDB',
+  ruleOnField: 'rgba(255,255,255,0.22)',
+
+  bg: '#F4F8F1', // the page
+  paper: '#E2EEE2', // a panel on the page
+  pagePlank: '#BFD3C1',
+  ink: '#12261B',
+  ink80: 'rgba(18,38,27,0.84)',
+  ink60: '#51655A',
+  line: 'rgba(18,38,27,0.14)',
+  green: '#007637',
+  greenText: '#00652F', // green text on the page
+  accent: '#FFB238', // softgel amber: Refill, Add to bag, Checkout, Place order, and the bag count
+  onAccent: '#2B1A00',
   red: '#B42318',
 } as const
 
-// 8-point grid
-export const S = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const
-// four sizes; "h" is the condensed headline face
-export const F = { s: 12, b: 16, t: 20, h: 36 } as const
-// the website's fonts: Hind Siliguri for text, Anek Bangla (extra bold, 80% width) for headlines
-export const FONT = { body: 'HindSiliguri', bold: 'HindSiliguriBold', shout: 'KCShout' } as const
-export const R = { sm: 12, md: 16, lg: 28, pill: 999 } as const
-/** Width of the ink border and distance of the hard offset shadow, as on the website. */
-export const BORDER = 2
-export const DROP = 4
+export const S = { xs: 4, sm: 8, md: 12, lg: 16, xl: 22, xxl: 30, xxxl: 44 } as const
+/** Side margin of every screen. */
+export const M = 20
+// six sizes: meta, secondary, body, section, title, and the hero numeral
+export const F = { s: 13, m: 15, b: 17, t: 22, h: 34, hero: 104 } as const
+// Baloo Da 2: a rounded face that carries Latin, digits, the taka sign and Bangla in one voice
+export const FONT = { body: 'BalooDa2_500Medium', semi: 'BalooDa2_600SemiBold', bold: 'BalooDa2_700Bold', heavy: 'BalooDa2_800ExtraBold' } as const
+export const R = { sm: 12, md: 14, lg: 22, pill: 999 } as const
 
-// pale wells behind product photos and category circles
-export const TINTS = ['#E4F4EA', '#E6E9FB', '#FDE7EE', '#E3F1FB', '#FBEBDD', '#EEF6D8'] as const
-
-/** Height of the floating tab bar above the safe area; tab screens leave this much room at the bottom. */
-export const TAB_BAR = 72
+/** Height of the floating tab bar; tab screens leave this much room at the bottom. */
+export const TAB_BAR = 62

@@ -1,52 +1,49 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Image } from 'expo-image'
 import { router } from 'expo-router'
-import { useEffect, useState, type ReactNode } from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native'
-import { inStock, priceOf, taka, type Product } from '@/lib/api'
-import { useShop } from '@/lib/store'
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { BORDER, C, DROP, F, FONT, R, S, TAB_BAR, TINTS } from '@/lib/theme'
+import { inStock, priceOf, taka, type Product } from '@/lib/api'
+import { C, F, FONT, M, R, S, TAB_BAR } from '@/lib/theme'
 
-/** Text in one of the four sizes. `h` is the condensed headline face; `dim` lowers the ink for secondary text. */
-export function T({ size = 'b', bold, dim, color, style, ...rest }: TextProps & { size?: keyof typeof F; bold?: boolean; dim?: boolean; color?: string }) {
-  const shout = size === 'h'
-  // the headline face has a narrow space; the website widens it with word-spacing, which React Native lacks,
-  // so a thin space is added after each ordinary one
-  const children = shout && typeof rest.children === 'string' ? rest.children.replace(/ /g, ' \u2009') : rest.children
-  // line height = the font's own line box (KCShout 1.38em, Hind Siliguri 1.62em); anything tighter cuts the
-  // tops and bottoms of letters on phones
+type Size = Exclude<keyof typeof F, 'hero'>
+/**
+ * Text in one of the five sizes. `h` (titles) is always the heaviest weight. `field` is for text on the green:
+ * white, or the pale green when `dim`.
+ */
+export function T({ size = 'b', bold, heavy, dim, field, color, style, ...rest }: TextProps & { size?: Size; bold?: boolean; heavy?: boolean; dim?: boolean; field?: boolean; color?: string }) {
   const fontSize = (StyleSheet.flatten(style) as TextStyle | undefined)?.fontSize ?? F[size]
+  const fontFamily = size === 'h' || heavy ? FONT.heavy : bold ? FONT.bold : FONT.body
   return (
     <Text
       {...rest}
-      style={[{ fontFamily: shout ? FONT.shout : bold ? FONT.bold : FONT.body, fontSize, lineHeight: Math.ceil(fontSize * (shout ? 1.38 : 1.62)), color: color ?? (dim ? C.ink60 : C.ink), letterSpacing: shout ? -0.4 : 0 }, style]}>
-      {children}
-    </Text>
+      // this face's own line box is far taller than its ink; 1.28 keeps lines close without cutting Bangla marks
+      style={[{ fontFamily, fontSize, lineHeight: Math.ceil(fontSize * (fontSize >= 30 ? 1.14 : 1.28)), color: color ?? (field ? (dim ? C.onField2 : C.onField) : dim ? C.ink60 : C.ink), includeFontPadding: false }, style]}
+    />
   )
 }
 
-/** The website's block: thick ink border, big radius and a hard offset shadow. Pressing pushes it into the shadow. */
-export function Block({ children, color = C.bg, radius = R.lg, drop = DROP, onPress, label, style, outer }: {
-  children: ReactNode; color?: string; radius?: number; drop?: number; onPress?: () => void; label?: string; style?: StyleProp<ViewStyle>; outer?: StyleProp<ViewStyle>
+/** A panel on the page: a pale block with soft corners. No border, no shadow. */
+export function Block({ children, color = C.paper, radius = R.lg, onPress, label, style, outer }: {
+  children: ReactNode; color?: string; radius?: number; onPress?: () => void; label?: string; style?: StyleProp<ViewStyle>; outer?: StyleProp<ViewStyle>
 }) {
-  const face = (pressed: boolean) => (
-    <>
-      <View style={{ position: 'absolute', left: drop, top: drop, right: 0, bottom: 0, borderRadius: radius, backgroundColor: C.ink }} />
-      <View style={[{ borderWidth: BORDER, borderColor: C.ink, borderRadius: radius, backgroundColor: color, overflow: 'hidden', transform: pressed ? [{ translateX: drop / 2 }, { translateY: drop / 2 }] : [] }, style]}>{children}</View>
-    </>
-  )
-  const pad = [{ paddingRight: drop, paddingBottom: drop }, outer]
+  const face = [{ borderRadius: radius, backgroundColor: color, overflow: 'hidden' as const }, style]
   return onPress
-    ? <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={pad}>{({ pressed }) => face(pressed)}</Pressable>
-    : <View style={pad}>{face(false)}</View>
+    ? <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [outer, { opacity: pressed ? 0.75 : 1 }]}><View style={face}>{children}</View></Pressable>
+    : <View style={outer}><View style={face}>{children}</View></View>
 }
 
-type BtnProps = { title: string; onPress?: () => void; kind?: 'primary' | 'dark' | 'soft' | 'ghost'; loading?: boolean; disabled?: boolean; icon?: keyof typeof Ionicons.glyphMap; style?: ViewStyle }
-export function Btn({ title, onPress, kind = 'primary', loading, disabled, icon, style }: BtnProps) {
+/**
+ * `buy` (amber) is only for the actions that buy: Refill, Add to bag, Checkout, Place order.
+ * `primary` is green on the page; `white` and `quiet` are for the green field; `soft` is a quiet panel button.
+ */
+type BtnProps = { title: string; onPress?: () => void; kind?: 'buy' | 'primary' | 'white' | 'quiet' | 'soft' | 'ghost'; loading?: boolean; disabled?: boolean; icon?: keyof typeof Ionicons.glyphMap; iconFirst?: boolean; style?: StyleProp<ViewStyle> }
+export function Btn({ title, onPress, kind = 'primary', loading, disabled, icon, iconFirst, style }: BtnProps) {
   const off = disabled || loading
-  const bg = kind === 'primary' ? C.green : kind === 'dark' ? C.ink : kind === 'soft' ? C.bg : 'transparent'
-  const fg = kind === 'primary' || kind === 'dark' ? '#FFFFFF' : C.ink
+  const bg = { buy: C.accent, primary: C.green, white: '#FFFFFF', quiet: 'rgba(255,255,255,0.18)', soft: C.paper, ghost: 'transparent' }[kind]
+  const fg = { buy: C.onAccent, primary: '#FFFFFF', white: C.plank, quiet: '#FFFFFF', soft: C.ink, ghost: C.greenText }[kind]
+  const glyph = !loading && icon ? <Ionicons name={icon} size={20} color={fg} /> : null
   return (
     <Pressable
       accessibilityRole="button"
@@ -54,13 +51,13 @@ export function Btn({ title, onPress, kind = 'primary', loading, disabled, icon,
       disabled={off}
       onPress={onPress}
       style={({ pressed }) => [
-        { minHeight: 52, paddingHorizontal: S.xl, borderRadius: R.pill, flexDirection: 'row', gap: S.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, opacity: off ? 0.5 : 1, transform: [{ translateY: pressed ? 2 : 0 }] },
-        kind !== 'ghost' && { borderWidth: BORDER, borderColor: C.ink },
+        { minHeight: 52, paddingHorizontal: S.xl, borderRadius: R.pill, flexDirection: 'row', gap: S.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, opacity: off ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
         style,
       ]}>
       {loading ? <ActivityIndicator color={fg} /> : null}
-      <T bold color={fg} style={kind === 'ghost' ? { textDecorationLine: 'underline' } : undefined}>{title}</T>
-      {!loading && icon ? <Ionicons name={icon} size={20} color={fg} /> : null}
+      {iconFirst && glyph}
+      <T bold color={fg}>{title}</T>
+      {!iconFirst && glyph}
     </Pressable>
   )
 }
@@ -68,102 +65,160 @@ export function Btn({ title, onPress, kind = 'primary', loading, disabled, icon,
 export function Field({ label, error, ...rest }: TextInputProps & { label: string; error?: string }) {
   return (
     <View style={{ gap: S.xs }}>
-      <T bold>{label}</T>
+      <T bold size="m">{label}</T>
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={C.ink60}
         {...rest}
-        style={[{ minHeight: 56, borderRadius: R.md, borderWidth: BORDER, borderColor: error ? C.red : C.ink, backgroundColor: C.bg, paddingHorizontal: S.lg, paddingVertical: S.md, fontFamily: FONT.body, fontSize: F.b, color: C.ink }, rest.style]}
+        style={[{ minHeight: 54, borderRadius: R.md, borderWidth: 1, borderColor: error ? C.red : C.line, backgroundColor: '#FFFFFF', paddingHorizontal: S.lg, paddingVertical: S.md, fontFamily: FONT.body, fontSize: F.b, color: C.ink }, rest.style]}
       />
       {!!error && <T size="s" bold color={C.red}>{error}</T>}
     </View>
   )
 }
 
-/** Top of a tab screen: the screen's name in the headline face. */
-export function TopBar({ title, children }: { title: string; children?: ReactNode }) {
+/** Top of a tab screen: its name, on the green field or on the page. */
+export function TopBar({ title, sub, field, children }: { title: string; sub?: string; field?: boolean; children?: ReactNode }) {
   const top = useSafeAreaInsets().top
   return (
-    <View style={{ backgroundColor: C.bg, paddingTop: top + S.md, paddingHorizontal: S.lg, paddingBottom: S.md, gap: S.md }}>
-      <T size="h" accessibilityRole="header">{title}</T>
+    <View style={{ backgroundColor: field ? C.field : C.bg, paddingTop: top + S.md, paddingHorizontal: M, paddingBottom: S.md, gap: S.md }}>
+      <View>
+        <T size="h" field={field} accessibilityRole="header">{title}</T>
+        {!!sub && <T size="m" dim field={field}>{sub}</T>}
+      </View>
       {children}
     </View>
   )
 }
 /** Room to leave under a tab screen's content so the floating tab bar never covers it. */
-export const useTabPad = () => TAB_BAR + useSafeAreaInsets().bottom + S.lg
+export const useTabPad = () => TAB_BAR + useSafeAreaInsets().bottom + S.xxl
 
-/** Lime "−22%" sticker, tilted a little like on the website. */
-export const Sticker = ({ text, tilt = true }: { text: string; tilt?: boolean }) => (
-  <View style={{ backgroundColor: C.lime, borderWidth: BORDER, borderColor: C.ink, borderRadius: R.pill, paddingHorizontal: S.md, paddingVertical: 2, transform: tilt ? [{ rotate: '-4deg' }] : [] }}>
-    <T size="s" bold>{text}</T>
-  </View>
-)
-
-/** Product tile, as on the website: photo in a pale bordered well with the round add button, name and price beneath. */
-export function ProductCard({ product, index = 0 }: { product: Product; index?: number }) {
-  const { add } = useShop()
-  const [busy, setBusy] = useState(false)
-  const v = product.variants?.[0]
-  const { now, was } = priceOf(v)
-  const off = was > now ? Math.round(((was - now) / was) * 100) : 0
-  const open = () => router.push({ pathname: '/product/[handle]', params: { handle: product.handle } })
-  const restricted = product.metadata?.kc_restricted === true || product.metadata?.kc_restricted === 'true'
-  // one variant and in stock: the + adds it straight away; otherwise the product page opens to choose
-  const quickAdd = async () => {
-    if (!v || (product.variants?.length ?? 0) > 1 || !inStock(v) || restricted) return open()
-    setBusy(true)
-    try { await add(v.id) } catch { open() } finally { setBusy(false) }
-  }
+/** A niche: the white arch a product stands in, feet on the shelf. Half a capsule, standing up. */
+export function Niche({ source, children, dashed, style }: { source?: string | null; children?: ReactNode; dashed?: boolean; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={{ flex: 1, gap: S.sm }}>
-      <Block onPress={open} label={`${product.title}, ${taka(now)}`} color={TINTS[index % TINTS.length]}>
-        <View style={{ mixBlendMode: 'multiply' }}>
-          <Image source={product.thumbnail} contentFit="contain" transition={150} style={{ width: '100%', aspectRatio: 1 }} />
-        </View>
-        {off > 0 && <View style={{ position: 'absolute', left: S.sm, top: S.sm }}><Sticker text={`−${off}%`} /></View>}
-        <Pressable accessibilityRole="button" accessibilityLabel={`Add ${product.title} to bag`} hitSlop={8} disabled={busy} onPress={quickAdd}
-          style={({ pressed }) => ({ position: 'absolute', right: S.sm, bottom: S.sm, width: 44, height: 44, borderRadius: 22, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.92 : 1 }] })}>
-          {busy ? <ActivityIndicator color="#FFFFFF" /> : <Ionicons name="add" size={24} color="#FFFFFF" />}
-        </Pressable>
-      </Block>
-      <Pressable onPress={open} accessible={false} style={{ gap: S.xs, alignItems: 'center', paddingHorizontal: S.xs }}>
-        <T numberOfLines={2} style={{ textAlign: 'center', minHeight: 52 }}>{product.title}</T>
-        {inStock(v) ? (
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: S.sm }}>
-            <T size="t" bold style={{ fontVariant: ['tabular-nums'] }}>{taka(now)}</T>
-            {was > now && <T dim style={{ textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] }}>{taka(was)}</T>}
-          </View>
-        ) : <T bold dim>Out of stock</T>}
+    <View style={[{ borderTopLeftRadius: 999, borderTopRightRadius: 999, borderBottomLeftRadius: R.md, borderBottomRightRadius: R.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
+      dashed ? { borderWidth: 2, borderBottomWidth: 0, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.45)' } : { backgroundColor: C.well }, style]}>
+      {source ? <Image source={source} contentFit="contain" transition={150} style={{ width: '80%', height: '78%', marginBottom: '7%' }} /> : children}
+    </View>
+  )
+}
+
+/** The shelf seen from the front: full-bleed, with light on its top edge and its shadow on the wall below. */
+export function Plank({ page, style }: { page?: boolean; style?: StyleProp<ViewStyle> }) {
+  const shade = page ? 'rgba(18,38,27,' : 'rgba(0,0,0,'
+  return (
+    <View style={[{ marginHorizontal: -M }, style]}>
+      <View style={{ height: 2, backgroundColor: page ? '#FFFFFF' : C.plankEdge }} />
+      <View style={{ height: 10, backgroundColor: page ? C.pagePlank : C.plank }} />
+      <View style={{ height: 5, backgroundColor: shade + (page ? '0.07)' : '0.16)') }} />
+      <View style={{ height: 5, backgroundColor: shade + (page ? '0.03)' : '0.07)') }} />
+    </View>
+  )
+}
+
+const openProduct = (p: Product) => router.push({ pathname: '/product/[handle]', params: { handle: p.handle } })
+const COLS = 3
+
+/** One shelf of the shop: three products standing in niches on a plank, with price and name beneath. */
+function ShelfRow({ products }: { products: Product[] }) {
+  const cells = [...products, ...Array<Product | null>(COLS - products.length).fill(null)]
+  return (
+    <View>
+      <View style={{ flexDirection: 'row', gap: S.md, alignItems: 'flex-end' }}>
+        {cells.map((p, i) => p ? (
+          <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${p.title}, ${taka(priceOf(p.variants?.[0]).now)}`} onPress={() => openProduct(p)} style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.8 : 1 })}>
+            <Niche source={p.thumbnail} style={{ aspectRatio: 1 / 1.2 }} />
+          </Pressable>
+        ) : <View key={i} style={{ flex: 1 }} />)}
+      </View>
+      <Plank />
+      <View style={{ flexDirection: 'row', gap: S.md, marginTop: -S.xs }}>
+        {cells.map((p, i) => {
+          if (!p) return <View key={i} style={{ flex: 1 }} />
+          const v = p.variants?.[0]
+          const { now, was } = priceOf(v)
+          return (
+            <Pressable key={p.id} accessible={false} onPress={() => openProduct(p)} style={{ flex: 1 }}>
+              {inStock(v)
+                ? (
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 }}>
+                    <T field heavy style={{ fontVariant: ['tabular-nums'] }}>{taka(now)}</T>
+                    {was > now && <T field dim size="s" style={{ textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] }}>{taka(was)}</T>}
+                  </View>
+                )
+                : <T field bold dim size="m">Out of stock</T>}
+              <T field size="s" bold numberOfLines={2}>{p.title}</T>
+            </Pressable>
+          )
+        })}
+      </View>
+    </View>
+  )
+}
+
+/** Products as shelves of three, on the green field. Used by Shop, Search and a category. */
+export function ShelfGrid({ products, header, empty, bottom = S.xxl, onRefresh, refreshing, onScrollBeginDrag }: {
+  products: Product[]; header?: ReactElement | null; empty?: ReactElement | null; bottom?: number; onRefresh?: () => void; refreshing?: boolean; onScrollBeginDrag?: () => void
+}) {
+  const rows = Array.from({ length: Math.ceil(products.length / COLS) }, (_, i) => products.slice(i * COLS, i * COLS + COLS))
+  return (
+    <FlatList
+      data={rows}
+      keyExtractor={(r) => r[0].id}
+      style={{ backgroundColor: C.field }}
+      contentContainerStyle={{ paddingHorizontal: M, gap: S.xl, paddingBottom: bottom }}
+      keyboardShouldPersistTaps="handled"
+      ListHeaderComponent={header}
+      ListEmptyComponent={empty}
+      renderItem={({ item }) => <ShelfRow products={item} />}
+      onRefresh={onRefresh}
+      refreshing={!!refreshing}
+      onScrollBeginDrag={onScrollBeginDrag}
+    />
+  )
+}
+
+/** One capsule: fewer, the number, more. At one, "fewer" becomes "remove" when `canRemove`. */
+export function Stepper({ value, onChange, min = 1, max = 20, canRemove, disabled, label }: { value: number; onChange: (n: number) => void; min?: number; max?: number; canRemove?: boolean; disabled?: boolean; label: string }) {
+  const atMin = value <= min
+  const side = { width: 40, height: 40, alignItems: 'center' as const, justifyContent: 'center' as const }
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', height: 40, borderRadius: 20, backgroundColor: 'rgba(18,38,27,0.07)', opacity: disabled ? 0.5 : 1 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={atMin && canRemove ? `Remove ${label}` : `One fewer ${label}`} hitSlop={6} disabled={disabled || (atMin && !canRemove)} onPress={() => onChange(value - 1)} style={[side, { opacity: atMin && !canRemove ? 0.3 : 1 }]}>
+        <Ionicons name={atMin && canRemove ? 'trash-outline' : 'remove'} size={18} color={C.ink} />
+      </Pressable>
+      <T heavy size="m" style={{ minWidth: 20, textAlign: 'center', fontVariant: ['tabular-nums'] }}>{value}</T>
+      <Pressable accessibilityRole="button" accessibilityLabel={`One more ${label}`} hitSlop={6} disabled={disabled || value >= max} onPress={() => onChange(value + 1)} style={[side, { opacity: value >= max ? 0.3 : 1 }]}>
+        <Ionicons name="add" size={18} color={C.ink} />
       </Pressable>
     </View>
   )
 }
 
-export const Skeleton = ({ height = 16, width = '100%', radius = R.sm }: { height?: number; width?: number | `${number}%`; radius?: number }) => (
-  <View style={{ height, width, borderRadius: radius, backgroundColor: C.paper }} />
+export const Skeleton = ({ height = 16, width = '100%', radius = R.sm, field }: { height?: number; width?: number | `${number}%`; radius?: number; field?: boolean }) => (
+  <View style={{ height, width, borderRadius: radius, backgroundColor: field ? 'rgba(255,255,255,0.16)' : C.paper }} />
 )
+/** Loading shelves: empty niches on a plank. */
 export const GridSkeleton = () => (
-  <View accessibilityLabel="Loading" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S.md, padding: S.lg }}>
-    {[0, 1, 2, 3].map((i) => (
-      <View key={i} style={{ width: '47.5%', gap: S.sm, alignItems: 'center' }}>
-        <Skeleton height={160} radius={R.lg} />
-        <Skeleton width="80%" />
-        <Skeleton width="40%" />
+  <View accessibilityLabel="Loading" style={{ gap: S.xl, paddingTop: S.lg }}>
+    {[0, 1].map((r) => (
+      <View key={r}>
+        <View style={{ flexDirection: 'row', gap: S.md }}>{[0, 1, 2].map((i) => <Niche key={i} style={{ flex: 1, aspectRatio: 1 / 1.2, backgroundColor: 'rgba(255,255,255,0.16)' }} />)}</View>
+        <Plank />
       </View>
     ))}
   </View>
 )
 
 /** Empty and error states: say what happened and offer the next step. */
-export function Notice({ icon, title, body, children }: { icon: keyof typeof Ionicons.glyphMap; title: string; body?: string; children?: ReactNode }) {
+export function Notice({ icon, title, body, field, children }: { icon: keyof typeof Ionicons.glyphMap; title: string; body?: string; field?: boolean; children?: ReactNode }) {
   return (
     <View style={{ alignItems: 'center', gap: S.md, paddingHorizontal: S.xxl, paddingVertical: S.xxxl }}>
-      <View style={{ width: 80, height: 80, borderRadius: 40, backgroundColor: C.lime, borderWidth: BORDER, borderColor: C.ink, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={icon} size={36} color={C.ink} />
-      </View>
-      <T size="h" style={{ textAlign: 'center' }}>{title}</T>
-      {!!body && <T dim style={{ textAlign: 'center' }}>{body}</T>}
+      <Niche style={{ width: 84, height: 100, justifyContent: 'center', backgroundColor: field ? C.well : C.paper }}>
+        <Ionicons name={icon} size={34} color={C.plank} />
+      </Niche>
+      <T size="t" heavy field={field} style={{ textAlign: 'center' }}>{title}</T>
+      {!!body && <T dim field={field} style={{ textAlign: 'center' }}>{body}</T>}
       {children}
     </View>
   )

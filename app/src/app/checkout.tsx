@@ -2,13 +2,13 @@ import { Ionicons } from '@expo/vector-icons'
 import * as Haptics from 'expo-haptics'
 import { router } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, SectionList, View } from 'react-native'
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, SectionList, Switch, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Block, Btn, Field, Notice, T, useLoad } from '@/components/ui'
-import { api, normalizeBdPhone, taka } from '@/lib/api'
+import { api, normalizeBdPhone, shelfSubtotal, taka, taxLine } from '@/lib/api'
 import { DIVISIONS, INSIDE_DHAKA, divisionOf } from '@/lib/districts'
 import { useShop } from '@/lib/store'
-import { BORDER, C, R, S } from '@/lib/theme'
+import { C, M, R, S } from '@/lib/theme'
 
 const COD = 'pp_system_default'
 const GROUPS = [{ title: 'Inside Dhaka', data: [INSIDE_DHAKA] }, ...DIVISIONS.map((d) => ({ title: `${d.division} division`, data: d.districts }))]
@@ -19,6 +19,8 @@ export default function Checkout() {
   const { cart, setCart, reset } = useShop()
   const [f, setF] = useState({ name: '', phone: '', district: '', area: '', address: '', note: '' })
   const [errors, setErrors] = useState<Record<string, string>>({})
+  // the same consent the website asks for: offers and reminders by SMS (order updates are always sent)
+  const [smsOk, setSmsOk] = useState(false)
   const [picking, setPicking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
@@ -39,7 +41,7 @@ export default function Checkout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [option?.id, f.district])
 
-  if (!cart?.items?.length) return <Notice icon="bag-handle-outline" title="Your bag is empty"><Btn title="Browse the shop" onPress={() => router.navigate('/')} /></Notice>
+  if (!cart?.items?.length) return <Notice icon="bag-handle-outline" title="Your bag is empty"><Btn title="Go to the shop" onPress={() => router.navigate('/shop')} /></Notice>
 
   const place = async () => {
     const phone = normalizeBdPhone(f.phone)
@@ -58,7 +60,7 @@ export default function Checkout() {
       const [first, ...rest] = f.name.trim().split(/\s+/)
       const address = { first_name: first, last_name: rest.join(' '), phone, address_1: f.address.trim().slice(0, 250), address_2: f.area.trim().slice(0, 120), city: f.district, province: divisionOf(f.district), postal_code: '', country_code: 'bd' }
       // guests have no e-mail: the placeholder keeps orders grouped by phone and is never mailed
-      await api(`/store/carts/${cart.id}`, { body: { email: `${phone}@phone.invalid`, shipping_address: address, billing_address: address, metadata: { kc_note: f.note.slice(0, 300), kc_phone: phone } } })
+      await api(`/store/carts/${cart.id}`, { body: { email: `${phone}@phone.invalid`, shipping_address: address, billing_address: address, metadata: { kc_note: f.note.slice(0, 300), kc_sms_ok: smsOk, kc_phone: phone } } })
       await api(`/store/carts/${cart.id}/shipping-methods`, { body: { option_id: option.id } })
       const { payment_collection } = await api('/store/payment-collections', { body: { cart_id: cart.id } })
       await api(`/store/payment-collections/${payment_collection.id}/payment-sessions`, { body: { provider_id: COD } })
@@ -75,26 +77,26 @@ export default function Checkout() {
     }
   }
 
-  const card = { backgroundColor: C.bg, borderWidth: BORDER, borderColor: C.ink, borderRadius: R.lg, padding: S.lg, gap: S.lg } as const
-  // numbered lime circle and section name, as on the website's checkout
+  const card = { backgroundColor: C.paper, borderRadius: R.lg, padding: S.lg, gap: S.lg } as const
+  // numbered circle and section name, the same three steps as the website's checkout
   const step = (n: number, title: string) => (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.md }}>
-      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: C.lime, borderWidth: BORDER, borderColor: C.ink, alignItems: 'center', justifyContent: 'center' }}><T bold>{n}</T></View>
-      <T size="t" bold>{title}</T>
+      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}><T heavy size="m" color="#FFFFFF">{n}</T></View>
+      <T size="t" heavy>{title}</T>
     </View>
   )
   const row = (label: string, value: string, strong = false) => (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: S.md }}>
       <T bold={strong} dim={!strong} style={{ flex: 1 }}>{label}</T>
-      <T bold size={strong ? 'h' : 'b'} style={[{ fontVariant: ['tabular-nums'] }, strong && { fontSize: 28 }]}>{value}</T>
+      <T bold size={strong ? 'h' : 'b'} style={{ fontVariant: ['tabular-nums'] }}>{value}</T>
     </View>
   )
+  const tax = taxLine(cart)
   const delivery = cart.shipping_methods?.length ? (Number(cart.shipping_total) ? taka(cart.shipping_total) : 'Free') : option && f.district ? taka(option.amount) : 'Choose district'
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={96}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: S.lg, gap: S.lg }}>
-        <T size="h">Checkout</T>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: M, paddingVertical: S.lg, gap: S.lg }}>
         <View style={card}>
           {step(1, 'Your details')}
           <Field label="Full name" value={f.name} onChangeText={set('name')} error={errors.name} autoComplete="name" textContentType="name" returnKeyType="next" />
@@ -105,9 +107,9 @@ export default function Checkout() {
         <View style={card}>
           {step(2, 'Delivery address')}
           <View style={{ gap: S.xs }}>
-            <T bold>District</T>
+            <T bold size="m">District</T>
             <Pressable accessibilityRole="button" accessibilityLabel={`District, ${f.district || 'not chosen'}`} onPress={() => setPicking(true)}
-              style={{ minHeight: 56, borderRadius: R.md, borderWidth: BORDER, borderColor: errors.district ? C.red : C.ink, backgroundColor: C.bg, paddingHorizontal: S.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              style={{ minHeight: 54, borderRadius: R.md, borderWidth: 1, borderColor: errors.district ? C.red : C.line, backgroundColor: '#FFFFFF', paddingHorizontal: S.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <T dim={!f.district}>{f.district || 'Choose district'}</T>
               <Ionicons name="chevron-down" size={20} color={C.ink} />
             </Pressable>
@@ -119,32 +121,42 @@ export default function Checkout() {
         </View>
 
         <Block style={{ padding: S.lg, gap: S.md }}>
-          <T size="h" style={{ fontSize: 28 }}>Your order</T>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.md, backgroundColor: C.lime, borderWidth: BORDER, borderColor: C.ink, borderRadius: R.md, padding: S.md }}>
+          {step(3, 'Your order')}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.md, backgroundColor: '#FFFFFF', borderRadius: R.md, padding: S.md }}>
             <Ionicons name="cash-outline" size={24} color={C.ink} />
             <View style={{ flex: 1 }}>
               <T bold>Cash on delivery</T>
-              <T size="s">Pay the rider when your parcel arrives.</T>
+              <T size="s" dim>Pay the rider when your parcel arrives.</T>
             </View>
           </View>
-          {row('Items', taka(cart.item_subtotal ?? cart.subtotal))}
+          {row('Items', taka(shelfSubtotal(cart)))}
           {Number(cart.discount_total) > 0 && row('Discount', `−${taka(cart.discount_total)}`)}
+          {!!tax && !tax.included && row(tax.name, taka(tax.amount))}
           {row('Delivery', delivery)}
-          <View style={{ height: BORDER, backgroundColor: C.ink }} />
+          <View style={{ height: 0.5, backgroundColor: C.line }} />
           {row('Total', taka(cart.total), true)}
+          {!!tax && tax.included && <T size="s" dim style={{ textAlign: 'right', fontVariant: ['tabular-nums'] }}>Includes {tax.name} {taka(tax.amount)}</T>}
         </Block>
+
+        <Pressable accessibilityRole="switch" accessibilityState={{ checked: smsOk }} onPress={() => setSmsOk((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', gap: S.md, paddingHorizontal: S.xs }}>
+          <View style={{ flex: 1 }}>
+            <T bold size="m">Text me reminders and offers</T>
+            <T dim size="s">When something on your shelf is running out, or you leave items in the bag. Order updates are always sent.</T>
+          </View>
+          <Switch value={smsOk} onValueChange={setSmsOk} trackColor={{ true: C.green, false: C.line }} thumbColor="#FFFFFF" />
+        </Pressable>
       </ScrollView>
 
-      <View style={{ backgroundColor: C.bg, paddingHorizontal: S.lg, paddingTop: S.md, paddingBottom: insets.bottom + S.md, gap: S.sm, borderTopWidth: BORDER, borderTopColor: C.ink }}>
+      <View style={{ backgroundColor: C.bg, paddingHorizontal: M, paddingTop: S.md, paddingBottom: insets.bottom + S.md, gap: S.sm }}>
         {!!problem && <T size="s" bold color={C.red}>{problem}</T>}
-        <Btn title={`Place order · ${taka(cart.total)}`} loading={busy} onPress={place} />
+        <Btn title={`Place order · ${taka(cart.total)}`} kind="buy" style={{ minHeight: 56 }} loading={busy} onPress={place} />
       </View>
 
       {/* a list to tap, not 64 names to type */}
       <Modal visible={picking} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setPicking(false)}>
         <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'android' ? insets.top : 0 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: S.lg }}>
-            <T size="h" style={{ fontSize: 28 }}>Choose your district</T>
+            <T size="t" heavy>Choose your district</T>
             <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} onPress={() => setPicking(false)}><Ionicons name="close" size={24} color={C.ink} /></Pressable>
           </View>
           <SectionList

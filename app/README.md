@@ -5,13 +5,14 @@ the website, so products, prices, the bag and orders are shared. (`mobile/` is t
 website in a web view.)
 
 ## What it does
-- **Home, Categories, Search:** browse and find products. Search shows recent searches and popular products, never a blank page.
-- **Product:** photos, price, stock, variants, add to bag. Prescription-only items cannot be ordered.
+- **Shelf (home):** what the customer bought stands on shelves and counts down the days left; the one running out soonest has a one-tap Refill. It needs a signed-in customer with orders; otherwise it shows an empty shelf that points to the shop. The countdown is `metadata.kc_refill_days` on the product ("Lasts about (days)" in the admin) times the quantity, from the order date (`src/lib/shelf.ts`).
+- **Shop and Search:** categories as pills, products standing on shelves of three. Search shows recent searches and popular products, never a blank page.
+- **Product:** photos, price, saving, how long it lasts, stock, variants, add to bag. Prescription-only items cannot be ordered.
 - **Bag and checkout:** cash on delivery, with the delivery fee set by district (Inside Dhaka / Outside Dhaka).
-- **Account:** sign in with an SMS code, see your orders, track a parcel, and reach the help pages.
+- **You:** sign in with an SMS code, see your orders, track a parcel, and reach the help pages.
 
 Not built yet: bKash and SSLCommerz payments, reviews, bundles (a bundle already in the bag can be removed), blog,
-promo codes, dark mode, Bangla.
+promo codes and banners, dark mode, Bangla, the new app icon and splash screen.
 
 ## Run it
 Needs Node 20+, JDK 21 and the Android SDK (`ANDROID_HOME`). The backend must be running (`bash dev.sh` in the repo root).
@@ -34,11 +35,13 @@ sign-in is printed in the backend log (`[otp:dev] <phone> -> <code>`).
 - `src/app/` screens (Expo Router): `(tabs)/` holds Home, Categories, Search, Bag, Account; plus `product/[handle]`,
   `category/[handle]`, `checkout`, `order/[id]`.
 - `src/lib/api.ts` store API client, money and phone helpers. `src/lib/store.tsx` the bag and sign-in state.
-- `src/lib/theme.ts` design tokens, taken from the website so both look like one product: ink borders, hard offset
-  shadows, the shop's green and lime, four type sizes on an 8-point spacing scale. `Block` in `src/components/ui.tsx`
-  is the website's bordered card with its offset shadow.
-- `assets/fonts/` the website's typefaces. `KCShout.ttf` is Anek Bangla fixed at weight 800 and 80% width (what the
-  site's `.kc-shout` sets), made from the Google Fonts variable file because React Native cannot set font width.
+- `src/lib/theme.ts` design tokens for "your medicine shelf": the green field (Shelf, Shop, Search), the pale page
+  (product details, bag, checkout, You), and amber, which is only for the actions that buy. The design itself
+  (direction, screens, critique) is in the "KeenCares App Design" folder on the owner's Desktop.
+- `src/components/ui.tsx` the shared pieces: `Niche` (the white arch a product stands in), `Plank` (the shelf),
+  `ShelfGrid`, `Stepper`, `Btn` (`kind="buy"` is the amber one), `T` (text).
+- The typeface is Baloo Da 2 (`@expo-google-fonts/baloo-da-2`): rounded, with Latin, digits, the taka sign and Bangla.
+  Its line box is taller than its ink, so `T` sets line heights itself.
 - `src/lib/districts.ts` is a copy of the website's district list (`storefront/src/lib/util/bd-districts.ts`); change both together.
 
 Check before committing: `npx tsc --noEmit && npx expo lint`.

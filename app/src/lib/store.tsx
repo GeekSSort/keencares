@@ -76,7 +76,14 @@ export function ShopProvider({ children }: { children: ReactNode }) {
         Haptics.selectionAsync()
       },
       reset: async () => { await AsyncStorage.removeItem(CART); setCart(null) },
-      signIn: async (t) => { await AsyncStorage.setItem(TOKEN, t); setToken(t); setSignedIn(true) },
+      signIn: async (t) => {
+        await AsyncStorage.setItem(TOKEN, t)
+        setToken(t)
+        setSignedIn(true)
+        // a bag started before signing in now belongs to the account, so its order shows up on the shelf
+        // (the website does the same). Signing in must not fail because of the bag.
+        if (cart) await api(`/store/carts/${cart.id}/customer`, { method: 'POST' }).then((r) => r.cart && setCart(r.cart), () => {})
+      },
       signOut: async () => { await AsyncStorage.removeItem(TOKEN); setToken(null); setSignedIn(false) },
     }
   }, [ready, cart, signedIn, reload])
