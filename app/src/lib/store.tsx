@@ -1,0 +1,85 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import * as Haptics from 'expo-haptics'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { api, getRegion, setToken } from './api'
+
+const CART = 'kc-cart-id'
+const TOKEN = 'kc-token'
+
+type Shop = {
+  ready: boolean
+  cart: any | null
+  count: number
+  add: (variantId: string, quantity?: number) => Promise<void>
+  setQty: (lineId: string, quantity: number) => Promise<void>
+  setCart: (cart: any) => void
+  reload: () => Promise<void>
+  reset: () => Promise<void>
+  signedIn: boolean
+  signIn: (token: string) => Promise<void>
+  signOut: () => Promise<void>
+}
+const Ctx = createContext<Shop | null>(null)
+export const useShop = () => useContext(Ctx)!
+
+/** The bag and the signed-in customer, kept across app launches. */
+export function ShopProvider({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false)
+  const [cart, setCart] = useState<any | null>(null)
+  const [signedIn, setSignedIn] = useState(false)
+
+  const reload = useCallback(async () => {
+    const id = await AsyncStorage.getItem(CART)
+    if (!id) return setCart(null)
+    try {
+      const { cart } = await api(`/store/carts/${id}`)
+      if (cart.completed_at) throw new Error('completed')
+      setCart(cart)
+    } catch {
+      await AsyncStorage.removeItem(CART) // expired or already ordered: start a fresh bag next time
+      setCart(null)
+    }
+  }, [])
+
+  useEffect(() => {
+    ;(async () => {
+      const t = await AsyncStorage.getItem(TOKEN)
+      if (t) { setToken(t); setSignedIn(true) }
+      await reload()
+      setReady(true)
+    })()
+  }, [reload])
+
+  const value = useMemo<Shop>(() => {
+    const ensure = async () => {
+      if (cart) return cart.id as string
+      const { id } = await getRegion()
+      const { cart: made } = await api('/store/carts', { body: { region_id: id } })
+      await AsyncStorage.setItem(CART, made.id)
+      return made.id as string
+    }
+    return {
+      ready, cart, signedIn, setCart, reload,
+      count: (cart?.items || []).reduce((n: number, i: any) => n + Number(i.quantity), 0),
+      add: async (variantId, quantity = 1) => {
+        const id = await ensure()
+        const res = await api(`/store/carts/${id}/line-items`, { body: { variant_id: variantId, quantity } })
+        setCart(res.cart)
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      },
+      setQty: async (lineId, quantity) => {
+        if (!cart) return
+        const res = quantity > 0
+          ? await api(`/store/carts/${cart.id}/line-items/${lineId}`, { body: { quantity } })
+          : await api(`/store/carts/${cart.id}/line-items/${lineId}`, { method: 'DELETE' })
+        setCart(res.cart || res.parent)
+        Haptics.selectionAsync()
+      },
+      reset: async () => { await AsyncStorage.removeItem(CART); setCart(null) },
+      signIn: async (t) => { await AsyncStorage.setItem(TOKEN, t); setToken(t); setSignedIn(true) },
+      signOut: async () => { await AsyncStorage.removeItem(TOKEN); setToken(null); setSignedIn(false) },
+    }
+  }, [ready, cart, signedIn, reload])
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
