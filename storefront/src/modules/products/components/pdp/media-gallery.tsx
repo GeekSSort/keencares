@@ -1,5 +1,6 @@
 "use client"
 
+import { useT } from "@lib/i18n/client"
 import { HttpTypes } from "@medusajs/types"
 import Image from "next/image"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -24,6 +25,7 @@ export default function MediaGallery({
   badge?: string | null
   title: string
 }) {
+  const t = useT()
   const items: Item[] = [
     ...images.filter((i) => i.url).map((i) => ({ type: "image" as const, url: i.url!, id: i.id })),
     ...videos.map((v, n) => ({ type: "video" as const, video: v, id: `v${n}` })),
@@ -67,10 +69,10 @@ export default function MediaGallery({
           role="region"
           tabIndex={0}
           aria-roledescription="carousel"
-          aria-label={`${title} photos and videos`}
+          aria-label={t(`${title} photos and videos`, `${title}-এর ছবি ও ভিডিও`)}
         >
           {items.map((it, i) => (
-            <div key={it.id} className="relative h-full w-full shrink-0 snap-center overflow-hidden" aria-roledescription="slide" aria-label={`${i + 1} of ${items.length}`}>
+            <div key={it.id} className="relative h-full w-full shrink-0 snap-center overflow-hidden" aria-roledescription="slide" aria-label={t(`${i + 1} of ${items.length}`, `${items.length}টির মধ্যে ${i + 1}`)}>
               {it.type === "image" ? (
                 <div
                   className="relative h-full w-full small:cursor-zoom-in"
@@ -83,7 +85,7 @@ export default function MediaGallery({
                 >
                   <Image
                     src={it.url}
-                    alt={i === 0 ? title : `${title} - photo ${i + 1}`}
+                    alt={i === 0 ? title : t(`${title} - photo ${i + 1}`, `${title} - ছবি ${i + 1}`)}
                     fill
                     priority={i === 0}
                     sizes="(max-width: 1024px) 100vw, 640px"
@@ -95,10 +97,10 @@ export default function MediaGallery({
                 it.video.kind === "file" ? (
                   <video src={it.video.embed} controls autoPlay playsInline className="h-full w-full bg-black object-contain" />
                 ) : (
-                  <iframe src={it.video.embed} title={it.video.title || "Product video"} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="h-full w-full bg-black" />
+                  <iframe src={it.video.embed} title={it.video.title || t("Product video", "পণ্যের ভিডিও")} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="h-full w-full bg-black" />
                 )
               ) : (
-                <button onClick={() => setPlaying(it.id)} className="group/play absolute inset-0 flex items-center justify-center bg-blk-ink" aria-label={`Play video: ${it.video.title || "product video"}`}>
+                <button onClick={() => setPlaying(it.id)} className="group/play absolute inset-0 flex items-center justify-center bg-blk-ink" aria-label={t(`Play video: ${it.video.title || "product video"}`, `ভিডিও চালান: ${it.video.title || "পণ্যের ভিডিও"}`)}>
                   {it.video.thumb && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={it.video.thumb} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80 transition-transform duration-700 group-hover/play:scale-105" />
@@ -129,7 +131,7 @@ export default function MediaGallery({
               <button
                 key={d}
                 onClick={() => go(active + (d === "next" ? 1 : -1))}
-                aria-label={d === "next" ? "Next photo" : "Previous photo"}
+                aria-label={d === "next" ? t("Next photo", "পরের ছবি") : t("Previous photo", "আগের ছবি")}
                 className={`absolute top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-blk-ink opacity-0 shadow-[3px_3px_0_rgb(var(--kc-shadow))] transition-all duration-300 hover:scale-110 group-hover/stage:opacity-100 small:flex ${d === "next" ? "right-4" : "left-4"}`}
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden className={d === "prev" ? "rotate-180" : ""}><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -151,7 +153,7 @@ export default function MediaGallery({
             <li key={it.id} className="shrink-0">
               <button
                 onClick={() => go(i)}
-                aria-label={it.type === "video" ? `Show video ${it.video.title || ""}` : `Show photo ${i + 1}`}
+                aria-label={it.type === "video" ? t(`Show video ${it.video.title || ""}`, `ভিডিও দেখুন ${it.video.title || ""}`) : t(`Show photo ${i + 1}`, `ছবি ${i + 1} দেখুন`)}
                 aria-current={i === active}
                 className={`relative h-20 w-20 overflow-hidden rounded-2xl border-2 transition-all duration-300 ${i === active ? "-rotate-3 scale-105 border-blk-ink shadow-[3px_3px_0_rgb(var(--kc-shadow))]" : "border-transparent hover:-translate-y-0.5 hover:border-blk-ink/40"}`}
                 style={{ background: tint }}

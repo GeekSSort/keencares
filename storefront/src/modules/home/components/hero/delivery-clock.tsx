@@ -1,5 +1,6 @@
 "use client"
 
+import { useLang, useT } from "@lib/i18n/client"
 import { SITE, daysLabel } from "@lib/site"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon } from "@modules/common/icons/kc-icons"
@@ -11,15 +12,19 @@ const CUTOFF_HOUR = 17 // same rule as the product page: orders after 5pm Dhaka 
 // Current wall-clock time in Dhaka, regardless of where the visitor is.
 const dhakaNow = () => new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Dhaka" }))
 const pad = (n: number) => String(n).padStart(2, "0")
-const fmtDay = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })
+// Bangla day and month names, Latin digits (like every other number in the shop)
+const fmtDay = (d: Date, loc: string) => d.toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "short" })
 // "Sat 3 - Sun 4 Oct" when both days share a month, otherwise the full range
-const fmtRange = (a: Date, b: Date) =>
+const fmtRange = (a: Date, b: Date, loc: string) =>
   a.getMonth() === b.getMonth()
-    ? `${a.toLocaleDateString("en-GB", { weekday: "short", day: "numeric" })} - ${fmtDay(b)}`
-    : `${fmtDay(a)} - ${fmtDay(b)}`
+    ? `${a.toLocaleDateString(loc, { weekday: "short", day: "numeric" })} - ${fmtDay(b, loc)}`
+    : `${fmtDay(a, loc)} - ${fmtDay(b, loc)}`
 
 /** Live "order in … / arrives …" card. Inside/Outside Dhaka toggle changes the date, the fee and the truck's route. */
 export default function DeliveryClock({ className = "" }: { className?: string }) {
+  const t = useT()
+  const lang = useLang()
+  const loc = lang === "bn" ? "bn-BD-u-nu-latn" : "en-GB"
   const [zone, setZone] = useState<Zone>("inside")
   const [now, setNow] = useState<Date | null>(null) // null until mounted, so server and client markup match
 
@@ -46,20 +51,20 @@ export default function DeliveryClock({ className = "" }: { className?: string }
     if (!beforeCutoff) ship.setDate(ship.getDate() + 1)
     const a = new Date(ship); a.setDate(a.getDate() + days[0])
     const b = new Date(ship); b.setDate(b.getDate() + days[1])
-    arrives = days[0] === days[1] ? fmtDay(a) : fmtRange(a, b)
+    arrives = days[0] === days[1] ? fmtDay(a, loc) : fmtRange(a, b, loc)
   }
 
   return (
     <div className={`rounded-[28px] border-2 border-blk-ink bg-white p-4 text-blk-ink shadow-[8px_10px_0_rgba(16,32,26,0.28)] small:p-5 ${className}`}>
       <p className="text-[12px] font-black uppercase tracking-[0.14em] text-blk-leaf">
-        {beforeCutoff ? "Order within" : "Order now, ships tomorrow"}
+        {beforeCutoff ? t("Order within", "অর্ডার করুন এর মধ্যে") : t("Order now, ships tomorrow", "এখন অর্ডার করলে কাল পাঠানো হবে")}
       </p>
       <p className="kc-shout mt-1 text-[56px] leading-none tabular-nums small:text-[64px]" aria-live="off">
-        {beforeCutoff ? countdown : "5 PM"}
+        {beforeCutoff ? countdown : t("5 PM", "বিকেল 5টা")}
       </p>
-      <p className="mt-1 text-[14px] font-semibold text-blk-ink/70">{beforeCutoff ? "to ship today" : "orders after 5 PM leave next morning"}</p>
+      <p className="mt-1 text-[14px] font-semibold text-blk-ink/70">{beforeCutoff ? t("to ship today", "তাহলে আজই পাঠানো হবে") : t("orders after 5 PM leave next morning", "বিকেল 5টার পরের অর্ডার পরদিন সকালে যায়")}</p>
 
-      <div role="radiogroup" aria-label="Delivery area" className="mt-4 grid grid-cols-2 gap-1.5 rounded-full bg-blk-paper p-1">
+      <div role="radiogroup" aria-label={t("Delivery area", "ডেলিভারির এলাকা")} className="mt-4 grid grid-cols-2 gap-1.5 rounded-full bg-blk-paper p-1">
         {(["inside", "outside"] as const).map((z) => (
           <button
             key={z}
@@ -69,7 +74,7 @@ export default function DeliveryClock({ className = "" }: { className?: string }
             onClick={() => setZone(z)}
             className={`h-10 rounded-full text-[14px] font-bold transition-colors ${zone === z ? "bg-blk-ink text-white" : "text-blk-ink/70 hover:text-blk-ink"}`}
           >
-            {z === "inside" ? "Inside Dhaka" : "Outside Dhaka"}
+            {z === "inside" ? t("Inside Dhaka", "ঢাকার ভিতরে") : t("Outside Dhaka", "ঢাকার বাইরে")}
           </button>
         ))}
       </div>
@@ -89,21 +94,21 @@ export default function DeliveryClock({ className = "" }: { className?: string }
 
       <dl className="mt-2 grid grid-cols-2 gap-3">
         <div>
-          <dt className="text-[12px] font-bold uppercase tracking-wide text-blk-ink/70">Arrives</dt>
+          <dt className="text-[12px] font-bold uppercase tracking-wide text-blk-ink/70">{t("Arrives", "পৌঁছাবে")}</dt>
           <dd className="whitespace-nowrap text-[16px] font-black leading-tight small:text-[16px]">{arrives}</dd>
-          <dd className="mt-0.5 text-[14px] font-semibold text-blk-ink/70">{daysLabel(days)}</dd>
+          <dd className="mt-0.5 text-[14px] font-semibold text-blk-ink/70">{daysLabel(days, lang)}</dd>
         </div>
         <div className="text-right">
-          <dt className="text-[12px] font-bold uppercase tracking-wide text-blk-ink/70">Delivery</dt>
+          <dt className="text-[12px] font-bold uppercase tracking-wide text-blk-ink/70">{t("Delivery", "ডেলিভারি")}</dt>
           <dd className="text-[16px] font-black leading-tight">৳{fee}</dd>
-          <dd className="mt-0.5 text-[14px] font-semibold text-blk-ink/70">per order</dd>
+          <dd className="mt-0.5 text-[14px] font-semibold text-blk-ink/70">{t("per order", "প্রতি অর্ডারে")}</dd>
         </div>
       </dl>
       {d.freeOver > 0 && (
-        <p className="mt-3 rounded-full bg-blk-lime px-3 py-1.5 text-center text-[14px] font-black">Free delivery over ৳{d.freeOver.toLocaleString("en-IN")}</p>
+        <p className="mt-3 rounded-full bg-blk-lime px-3 py-1.5 text-center text-[14px] font-black">{t(`Free delivery over ৳${d.freeOver.toLocaleString("en-IN")}`, `৳${d.freeOver.toLocaleString("en-IN")}-এর বেশি কিনলে ফ্রি ডেলিভারি`)}</p>
       )}
       <LocalizedClientLink href="/track" className="mt-3 flex h-11 items-center justify-between rounded-full border-2 border-blk-ink px-4 text-[14px] font-black transition-colors hover:bg-blk-ink hover:text-white">
-        Already ordered? Track it <span aria-hidden>→</span>
+        {t("Already ordered? Track it", "অর্ডার করেছেন? ট্র্যাক করুন")} <span aria-hidden>→</span>
       </LocalizedClientLink>
     </div>
   )

@@ -1,5 +1,6 @@
 "use client"
 
+import { useT } from "@lib/i18n/client"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useTransition } from "react"
 
@@ -8,6 +9,7 @@ import { useTransition } from "react"
  * `busy` is a thin bar across the top of the screen: render it anywhere in the component.
  */
 export function useListNav() {
+  const t = useT()
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -21,7 +23,7 @@ export function useListNav() {
   const busy = pending ? (
     <div role="status" className="fixed inset-x-0 top-0 z-[80] h-1 overflow-hidden bg-blk-lime">
       <div className="h-full w-1/3 bg-blk-green motion-safe:animate-[kc-list-busy_1s_ease-in-out_infinite]" />
-      <span className="sr-only">Loading products</span>
+      <span className="sr-only">{t("Loading products", "পণ্য লোড হচ্ছে")}</span>
     </div>
   ) : null
   return { go, busy, pending }

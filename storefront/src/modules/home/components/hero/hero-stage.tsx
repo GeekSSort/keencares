@@ -1,9 +1,10 @@
 "use client"
 
+import { useLang, useT } from "@lib/i18n/client"
 import { CategoryTheme } from "@lib/util/category-theme"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon, IconName } from "@modules/common/icons/kc-icons"
-import { SITE, daysLabel } from "@lib/site"
+import { SITE, daysLabel, hoursLabel } from "@lib/site"
 import QuickAdd from "@modules/products/components/quick-add"
 import Image from "next/image"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -76,6 +77,7 @@ const circle = "relative block rounded-full border-2 border-blk-ink bg-white sha
 /* ------------------------------------------------------------------ */
 
 export default function HeroStage({ featured, cats, deal, bundle }: { featured: HeroProduct[]; cats: CatSlide[]; deal: DealTileData | null; bundle: BundleTileData | null }) {
+  const tr = useT()
   const [i, setI] = useState(0)
   const [paused, setPaused] = useState(false)
   const [reduced, setReduced] = useState(false)
@@ -131,15 +133,15 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
       key: "brand",
       label: "KeenCares",
       theme: GREEN,
-      lines: ["সঠিক পণ্য,", "সঠিক যত্ন"],
-      sub: "Original supplements, health care and beauty from the USA, UK and Korea.",
+      lines: tr(["Right product,", "right care"], ["সঠিক পণ্য,", "সঠিক যত্ন"]),
+      sub: tr("Original supplements, health care and beauty from the USA, UK and Korea.", "আমেরিকা, ইংল্যান্ড ও কোরিয়ার অরিজিনাল সাপ্লিমেন্ট, হেলথকেয়ার ও বিউটি পণ্য।"),
       buy: featured.find((p) => p.variantId),
       actions: (
         <>
           <LocalizedClientLink href="#best-sellers" className={solid}>
-            Shop best sellers <span className={arrow} aria-hidden>→</span>
+            {tr("Shop best sellers", "বেস্ট সেলার কিনুন")} <span className={arrow} aria-hidden>→</span>
           </LocalizedClientLink>
-          <LocalizedClientLink href="/store" className={outline(true)}>Browse all</LocalizedClientLink>
+          <LocalizedClientLink href="/store" className={outline(true)}>{tr("Browse all", "সব পণ্য দেখুন")}</LocalizedClientLink>
         </>
       ),
       visual: stickers(featured),
@@ -157,9 +159,9 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
       actions: (
         <>
           <LocalizedClientLink href={`/categories/${c.handle}`} className={solid}>
-            Shop {c.name} <span className={arrow} aria-hidden>→</span>
+            {tr(`Shop ${c.name}`, `${c.name} কিনুন`)} <span className={arrow} aria-hidden>→</span>
           </LocalizedClientLink>
-          <LocalizedClientLink href="/store" className={outline(dark)}>Browse all</LocalizedClientLink>
+          <LocalizedClientLink href="/store" className={outline(dark)}>{tr("Browse all", "সব পণ্য দেখুন")}</LocalizedClientLink>
         </>
       ),
       visual: stickers(c.products),
@@ -180,7 +182,7 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
   const light = t.fg === "#FFFFFF"
 
   return (
-    <section aria-label="Featured" className="bg-white pb-6 pt-3 small:flex small:min-h-[calc(100dvh-var(--kc-head))] small:flex-col small:pb-[clamp(12px,2vh,40px)]">
+    <section aria-label={tr("Featured", "বাছাই করা")} className="bg-white pb-6 pt-3 small:flex small:min-h-[calc(100dvh-var(--kc-head))] small:flex-col small:pb-[clamp(12px,2vh,40px)]">
       <div className="content-container grid w-full gap-3 small:flex-1 small:grid-cols-12 small:gap-4">
         <div
           ref={stage}
@@ -229,7 +231,7 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
 
           {total > 1 && (
             <div className="relative z-10 flex items-end gap-3 px-5 pb-5 pt-4 xsmall:px-8 small:px-10">
-              <div role="tablist" aria-label="Choose a slide" className="grid flex-1 gap-2 small:gap-3" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
+              <div role="tablist" aria-label={tr("Choose a slide", "স্লাইড বেছে নিন")} className="grid flex-1 gap-2 small:gap-3" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
                 {slides.map((s, n) => (
                   <button key={s.key} role="tab" aria-selected={n === i} aria-label={s.label} onClick={() => setI(n)} className="group py-2 text-left">
                     <span className="block h-1.5 overflow-hidden rounded-full" style={{ background: light ? "rgba(255,255,255,0.28)" : "rgba(16,32,26,0.22)" }}>
@@ -245,7 +247,7 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
               </div>
               <div className="hidden shrink-0 gap-2 small:flex">
                 {([-1, 1] as const).map((d) => (
-                  <button key={d} type="button" onClick={() => go(d)} aria-label={d === 1 ? "Next slide" : "Previous slide"} className={`flex h-11 w-11 items-center justify-center rounded-full border-2 transition-colors ${light ? "border-white hover:bg-white hover:text-blk-ink" : "border-blk-ink hover:bg-blk-ink hover:text-white"}`}>
+                  <button key={d} type="button" onClick={() => go(d)} aria-label={d === 1 ? tr("Next slide", "পরের স্লাইড") : tr("Previous slide", "আগের স্লাইড")} className={`flex h-11 w-11 items-center justify-center rounded-full border-2 transition-colors ${light ? "border-white hover:bg-white hover:text-blk-ink" : "border-blk-ink hover:bg-blk-ink hover:text-white"}`}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden className={d === -1 ? "rotate-180" : ""}>
                       <path d="M5 12h14M13 6l6 6-6 6" />
                     </svg>
@@ -276,11 +278,12 @@ const tile =
   "group relative flex min-h-[260px] flex-col overflow-hidden rounded-[32px] border-2 border-blk-ink p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-[6px_6px_0_rgb(var(--kc-shadow))] small:min-h-0 small:p-6"
 
 function DealTile({ deal, className = "" }: { deal: DealTileData; className?: string }) {
+  const t = useT()
   return (
-    <section aria-label="Today's top deal" className={`${tile} ${className} bg-blk-lime`} data-product-card>
+    <section aria-label={t("Today's top deal", "আজকের সেরা অফার")} className={`${tile} ${className} bg-blk-lime`} data-product-card>
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[20px] font-black leading-tight">Top deal today</h2>
-        <span className="rounded-full bg-blk-ink px-3 py-1 text-[14px] font-black text-blk-lime tabular-nums">Save {deal.save}</span>
+        <h2 className="text-[20px] font-black leading-tight">{t("Top deal today", "আজকের সেরা অফার")}</h2>
+        <span className="rounded-full bg-blk-ink px-3 py-1 text-[14px] font-black text-blk-lime tabular-nums">{t(`Save ${deal.save}`, `${deal.save} সাশ্রয়`)}</span>
       </div>
 
       <LocalizedClientLink href={`/products/${deal.handle}`} className="mt-3 flex flex-1 items-center gap-4">
@@ -301,12 +304,12 @@ function DealTile({ deal, className = "" }: { deal: DealTileData; className?: st
       </LocalizedClientLink>
 
       <div className="mt-3 flex items-center justify-between gap-2">
-        <LocalizedClientLink href="/store?sortBy=price_asc" className="inline-flex min-h-7 items-center text-[14px] font-bold underline-offset-4 hover:underline">More offers →</LocalizedClientLink>
+        <LocalizedClientLink href="/store?sortBy=price_asc" className="inline-flex min-h-7 items-center text-[14px] font-bold underline-offset-4 hover:underline">{t("More offers →", "আরও অফার →")}</LocalizedClientLink>
         {deal.variantId ? (
           <QuickAdd variantId={deal.variantId} title={deal.title} />
         ) : (
           <LocalizedClientLink href={`/products/${deal.handle}`} className="inline-flex h-11 items-center rounded-full bg-blk-ink px-5 text-[14px] font-bold text-white">
-            View deal →
+            {t("View deal →", "অফার দেখুন →")}
           </LocalizedClientLink>
         )}
       </div>
@@ -315,13 +318,14 @@ function DealTile({ deal, className = "" }: { deal: DealTileData; className?: st
 }
 
 function BundleTile({ bundle, className = "" }: { bundle: BundleTileData; className?: string }) {
+  const t = useT()
   return (
     <LocalizedClientLink href="/bundles" className={`${tile} ${className} kc-light bg-blk-ink text-white`}>
       <span aria-hidden className="absolute -bottom-16 -right-16 h-48 w-48 rounded-full bg-blk-green/60 transition-transform duration-700 group-hover:scale-125" />
       <h2 className="kc-shout relative text-[56px] leading-[0.9] text-blk-lime small:text-[64px]">
-        Save {bundle.percent}%
+        {t(`Save ${bundle.percent}%`, `${bundle.percent}% সাশ্রয়`)}
       </h2>
-      <p className="relative mt-1 line-clamp-1 text-[16px] font-semibold text-white/80">when you buy the {bundle.title} bundle</p>
+      <p className="relative mt-1 line-clamp-1 text-[16px] font-semibold text-white/80">{t(`when you buy the ${bundle.title} bundle`, `${bundle.title} কম্বো কিনলে`)}</p>
 
       <div className="relative my-4 flex flex-1 items-center -space-x-5">
         {bundle.images.map((src, n) => (
@@ -343,7 +347,7 @@ function BundleTile({ bundle, className = "" }: { bundle: BundleTileData; classN
           <b className="text-[24px]">{bundle.total}</b> <span className="text-white/55 line-through">{bundle.original}</span>
         </p>
         <span className="flex h-12 shrink-0 items-center gap-2 rounded-full bg-blk-lime px-4 text-[14px] font-black text-blk-ink transition-transform duration-300 group-hover:translate-x-1">
-          {bundle.count > 1 ? `${bundle.count} bundles` : "See bundle"} <span aria-hidden>→</span>
+          {bundle.count > 1 ? t(`${bundle.count} bundles`, `${bundle.count}টি কম্বো`) : t("See bundle", "কম্বো দেখুন")} <span aria-hidden>→</span>
         </span>
       </div>
     </LocalizedClientLink>
@@ -351,11 +355,13 @@ function BundleTile({ bundle, className = "" }: { bundle: BundleTileData; classN
 }
 
 function SupportTile({ className = "" }: { className?: string }) {
+  const t = useT()
+  const lang = useLang()
   return (
-    <section aria-label="Talk to a person" className={`${tile} ${className} kc-light bg-blk-ink text-white`}>
+    <section aria-label={t("Talk to a person", "সরাসরি কথা বলুন")} className={`${tile} ${className} kc-light bg-blk-ink text-white`}>
       <span aria-hidden className="absolute -bottom-16 -right-16 h-48 w-48 rounded-full bg-blk-green/60" />
-      <h2 className="kc-shout relative text-[44px] leading-[0.9] text-blk-lime small:text-[48px]">Not sure what to pick?</h2>
-      <p className="relative mt-3 text-[16px] font-semibold text-white/80">Ask a person. {SITE.hours}.</p>
+      <h2 className="kc-shout relative text-[44px] leading-[0.9] text-blk-lime small:text-[48px]">{t("Not sure what to pick?", "কোনটা নেবেন বুঝছেন না?")}</h2>
+      <p className="relative mt-3 text-[16px] font-semibold text-white/80">{t(`Ask a person. ${hoursLabel()}.`, `আমাদের জিজ্ঞেস করুন। ${hoursLabel(lang)}।`)}</p>
       <div className="relative mt-auto flex flex-wrap gap-2 pt-5">
         <a href={`tel:${SITE.phone}`} className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-lime px-5 text-[16px] font-black text-blk-lime transition-transform hover:-translate-y-0.5 active:translate-y-0.5">
           <Icon name="phone" size={18} /> {SITE.phoneDisplay}
@@ -370,14 +376,14 @@ function SupportTile({ className = "" }: { className?: string }) {
   )
 }
 
-const TRUST: { icon: IconName; t: string; s: string }[] = [
-  { icon: "shield", t: "100% original", s: "authorised importers only" },
-  { icon: "calendar", t: "Fresh expiry", s: "batch & date on every page" },
-  { icon: "cash", t: "Cash on delivery", s: "all 64 districts" },
-  { icon: "return", t: "Easy returns", s: "damaged? replaced free" },
-]
-
 function TrustStrip() {
+  const t = useT()
+  const TRUST: { icon: IconName; t: string; s: string }[] = [
+    { icon: "shield", t: t("100% original", "100% অরিজিনাল"), s: t("authorised importers only", "শুধু অনুমোদিত আমদানিকারক") },
+    { icon: "calendar", t: t("Fresh expiry", "মেয়াদ দেখে দেওয়া"), s: t("batch & date on every page", "প্রতি পেজে ব্যাচ ও তারিখ") },
+    { icon: "cash", t: t("Cash on delivery", "ক্যাশ অন ডেলিভারি"), s: t("all 64 districts", "64 জেলাতেই") },
+    { icon: "return", t: t("Easy returns", "সহজ রিটার্ন"), s: t("damaged? replaced free", "নষ্ট হলে ফ্রি বদল") },
+  ]
   return (
     <div className="content-container mt-4 small:mt-3">
       <ul className="grid grid-cols-2 gap-x-4 gap-y-3 border-y-2 border-blk-ink py-4 small:py-3 medium:flex medium:items-center medium:justify-between">

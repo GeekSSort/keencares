@@ -3,6 +3,7 @@ import Image from "next/image"
 import { notFound } from "next/navigation"
 
 import { listCategories } from "@lib/data/categories"
+import { getT } from "@lib/i18n/server"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { themeFor } from "@lib/util/category-theme"
@@ -49,16 +50,22 @@ export default async function CategoriesPage(props: { params: Promise<{ countryC
   const shown = tiles.filter((t) => t.count > 0)
   const list = shown.length ? shown : tiles
   const spans = evenRowSpans(list.length)
+  const tr = await getT()
+  const links = [
+    { href: "/store", label: tr("All products", "সব পণ্য") },
+    { href: "/bundles", label: tr("Bundles & offers", "কম্বো অফার") },
+    { href: "/track", label: tr("Track order", "অর্ডার ট্র্যাক করুন") },
+  ]
 
   return (
     <div className="bg-blk-paper pb-8 small:bg-transparent small:pb-24">
-      <LargeTitle title="Categories" sub={`${list.length} departments, all original`} />
+      <LargeTitle title={tr("Categories", "ক্যাটাগরি")} sub={tr(`${list.length} departments, all original`, `${list.length}টি বিভাগ, সব অরিজিনাল`)} />
 
       {/* Desktop heading */}
       <div className="content-container hidden pt-14 small:block">
         {/* not an <h1>: the phone title above is the page's one <h1>; this is the same title for wide screens */}
-        <p role="heading" aria-level={1} className="kc-shout text-[96px] text-blk-ink">Categories</p>
-        <p className="mt-2 text-[16px] text-blk-ink/70">Shop original healthcare, supplements, beauty and baby care by department.</p>
+        <p role="heading" aria-level={1} className="kc-shout text-[96px] text-blk-ink">{tr("Categories", "ক্যাটাগরি")}</p>
+        <p className="mt-2 text-[16px] text-blk-ink/70">{tr("Shop original healthcare, supplements, beauty and baby care by department.", "অরিজিনাল হেলথকেয়ার, সাপ্লিমেন্ট, বিউটি ও বেবি কেয়ার পণ্য, বিভাগ ধরে বেছে নিন।")}</p>
       </div>
 
       <div className="content-container pt-1 small:pt-10">
@@ -70,19 +77,15 @@ export default async function CategoriesPage(props: { params: Promise<{ countryC
           ))}
         </ul>
 
-        <ListGroup className="mt-7 small:hidden" title="Shop">
-          <ListRow href="/store" title="All products" icon="grid" tint="bg-blk-green text-white" />
-          <ListRow href="/bundles" title="Bundles & offers" subtitle="Save more when you buy together" icon="gift" tint="bg-blk-lime text-blk-ink" />
-          <ListRow href="/track" title="Track order" icon="truck" tint="bg-blk-green text-white" />
+        <ListGroup className="mt-7 small:hidden" title={tr("Shop", "কেনাকাটা")}>
+          <ListRow href="/store" title={links[0].label} icon="grid" tint="bg-blk-green text-white" />
+          <ListRow href="/bundles" title={links[1].label} subtitle={tr("Save more when you buy together", "একসাথে কিনলে বেশি সাশ্রয়")} icon="gift" tint="bg-blk-lime text-blk-ink" />
+          <ListRow href="/track" title={links[2].label} icon="truck" tint="bg-blk-green text-white" />
         </ListGroup>
 
         {/* Desktop: the same shortcuts as plain links */}
         <div className="mt-12 hidden flex-wrap gap-3 small:flex">
-          {[
-            { href: "/store", label: "All products" },
-            { href: "/bundles", label: "Bundles & offers" },
-            { href: "/track", label: "Track order" },
-          ].map((l) => (
+          {links.map((l) => (
             <LocalizedClientLink
               key={l.href}
               href={l.href}
@@ -97,7 +100,8 @@ export default async function CategoriesPage(props: { params: Promise<{ countryC
   )
 }
 
-function CategoryTile({ tile }: { tile: Tile }) {
+async function CategoryTile({ tile }: { tile: Tile }) {
+  const t = await getT()
   const theme = themeFor(tile.handle)
   const imgs = tile.images.slice(0, 2)
   return (
@@ -108,7 +112,7 @@ function CategoryTile({ tile }: { tile: Tile }) {
     >
       <span className="line-clamp-2 text-[16px] font-extrabold leading-[1.15] tracking-[-0.01em] small:kc-shout small:text-[40px] small:leading-[0.95] small:tracking-normal">{tile.name}</span>
       <span className="mt-0.5 text-[14px] font-semibold small:text-[16px]">
-        {tile.count} {tile.count === 1 ? "product" : "products"}
+        {t(`${tile.count} ${tile.count === 1 ? "product" : "products"}`, `${tile.count}টি পণ্য`)}
       </span>
       <span className="pointer-events-none absolute bottom-3 right-3 flex items-end small:bottom-5 small:right-5" aria-hidden>
         {imgs.map((src, i) => (

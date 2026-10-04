@@ -1,3 +1,4 @@
+import { getT } from "@lib/i18n/server"
 import { listCartPaymentMethods } from "@lib/data/payment"
 import { onlinePaymentsLabel } from "@lib/util/payment-label"
 import { retrieveCart } from "@lib/data/cart"
@@ -6,10 +7,9 @@ import CartTemplate from "@modules/cart/templates"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
-export const metadata: Metadata = {
-  title: "Cart",
-  description: "View your cart",
-  robots: { index: false, follow: false },
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return { title: t("Cart", "ব্যাগ"), description: t("View your cart", "আপনার ব্যাগ দেখুন"), robots: { index: false, follow: false } }
 }
 
 export default async function Cart() {

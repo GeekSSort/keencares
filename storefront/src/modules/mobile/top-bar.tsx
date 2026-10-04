@@ -4,6 +4,8 @@ import { SITE } from "@lib/site"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon } from "@modules/common/icons/kc-icons"
 import BrandLogo from "@modules/layout/components/theme/brand-logo"
+import LangToggle from "@modules/layout/components/theme/lang-toggle"
+import { useT } from "@lib/i18n/client"
 import { useParams, usePathname, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 
@@ -90,6 +92,7 @@ const iconBtn =
 
 function DefaultBar({ back }: { back: boolean }) {
   const goBack = useBack()
+  const t = useT()
   const { collapsed, title } = useTitleCollapsed()
   return (
     <header
@@ -99,7 +102,7 @@ function DefaultBar({ back }: { back: boolean }) {
     >
       <div className="grid h-[52px] grid-cols-[52px_minmax(0,1fr)_52px] items-center px-1">
         {back ? (
-          <button type="button" onClick={goBack} aria-label="Back" className={iconBtn}>
+          <button type="button" onClick={goBack} aria-label={t("Back", "পেছনে যান")} className={iconBtn}>
             <Icon name="back" size={26} />
           </button>
         ) : (
@@ -115,7 +118,7 @@ function DefaultBar({ back }: { back: boolean }) {
             {title}
           </p>
         </div>
-        <a href={`tel:${SITE.phone}`} aria-label={`Call KeenCares, ${SITE.hours}`} className={iconBtn}>
+        <a href={`tel:${SITE.phone}`} aria-label={t("Call KeenCares", "KeenCares-এ কল করুন")} className={iconBtn}>
           <Icon name="phone" size={22} />
         </a>
       </div>
@@ -124,15 +127,19 @@ function DefaultBar({ back }: { back: boolean }) {
 }
 
 function HomeBar() {
+  const t = useT()
   return (
     <>
       {/* installed app / web view: keeps the page from showing through behind the phone's status bar */}
       <div aria-hidden className="fixed inset-x-0 top-0 z-[51] h-[env(safe-area-inset-top)] bg-white small:hidden" />
       <div className="flex h-[calc(56px+env(safe-area-inset-top))] items-center justify-between px-4 pt-[env(safe-area-inset-top)] small:hidden">
         <BrandLogo className="h-9 w-auto" />
-        <a href={`tel:${SITE.phone}`} aria-label={`Call KeenCares, ${SITE.hours}`} className={`${iconBtn} -mr-2`}>
-          <Icon name="phone" size={22} />
-        </a>
+        <div className="flex items-center gap-1">
+          <LangToggle />
+          <a href={`tel:${SITE.phone}`} aria-label={t("Call KeenCares", "KeenCares-এ কল করুন")} className={`${iconBtn} -mr-2`}>
+            <Icon name="phone" size={22} />
+          </a>
+        </div>
       </div>
       <div className="sticky top-[env(safe-area-inset-top)] z-50 bg-white/90 px-4 pb-2.5 pt-1.5 backdrop-blur-xl backdrop-saturate-150 small:hidden">
         <button
@@ -140,7 +147,7 @@ function HomeBar() {
           onClick={() => window.dispatchEvent(new Event("kc:open-search"))}
           className="flex h-12 w-full items-center gap-2 rounded-full border-2 border-blk-ink bg-white pl-4 pr-1 text-left text-[16px] text-blk-ink/70 transition-colors active:bg-blk-paper"
         >
-          <span className="min-w-0 flex-1 truncate">Search vitamin D, sunscreen…</span>
+          <span className="min-w-0 flex-1 truncate">{t("Search vitamin D, sunscreen…", "ভিটামিন ডি, সানস্ক্রিন খুঁজুন…")}</span>
           <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blk-green text-white"><Icon name="search" size={18} /></span>
         </button>
       </div>
@@ -150,6 +157,7 @@ function HomeBar() {
 
 function ProductBar({ bagCount }: { bagCount: number }) {
   const goBack = useBack()
+  const t = useT()
   const [solid, setSolid] = useState(false)
   const [title, setTitle] = useState("")
   useEffect(() => {
@@ -177,16 +185,16 @@ function ProductBar({ bagCount }: { bagCount: number }) {
       }`}
     >
       <div className="flex h-[52px] items-center gap-2 px-3">
-        <button type="button" onClick={goBack} aria-label="Back" className={round}>
+        <button type="button" onClick={goBack} aria-label={t("Back", "পেছনে যান")} className={round}>
           <Icon name="back" size={22} />
         </button>
         <p className={`min-w-0 flex-1 truncate text-center text-[16px] font-semibold transition-opacity duration-200 ${solid ? "opacity-100" : "opacity-0"}`} aria-hidden={!solid}>
           {title}
         </p>
-        <button type="button" onClick={share} aria-label="Share this product" className={round}>
+        <button type="button" onClick={share} aria-label={t("Share this product", "পণ্যটি শেয়ার করুন")} className={round}>
           <Icon name="share" size={20} />
         </button>
-        <LocalizedClientLink href="/cart" aria-label={`Bag, ${bagCount} items`} className={`${round} relative`}>
+        <LocalizedClientLink href="/cart" aria-label={t(`Bag, ${bagCount} items`, `ব্যাগ, ${bagCount}টি পণ্য`)} className={`${round} relative`}>
           <Icon name="bag" size={21} />
           {bagCount > 0 && (
             <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-blk-green px-1 text-center text-[12px] font-bold leading-[18px] text-white">

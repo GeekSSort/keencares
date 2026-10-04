@@ -1,6 +1,7 @@
+import { getLang, getT } from "@lib/i18n/server"
 import { SITE } from "@lib/site"
 import { Icon } from "@modules/common/icons/kc-icons"
-import { FAQ_GROUPS as GROUPS } from "@modules/info/faq-data"
+import { faqGroups } from "@modules/info/faq-data"
 import InfoPage from "@modules/info/info-page"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Metadata } from "next"
@@ -13,6 +14,8 @@ export const metadata: Metadata = {
 
 export default async function FaqPage(props: { params: Promise<{ countryCode: string }> }) {
   const { countryCode } = await props.params
+  const t = await getT()
+  const GROUPS = faqGroups(await getLang())
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -22,16 +25,18 @@ export default async function FaqPage(props: { params: Promise<{ countryCode: st
     <InfoPage
       countryCode={countryCode}
       current="/faq"
-      title="Questions? Answers."
+      title={t("Questions? Answers.", "প্রশ্ন? উত্তর।")}
       bg="bg-blk-lime"
-      intro={<>The things people ask us most. Can&apos;t find yours? <LocalizedClientLink href="/contact" className="font-bold underline underline-offset-4">Contact us</LocalizedClientLink> or call {SITE.phoneDisplay}.</>}
-      bangla={<p>আসল পণ্য, ক্যাশ অন ডেলিভারি, ডেলিভারি সময়, রিটার্ন ও অ্যাকাউন্ট নিয়ে সাধারণ প্রশ্নের উত্তর। আরও জানতে কল করুন {SITE.phoneDisplay}।</p>}
+      intro={t(
+        <>The things people ask us most. Can&apos;t find yours? <LocalizedClientLink href="/contact" className="font-bold underline underline-offset-4">Contact us</LocalizedClientLink> or call {SITE.phoneDisplay}.</>,
+        <>ক্রেতারা যা সবচেয়ে বেশি জানতে চান। আপনার প্রশ্ন নেই? <LocalizedClientLink href="/contact" className="font-bold underline underline-offset-4">আমাদের লিখুন</LocalizedClientLink> অথবা কল করুন {SITE.phoneDisplay}।</>
+      )}
     >
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       {/* phones: grouped expandable rows */}
       <div className="grid gap-7 small:hidden">
         {GROUPS.map((g) => (
-          <section key={g.title}>
+          <section key={g.id}>
             <h2 className="flex items-center gap-2 px-4 pb-1.5 text-[16px] font-semibold text-blk-ink/70">
               <span className={`flex h-[22px] w-[22px] items-center justify-center rounded-[6px] text-blk-ink ${g.bg === "bg-white" ? "bg-blk-ink/10" : g.bg}`}><Icon name={g.icon} size={14} /></span>
               {g.title}
@@ -56,16 +61,16 @@ export default async function FaqPage(props: { params: Promise<{ countryCode: st
         ))}
       </div>
 
-      <nav aria-label="FAQ topics" className="mb-6 hidden flex-wrap gap-2 small:flex">
+      <nav aria-label={t("FAQ topics", "প্রশ্নের বিষয়")} className="mb-6 hidden flex-wrap gap-2 small:flex">
         {GROUPS.map((g) => (
-          <a key={g.title} href={`#faq-${g.title.toLowerCase().replace(/\W+/g, "-")}`} className={`inline-flex h-10 items-center gap-1.5 rounded-full border-2 border-blk-ink px-4 text-[14px] font-bold transition-transform hover:-translate-y-0.5 ${g.bg}`}>
+          <a key={g.id} href={`#faq-${g.id}`} className={`inline-flex h-10 items-center gap-1.5 rounded-full border-2 border-blk-ink px-4 text-[14px] font-bold transition-transform hover:-translate-y-0.5 ${g.bg}`}>
             <Icon name={g.icon} size={16} />{g.title}
           </a>
         ))}
       </nav>
       <div className="hidden gap-8 small:grid">
         {GROUPS.map((g) => (
-          <section key={g.title} id={`faq-${g.title.toLowerCase().replace(/\W+/g, "-")}`} className="scroll-mt-[190px] small:scroll-mt-[170px]">
+          <section key={g.id} id={`faq-${g.id}`} className="scroll-mt-[190px] small:scroll-mt-[170px]">
             <h2 className="mb-3 flex items-center gap-2 text-[28px] font-black">
               <span className={`flex h-10 w-10 items-center justify-center rounded-full border-2 border-blk-ink ${g.bg}`}>
                 <Icon name={g.icon} size={20} />

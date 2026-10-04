@@ -9,6 +9,7 @@ export const SITE = {
   name: "KeenCares",
   tagline: "সুস্থতার সঙ্গী",
   hours: or(process.env.NEXT_PUBLIC_STORE_HOURS, "9 AM – 9 PM, every day"),
+  hoursBn: or(process.env.NEXT_PUBLIC_STORE_HOURS_BN, "সকাল 9টা – রাত 9টা, প্রতিদিন"),
   phone: or(process.env.NEXT_PUBLIC_STORE_PHONE, "+8801621020044"),
   phoneDisplay: or(process.env.NEXT_PUBLIC_STORE_PHONE_DISPLAY, "+88 016210-20044"),
   altPhone: or(process.env.NEXT_PUBLIC_STORE_ALT_PHONE, "+8801886298005"),
@@ -35,6 +36,9 @@ export const SITE = {
   returns: { requestDays: 5, returnDays: 7, damagedHours: 48, refundBusinessDays: 10, cancelHours: 24 },
 }
 
-export const daysLabel = ([a, b]: [number, number]) => (a === b ? `${a} day${a === 1 ? "" : "s"}` : `${a}-${b} days`)
+export const daysLabel = ([a, b]: [number, number], lang: "en" | "bn" = "en") =>
+  lang === "bn" ? `${a === b ? a : `${a}-${b}`} দিন` : a === b ? `${a} day${a === 1 ? "" : "s"}` : `${a}-${b} days`
+/** opening hours in the shopper's language */
+export const hoursLabel = (lang: "en" | "bn" = "en") => (lang === "bn" ? SITE.hoursBn : SITE.hours)
 /** the bare range ("1-2"), for text that brings its own unit, e.g. Bangla */
 export const daysRange = ([a, b]: [number, number]) => (a === b ? `${a}` : `${a}-${b}`)

@@ -1,7 +1,9 @@
+import { Track } from "@modules/layout/components/analytics"
 import { listCartPaymentMethods } from "@lib/data/payment"
 import { onlinePaymentsLabel } from "@lib/util/payment-label"
 import { getBaseURL } from "@lib/util/env"
 import { SITE } from "@lib/site"
+import { getT } from "@lib/i18n/server"
 import React, { Suspense } from "react"
 
 import { getBoughtTogether, getReviews } from "@lib/data/pdp"
@@ -39,6 +41,7 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
   if (!product || !product.id) {
     return notFound()
   }
+  const t = await getT()
 
   const category = product.categories?.[0]
   const theme = themeFor(category?.handle)
@@ -88,20 +91,21 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
   }
 
   const sections = [
-    { id: "details", label: "Details" },
-    ...(videos.length ? [{ id: "videos", label: "Videos", count: videos.length }] : []),
-    { id: "reviews", label: "Reviews", count: reviews.summary.count },
+    { id: "details", label: t("Details", "বিস্তারিত") },
+    ...(videos.length ? [{ id: "videos", label: t("Videos", "ভিডিও"), count: videos.length }] : []),
+    { id: "reviews", label: t("Reviews", "রিভিউ"), count: reviews.summary.count },
   ]
 
   return (
     <>
+      <Track name="ViewContent" ids={[product.id]} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       {/* phones: the app top bar floats over the photo — no breadcrumbs */}
       <div className="content-container hidden pt-5 small:block">
         <Breadcrumbs
           countryCode={countryCode}
           items={[
-            ...(category ? [{ label: category.name, href: `/categories/${category.handle}` }] : [{ label: "Shop", href: "/store" }]),
+            ...(category ? [{ label: category.name, href: `/categories/${category.handle}` }] : [{ label: t("Shop", "সব পণ্য"), href: "/store" }]),
             { label: product.title },
           ]}
         />
@@ -122,7 +126,7 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
             className="-mb-2 small:hidden"
             countryCode={countryCode}
             items={[
-              ...(category ? [{ label: category.name, href: `/categories/${category.handle}` }] : [{ label: "Shop", href: "/store" }]),
+              ...(category ? [{ label: category.name, href: `/categories/${category.handle}` }] : [{ label: t("Shop", "সব পণ্য"), href: "/store" }]),
             ]}
           />
           <ProductInfo
@@ -134,7 +138,7 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
           <Suspense fallback={<ProductActions disabled={true} product={product} region={region} />}>
             <ProductActionsWrapper id={product.id} region={region} />
           </Suspense>
-          <DeliveryBox price={cheapestPrice?.calculated_price_number} online={onlinePaymentsLabel(await listCartPaymentMethods(region.id))} />
+          <DeliveryBox price={cheapestPrice?.calculated_price_number} online={onlinePaymentsLabel(await listCartPaymentMethods(region.id), t)} />
         </div>
       </div>
 
@@ -158,9 +162,9 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
           {videos.length > 0 && (
             <section id="videos" className="scroll-mt-[calc(var(--kc-head)+16px)] pt-8 small:scroll-mt-[220px] small:pt-14">
               <div className="small:hidden">
-                <SectionHead title="Videos" />
+                <SectionHead title={t("Videos", "ভিডিও")} />
               </div>
-              <h2 className="kc-shout mb-6 hidden text-[56px] leading-none small:block">Videos</h2>
+              <h2 className="kc-shout mb-6 hidden text-[56px] leading-none small:block">{t("Videos", "ভিডিও")}</h2>
               <VideoReels videos={videos} poster={product.thumbnail} />
             </section>
           )}
@@ -170,7 +174,7 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
               <MobileReviews productId={product.id} productTitle={product.title} initial={reviews} />
             </div>
             <div className="hidden small:block">
-              <h2 className="kc-shout mb-6 text-[56px] leading-none">Reviews</h2>
+              <h2 className="kc-shout mb-6 text-[56px] leading-none">{t("Reviews", "রিভিউ")}</h2>
               <Reviews productId={product.id} productTitle={product.title} initial={reviews} />
             </div>
           </section>

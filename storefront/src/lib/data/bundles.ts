@@ -5,6 +5,7 @@ import { revalidateTag } from "next/cache"
 import { getOrSetCart } from "./cart"
 import { getCacheTag } from "./cookies"
 import { getRegion } from "./regions"
+import { getT } from "@lib/i18n/server"
 
 export type BundleLine = {
   product_id: string
@@ -50,12 +51,12 @@ export async function listBundles(countryCode: string, filter: { product_id?: st
 export async function addBundleToCart(bundleId: string, countryCode: string) {
   try {
     const cart = await getOrSetCart(countryCode)
-    if (!cart) throw new Error("Couldn't open your bag")
+    if (!cart) throw new Error((await getT())("Couldn't open your bag", "আপনার ব্যাগ খোলা যায়নি"))
     await sdk.client.fetch(`/store/bundles/${bundleId}/add`, { method: "POST", body: { cart_id: cart.id } })
     revalidateTag(await getCacheTag("carts"), { expire: 0 })
     revalidateTag(await getCacheTag("fulfillment"), { expire: 0 })
     return { ok: true, error: null as string | null }
   } catch (e: any) {
-    return { ok: false, error: e?.message || "Couldn't add the bundle" }
+    return { ok: false, error: e?.message || (await getT())("Couldn't add the bundle", "কম্বো যোগ করা যায়নি") }
   }
 }

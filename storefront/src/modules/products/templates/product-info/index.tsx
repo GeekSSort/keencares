@@ -2,6 +2,7 @@ import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Stars from "@modules/products/components/pdp/stars"
 import { Icon } from "@modules/common/icons/kc-icons"
+import { getT } from "@lib/i18n/server"
 
 type ProductInfoProps = {
   product: HttpTypes.StoreProduct
@@ -10,14 +11,17 @@ type ProductInfoProps = {
   sold?: number
 }
 
-const ProductInfo = ({ product, category, rating, sold = 0 }: ProductInfoProps) => {
+const ProductInfo = async ({ product, category, rating, sold = 0 }: ProductInfoProps) => {
+  const t = await getT()
   const highlights = String(product.metadata?.kc_highlights || "")
     .split("\n")
     .map((s) => s.trim())
     .filter(Boolean)
     .slice(0, 6)
 
-  const soldText = sold >= 5 ? `${sold >= 100 ? `${Math.floor(sold / 50) * 50}+` : `${sold}+`} sold` : null
+  const soldCount = sold >= 100 ? `${Math.floor(sold / 50) * 50}+` : `${sold}+`
+  const soldText = sold >= 5 ? t(`${soldCount} sold`, `${soldCount} বিক্রি হয়েছে`) : null
+  const reviewCount = rating ? t(`${rating.count} review${rating.count === 1 ? "" : "s"}`, `${rating.count}টি রিভিউ`) : ""
   const brand = product.collection
     ? { label: product.collection.title, href: `/collections/${product.collection.handle}` }
     : category
@@ -52,7 +56,7 @@ const ProductInfo = ({ product, category, rating, sold = 0 }: ProductInfoProps) 
         )}
         {product.metadata?.kc_origin ? (
           <span className="inline-flex h-8 items-center rounded-full bg-blk-paper px-3.5 text-[14px] font-bold">
-            Imported from {String(product.metadata.kc_origin)}
+            {t(`Imported from ${String(product.metadata.kc_origin)}`, `${String(product.metadata.kc_origin)} থেকে আমদানি`)}
           </span>
         ) : null}
       </div>
@@ -72,12 +76,12 @@ const ProductInfo = ({ product, category, rating, sold = 0 }: ProductInfoProps) 
               <Stars value={rating.average} size={14} />
               <span className="font-semibold text-blk-ink">{rating.average.toFixed(1)}</span>
               <span>
-                ({rating.count} review{rating.count === 1 ? "" : "s"})
+                ({reviewCount})
               </span>
             </>
           ) : (
             <>
-              <span>Be the first to review</span>
+              <span>{t("Be the first to review", "প্রথম রিভিউ দিন")}</span>
             </>
           )}
         </a>
@@ -104,16 +108,16 @@ const ProductInfo = ({ product, category, rating, sold = 0 }: ProductInfoProps) 
             <Stars value={rating.average} size={18} />
             <span>{rating.average.toFixed(1)}</span>
             <span className="text-blk-ink/70 underline-offset-4 group-hover:underline">
-              {rating.count} review{rating.count === 1 ? "" : "s"}
+              {reviewCount}
             </span>
           </a>
         ) : (
-          <a href="#reviews" className="text-blk-ink/70 underline underline-offset-4 hover:text-blk-leaf">Be the first to review</a>
+          <a href="#reviews" className="text-blk-ink/70 underline underline-offset-4 hover:text-blk-leaf">{t("Be the first to review", "প্রথম রিভিউ দিন")}</a>
         )}
         {sold >= 5 && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-blk-lime px-3 py-1">
             <Icon name="flame" size={16} className="shrink-0" />
-            {sold >= 100 ? `${Math.floor(sold / 50) * 50}+` : `${sold}+`} sold
+            {soldText}
           </span>
         )}
         {product.metadata?.kc_net_qty ? <span className="text-blk-ink/70">{String(product.metadata.kc_net_qty)}</span> : null}

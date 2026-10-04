@@ -1,5 +1,8 @@
 "use client"
 
+import { useT } from "@lib/i18n/client"
+import { shelfSubtotal } from "@lib/util/tax"
+
 import { itemCount } from "@lib/util/cart-groups"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
@@ -16,6 +19,7 @@ const isPhone = () => typeof window !== "undefined" && !window.matchMedia("(min-
 
 /** Header bag button + slide-in cart drawer. Opens by itself when something is added. */
 const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [bump, setBump] = useState(0)
@@ -59,7 +63,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
     }
   }, [open])
 
-  const subtotal = Number(cart?.item_subtotal ?? cart?.subtotal ?? 0)
+  const subtotal = shelfSubtotal(cart)
   const currency = cart?.currency_code || "bdt"
 
   return (
@@ -70,13 +74,13 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
         className="relative flex h-11 items-center gap-x-2 rounded-full bg-blk-ink pl-3.5 pr-4 text-[16px] font-semibold text-white transition-colors hover:bg-blk-green"
         data-testid="nav-cart-link"
         data-cart-target
-        aria-label={`Bag, ${total} items`}
+        aria-label={t(`Bag, ${total} items`, `ব্যাগ, ${total}টি পণ্য`)}
         aria-haspopup="dialog"
       >
         <span key={`bump-${bump}`} className={bump ? "motion-safe:animate-kc-bump" : undefined}>
           <BagIcon size={20} />
         </span>
-        <span className="hidden small:inline">Bag</span>
+        <span className="hidden small:inline">{t("Bag", "ব্যাগ")}</span>
         <span key={`count-${total}`} className="min-w-[22px] h-[22px] rounded-full bg-blk-lime px-1.5 text-center text-[12px] leading-[22px] font-bold text-blk-ink motion-safe:animate-kc-pop">
           {total}
         </span>
@@ -84,7 +88,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
 
       {mounted && open && !isPhone() &&
         createPortal(
-          <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label="Your bag" data-testid="nav-cart-dropdown">
+          <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label={t("Your bag", "আপনার ব্যাগ")} data-testid="nav-cart-dropdown">
             <div className="absolute inset-0 bg-[#0A110D]/50 motion-safe:animate-[kc-fade-up_.25s_ease-out]" onClick={() => setOpen(false)} />
             <aside
               ref={sheet}
@@ -107,8 +111,8 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
                 <span className="h-1.5 w-12 rounded-full bg-white/60" aria-hidden />
               </div>
               <header className="flex items-center justify-between border-b-2 border-blk-ink bg-blk-green px-5 py-4 text-white">
-                <p className="kc-shout text-[36px] leading-none">Your bag <span className="text-blk-lime">({total})</span></p>
-                <button ref={closeBtn} onClick={() => setOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white text-[18px] font-black transition-transform hover:rotate-90" aria-label="Close bag"><Icon name="x" size={18} /></button>
+                <p className="kc-shout text-[36px] leading-none">{t("Your bag", "আপনার ব্যাগ")} <span className="text-blk-lime">({total})</span></p>
+                <button ref={closeBtn} onClick={() => setOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white text-[18px] font-black transition-transform hover:rotate-90" aria-label={t("Close bag", "ব্যাগ বন্ধ করুন")}><Icon name="x" size={18} /></button>
               </header>
 
               {cart?.items?.length ? (
@@ -121,14 +125,14 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
                   </div>
                   <footer className="border-t-2 border-blk-ink bg-blk-paper px-5 pb-[max(env(safe-area-inset-bottom),16px)] pt-4">
                     <div className="flex items-baseline justify-between">
-                      <span className="text-[16px] font-bold">Subtotal</span>
+                      <span className="text-[16px] font-bold">{t("Subtotal", "সাবটোটাল")}</span>
                       <span key={subtotal} className="kc-shout text-[32px] motion-safe:animate-kc-pop" data-testid="cart-subtotal">{convertToLocale({ amount: subtotal, currency_code: currency })}</span>
                     </div>
-                    <p className="text-[14px] text-blk-ink/70">Delivery is calculated at checkout.</p>
+                    <p className="text-[14px] text-blk-ink/70">{t("Delivery is calculated at checkout.", "ডেলিভারি চার্জ চেকআউটে যোগ হবে।")}</p>
                     <div className="mt-3 grid grid-cols-[1fr_1.4fr] gap-2">
-                      <LocalizedClientLink href="/cart" className="flex h-[52px] items-center justify-center rounded-full border-2 border-blk-ink bg-white py-3.5 text-[16px] font-bold" data-testid="go-to-cart-button">View bag</LocalizedClientLink>
+                      <LocalizedClientLink href="/cart" className="flex h-[52px] items-center justify-center rounded-full border-2 border-blk-ink bg-white py-3.5 text-[16px] font-bold" data-testid="go-to-cart-button">{t("View bag", "ব্যাগ দেখুন")}</LocalizedClientLink>
                       <LocalizedClientLink href="/checkout" className="flex h-[52px] items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime py-3.5 text-[16px] font-black shadow-[3px_3px_0_rgb(var(--kc-shadow))] transition-transform hover:-translate-y-0.5" data-testid="checkout-button">
-                        Checkout →
+                        {t("Checkout", "চেকআউট")} →
                       </LocalizedClientLink>
                     </div>
                   </footer>
@@ -138,10 +142,10 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
                   <div className="relative">
                     <span className="flex h-28 w-28 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime"><BagIcon size={48} /></span>
                   </div>
-                  <p className="kc-shout mt-6 text-[40px]">Your bag is empty</p>
-                  <p className="mt-1 text-[16px] text-blk-ink/70">Vitamins, skincare, baby care - start with a bestseller.</p>
-                  <LocalizedClientLink href="/store" className="mt-6 inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-blk-ink px-6 font-bold text-white transition-transform hover:-translate-y-0.5">Start shopping</LocalizedClientLink>
-                  <LocalizedClientLink href="/bundles" className="mt-3 text-[14px] font-bold underline underline-offset-4">or see bundle offers</LocalizedClientLink>
+                  <p className="kc-shout mt-6 text-[40px]">{t("Your bag is empty", "আপনার ব্যাগ খালি")}</p>
+                  <p className="mt-1 text-[16px] text-blk-ink/70">{t("Vitamins, skincare, baby care - start with a bestseller.", "ভিটামিন, স্কিনকেয়ার, বেবি কেয়ার - বেস্টসেলার দিয়ে শুরু করুন।")}</p>
+                  <LocalizedClientLink href="/store" className="mt-6 inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-blk-ink px-6 font-bold text-white transition-transform hover:-translate-y-0.5">{t("Start shopping", "কেনাকাটা শুরু করুন")}</LocalizedClientLink>
+                  <LocalizedClientLink href="/bundles" className="mt-3 text-[14px] font-bold underline underline-offset-4">{t("or see bundle offers", "অথবা কম্বো অফার দেখুন")}</LocalizedClientLink>
                 </div>
               )}
             </aside>

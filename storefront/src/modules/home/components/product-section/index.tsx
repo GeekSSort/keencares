@@ -1,10 +1,11 @@
+import { getT } from "@lib/i18n/server"
 import { HttpTypes } from "@medusajs/types"
 import Carousel from "@modules/common/components/carousel"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { SectionHead } from "@modules/mobile/list"
 import ProductPreview from "@modules/products/components/product-preview"
 
-export default function ProductSection({
+export default async function ProductSection({
   id,
   title,
   subtitle,
@@ -24,6 +25,7 @@ export default function ProductSection({
   autoplay?: boolean
 }) {
   if (!products.length) return null
+  const t = await getT()
   const dark = tone === "dark"
 
   const header = (
@@ -46,7 +48,7 @@ export default function ProductSection({
           onDark ? "border-blk-lime text-blk-lime hover:bg-blk-lime hover:text-blk-ink" : "border-blk-ink text-blk-ink hover:bg-blk-ink hover:text-white active:bg-blk-ink active:text-white"
         }`}
       >
-        See all {title.toLowerCase()} <span aria-hidden>→</span>
+        {t(`See all ${title.toLowerCase()}`, "সব দেখুন")} <span aria-hidden>→</span>
       </LocalizedClientLink>
     </div>
   )

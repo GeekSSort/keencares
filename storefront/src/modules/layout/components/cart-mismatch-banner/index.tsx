@@ -1,5 +1,6 @@
 "use client"
 
+import { useT } from "@lib/i18n/client"
 import { transferCart } from "@lib/data/customer"
 import { ExclamationCircleSolid } from "@medusajs/icons"
 import { StoreCart, StoreCustomer } from "@medusajs/types"
@@ -12,7 +13,8 @@ function CartMismatchBanner(props: {
 }) {
   const { customer, cart } = props
   const [isPending, setIsPending] = useState(false)
-  const [actionText, setActionText] = useState("Run transfer again")
+  const t = useT()
+  const actionText = isPending ? t("Transferring..", "আনা হচ্ছে…") : t("Run transfer again", "আবার চেষ্টা করুন")
 
   if (!customer || !!cart.customer_id) {
     return
@@ -21,11 +23,9 @@ function CartMismatchBanner(props: {
   const handleSubmit = async () => {
     try {
       setIsPending(true)
-      setActionText("Transferring..")
 
       await transferCart()
     } catch {
-      setActionText("Run transfer again")
       setIsPending(false)
     }
   }
@@ -35,7 +35,7 @@ function CartMismatchBanner(props: {
       <div className="flex flex-col small:flex-row small:gap-2 gap-1 items-center">
         <span className="flex items-center gap-1">
           <ExclamationCircleSolid className="inline" />
-          Something went wrong when we tried to transfer your cart
+          {t("Something went wrong when we tried to transfer your cart", "আপনার ব্যাগটি অ্যাকাউন্টে আনা যায়নি")}
         </span>
 
         <span>·</span>

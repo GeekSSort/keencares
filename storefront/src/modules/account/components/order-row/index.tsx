@@ -1,3 +1,4 @@
+import { T } from "@lib/i18n"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -13,8 +14,22 @@ export function orderStage(o: HttpTypes.StoreOrder) {
   return { label: "Placed", colour: "bg-blk-paper" }
 }
 
-/** One order as a card: status, photos, total. */
-export default function OrderRow({ order, index = 0 }: { order: HttpTypes.StoreOrder; index?: number }) {
+/** orderStage().label is also a key other code compares against, so it stays English; this is the text to show. */
+export const stageLabel = (label: string, t: T) =>
+  ({
+    Cancelled: t("Cancelled", "বাতিল"),
+    Delivered: t("Delivered", "ডেলিভারি হয়েছে"),
+    "On the way": t("On the way", "পথে আছে"),
+    Confirmed: t("Confirmed", "কনফার্ম হয়েছে"),
+    Placed: t("Placed", "অর্ডার হয়েছে"),
+  })[label] || label
+
+/** "5 Oct 2026 · 2 items" */
+const dateAndCount = (order: HttpTypes.StoreOrder, count: number, t: T) =>
+  `${new Date(order.created_at).toLocaleDateString(t("en-GB", "bn-BD-u-nu-latn"), { day: "numeric", month: "short", year: "numeric" })} · ${t(`${count} item${count === 1 ? "" : "s"}`, `${count}টি পণ্য`)}`
+
+/** One order as a card: status, photos, total. `t` comes from the page (this file has no language of its own). */
+export default function OrderRow({ order, index = 0, t }: { order: HttpTypes.StoreOrder; index?: number; t: T }) {
   const stage = orderStage(order)
   const items = order.items || []
   const count = items.reduce((n, i) => n + Number(i.quantity), 0)
@@ -36,22 +51,22 @@ export default function OrderRow({ order, index = 0 }: { order: HttpTypes.StoreO
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[16px] font-black" data-testid="order-id" data-value={order.display_id}>#{order.display_id}</span>
-          <span className={`rounded-full border-2 border-blk-ink px-2.5 py-0.5 text-[12px] font-black ${stage.colour}`}>{stage.label}</span>
+          <span className={`rounded-full border-2 border-blk-ink px-2.5 py-0.5 text-[12px] font-black ${stage.colour}`}>{stageLabel(stage.label, t)}</span>
         </div>
         <p className="mt-0.5 text-[14px] text-blk-ink/70" data-testid="order-created-date">
-          {new Date(order.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · {count} item{count === 1 ? "" : "s"}
+          {dateAndCount(order, count, t)}
         </p>
       </div>
       <span className="text-right">
         <span className="block text-[16px] font-black" data-testid="order-amount">{convertToLocale({ amount: Number(order.total), currency_code: order.currency_code })}</span>
-        <span className="text-[14px] font-bold text-blk-leaf group-hover:underline">Details →</span>
+        <span className="text-[14px] font-bold text-blk-leaf group-hover:underline">{t("Details →", "বিস্তারিত →")}</span>
       </span>
     </LocalizedClientLink>
   )
 }
 
 /** Phones: one order as an inset-grouped list row (photo, number + status, date, total). */
-export function OrderListRow({ order }: { order: HttpTypes.StoreOrder }) {
+export function OrderListRow({ order, t }: { order: HttpTypes.StoreOrder; t: T }) {
   const stage = orderStage(order)
   const items = order.items || []
   const count = items.reduce((n, i) => n + Number(i.quantity), 0)
@@ -64,11 +79,11 @@ export function OrderListRow({ order }: { order: HttpTypes.StoreOrder }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
-          <span className="text-[16px] font-semibold">Order #{order.display_id}</span>
-          <span className={`rounded-full px-2 py-px text-[12px] font-bold ${stage.colour}`}>{stage.label}</span>
+          <span className="text-[16px] font-semibold">{t("Order", "অর্ডার")} #{order.display_id}</span>
+          <span className={`rounded-full px-2 py-px text-[12px] font-bold ${stage.colour}`}>{stageLabel(stage.label, t)}</span>
         </span>
         <span className="mt-0.5 block text-[14px] text-blk-ink/70">
-          {new Date(order.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })} · {count} item{count === 1 ? "" : "s"}
+          {dateAndCount(order, count, t)}
         </span>
       </span>
       <span className="shrink-0 text-[16px] font-semibold">{convertToLocale({ amount: Number(order.total), currency_code: order.currency_code })}</span>

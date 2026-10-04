@@ -4,6 +4,7 @@ import { themeFor } from "@lib/util/category-theme"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
+import { useT } from "@lib/i18n/client"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
 export type MegaCategory = {
@@ -22,6 +23,7 @@ export default function MegaMenu({ categories }: { categories: MegaCategory[] })
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pathname = usePathname()
+  const tr = useT()
 
   useEffect(() => setOpen(null), [pathname])
 
@@ -55,7 +57,7 @@ export default function MegaMenu({ categories }: { categories: MegaCategory[] })
       onMouseLeave={hide}
       onKeyDown={(e) => e.key === "Escape" && setOpen(null)}
     >
-      <nav aria-label="Categories" className="content-container flex justify-center">
+      <nav aria-label={tr("Categories", "ক্যাটাগরি")} className="content-container flex justify-center">
         <ul className="no-scrollbar relative flex h-14 max-w-full items-center overflow-x-auto medium:gap-1">
           {/* Pill slides to the hovered category and takes its colour */}
           <span
@@ -115,7 +117,7 @@ export default function MegaMenu({ categories }: { categories: MegaCategory[] })
                 href={`/categories/${current.handle}`}
                 className="mt-6 inline-flex h-12 w-fit items-center gap-2 rounded-full bg-blk-ink px-6 text-[16px] font-semibold text-white transition-transform hover:-translate-y-0.5"
               >
-                Shop all {current.count > 0 ? `${current.count} ` : ""}products
+                {current.count > 0 ? tr(`Shop all ${current.count} products`, `${current.count}টি পণ্য সব দেখুন`) : tr("Shop all products", "সব পণ্য দেখুন")}
                 <span aria-hidden>→</span>
               </LocalizedClientLink>
             </div>
@@ -139,7 +141,7 @@ export default function MegaMenu({ categories }: { categories: MegaCategory[] })
             <div className="col-span-3">
               {current.brands.length > 0 && (
                 <>
-                  <p className="text-[14px] font-semibold opacity-80">Brands</p>
+                  <p className="text-[14px] font-semibold opacity-80">{tr("Brands", "ব্র্যান্ড")}</p>
                   <ul className="mt-3 flex flex-wrap gap-2">
                     {current.brands.map((b) => (
                       <li key={b.handle}>

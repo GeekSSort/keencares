@@ -1,3 +1,4 @@
+import { getT } from "@lib/i18n/server"
 import { daysLabel, SITE } from "@lib/site"
 import InfoPage, { InfoSection } from "@modules/info/info-page"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -14,10 +15,11 @@ const UPDATED = "1 October 2026"
 
 export default async function ReturnsPage(props: { params: Promise<{ countryCode: string }> }) {
   const { countryCode } = await props.params
+  const t = await getT()
   const sections: InfoSection[] = [
     {
       id: "eligible",
-      title: "What can be returned",
+      title: t("What can be returned", "কোন পণ্য ফেরত দেওয়া যায়"),
       body: (
         <>
           <p>You can return a product if:</p>
@@ -31,7 +33,7 @@ export default async function ReturnsPage(props: { params: Promise<{ countryCode
     },
     {
       id: "not-returnable",
-      title: "What can't be returned",
+      title: t("What can't be returned", "কোন পণ্য ফেরত নেওয়া হয় না"),
       body: (
         <>
           <p>For your safety and other customers&apos;, these can&apos;t be returned unless they arrived damaged, wrong or expired:</p>
@@ -46,7 +48,7 @@ export default async function ReturnsPage(props: { params: Promise<{ countryCode
     },
     {
       id: "damaged",
-      title: "Damaged, wrong or expired item",
+      title: t("Damaged, wrong or expired item", "নষ্ট, ভুল বা মেয়াদোত্তীর্ণ পণ্য"),
       body: (
         <>
           <p>Best of all, check the parcel in front of the rider and refuse it if something is wrong - you pay nothing.</p>
@@ -56,7 +58,7 @@ export default async function ReturnsPage(props: { params: Promise<{ countryCode
     },
     {
       id: "how",
-      title: "How to return",
+      title: t("How to return", "কীভাবে ফেরত দেবেন"),
       body: (
         <ol>
           <li>Send a message on the <LocalizedClientLink href="/contact">Contact page</LocalizedClientLink> (topic &ldquo;Return / refund&rdquo;) or call {SITE.phoneDisplay}. You&apos;ll get a ticket number by SMS.</li>
@@ -68,14 +70,14 @@ export default async function ReturnsPage(props: { params: Promise<{ countryCode
     },
     {
       id: "shipping",
-      title: "Return delivery cost",
+      title: t("Return delivery cost", "ফেরত পাঠানোর খরচ"),
       body: (
         <p>If the return is because of our mistake (damaged, wrong or expired item), we pay all delivery costs. For a change of mind, you pay the return delivery and the original delivery fee is not refunded.</p>
       ),
     },
     {
       id: "refunds",
-      title: "Refunds",
+      title: t("Refunds", "রিফান্ড"),
       body: (
         <>
           <p>Approved refunds are made within <b>{R.refundBusinessDays} working days</b> after we receive the returned item:</p>
@@ -89,7 +91,7 @@ export default async function ReturnsPage(props: { params: Promise<{ countryCode
     },
     {
       id: "cancel",
-      title: "Cancelling an order",
+      title: t("Cancelling an order", "অর্ডার বাতিল"),
       body: (
         <p>You can cancel any time before the order is handed to the courier - use the confirm/cancel link in your SMS, or call us. Requests later than {R.cancelHours} hours after ordering may already be on the way. Prepaid orders that are cancelled are refunded in full.</p>
       ),
@@ -100,10 +102,10 @@ export default async function ReturnsPage(props: { params: Promise<{ countryCode
     <InfoPage
       countryCode={countryCode}
       current="/returns"
-      title="Return & refund"
+      title={t("Return & refund", "রিটার্ন ও রিফান্ড")}
       bg="bg-blk-lime"
-      updated={UPDATED}
-      intro={<>Something not right? Check your parcel in front of the rider - and if a problem shows up later, we&apos;ll put it right.</>}
+      updated={t(UPDATED, "1 অক্টোবর 2026")}
+      intro={t("Something not right? Check your parcel in front of the rider - and if a problem shows up later, we'll put it right.", "কিছু ঠিক নেই? রাইডারের সামনেই পার্সেল দেখে নিন। পরে সমস্যা ধরা পড়লেও আমরা ঠিক করে দেব।")}
       bangla={
         <ul className="list-disc pl-5">
           <li>ডেলিভারির {R.requestDays} দিনের মধ্যে রিটার্নের অনুরোধ করুন; পণ্য অব্যবহৃত ও সিল-বন্ধ থাকতে হবে।</li>

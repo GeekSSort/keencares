@@ -1,5 +1,6 @@
 "use client"
 
+import { useT } from "@lib/i18n/client"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon } from "@modules/common/icons/kc-icons"
 import Sheet from "@modules/mobile/sheet"
@@ -8,10 +9,10 @@ import { useCallback, useState } from "react"
 
 import { SortOptions } from "./sort-products"
 
-export const PHONE_SORT_OPTIONS: { value: SortOptions; label: string; short: string }[] = [
-  { value: "created_at", label: "Newest", short: "Newest" },
-  { value: "price_asc", label: "Price: low to high", short: "Price ↑" },
-  { value: "price_desc", label: "Price: high to low", short: "Price ↓" },
+export const PHONE_SORT_OPTIONS: { value: SortOptions; label: [string, string]; short: [string, string] }[] = [
+  { value: "created_at", label: ["Newest", "নতুন আগে"], short: ["Newest", "নতুন"] },
+  { value: "price_asc", label: ["Price: low to high", "দাম: কম থেকে বেশি"], short: ["Price ↑", "দাম ↑"] },
+  { value: "price_desc", label: ["Price: high to low", "দাম: বেশি থেকে কম"], short: ["Price ↓", "দাম ↓"] },
 ]
 
 const chip =
@@ -33,6 +34,7 @@ export default function MobileSortBar({
   brands?: { handle: string; title: string }[]
   activeBrand?: string
 }) {
+  const t = useT()
   const { go, busy } = useListNav()
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
@@ -70,7 +72,7 @@ export default function MobileSortBar({
           data-testid="mobile-sort-chip"
         >
           <Icon name="sort" size={16} />
-          {current.short}
+          {t(...current.short)}
           <Icon name="down" size={14} className="opacity-70" />
         </button>
         {brands.length > 1 && (
@@ -82,7 +84,7 @@ export default function MobileSortBar({
             data-testid="mobile-brand-chip"
           >
             <Icon name="sliders" size={16} />
-            <span className="max-w-[140px] truncate">{brand ? brand.title : "Brand"}</span>
+            <span className="max-w-[140px] truncate">{brand ? brand.title : t("Brand", "ব্র্যান্ড")}</span>
             <Icon name="down" size={14} className="opacity-70" />
           </button>
         )}
@@ -93,8 +95,8 @@ export default function MobileSortBar({
         ))}
       </div>
 
-      <Sheet open={open} onClose={close} title="Sort by">
-        <div role="radiogroup" aria-label="Sort by" className="overflow-hidden rounded-2xl bg-blk-paper [&>*+*]:border-t [&>*+*]:border-blk-ink/10">
+      <Sheet open={open} onClose={close} title={t("Sort by", "সাজান")}>
+        <div role="radiogroup" aria-label={t("Sort by", "সাজান")} className="overflow-hidden rounded-2xl bg-blk-paper [&>*+*]:border-t [&>*+*]:border-blk-ink/10">
           {PHONE_SORT_OPTIONS.map((o) => {
             const on = o.value === sortBy
             return (
@@ -106,7 +108,7 @@ export default function MobileSortBar({
                 onClick={() => choose(o.value)}
                 className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left text-[16px] transition-colors active:bg-blk-ink/5"
               >
-                <span className={`flex-1 ${on ? "font-semibold" : ""}`}>{o.label}</span>
+                <span className={`flex-1 ${on ? "font-semibold" : ""}`}>{t(...o.label)}</span>
                 {on && <Icon name="check" size={20} className="text-blk-leaf" />}
               </button>
             )
@@ -114,9 +116,9 @@ export default function MobileSortBar({
         </div>
       </Sheet>
 
-      <Sheet open={brandOpen} onClose={closeBrand} title="Brand">
-        <div role="radiogroup" aria-label="Brand" className="max-h-[60svh] overflow-y-auto rounded-2xl bg-blk-paper [&>*+*]:border-t [&>*+*]:border-blk-ink/10">
-          {[{ handle: "", title: "All brands" }, ...brands].map((b) => {
+      <Sheet open={brandOpen} onClose={closeBrand} title={t("Brand", "ব্র্যান্ড")}>
+        <div role="radiogroup" aria-label={t("Brand", "ব্র্যান্ড")} className="max-h-[60svh] overflow-y-auto rounded-2xl bg-blk-paper [&>*+*]:border-t [&>*+*]:border-blk-ink/10">
+          {[{ handle: "", title: t("All brands", "সব ব্র্যান্ড") }, ...brands].map((b) => {
             const on = (activeBrand ?? "") === b.handle
             return (
               <button

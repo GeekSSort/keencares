@@ -1,6 +1,7 @@
 "use client"
 
 import { addBundleToCart, Bundle } from "@lib/data/bundles"
+import { useT } from "@lib/i18n/client"
 import { convertToLocale } from "@lib/util/money"
 import { flyToCart } from "@lib/util/fly-to-cart"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -21,6 +22,7 @@ export const BUNDLE_THEME: Record<string, { bg: string; fg: string; chip: string
 
 /** One bundle: stacked product photos, the maths (normal vs bundle price) and "Add bundle". */
 export default function BundleCard({ bundle, currency = "bdt", compact = false }: { bundle: Bundle; currency?: string; compact?: boolean }) {
+  const tr = useT()
   const { countryCode } = useParams() as { countryCode: string }
   const t = BUNDLE_THEME[bundle.theme] || BUNDLE_THEME.green
   const [state, setState] = useState<"idle" | "adding" | "done" | "error">("idle")
@@ -46,7 +48,7 @@ export default function BundleCard({ bundle, currency = "bdt", compact = false }
           {bundle.description && <p className="mt-1.5 text-[16px] font-medium opacity-85 line-clamp-2">{bundle.description}</p>}
         </div>
         <span className="flex h-16 w-16 shrink-0 rotate-6 flex-col items-center justify-center rounded-full border-2 border-blk-ink bg-white text-blk-ink transition-transform duration-500 group-hover:rotate-[-6deg] group-hover:scale-110">
-          <span className="text-[12px] font-black uppercase leading-none">Save</span>
+          <span className="text-[12px] font-black uppercase leading-none">{tr("Save", "ছাড়")}</span>
           <span className="text-[18px] font-black leading-none">{bundle.saving_percent}%</span>
         </span>
       </div>
@@ -86,11 +88,11 @@ export default function BundleCard({ bundle, currency = "bdt", compact = false }
           disabled={state === "adding" || !bundle.available}
           className="inline-flex h-[52px] items-center justify-center gap-2 rounded-full border-2 border-blk-ink bg-white px-6 py-3.5 text-[16px] font-black text-blk-ink small:shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-60"
         >
-          {!bundle.available ? "Out of stock" : state === "adding" ? "Adding…" : state === "done" ? <><Icon name="check" size={18} className="shrink-0" />Bundle added</> : "Add bundle"}
+          {!bundle.available ? tr("Out of stock", "স্টক শেষ") : state === "adding" ? tr("Adding…", "যোগ হচ্ছে…") : state === "done" ? <><Icon name="check" size={18} className="shrink-0" />{tr("Bundle added", "কম্বো যোগ হয়েছে")}</> : tr("Add bundle", "কম্বো নিন")}
         </button>
       </div>
       {state === "error" && <p role="alert" className="mt-2 rounded-full bg-white px-3 py-1 text-[14px] font-bold text-red-700">{msg}</p>}
-      <p className="mt-3 text-[12px] font-semibold opacity-70">You save {money(bundle.saving)}</p>
+      <p className="mt-3 text-[12px] font-semibold opacity-70">{tr(`You save ${money(bundle.saving)}`, `${money(bundle.saving)} সাশ্রয়`)}</p>
     </div>
   )
 }

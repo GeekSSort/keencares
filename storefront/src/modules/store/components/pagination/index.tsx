@@ -1,6 +1,7 @@
 "use client"
 
 import { clx } from "@medusajs/ui"
+import { useT } from "@lib/i18n/client"
 import { Icon } from "@modules/common/icons/kc-icons"
 import { useListNav } from "@modules/store/components/list-nav"
 import { usePathname, useSearchParams } from "next/navigation"
@@ -14,6 +15,7 @@ export function Pagination({
   totalPages: number
   'data-testid'?: string
 }) {
+  const t = useT()
   const { go, busy } = useListNav()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -52,7 +54,7 @@ export function Pagination({
       <a
         key={p}
         href={hrefFor(p)}
-        aria-label={`Page ${label}`}
+        aria-label={t(`Page ${label}`, `পাতা ${label}`)}
         className={className}
         onClick={(e) => {
           if (e.metaKey || e.ctrlKey || e.shiftKey) return // let "open in new tab" work
@@ -133,26 +135,26 @@ export function Pagination({
     <>
       {busy}
       {/* Phones: big previous / next buttons */}
-      <nav className="mt-8 flex w-full items-center justify-between gap-3 small:hidden" aria-label="Pagination">
+      <nav className="mt-8 flex w-full items-center justify-between gap-3 small:hidden" aria-label={t("Pagination", "পাতা বদলান")}>
         <button type="button" className={`${step} bg-blk-paper text-blk-ink`} disabled={page <= 1} onClick={() => handlePageChange(page - 1)}>
           <Icon name="back" size={18} />
-          Previous
+          {t("Previous", "আগের")}
         </button>
         <span className="text-[14px] tabular-nums text-blk-ink/70">
-          {page} of {totalPages}
+          {t(`${page} of ${totalPages}`, `${totalPages}-এর ${page}`)}
         </span>
         <button type="button" className={`${step} bg-blk-ink text-white`} disabled={page >= totalPages} onClick={() => handlePageChange(page + 1)}>
-          Next
+          {t("Next", "পরের")}
           <Icon name="forward" size={18} />
         </button>
       </nav>
       <div className="hidden justify-center w-full mt-12 small:flex">
         <div className="flex items-center gap-1.5" data-testid={dataTestid}>
-          <button type="button" aria-label="Previous page" className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink transition-colors hover:bg-blk-ink hover:text-white disabled:pointer-events-none disabled:opacity-30" disabled={page <= 1} onClick={() => handlePageChange(page - 1)}>
+          <button type="button" aria-label={t("Previous page", "আগের পাতা")} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink transition-colors hover:bg-blk-ink hover:text-white disabled:pointer-events-none disabled:opacity-30" disabled={page <= 1} onClick={() => handlePageChange(page - 1)}>
             <Icon name="back" size={18} />
           </button>
           {renderPageButtons()}
-          <button type="button" aria-label="Next page" className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink transition-colors hover:bg-blk-ink hover:text-white disabled:pointer-events-none disabled:opacity-30" disabled={page >= totalPages} onClick={() => handlePageChange(page + 1)}>
+          <button type="button" aria-label={t("Next page", "পরের পাতা")} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink transition-colors hover:bg-blk-ink hover:text-white disabled:pointer-events-none disabled:opacity-30" disabled={page >= totalPages} onClick={() => handlePageChange(page + 1)}>
             <Icon name="forward" size={18} />
           </button>
         </div>

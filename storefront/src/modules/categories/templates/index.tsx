@@ -3,6 +3,7 @@ import { Suspense } from "react"
 
 import InteractiveLink from "@modules/common/components/interactive-link"
 import SkeletonProductGrid from "@modules/skeletons/templates/skeleton-product-grid"
+import { getT } from "@lib/i18n/server"
 import RefinementList from "@modules/store/components/refinement-list"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 import PaginatedProducts from "@modules/store/templates/paginated-products"
@@ -59,6 +60,8 @@ export default async function CategoryTemplate({
     .catch(() => [])
   const activeBrand = brands.length ? await listCollections({ fields: "id,handle", limit: "100" }).then(({ collections }) => collections.find((c) => c.handle === brand)).catch(() => undefined) : undefined
 
+  const t = await getT()
+
   return (
     <>
     <div className="content-container pt-3 small:hidden [&_ol]:justify-center">
@@ -67,7 +70,7 @@ export default async function CategoryTemplate({
     {/* Phone: large title (the top bar has the back button) */}
     <LargeTitle
       title={category.name}
-      sub={count != null ? `${count} ${count === 1 ? "product" : "products"}` : undefined}
+      sub={count != null ? t(`${count} ${count === 1 ? "product" : "products"}`, `${count}টি পণ্য`) : undefined}
     />
     {/* Desktop: colour-block banner in the category's colour */}
     <section className="hidden border-b-2 border-blk-ink small:block" style={{ background: theme.bg, color: theme.fg }}>

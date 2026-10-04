@@ -2,6 +2,8 @@ import { Suspense } from "react"
 
 import BrandLogo from "@modules/layout/components/theme/brand-logo"
 import ThemeToggle from "@modules/layout/components/theme/theme-toggle"
+import LangToggle from "@modules/layout/components/theme/lang-toggle"
+import { getT } from "@lib/i18n/server"
 import { listCategories } from "@lib/data/categories"
 import { listProducts } from "@lib/data/products"
 import { themeFor } from "@lib/util/category-theme"
@@ -56,7 +58,8 @@ async function getMenu(): Promise<MegaCategory[]> {
 }
 
 export default async function Nav() {
-  const menu = await getMenu()
+  const [menu, tr] = await Promise.all([getMenu(), getT()])
+  const home = tr("KeenCares home", "KeenCares হোম")
 
   return (
     <HideOnScroll>
@@ -68,13 +71,13 @@ export default async function Nav() {
               <SideMenu categories={menu.map((c) => ({ name: c.name, handle: c.handle }))} />
               <MobileSearch />
             </div>
-            <LocalizedClientLink href="/" className="group hidden shrink-0 small:block" data-testid="nav-store-link" aria-label="KeenCares home">
+            <LocalizedClientLink href="/" className="group hidden shrink-0 small:block" data-testid="nav-store-link" aria-label={home}>
               <BrandLogo className="h-12 w-auto max-w-none origin-left transition-transform duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] motion-safe:group-hover:-rotate-3 motion-safe:group-hover:scale-105" />
             </LocalizedClientLink>
           </div>
 
           {/* phones: logo in the middle; desktop: big search */}
-          <LocalizedClientLink href="/" className="small:hidden justify-self-center" aria-label="KeenCares home">
+          <LocalizedClientLink href="/" className="small:hidden justify-self-center" aria-label={home}>
             <BrandLogo className="h-9 w-auto" />
           </LocalizedClientLink>
           <div className="hidden small:block w-full">
@@ -86,14 +89,15 @@ export default async function Nav() {
               href="/bundles"
               className="hidden small:inline-flex -rotate-2 items-center rounded-full bg-blk-lime px-3 py-1 text-[14px] font-black transition-transform hover:rotate-2 hover:scale-105 motion-safe:hover:animate-kc-wiggle"
             >
-              Bundles
+              {tr("Bundles", "কম্বো অফার")}
             </LocalizedClientLink>
             <LocalizedClientLink
               href="/blog"
               className="hidden small:inline-flex items-center py-2 text-[16px] font-semibold hover:text-blk-leaf relative after:absolute after:inset-x-0 after:bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-blk-green after:transition-transform after:duration-300 hover:after:scale-x-100"
             >
-              Blog
+              {tr("Blog", "ব্লগ")}
             </LocalizedClientLink>
+            <LangToggle />
             <ThemeToggle />
             <LocalizedClientLink
               className="group hidden small:flex items-center gap-x-2 py-2 text-[16px] font-semibold hover:text-blk-leaf relative after:absolute after:inset-x-0 after:bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-blk-green after:transition-transform after:duration-300 hover:after:scale-x-100"
@@ -101,13 +105,13 @@ export default async function Nav() {
               data-testid="nav-account-link"
             >
               <span className="transition-transform duration-300 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:scale-110"><UserIcon /></span>
-              <span>Account</span>
+              <span>{tr("Account", "অ্যাকাউন্ট")}</span>
             </LocalizedClientLink>
             <Suspense
               fallback={
                 <LocalizedClientLink href="/cart" className="flex items-center gap-x-2" data-testid="nav-cart-link">
                   <BagIcon />
-                  <span className="sr-only">Bag</span>
+                  <span className="sr-only">{tr("Bag", "ব্যাগ")}</span>
                 </LocalizedClientLink>
               }
             >

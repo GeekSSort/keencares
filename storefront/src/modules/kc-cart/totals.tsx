@@ -1,12 +1,18 @@
+"use client"
+
+import { useT } from "@lib/i18n/client"
 import { convertToLocale } from "@lib/util/money"
+import { shelfSubtotal, taxLine } from "@lib/util/tax"
 import { HttpTypes } from "@medusajs/types"
 
 /** Subtotal / delivery / savings / total. */
 export default function Totals({ cart, showShipping = true }: { cart: HttpTypes.StoreCart; showShipping?: boolean }) {
+  const t = useT()
   const c = cart.currency_code
   const money = (n: number) => convertToLocale({ amount: n, currency_code: c })
   const compare = (cart.items || []).reduce((s, i: any) => s + Number(i.compare_at_unit_price || i.unit_price) * Number(i.quantity), 0)
-  const itemSub = Number(cart.item_subtotal ?? cart.subtotal ?? 0)
+  const itemSub = shelfSubtotal(cart)
+  const tax = taxLine(cart)
   const priceSavings = Math.max(0, compare - itemSub)
   const discount = Number(cart.discount_total || 0)
   const hasShipping = (cart.shipping_methods || []).length > 0
@@ -14,22 +20,25 @@ export default function Totals({ cart, showShipping = true }: { cart: HttpTypes.
   return (
     <div className="grid gap-2 text-[16px]">
       <dl className="grid gap-2" data-testid="cart-totals">
-        <div className="flex justify-between"><dt className="text-blk-ink/70">Items</dt><dd className="font-bold" data-testid="cart-subtotal">{money(compare || itemSub)}</dd></div>
-        {priceSavings > 0 && <div className="flex justify-between text-blk-leaf"><dt>Offers &amp; bundles</dt><dd className="font-bold">−{money(priceSavings)}</dd></div>}
-        {discount > 0 && <div className="flex justify-between text-blk-leaf"><dt>Promo code</dt><dd className="font-bold" data-testid="cart-discount">−{money(discount)}</dd></div>}
+        <div className="flex justify-between"><dt className="text-blk-ink/70">{t("Items", "পণ্যের দাম")}</dt><dd className="font-bold" data-testid="cart-subtotal">{money(compare || itemSub)}</dd></div>
+        {priceSavings > 0 && <div className="flex justify-between text-blk-leaf"><dt>{t("Offers & bundles", "অফার ও কম্বো")}</dt><dd className="font-bold">−{money(priceSavings)}</dd></div>}
+        {discount > 0 && <div className="flex justify-between text-blk-leaf"><dt>{t("Promo code", "প্রোমো কোড")}</dt><dd className="font-bold" data-testid="cart-discount">−{money(discount)}</dd></div>}
         {showShipping && (
           <div className="flex justify-between">
-            <dt className="text-blk-ink/70">Delivery</dt>
-            <dd className="font-bold" data-testid="cart-shipping">{hasShipping ? (shipping ? money(shipping) : <span className="text-blk-leaf">Free</span>) : <span className="text-blk-ink/70 font-semibold">At checkout</span>}</dd>
+            <dt className="text-blk-ink/70">{t("Delivery", "ডেলিভারি")}</dt>
+            <dd className="font-bold" data-testid="cart-shipping">{hasShipping ? (shipping ? money(shipping) : <span className="text-blk-leaf">{t("Free", "ফ্রি")}</span>) : <span className="text-blk-ink/70 font-semibold">{t("At checkout", "চেকআউটে")}</span>}</dd>
           </div>
         )}
+        {/* tax added on top is a line of its own; tax already inside the prices is only mentioned under the total */}
+        {tax && !tax.included && <div className="flex justify-between"><dt className="text-blk-ink/70">{tax.name}</dt><dd className="font-bold" data-testid="cart-taxes">{money(tax.amount)}</dd></div>}
         <div className="mt-1 flex items-baseline justify-between border-t-2 border-blk-ink pt-3">
-          <dt className="text-[16px] font-black">Total</dt>
+          <dt className="text-[16px] font-black">{t("Total", "মোট")}</dt>
           <dd key={Number(cart.total)} className="kc-shout text-[32px] leading-none motion-safe:animate-kc-pop small:text-[36px]" data-testid="cart-total">{money(Number(cart.total))}</dd>
         </div>
       </dl>
+      {tax?.included && <p className="text-right text-[14px] text-blk-ink/70" data-testid="cart-taxes">{t(`Includes ${tax.name} ${money(tax.amount)}`, `${tax.name} ${money(tax.amount)} সহ`)}</p>}
       {priceSavings + discount > 0 && (
-        <p className="rounded-full bg-blk-lime px-3 py-1.5 text-center text-[14px] font-black motion-safe:animate-kc-fade-up">You save {money(priceSavings + discount)} on this order</p>
+        <p className="rounded-full bg-blk-lime px-3 py-1.5 text-center text-[14px] font-black motion-safe:animate-kc-fade-up">{t(`You save ${money(priceSavings + discount)} on this order`, `এই অর্ডারে আপনার সাশ্রয় ${money(priceSavings + discount)}`)}</p>
       )}
     </div>
   )

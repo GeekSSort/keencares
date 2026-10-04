@@ -1,4 +1,5 @@
 import { listBlogPosts } from "@lib/data/blog"
+import { getT } from "@lib/i18n/server"
 import PostCard, { PostRow, tagColour } from "@modules/blog/components/post-card"
 import { LargeTitle } from "@modules/mobile/list"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -24,6 +25,7 @@ const PAGE = 9
 
 export default async function BlogIndex(props: { searchParams: Promise<{ tag?: string; page?: string }> }) {
   const { tag, page } = await props.searchParams
+  const tr = await getT()
   const pageNum = Math.max(1, Number(page) || 1)
   const [{ posts, count }, { posts: recent }] = await Promise.all([
     listBlogPosts({ tag, limit: PAGE, offset: (pageNum - 1) * PAGE }),
@@ -45,10 +47,10 @@ export default async function BlogIndex(props: { searchParams: Promise<{ tag?: s
     <>
       {/* phones: large title + a sideways topic scroller */}
       <div className="small:hidden">
-        <LargeTitle title={tag ? `#${tag}` : "Blog"} sub="Guides on supplements, skincare, baby care and everyday health." />
+        <LargeTitle title={tag ? `#${tag}` : tr("Blog", "ব্লগ")} sub={tr("Guides on supplements, skincare, baby care and everyday health.", "সাপ্লিমেন্ট, স্কিন কেয়ার, বেবি কেয়ার ও প্রতিদিনের স্বাস্থ্য নিয়ে লেখা।")} />
         {tags.length > 0 && (
-          <nav aria-label="Topics" className="no-scrollbar flex snap-x gap-2 overflow-x-auto scroll-px-4 px-4 pb-1 pt-1">
-            <LocalizedClientLink href={href()} className={`inline-flex h-9 shrink-0 snap-start items-center rounded-full px-4 text-[14px] font-semibold ${!tag ? "bg-blk-ink text-white" : "bg-blk-paper"}`}>All</LocalizedClientLink>
+          <nav aria-label={tr("Topics", "বিষয়")} className="no-scrollbar flex snap-x gap-2 overflow-x-auto scroll-px-4 px-4 pb-1 pt-1">
+            <LocalizedClientLink href={href()} className={`inline-flex h-9 shrink-0 snap-start items-center rounded-full px-4 text-[14px] font-semibold ${!tag ? "bg-blk-ink text-white" : "bg-blk-paper"}`}>{tr("All", "সব")}</LocalizedClientLink>
             {tags.map((t) => (
               <LocalizedClientLink key={t} href={href(t)} aria-current={tag === t ? "page" : undefined} className={`inline-flex h-9 shrink-0 snap-start items-center rounded-full px-4 text-[14px] font-semibold ${tag === t ? "bg-blk-ink text-white" : "bg-blk-paper"}`}>
                 {t}
@@ -60,19 +62,19 @@ export default async function BlogIndex(props: { searchParams: Promise<{ tag?: s
       <section className="hidden border-b-2 border-blk-ink bg-blk-green text-white small:block">
         <div className="content-container pb-10 pt-4 small:py-16">
           {/* not an <h1>: the phone title above is the page's one <h1>; this is the same title for wide screens */}
-          <p role="heading" aria-level={1} className="kc-shout text-[80px] small:text-[160px]">Blog</p>
+          <p role="heading" aria-level={1} className="kc-shout text-[80px] small:text-[160px]">{tr("Blog", "ব্লগ")}</p>
           <p className="mt-3 max-w-xl text-[16px] small:text-[20px] font-medium text-white">
-            Guides on supplements, skincare, baby care and everyday health, written by the KeenCares team.
+            {tr("Guides on supplements, skincare, baby care and everyday health, written by the KeenCares team.", "সাপ্লিমেন্ট, স্কিন কেয়ার, বেবি কেয়ার ও প্রতিদিনের স্বাস্থ্য নিয়ে KeenCares টিমের লেখা।")}
           </p>
           {tags.length > 0 && (
-            <nav aria-label="Topics" className="mt-8 flex flex-wrap gap-2">
+            <nav aria-label={tr("Topics", "বিষয়")} className="mt-8 flex flex-wrap gap-2">
               <LocalizedClientLink
                 href={href()}
                 className={`inline-flex h-10 items-center rounded-full border-2 px-4 text-[14px] font-bold transition-transform hover:-translate-y-0.5 ${
                   !tag ? "border-white bg-white text-blk-ink" : "border-white/60 text-white"
                 }`}
               >
-                All topics
+                {tr("All topics", "সব বিষয়")}
               </LocalizedClientLink>
               {tags.map((t) => (
                 <LocalizedClientLink
@@ -93,15 +95,15 @@ export default async function BlogIndex(props: { searchParams: Promise<{ tag?: s
       <div className="content-container pb-10 pt-4 small:py-16">
         {posts.length === 0 ? (
           <div className="py-16 text-center">
-            <p className="kc-shout text-[36px] small:text-[48px]">No posts yet</p>
-            <p className="mt-2 text-blk-ink/70">{tag ? "Nothing in this topic yet." : "New articles are on the way."}</p>
+            <p className="kc-shout text-[36px] small:text-[48px]">{tr("No posts yet", "এখনো কোনো লেখা নেই")}</p>
+            <p className="mt-2 text-blk-ink/70">{tag ? tr("Nothing in this topic yet.", "এই বিষয়ে এখনো কিছু নেই।") : tr("New articles are on the way.", "নতুন লেখা শিগগিরই আসছে।")}</p>
             <LocalizedClientLink href="/store" className="mt-6 inline-flex h-12 items-center rounded-full bg-blk-ink px-6 font-bold text-white">
-              Shop products
+              {tr("Shop products", "পণ্য দেখুন")}
             </LocalizedClientLink>
           </div>
         ) : (
           <>
-            <h2 className={tag ? "kc-shout mb-8 text-[44px] max-small:sr-only small:text-[64px]" : "sr-only"}>{tag ? `#${tag}` : "Latest posts"}</h2>
+            <h2 className={tag ? "kc-shout mb-8 text-[44px] max-small:sr-only small:text-[64px]" : "sr-only"}>{tag ? `#${tag}` : tr("Latest posts", "নতুন লেখা")}</h2>
             {featured && (
               <div className="mb-7 small:mb-14">
                 <PostCard post={featured} size="lg" />
@@ -116,7 +118,7 @@ export default async function BlogIndex(props: { searchParams: Promise<{ tag?: s
               {rest.map((p) => (p ? <li key={p.id}><PostCard post={p} /></li> : null))}
             </ul>
             {pages > 1 && (
-              <nav aria-label="Pages" className="mt-8 small:mt-14 flex items-center justify-center gap-2">
+              <nav aria-label={tr("Pages", "পেজ")} className="mt-8 small:mt-14 flex items-center justify-center gap-2">
                 {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
                   <LocalizedClientLink
                     key={n}

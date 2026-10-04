@@ -1,7 +1,10 @@
 import { allowIndexing, getBaseURL } from "@lib/util/env"
 import { Metadata, Viewport } from "next"
+import Analytics from "@modules/layout/components/analytics"
 import Pwa from "@modules/layout/components/app-shell/pwa"
 import { THEME_SCRIPT } from "@modules/layout/components/theme/theme-script"
+import { LangProvider } from "@lib/i18n/client"
+import { getLang, getT } from "@lib/i18n/server"
 // Self-hosted fonts (no Google request): Anek Bangla for the big headlines
 // (Bangla + Latin, variable width), Hind Siliguri for body text.
 import "@fontsource-variable/anek-bangla/wdth.css"
@@ -38,17 +41,22 @@ export const viewport: Viewport = {
   themeColor: "#00873F",
 }
 
-export default function RootLayout(props: { children: React.ReactNode }) {
+export default async function RootLayout(props: { children: React.ReactNode }) {
+  const lang = await getLang()
+  const t = await getT()
   return (
     // suppressHydrationWarning: THEME_SCRIPT may add class="dark" before React hydrates
-    <html lang="en" data-mode="light" data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang={lang} data-mode="light" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="font-sans text-blk-ink bg-white antialiased">
-        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-full focus:bg-blk-ink focus:px-5 focus:py-3 focus:font-bold focus:text-white">Skip to content</a>
-        <main id="main" tabIndex={-1} className="relative outline-none">{props.children}</main>
-        <Pwa />
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-full focus:bg-blk-ink focus:px-5 focus:py-3 focus:font-bold focus:text-white">{t("Skip to content", "মূল অংশে যান")}</a>
+        <LangProvider lang={lang}>
+          <main id="main" tabIndex={-1} className="relative outline-none">{props.children}</main>
+          <Pwa />
+          <Analytics />
+        </LangProvider>
       </body>
     </html>
   )

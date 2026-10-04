@@ -1,3 +1,4 @@
+import { getT } from "@lib/i18n/server"
 import { SITE } from "@lib/site"
 import InfoPage, { InfoSection } from "@modules/info/info-page"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -13,10 +14,11 @@ const UPDATED = "1 October 2026"
 
 export default async function PrivacyPage(props: { params: Promise<{ countryCode: string }> }) {
   const { countryCode } = await props.params
+  const t = await getT()
   const sections: InfoSection[] = [
     {
       id: "collect",
-      title: "What we collect",
+      title: t("What we collect", "আমরা কী তথ্য নিই"),
       body: (
         <ul>
           <li><b>Order details:</b> your name, mobile number, delivery address, e-mail (optional) and what you buy.</li>
@@ -28,7 +30,7 @@ export default async function PrivacyPage(props: { params: Promise<{ countryCode
     },
     {
       id: "use",
-      title: "How we use it",
+      title: t("How we use it", "কী কাজে ব্যবহার করি"),
       body: (
         <ul>
           <li>to process, confirm, deliver and support your orders, including SMS updates;</li>
@@ -41,7 +43,7 @@ export default async function PrivacyPage(props: { params: Promise<{ countryCode
     },
     {
       id: "share",
-      title: "Who we share it with",
+      title: t("Who we share it with", "কাদের সাথে শেয়ার করি"),
       body: (
         <>
           <p>We <b>never sell</b> your personal data. We share only what&apos;s needed with:</p>
@@ -56,39 +58,39 @@ export default async function PrivacyPage(props: { params: Promise<{ countryCode
     },
     {
       id: "security",
-      title: "Keeping it safe",
+      title: t("Keeping it safe", "তথ্যের নিরাপত্তা"),
       body: <p>Our site uses HTTPS encryption, passwords are hashed, one-time codes expire after a few minutes, and only staff who need it can see order details. No system is perfectly secure, but we work to protect your data and will tell you if a breach affects you.</p>,
     },
     {
       id: "keep",
-      title: "How long we keep it",
+      title: t("How long we keep it", "কতদিন রাখি"),
       body: <p>We keep order records for as long as needed for accounting, tax and warranty purposes (usually up to 6 years). Contact-form messages and review photos are kept while useful and can be deleted on request.</p>,
     },
     {
       id: "cookies",
-      title: "Cookies",
+      title: t("Cookies", "কুকি"),
       body: <p>We use essential cookies for your bag, sign-in and region. We may also use analytics or advertising tools to understand how the site is used and to measure our ads. You can block cookies in your browser, but the bag and login may stop working.</p>,
     },
     {
       id: "rights",
-      title: "Your choices",
+      title: t("Your choices", "আপনার হাতে যা আছে"),
       body: (
         <p>You can ask us to show, correct or delete your personal data, or to stop marketing messages, by contacting us below. We&apos;ll respond within 72 hours. Some order records must be kept by law even after an account is deleted.</p>
       ),
     },
     {
       id: "links",
-      title: "Other websites",
+      title: t("Other websites", "অন্য ওয়েবসাইট"),
       body: <p>Links to other sites (couriers, payment pages, social media) are covered by their own privacy policies, not this one.</p>,
     },
     {
       id: "children",
-      title: "Children",
+      title: t("Children", "শিশু"),
       body: <p>Our site is meant for adults. We don&apos;t knowingly collect data from children under 13; if you believe a child has given us data, contact us and we&apos;ll delete it.</p>,
     },
     {
       id: "changes",
-      title: "Changes & contact",
+      title: t("Changes & contact", "পরিবর্তন ও যোগাযোগ"),
       body: (
         <p>We may update this policy; the date at the top shows the latest version. Questions? <LocalizedClientLink href="/contact">Contact us</LocalizedClientLink>, call {SITE.phoneDisplay} or e-mail <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
       ),
@@ -99,10 +101,10 @@ export default async function PrivacyPage(props: { params: Promise<{ countryCode
     <InfoPage
       countryCode={countryCode}
       current="/privacy"
-      title="Privacy policy"
+      title={t("Privacy policy", "প্রাইভেসি পলিসি")}
       bg="bg-blk-paper"
-      updated={UPDATED}
-      intro={<>Your health shopping is personal. Here&apos;s exactly what we collect, why, and who sees it.</>}
+      updated={t(UPDATED, "1 অক্টোবর 2026")}
+      intro={t("Your health shopping is personal. Here's exactly what we collect, why, and who sees it.", "স্বাস্থ্যের কেনাকাটা ব্যক্তিগত বিষয়। আমরা কী তথ্য নিই, কেন নিই আর কে দেখে, সব এখানে।")}
       bangla={<p>আমরা আপনার তথ্য কখনো বিক্রি করি না। অর্ডার ডেলিভারির জন্য শুধু প্রয়োজনীয় তথ্য কুরিয়ার ও পেমেন্ট প্রতিষ্ঠানকে দেওয়া হয়। কার্ড নম্বর বা পিন আমরা দেখি না। তথ্য দেখতে, ঠিক করতে বা মুছতে চাইলে যোগাযোগ করুন।</p>}
       sections={sections}
     />

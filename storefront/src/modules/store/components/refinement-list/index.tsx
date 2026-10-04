@@ -1,13 +1,14 @@
 "use client"
 
+import { useT } from "@lib/i18n/client"
 import { useListNav } from "@modules/store/components/list-nav"
 
 import { SortOptions } from "./sort-products"
 
-const SORTS: { value: SortOptions; label: string }[] = [
-  { value: "created_at", label: "Newest first" },
-  { value: "price_asc", label: "Price: low to high" },
-  { value: "price_desc", label: "Price: high to low" },
+const SORTS: { value: SortOptions; label: [string, string] }[] = [
+  { value: "created_at", label: ["Newest first", "নতুন আগে"] },
+  { value: "price_asc", label: ["Price: low to high", "দাম: কম থেকে বেশি"] },
+  { value: "price_desc", label: ["Price: high to low", "দাম: বেশি থেকে কম"] },
 ]
 
 export type FilterBrand = { handle: string; title: string }
@@ -25,6 +26,7 @@ const group = "text-[12px] font-black uppercase tracking-[0.14em] text-blk-leaf"
 
 /** Desktop filter panel: a sticky card in the shop's colour-block style. Phones use MobileSortBar. */
 const RefinementList = ({ sortBy, brands = [], activeBrand, "data-testid": dataTestId }: RefinementListProps) => {
+  const t = useT()
   const { go, busy } = useListNav()
 
   const update = (name: string, value?: string) =>
@@ -39,22 +41,22 @@ const RefinementList = ({ sortBy, brands = [], activeBrand, "data-testid": dataT
 
   return (
     <aside
-      aria-label="Filter and sort"
+      aria-label={t("Filter and sort", "ফিল্টার ও সাজানো")}
       className="sticky top-[calc(var(--kc-head)+16px)] mb-8 max-h-[calc(100svh-var(--kc-head)-32px)] overflow-y-auto mr-8 hidden w-[264px] shrink-0 self-start rounded-[28px] border-2 border-blk-ink bg-white p-5 shadow-[4px_4px_0_rgb(var(--kc-shadow))] small:block"
       data-testid={dataTestId}
     >
       {busy}
       <div className="flex items-center justify-between">
-        <h2 className="kc-shout text-[32px] leading-none">Filter</h2>
+        <h2 className="kc-shout text-[32px] leading-none">{t("Filter", "ফিল্টার")}</h2>
         {dirty && (
           <button type="button" onClick={clear} className="text-[14px] font-bold text-blk-leaf underline-offset-4 hover:underline">
-            Clear
+            {t("Clear", "মুছুন")}
           </button>
         )}
       </div>
 
       <div className="mt-5">
-        <p className={group}>Sort by</p>
+        <p className={group}>{t("Sort by", "সাজান")}</p>
         <div className="mt-2.5 grid gap-1.5" role="radiogroup">
           {SORTS.map((o) => {
             const on = o.value === sortBy
@@ -72,7 +74,7 @@ const RefinementList = ({ sortBy, brands = [], activeBrand, "data-testid": dataT
                 <span aria-hidden className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-blk-lime" : "border-blk-ink/40"}`}>
                   {on && <span className="h-1.5 w-1.5 rounded-full bg-blk-lime" />}
                 </span>
-                {o.label}
+                {t(...o.label)}
               </button>
             )
           })}
@@ -81,9 +83,9 @@ const RefinementList = ({ sortBy, brands = [], activeBrand, "data-testid": dataT
 
       {brands.length > 1 && (
         <div className="mt-6 border-t-2 border-dashed border-blk-ink/15 pt-5">
-          <p className={group}>Brand</p>
+          <p className={group}>{t("Brand", "ব্র্যান্ড")}</p>
           <div className="mt-2.5 grid max-h-[280px] gap-1 overflow-y-auto pr-1" role="radiogroup">
-            {[{ handle: "", title: "All brands" }, ...brands].map((b) => {
+            {[{ handle: "", title: t("All brands", "সব ব্র্যান্ড") }, ...brands].map((b) => {
               const on = (activeBrand ?? "") === b.handle
               return (
                 <button

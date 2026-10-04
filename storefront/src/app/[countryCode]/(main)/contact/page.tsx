@@ -1,4 +1,5 @@
-import { SITE } from "@lib/site"
+import { getLang, getT } from "@lib/i18n/server"
+import { hoursLabel, SITE } from "@lib/site"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon, IconName } from "@modules/common/icons/kc-icons"
 import ContactForm from "@modules/info/contact-form"
@@ -14,37 +15,41 @@ export const metadata: Metadata = {
 
 export default async function ContactPage(props: { params: Promise<{ countryCode: string }> }) {
   const { countryCode } = await props.params
+  const t = await getT()
+  const hours = hoursLabel(await getLang())
   const cards = [
-    { icon: "phone" as IconName, tint: "bg-blk-green text-white", label: "Call us", value: SITE.phoneDisplay, sub: SITE.hours, href: `tel:${SITE.phone}`, bg: "bg-blk-lime" },
-    ...(SITE.altPhone ? [{ icon: "phone" as IconName, tint: "bg-blk-lime text-blk-ink", label: "Second line", value: SITE.altPhoneDisplay, sub: "If the main line is busy", href: `tel:${SITE.altPhone}`, bg: "bg-blk-paper" }] : []),
-    ...(SITE.whatsapp ? [{ icon: "chat" as IconName, tint: "bg-[#25D366] text-[#fff]", label: "WhatsApp", value: "Chat with us", sub: "Photos of prescriptions welcome", href: `https://wa.me/${SITE.whatsapp}`, bg: "bg-[#25D366]" }] : []),
-    { icon: "mail" as IconName, tint: "bg-blk-green text-white", label: "E-mail", value: SITE.email, sub: "We reply within 24 hours", href: `mailto:${SITE.email}`, bg: "bg-blk-green text-white" },
-    { icon: "pin" as IconName, tint: "bg-blk-ink text-white", label: "Visit our shop", value: "Azimpur, Dhaka", sub: SITE.address, href: SITE.mapUrl, bg: "bg-blk-ink text-white" },
+    { icon: "phone" as IconName, tint: "bg-blk-green text-white", label: t("Call us", "কল করুন"), value: SITE.phoneDisplay, sub: hours, href: `tel:${SITE.phone}`, bg: "bg-blk-lime" },
+    ...(SITE.altPhone ? [{ icon: "phone" as IconName, tint: "bg-blk-lime text-blk-ink", label: t("Second line", "দ্বিতীয় নম্বর"), value: SITE.altPhoneDisplay, sub: t("If the main line is busy", "প্রথম নম্বর ব্যস্ত থাকলে"), href: `tel:${SITE.altPhone}`, bg: "bg-blk-paper" }] : []),
+    ...(SITE.whatsapp ? [{ icon: "chat" as IconName, tint: "bg-[#25D366] text-[#fff]", label: "WhatsApp", value: t("Chat with us", "চ্যাট করুন"), sub: t("Photos of prescriptions welcome", "প্রেসক্রিপশনের ছবি পাঠাতে পারেন"), href: `https://wa.me/${SITE.whatsapp}`, bg: "bg-[#25D366]" }] : []),
+    { icon: "mail" as IconName, tint: "bg-blk-green text-white", label: t("E-mail", "ই-মেইল"), value: SITE.email, sub: t("We reply within 24 hours", "24 ঘণ্টার মধ্যে উত্তর দিই"), href: `mailto:${SITE.email}`, bg: "bg-blk-green text-white" },
+    { icon: "pin" as IconName, tint: "bg-blk-ink text-white", label: t("Visit our shop", "দোকানে আসুন"), value: t("Azimpur, Dhaka", "আজিমপুর, ঢাকা"), sub: SITE.address, href: SITE.mapUrl, bg: "bg-blk-ink text-white" },
   ]
   const quick = [
-    { href: "/track", icon: "box" as IconName, tint: "bg-blk-lime text-blk-ink", t: "Where is my order?", d: "Track it with your phone + order number" },
-    { href: "/returns", icon: "return" as IconName, tint: "bg-blk-ink text-white", t: "Return or refund", d: `Ask within ${SITE.returns.requestDays} days of delivery` },
-    { href: "/delivery", icon: "truck" as IconName, tint: "bg-blk-ink text-white", t: "Delivery times & fees", d: "Inside and outside Dhaka" },
-    { href: "/faq", icon: "help" as IconName, tint: "bg-blk-lime text-blk-ink", t: "FAQ", d: "Payments, originality, prescriptions…" },
+    { href: "/track", icon: "box" as IconName, tint: "bg-blk-lime text-blk-ink", t: t("Where is my order?", "আমার অর্ডার কোথায়?"), d: t("Track it with your phone + order number", "মোবাইল নম্বর ও অর্ডার নম্বর দিয়ে দেখুন") },
+    { href: "/returns", icon: "return" as IconName, tint: "bg-blk-ink text-white", t: t("Return or refund", "রিটার্ন বা রিফান্ড"), d: t(`Ask within ${SITE.returns.requestDays} days of delivery`, `ডেলিভারির ${SITE.returns.requestDays} দিনের মধ্যে জানান`) },
+    { href: "/delivery", icon: "truck" as IconName, tint: "bg-blk-ink text-white", t: t("Delivery times & fees", "ডেলিভারির সময় ও চার্জ"), d: t("Inside and outside Dhaka", "ঢাকার ভিতরে ও বাইরে") },
+    { href: "/faq", icon: "help" as IconName, tint: "bg-blk-lime text-blk-ink", t: t("FAQ", "সাধারণ প্রশ্ন"), d: t("Payments, originality, prescriptions…", "পেমেন্ট, অরিজিনাল পণ্য, প্রেসক্রিপশন…") },
   ]
   return (
     <InfoPage
       countryCode={countryCode}
       current="/contact"
-      title="Contact us"
+      title={t("Contact us", "যোগাযোগ")}
       bg="bg-blk-paper"
-      intro={<>Questions about a product, an order or a delivery? Call us {SITE.hours.toLowerCase()} - or send a message below and you&apos;ll get a ticket number by SMS.</>}
-      bangla={<p>ফোন করুন <b>{SITE.phoneDisplay}</b> (সকাল ৯টা - রাত ৯টা)। অথবা নিচের ফর্মে লিখুন - টিকিট নম্বর SMS-এ পাবেন, ৭২ ঘণ্টার মধ্যে উত্তর দেব।</p>}
+      intro={t(
+        `Questions about a product, an order or a delivery? Call us ${hours.toLowerCase()} - or send a message below and you'll get a ticket number by SMS.`,
+        `পণ্য, অর্ডার বা ডেলিভারি নিয়ে প্রশ্ন? কল করুন ${SITE.phoneDisplay} (${hours})। অথবা নিচের ফর্মে লিখুন, টিকিট নম্বর SMS-এ পাবেন।`
+      )}
     >
       {/* phones: contact methods as a list, then the form, then quick links */}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-8 small:hidden">
-        <ListGroup title="Get in touch" className="[&>div]:bg-blk-paper">
+        <ListGroup title={t("Get in touch", "যোগাযোগের উপায়")} className="[&>div]:bg-blk-paper">
           {cards.map((c) => (
             <ListRow key={c.label} title={c.label} subtitle={<><span className="text-blk-ink/80">{c.value}</span>{c.sub ? <> · {c.sub}</> : null}</>} icon={c.icon} tint={c.tint} href={c.href} external />
           ))}
         </ListGroup>
         <ContactForm phone={SITE.phone} phoneDisplay={SITE.phoneDisplay} />
-        <ListGroup title="Quicker answers" className="[&>div]:bg-blk-paper">
+        <ListGroup title={t("Quicker answers", "চটজলদি উত্তর")} className="[&>div]:bg-blk-paper">
           {quick.map((l) => <ListRow key={l.href} title={l.t} subtitle={l.d} icon={l.icon} tint={l.tint} href={l.href} />)}
         </ListGroup>
       </div>
@@ -75,7 +80,7 @@ export default async function ContactPage(props: { params: Promise<{ countryCode
         <div className="grid gap-6 medium:grid-cols-[minmax(0,1fr)_280px]">
           <ContactForm phone={SITE.phone} phoneDisplay={SITE.phoneDisplay} />
           <aside className="grid content-start gap-3">
-            <h2 className="text-[18px] font-black">Quicker answers</h2>
+            <h2 className="text-[18px] font-black">{t("Quicker answers", "চটজলদি উত্তর")}</h2>
             {quick.map((l) => (
               <LocalizedClientLink key={l.href} href={l.href} className="group flex items-center gap-3 rounded-2xl border-2 border-blk-ink/15 bg-white p-3 transition-colors hover:border-blk-ink">
                 <Icon name={l.icon} size={22} className="shrink-0 text-blk-leaf" />

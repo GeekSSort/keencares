@@ -1,42 +1,43 @@
 import { listCategories } from "@lib/data/categories"
+import { getT } from "@lib/i18n/server"
 import { SITE } from "@lib/site"
 import { themeFor } from "@lib/util/category-theme"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon } from "@modules/common/icons/kc-icons"
 
-const HELP = [
-  { href: "/track", label: "Track your order" },
-  { href: "/faq", label: "FAQ" },
-  { href: "/delivery", label: "Delivery information" },
-  { href: "/returns", label: "Return & refund" },
-  { href: "/contact", label: "Contact us" },
-]
-const COMPANY = [
-  { href: "/about", label: "About us" },
-  { href: "/bundles", label: "Bundles & offers" },
-  { href: "/blog", label: "Blog" },
-  { href: "/privacy", label: "Privacy policy" },
-  { href: "/terms", label: "Terms & conditions" },
-]
-
 export default async function Footer() {
+  const tr = await getT()
+  const HELP = [
+    { href: "/track", label: tr("Track your order", "অর্ডার ট্র্যাক করুন") },
+    { href: "/faq", label: tr("FAQ", "সাধারণ প্রশ্ন") },
+    { href: "/delivery", label: tr("Delivery information", "ডেলিভারি তথ্য") },
+    { href: "/returns", label: tr("Return & refund", "রিটার্ন ও রিফান্ড") },
+    { href: "/contact", label: tr("Contact us", "যোগাযোগ") },
+  ]
+  const COMPANY = [
+    { href: "/about", label: tr("About us", "আমাদের সম্পর্কে") },
+    { href: "/bundles", label: tr("Bundles & offers", "কম্বো অফার") },
+    { href: "/blog", label: tr("Blog", "ব্লগ") },
+    { href: "/privacy", label: tr("Privacy policy", "প্রাইভেসি পলিসি") },
+    { href: "/terms", label: tr("Terms & conditions", "শর্তাবলি") },
+  ]
   const categories = await listCategories({ fields: "id,name,handle,rank,parent_category_id" })
     .then((cats) => cats.filter((c) => !c.parent_category_id).sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0)))
     .catch(() => [])
   const licences = [
-    SITE.tradeLicense && `Trade licence: ${SITE.tradeLicense}`,
+    SITE.tradeLicense && `${tr("Trade licence", "ট্রেড লাইসেন্স")}: ${SITE.tradeLicense}`,
     SITE.bin && `BIN: ${SITE.bin}`,
     SITE.dbid && `DBID: ${SITE.dbid}`,
   ].filter(Boolean)
 
   const contact = [
-    { icon: "phone" as const, label: "Call us", value: SITE.phoneDisplay, sub: SITE.hours, href: `tel:${SITE.phone}`, bg: "bg-blk-lime" },
-    ...(SITE.whatsapp ? [{ icon: "chat" as const, label: "WhatsApp", value: "Chat with us", sub: "Replies within the day", href: `https://wa.me/${SITE.whatsapp}`, bg: "bg-[#25D366]" }] : []),
-    { icon: "mail" as const, label: "Email", value: SITE.email, sub: "We reply within 24 hours", href: `mailto:${SITE.email}`, bg: "bg-blk-green text-white" },
-    { icon: "pin" as const, label: "Visit our shop", value: "Azimpur, Dhaka", sub: SITE.address, href: SITE.mapUrl, bg: "bg-blk-ink text-white" },
+    { icon: "phone" as const, label: tr("Call us", "কল করুন"), value: SITE.phoneDisplay, sub: tr(SITE.hours, SITE.hoursBn), href: `tel:${SITE.phone}`, bg: "bg-blk-lime" },
+    ...(SITE.whatsapp ? [{ icon: "chat" as const, label: "WhatsApp", value: tr("Chat with us", "মেসেজ দিন"), sub: tr("Replies within the day", "দিনের মধ্যেই উত্তর পাবেন"), href: `https://wa.me/${SITE.whatsapp}`, bg: "bg-[#25D366]" }] : []),
+    { icon: "mail" as const, email: true, label: tr("Email", "ইমেইল"), value: SITE.email, sub: tr("We reply within 24 hours", "24 ঘণ্টার মধ্যে উত্তর দিই"), href: `mailto:${SITE.email}`, bg: "bg-blk-green text-white" },
+    { icon: "pin" as const, label: tr("Visit our shop", "দোকানে আসুন"), value: tr("Azimpur, Dhaka", "আজিমপুর, ঢাকা"), sub: SITE.address, href: SITE.mapUrl, bg: "bg-blk-ink text-white" },
   ]
 
-  const rest = contact.filter((c) => c.label !== "Email")
+  const rest = contact.filter((c) => !("email" in c))
   const restCount = rest.length
   const lastOfRest = contact.indexOf(rest[rest.length - 1])
 
@@ -47,7 +48,7 @@ export default async function Footer() {
         <ul className={`grid grid-cols-2 gap-2.5 small:gap-3 ${contact.length === 4 ? "medium:grid-cols-4" : "medium:grid-cols-3"}`}>
           {contact.map((c, i) => (
             // phones: the long e-mail address gets its own full-width row; the rest pair up (an odd one out spans both columns)
-            <li key={c.label} className={`medium:order-none medium:col-span-1 ${c.label === "Email" ? "order-last col-span-2" : i === lastOfRest && restCount % 2 === 1 ? "col-span-2" : ""}`}>
+            <li key={c.label} className={`medium:order-none medium:col-span-1 ${"email" in c ? "order-last col-span-2" : i === lastOfRest && restCount % 2 === 1 ? "col-span-2" : ""}`}>
               <a
                 href={c.href}
                 target={c.href.startsWith("http") ? "_blank" : undefined}
@@ -70,22 +71,25 @@ export default async function Footer() {
 
       <div className="content-container grid w-full grid-cols-1 gap-7 pt-8 small:grid-cols-12 small:gap-10 small:pt-[clamp(20px,4vh,64px)]">
         <div className="text-center small:col-span-4 small:text-left">
-          <p className="kc-shout kc-bn text-balance text-[36px] text-blk-green small:text-[clamp(40px,6vh,60px)]">সঠিক পণ্য, সঠিক যত্ন</p>
+          <p className="kc-shout text-balance text-[36px] text-blk-green small:text-[clamp(40px,6vh,60px)]">{tr("Right product, right care", "সঠিক পণ্য, সঠিক যত্ন")}</p>
           <p className="mx-auto mt-3 max-w-sm text-[16px] small:mx-0 small:mt-4 small:text-[16px] font-medium leading-relaxed">
-            Original supplements, health care, beauty and baby care - imported, checked and delivered across Bangladesh with cash on delivery.
+            {tr(
+              "Original supplements, health care, beauty and baby care - imported, checked and delivered across Bangladesh with cash on delivery.",
+              "অরিজিনাল সাপ্লিমেন্ট, হেলথকেয়ার, বিউটি ও বেবি কেয়ার পণ্য - ইমপোর্ট করা, যাচাই করা, সারা দেশে ক্যাশ অন ডেলিভারিতে।"
+            )}
           </p>
           <div className="mt-4 flex justify-center gap-2 small:mt-6 small:justify-start">
-            <a href={SITE.facebook} target="_blank" rel="noreferrer" aria-label="KeenCares on Facebook" className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink/30 transition-colors hover:border-blk-ink hover:bg-blk-ink hover:text-white">
+            <a href={SITE.facebook} target="_blank" rel="noreferrer" aria-label={tr("KeenCares on Facebook", "ফেসবুকে KeenCares")} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink/30 transition-colors hover:border-blk-ink hover:bg-blk-ink hover:text-white">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M14 8h3V4h-3c-2.8 0-4 1.8-4 4.5V11H7v4h3v9h4v-9h3l1-4h-4V8.5c0-.3.2-.5.5-.5z" /></svg>
             </a>
-            <a href={SITE.instagram} target="_blank" rel="noreferrer" aria-label="KeenCares on Instagram" className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink/30 transition-colors hover:border-blk-ink hover:bg-blk-ink hover:text-white">
+            <a href={SITE.instagram} target="_blank" rel="noreferrer" aria-label={tr("KeenCares on Instagram", "ইনস্টাগ্রামে KeenCares")} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink/30 transition-colors hover:border-blk-ink hover:bg-blk-ink hover:text-white">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" /></svg>
             </a>
           </div>
         </div>
 
         <div className="text-center small:col-span-4 small:text-left">
-          <p className="mb-3 text-[14px] font-bold uppercase tracking-wide">Shop</p>
+          <p className="mb-3 text-[14px] font-bold uppercase tracking-wide">{tr("Shop", "কেনাকাটা")}</p>
           <ul className="flex flex-wrap justify-center gap-2 small:justify-start" data-testid="footer-categories">
             {categories.map((c) => {
               const t = themeFor(c.handle)
@@ -107,7 +111,7 @@ export default async function Footer() {
 
         <div className="grid grid-cols-2 gap-6 small:col-span-4">
           {[
-            { title: "Help", links: HELP },
+            { title: tr("Help", "সাহায্য"), links: HELP },
             { title: "KeenCares", links: COMPANY },
           ].map((col) => (
             <div key={col.title}>
@@ -127,9 +131,9 @@ export default async function Footer() {
       {/* payments + delivery */}
       <div className="content-container mt-8 flex w-full flex-col gap-6 border-t border-blk-ink/15 pt-6 small:mt-[clamp(16px,3vh,32px)] small:pt-[clamp(12px,2vh,24px)] medium:flex-row medium:items-center medium:justify-between">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 basis-full text-[14px] font-bold uppercase tracking-wide medium:basis-auto">We accept</span>
+          <span className="mr-1 basis-full text-[14px] font-bold uppercase tracking-wide medium:basis-auto">{tr("We accept", "পেমেন্ট")}</span>
           <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border-2 border-blk-ink bg-blk-lime px-2 small:h-11 small:px-3 text-[12px] font-black text-blk-ink">
-            <Icon name="cash" size={16} /> Cash on delivery
+            <Icon name="cash" size={16} /> {tr("Cash on delivery", "ক্যাশ অন ডেলিভারি")}
           </span>
           {[
             ["bKash", "bkash"],
@@ -146,11 +150,11 @@ export default async function Footer() {
         {/* delivery fees as three pills, same language as the payment tiles */}
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 flex basis-full items-center gap-1.5 text-[14px] font-bold uppercase tracking-wide medium:basis-auto">
-            <Icon name="truck" size={18} className="shrink-0" /> Delivery
+            <Icon name="truck" size={18} className="shrink-0" /> {tr("Delivery", "ডেলিভারি")}
           </span>
           {[
-            { where: "Inside Dhaka", fee: `৳${SITE.delivery.insideFee}`, cls: "bg-white text-blk-ink" },
-            { where: "Outside Dhaka", fee: `৳${SITE.delivery.outsideFee}`, cls: "bg-white text-blk-ink" },
+            { where: tr("Inside Dhaka", "ঢাকার ভিতরে"), fee: `৳${SITE.delivery.insideFee}`, cls: "bg-white text-blk-ink" },
+            { where: tr("Outside Dhaka", "ঢাকার বাইরে"), fee: `৳${SITE.delivery.outsideFee}`, cls: "bg-white text-blk-ink" },
           ].map((d) => (
             <span key={d.where} className={`inline-flex h-10 items-center gap-2 rounded-lg border-2 border-blk-ink px-3 text-[14px] font-semibold small:h-11 ${d.cls}`}>
               {d.where} <b className="text-[16px] font-black tabular-nums">{d.fee}</b>
@@ -158,24 +162,24 @@ export default async function Footer() {
           ))}
           {SITE.delivery.freeOver > 0 && (
             <span className="inline-flex h-10 items-center gap-1.5 rounded-lg border-2 border-blk-ink bg-blk-lime px-3 small:h-11 text-[14px] font-semibold text-blk-ink">
-              Free over <b className="text-[16px] font-black tabular-nums">৳{SITE.delivery.freeOver.toLocaleString("en-IN")}</b>
+              {tr("Free over", "ফ্রি ডেলিভারি")} <b className="text-[16px] font-black tabular-nums">৳{SITE.delivery.freeOver.toLocaleString("en-IN")}</b>{tr("", "+ অর্ডারে")}
             </span>
           )}
         </div>
       </div>
 
       {/* giant wordmark */}
-      <p aria-hidden className="kc-shout mt-6 select-none whitespace-nowrap text-center text-[22vw] leading-[0.78] small:mt-[clamp(8px,2vh,40px)] small:text-[min(22vw,17vh)] text-blk-green">
+      <p aria-hidden lang="en" className="kc-shout mt-6 select-none whitespace-nowrap text-center text-[22vw] leading-[0.78] small:mt-[clamp(8px,2vh,40px)] small:text-[min(22vw,17vh)] text-blk-green">
         keencares
       </p>
       <div className="border-t border-blk-ink/15">
         <div className="content-container flex flex-col items-center gap-2 py-5 text-center text-[14px] small:py-[clamp(10px,1.6vh,20px)] medium:flex-row medium:justify-between medium:text-left">
-          <span>© {new Date().getFullYear()} KeenCares. All rights reserved.{licences.length ? ` · ${licences.join(" · ")}` : ""}</span>
+          <span>© {new Date().getFullYear()} KeenCares. {tr("All rights reserved.", "সর্বস্বত্ব সংরক্ষিত।")}{licences.length ? ` · ${licences.join(" · ")}` : ""}</span>
           <span className="flex flex-wrap justify-center gap-x-4 gap-y-1">
-            <LocalizedClientLink href="/privacy" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">Privacy</LocalizedClientLink>
-            <LocalizedClientLink href="/terms" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">Terms</LocalizedClientLink>
-            <LocalizedClientLink href="/returns" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">Returns</LocalizedClientLink>
-            <LocalizedClientLink href="/contact" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">Contact</LocalizedClientLink>
+            <LocalizedClientLink href="/privacy" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">{tr("Privacy", "প্রাইভেসি")}</LocalizedClientLink>
+            <LocalizedClientLink href="/terms" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">{tr("Terms", "শর্তাবলি")}</LocalizedClientLink>
+            <LocalizedClientLink href="/returns" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">{tr("Returns", "রিটার্ন")}</LocalizedClientLink>
+            <LocalizedClientLink href="/contact" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">{tr("Contact", "যোগাযোগ")}</LocalizedClientLink>
           </span>
         </div>
       </div>

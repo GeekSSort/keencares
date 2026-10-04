@@ -7,6 +7,7 @@ import PreviewPrice from "./price"
 import QuickAdd from "../quick-add"
 import { themeFor } from "@lib/util/category-theme"
 import { getRatingSummaries } from "@lib/data/pdp"
+import { getT } from "@lib/i18n/server"
 
 export const isSoldOut = (product: HttpTypes.StoreProduct) =>
   !!product.variants?.length &&
@@ -21,6 +22,7 @@ export default async function ProductPreview({
   isFeatured?: boolean
   region?: HttpTypes.StoreRegion
 }) {
+  const t = await getT()
   const { cheapestPrice } = getProductPrice({ product })
   const image = product.thumbnail || product.images?.[0]?.url
   const soldOut = isSoldOut(product)
@@ -65,7 +67,7 @@ export default async function ProductPreview({
           )}
           {soldOut && (
             <span className="absolute left-2.5 top-2.5 small:left-3 small:top-3 rounded-full bg-blk-ink px-2.5 py-0.5 text-[12px] font-bold text-white">
-              Sold out
+              {t("Sold out", "স্টক শেষ")}
             </span>
           )}
         </div>
@@ -82,7 +84,7 @@ export default async function ProductPreview({
           </h3>
           <p
             className="mt-0.5 small:mt-1 flex h-[16px] small:h-[18px] items-center gap-1 text-[12px] small:text-[14px] font-bold leading-none max-small:justify-center"
-            aria-label={rating?.count ? `Rated ${rating.average} out of 5 from ${rating.count} reviews` : undefined}
+            aria-label={rating?.count ? t(`Rated ${rating.average} out of 5 from ${rating.count} reviews`, `${rating.count}টি রিভিউ, রেটিং ৫-এ ${rating.average}`) : undefined}
           >
             {rating?.count ? (
               <>

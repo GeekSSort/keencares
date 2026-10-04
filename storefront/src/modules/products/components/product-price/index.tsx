@@ -1,3 +1,4 @@
+import { useT } from "@lib/i18n/client"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
@@ -12,6 +13,7 @@ export default function ProductPrice({
   /** Printed MRP from the admin "Product page details" (shown when higher than our price) */
   mrp?: number
 }) {
+  const t = useT()
   const { cheapestPrice, variantPrice } = getProductPrice({ product, variantId: variant?.id })
   const selectedPrice = variant ? variantPrice : cheapestPrice
 
@@ -28,7 +30,7 @@ export default function ProductPrice({
     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 max-small:justify-center small:gap-x-3">
       <span className="kc-shout text-[36px] text-blk-ink small:text-[56px]">
         {!variant && (product.variants?.length ?? 0) > 1 && (
-          <span className="mr-1 font-sans text-[14px] font-normal text-blk-ink/70 small:text-[16px]">From</span>
+          <span className="mr-1 font-sans text-[14px] font-normal text-blk-ink/70 small:text-[16px]">{t("From", "শুরু")}</span>
         )}
         <span data-testid="product-price" data-value={selectedPrice.calculated_price_number}>
           {selectedPrice.calculated_price}
@@ -41,7 +43,7 @@ export default function ProductPrice({
             <span className="line-through">{wasText}</span>
           </span>
           <span className="rounded-full bg-blk-lime px-2.5 py-0.5 text-[14px] font-extrabold text-blk-ink small:-rotate-3 small:border-2 small:border-blk-ink small:px-3 small:text-[14px] small:motion-safe:animate-kc-wiggle">
-            Save {pct}%
+            {t(`Save ${pct}%`, `${pct}% ছাড়`)}
           </span>
         </>
       )}

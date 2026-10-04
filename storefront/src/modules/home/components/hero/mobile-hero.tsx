@@ -1,5 +1,6 @@
 "use client"
 
+import { useT } from "@lib/i18n/client"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon } from "@modules/common/icons/kc-icons"
 import QuickAdd from "@modules/products/components/quick-add"
@@ -59,6 +60,7 @@ export default function MobileHero({
   bundle: BundleTileData | null
   categories: HeroCategory[]
 }) {
+  const t = useT()
   const track = useRef<HTMLUListElement>(null)
   const paused = useRef(false)
   const [idx, setIdx] = useState(0)
@@ -84,9 +86,9 @@ export default function MobileHero({
           </div>
         }
       >
-        <Head first lines={["সঠিক পণ্য,", "সঠিক যত্ন"]} />
-        <p className="mt-1.5 text-[14px] font-semibold leading-snug">100% original. Cash on delivery.</p>
-        <LocalizedClientLink href="#best-sellers" className={`${cta} bg-blk-ink text-white`}>Best sellers <span aria-hidden>→</span></LocalizedClientLink>
+        <Head first lines={t(["Right product,", "right care"], ["সঠিক পণ্য,", "সঠিক যত্ন"])} />
+        <p className="mt-1.5 text-[14px] font-semibold leading-snug">{t("100% original. Cash on delivery.", "100% অরিজিনাল। ক্যাশ অন ডেলিভারি।")}</p>
+        <LocalizedClientLink href="#best-sellers" className={`${cta} bg-blk-ink text-white`}>{t("Best sellers", "বেস্ট সেলার")} <span aria-hidden>→</span></LocalizedClientLink>
       </Banner>
     ),
   })
@@ -100,7 +102,7 @@ export default function MobileHero({
             bg="#BDEB3B"
             fg="#10201A"
             blob="#FFFFFF"
-            label="Top deal today"
+            label={t("Top deal today", "আজকের সেরা অফার")}
             visual={
               <LocalizedClientLink href={`/products/${deal.handle}`} aria-label={deal.title} className={`${circle} h-[120px] w-[120px] rotate-[4deg] active:scale-95`}>
                 <Image src={deal.thumbnail} alt="" fill sizes="130px" className="rounded-full object-contain p-[14%] mix-blend-multiply" />
@@ -108,13 +110,13 @@ export default function MobileHero({
               </LocalizedClientLink>
             }
           >
-            <p className="text-[12px] font-black uppercase tracking-[0.08em]">Top deal today</p>
+            <p className="text-[12px] font-black uppercase tracking-[0.08em]">{t("Top deal today", "আজকের সেরা অফার")}</p>
             <h2 className="mt-1 line-clamp-2 text-[16px] font-bold leading-snug">{deal.title}</h2>
             <p className="mt-1 flex items-baseline gap-1.5"><b className="kc-shout text-[28px]">{deal.price}</b> <s className="text-[14px] font-semibold">{deal.original}</s></p>
             {deal.variantId ? (
               <div className="mt-2"><QuickAdd variantId={deal.variantId} title={deal.title} /></div>
             ) : (
-              <LocalizedClientLink href={`/products/${deal.handle}`} className={`${cta} bg-blk-ink text-white`}>View deal <span aria-hidden>→</span></LocalizedClientLink>
+              <LocalizedClientLink href={`/products/${deal.handle}`} className={`${cta} bg-blk-ink text-white`}>{t("View deal", "অফার দেখুন")} <span aria-hidden>→</span></LocalizedClientLink>
             )}
           </Banner>
         </span>
@@ -129,7 +131,7 @@ export default function MobileHero({
           bg="#10201A"
           fg="#FFFFFF"
           blob="#00873F"
-          label="Bundles"
+          label={t("Bundles", "কম্বো অফার")}
           visual={
             <div className="flex -space-x-7">
               {bundle.images.slice(0, 2).map((src, n) => (
@@ -140,9 +142,9 @@ export default function MobileHero({
             </div>
           }
         >
-          <Head lines={[`Save ${bundle.percent}%`, "on bundles"]} />
+          <Head lines={t([`Save ${bundle.percent}%`, "on bundles"], [`কম্বোতে`, `${bundle.percent}% সাশ্রয়`])} />
           <p className="mt-1.5 truncate text-[14px] font-semibold">{bundle.title}, {bundle.total}</p>
-          <LocalizedClientLink href="/bundles" className={`${cta} bg-blk-lime text-blk-ink`}>{bundle.count > 1 ? `${bundle.count} bundles` : "See bundle"} <span aria-hidden>→</span></LocalizedClientLink>
+          <LocalizedClientLink href="/bundles" className={`${cta} bg-blk-lime text-blk-ink`}>{bundle.count > 1 ? t(`${bundle.count} bundles`, `${bundle.count}টি কম্বো`) : t("See bundle", "কম্বো দেখুন")} <span aria-hidden>→</span></LocalizedClientLink>
         </Banner>
       ),
     })
@@ -171,7 +173,7 @@ export default function MobileHero({
         >
           <Head lines={parts.length > 1 ? [parts[0] + " &", parts[1]] : [c.name]} />
           {c.description && <p className="mt-1.5 line-clamp-2 text-[14px] font-semibold leading-snug">{c.description}</p>}
-          <LocalizedClientLink href={`/categories/${c.handle}`} className={`${cta} ${dark ? "bg-blk-lime text-blk-ink" : "bg-blk-ink text-white"}`}>Shop now <span aria-hidden>→</span></LocalizedClientLink>
+          <LocalizedClientLink href={`/categories/${c.handle}`} className={`${cta} ${dark ? "bg-blk-lime text-blk-ink" : "bg-blk-ink text-white"}`}>{t("Shop now", "এখনই কিনুন")} <span aria-hidden>→</span></LocalizedClientLink>
         </Banner>
       ),
     })
@@ -203,7 +205,7 @@ export default function MobileHero({
   // tiles, then the page's product rails, so something to buy is on the first screen.
   return (
     <div className="small:hidden pb-1 pt-3">
-      <section aria-label="Featured" aria-roledescription="carousel" className="content-container">
+      <section aria-label={t("Featured", "বাছাই করা")} aria-roledescription="carousel" className="content-container">
         <ul
           ref={track}
           onScroll={onScroll}
@@ -224,7 +226,7 @@ export default function MobileHero({
       </section>
 
       {categories.length > 0 && (
-        <nav aria-label="Shop by category" className="content-container mt-4">
+        <nav aria-label={t("Shop by category", "ক্যাটাগরি দেখে কিনুন")} className="content-container mt-4">
           <ul className={`${bleed} flex gap-3 overflow-x-auto no-scrollbar`}>
             {categories.map((c) => (
               <li key={c.handle} className="w-[72px] shrink-0">
@@ -239,7 +241,7 @@ export default function MobileHero({
             <li className="w-[72px] shrink-0">
               <LocalizedClientLink href="/categories" className="block text-center active:opacity-70">
                 <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime text-blk-ink"><Icon name="grid" size={24} /></span>
-                <span className="mt-1.5 block text-[12px] font-semibold leading-tight">All</span>
+                <span className="mt-1.5 block text-[12px] font-semibold leading-tight">{t("All", "সব")}</span>
               </LocalizedClientLink>
             </li>
           </ul>

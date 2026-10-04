@@ -1,5 +1,6 @@
 import { getBoughtTogether } from "@lib/data/pdp"
 import { listProducts } from "@lib/data/products"
+import { getT } from "@lib/i18n/server"
 import { HttpTypes } from "@medusajs/types"
 import Carousel from "@modules/common/components/carousel"
 import { SectionHead } from "@modules/mobile/list"
@@ -46,6 +47,7 @@ function Rail({ title, products, bg }: { title: string; products: HttpTypes.Stor
 
 /** "Customers also bought" (from real orders) + "You may also like" (same category / brand). */
 export default async function ProductRails({ product, countryCode }: { product: HttpTypes.StoreProduct; countryCode: string }) {
+  const t = await getT()
   const { product_ids } = await getBoughtTogether(product.id)
   const [also, similar] = await Promise.all([
     product_ids.length
@@ -66,8 +68,8 @@ export default async function ProductRails({ product, countryCode }: { product: 
   const alsoIds = new Set(also.map((p) => p.id))
   return (
     <>
-      {also.length >= 2 && <Rail title="People also bought" products={also} bg="bg-blk-paper" />}
-      <Rail title="From the same shelf" products={similar.filter((p) => !alsoIds.has(p.id)).slice(0, 12)} />
+      {also.length >= 2 && <Rail title={t("People also bought", "অন্যরা সাথে যা কিনেছেন")} products={also} bg="bg-blk-paper" />}
+      <Rail title={t("From the same shelf", "একই ধরনের আরও পণ্য")} products={similar.filter((p) => !alsoIds.has(p.id)).slice(0, 12)} />
     </>
   )
 }

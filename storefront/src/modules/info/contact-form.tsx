@@ -1,16 +1,17 @@
 "use client"
 
 import { ContactInput, sendContactMessage } from "@lib/data/kc"
+import { useT } from "@lib/i18n/client"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon, IconName } from "@modules/common/icons/kc-icons"
 import { useState, useTransition } from "react"
 
-const TOPICS: { id: ContactInput["topic"]; label: string; icon: IconName }[] = [
-  { id: "order", label: "My order", icon: "box" },
-  { id: "delivery", label: "Delivery", icon: "truck" },
-  { id: "product", label: "A product", icon: "pill" },
-  { id: "refund", label: "Return / refund", icon: "return" },
-  { id: "other", label: "Something else", icon: "chat" },
+const TOPICS: { id: ContactInput["topic"]; en: string; bn: string; icon: IconName }[] = [
+  { id: "order", en: "My order", bn: "আমার অর্ডার", icon: "box" },
+  { id: "delivery", en: "Delivery", bn: "ডেলিভারি", icon: "truck" },
+  { id: "product", en: "A product", bn: "কোনো পণ্য", icon: "pill" },
+  { id: "refund", en: "Return / refund", bn: "রিটার্ন / রিফান্ড", icon: "return" },
+  { id: "other", en: "Something else", bn: "অন্য কিছু", icon: "chat" },
 ]
 
 // phones: borderless filled iOS fields; desktop: outlined
@@ -19,6 +20,7 @@ const field =
 const input = `${field} h-[50px] small:h-[52px]`
 
 export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: string; phone: string }) {
+  const t = useT()
   const [topic, setTopic] = useState<ContactInput["topic"]>("order")
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<{ number: string; reply_hours: number } | null>(null)
@@ -30,14 +32,13 @@ export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: str
         <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-blk-ink bg-white">
           <Icon name="send" size={30} />
         </span>
-        <p className="kc-shout mt-3 text-[36px] leading-none small:text-[56px]">Message sent</p>
+        <p className="kc-shout mt-3 text-[36px] leading-none small:text-[56px]">{t("Message sent", "মেসেজ পাঠানো হয়েছে")}</p>
         <p className="mt-3 text-[16px] font-medium">
-          Your ticket number is <b className="whitespace-nowrap rounded-lg bg-white px-2 py-0.5 font-mono">{done.number}</b>
+          {t("Your ticket number is", "আপনার টিকিট নম্বর")} <b className="whitespace-nowrap rounded-lg bg-white px-2 py-0.5 font-mono">{done.number}</b>
         </p>
-        <p className="mt-2 text-[16px]">We&apos;ve sent it to you by SMS. A real person will reply within {done.reply_hours} hours - usually much sooner.</p>
-        <p className="kc-bn mt-2 text-[16px]" lang="bn">আপনার বার্তা পেয়েছি। ৭২ ঘণ্টার মধ্যে উত্তর দেব।</p>
+        <p className="mt-2 text-[16px]">{t(`We've sent it to you by SMS. A real person will reply within ${done.reply_hours} hours - usually much sooner.`, `নম্বরটি SMS-এ পাঠিয়েছি। ${done.reply_hours} ঘণ্টার মধ্যে আমাদের একজন উত্তর দেবেন, সাধারণত আরও আগে।`)}</p>
         <button type="button" onClick={() => setDone(null)} className="mt-6 h-12 rounded-full border-2 border-blk-ink bg-white px-6 text-[16px] font-bold transition-transform active:scale-95">
-          Send another message
+          {t("Send another message", "আরেকটি মেসেজ পাঠান")}
         </button>
       </div>
     )
@@ -67,20 +68,20 @@ export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: str
       }}
     >
       <div>
-        <h2 className="kc-shout text-[32px] leading-[0.95] small:hidden">Send us a message</h2>
-        <p className="kc-shout hidden text-[36px] leading-none small:block small:text-[40px]">Send us a message</p>
-        <p className="mt-1 text-[16px] text-blk-ink/70 small:text-blk-ink/70">We reply within 72 hours, by phone or SMS. In a hurry? Call <a href={`tel:${phone}`} className="font-bold text-blk-leaf underline underline-offset-2">{phoneDisplay}</a>.</p>
+        <h2 className="kc-shout text-[32px] leading-[0.95] small:hidden">{t("Send us a message", "আমাদের লিখুন")}</h2>
+        <p className="kc-shout hidden text-[36px] leading-none small:block small:text-[40px]">{t("Send us a message", "আমাদের লিখুন")}</p>
+        <p className="mt-1 text-[16px] text-blk-ink/70 small:text-blk-ink/70">{t("We reply within 72 hours, by phone or SMS. In a hurry? Call", "72 ঘণ্টার মধ্যে ফোনে বা SMS-এ উত্তর দিই। তাড়া আছে? কল করুন")} <a href={`tel:${phone}`} className="font-bold text-blk-leaf underline underline-offset-2">{phoneDisplay}</a>{t(".", "।")}</p>
       </div>
 
       <fieldset className="min-w-0">
-        <legend className="mb-2 text-[14px] font-semibold text-blk-ink/70 small:font-bold small:text-blk-ink">What is it about?</legend>
+        <legend className="mb-2 text-[14px] font-semibold text-blk-ink/70 small:font-bold small:text-blk-ink">{t("What is it about?", "কী বিষয়ে?")}</legend>
         <div className="relative -mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar small:mx-0 small:flex-wrap small:overflow-visible small:px-0">
-          {TOPICS.map((t) => (
-            <label key={t.id} className="shrink-0 cursor-pointer">
-              <input type="radio" name="topic" value={t.id} checked={topic === t.id} onChange={() => setTopic(t.id)} className="peer sr-only" />
+          {TOPICS.map((o) => (
+            <label key={o.id} className="shrink-0 cursor-pointer">
+              <input type="radio" name="topic" value={o.id} checked={topic === o.id} onChange={() => setTopic(o.id)} className="peer sr-only" />
               <span className="flex h-11 items-center gap-1.5 rounded-full border-2 border-blk-ink/20 px-4 text-[14px] font-bold transition-all peer-checked:border-blk-ink peer-checked:bg-blk-lime peer-checked:text-[#10201A] peer-checked:shadow-[2px_2px_0_rgb(var(--kc-shadow))] peer-focus-visible:ring-4 peer-focus-visible:ring-blk-green/30 active:scale-95">
-                <Icon name={t.icon} size={16} />
-                {t.label}
+                <Icon name={o.icon} size={16} />
+                {t(o.en, o.bn)}
               </span>
             </label>
           ))}
@@ -88,17 +89,17 @@ export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: str
       </fieldset>
 
       <div className="grid gap-4 xsmall:grid-cols-2">
-        <label className="grid gap-1.5 text-[14px] font-semibold small:gap-1 small:font-bold">Your name<input name="name" required minLength={2} maxLength={80} autoComplete="name" className={input} /></label>
-        <label className="grid gap-1.5 text-[14px] font-semibold small:gap-1 small:font-bold">Mobile number<input name="phone" required inputMode="tel" autoComplete="tel" placeholder="01XXXXXXXXX" className={input} /></label>
-        <label className="grid gap-1.5 text-[14px] font-semibold small:gap-1 small:font-bold"><span>E-mail <span className="font-medium text-blk-ink/70">(optional)</span></span><input name="email" type="email" autoComplete="email" className={input} /></label>
+        <label className="grid gap-1.5 text-[14px] font-semibold small:gap-1 small:font-bold">{t("Your name", "আপনার নাম")}<input name="name" required minLength={2} maxLength={80} autoComplete="name" className={input} /></label>
+        <label className="grid gap-1.5 text-[14px] font-semibold small:gap-1 small:font-bold">{t("Mobile number", "মোবাইল নম্বর")}<input name="phone" required inputMode="tel" autoComplete="tel" placeholder="01XXXXXXXXX" className={input} /></label>
+        <label className="grid gap-1.5 text-[14px] font-semibold small:gap-1 small:font-bold"><span>{t("E-mail", "ই-মেইল")} <span className="font-medium text-blk-ink/70">{t("(optional)", "(না দিলেও চলবে)")}</span></span><input name="email" type="email" autoComplete="email" className={input} /></label>
         <label className="grid gap-1.5 text-[14px] font-semibold small:gap-1 small:font-bold">
-          <span>Order number <span className="font-medium text-blk-ink/70">{topic === "order" || topic === "delivery" || topic === "refund" ? "(helps us find it)" : "(optional)"}</span></span>
-          <input name="order_number" inputMode="numeric" placeholder="e.g. 1042" maxLength={30} className={input} />
+          <span>{t("Order number", "অর্ডার নম্বর")} <span className="font-medium text-blk-ink/70">{topic === "order" || topic === "delivery" || topic === "refund" ? t("(helps us find it)", "(দিলে খুঁজে পেতে সুবিধা হয়)") : t("(optional)", "(না দিলেও চলবে)")}</span></span>
+          <input name="order_number" inputMode="numeric" placeholder={t("e.g. 1042", "যেমন 1042")} maxLength={30} className={input} />
         </label>
       </div>
       <label className="grid gap-1.5 text-[14px] font-semibold small:gap-1 small:font-bold">
-        Message
-        <textarea name="message" required minLength={10} maxLength={3000} rows={5} placeholder="Tell us what happened or what you need…" className={`${field} py-3 leading-relaxed`} />
+        {t("Message", "মেসেজ")}
+        <textarea name="message" required minLength={10} maxLength={3000} rows={5} placeholder={t("Tell us what happened or what you need…", "কী হয়েছে বা কী দরকার, লিখুন…")} className={`${field} py-3 leading-relaxed`} />
       </label>
       {/* honeypot */}
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] h-0 w-0 opacity-0" />
@@ -110,9 +111,9 @@ export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: str
         disabled={pending}
         className="h-[50px] rounded-[14px] bg-blk-green text-[16px] font-semibold text-white transition-all active:opacity-80 disabled:opacity-60 small:h-14 small:rounded-full small:border-2 small:border-blk-ink small:font-black small:shadow-[4px_4px_0_rgb(var(--kc-shadow))] small:hover:-translate-y-0.5 small:active:translate-y-0.5 small:active:opacity-100 small:active:shadow-none"
       >
-        {pending ? "Sending…" : "Send message →"}
+        {pending ? t("Sending…", "পাঠানো হচ্ছে…") : t("Send message →", "মেসেজ পাঠান →")}
       </button>
-      <p className="text-[14px] text-blk-ink/70">We only use your details to answer this message. See our <LocalizedClientLink href="/privacy" className="underline">privacy policy</LocalizedClientLink>.</p>
+      <p className="text-[14px] text-blk-ink/70">{t("We only use your details to answer this message. See our", "আপনার তথ্য শুধু এই মেসেজের উত্তর দিতে ব্যবহার করি। দেখুন আমাদের")} <LocalizedClientLink href="/privacy" className="underline">{t("privacy policy", "প্রাইভেসি পলিসি")}</LocalizedClientLink>{t(".", "।")}</p>
     </form>
   )
 }

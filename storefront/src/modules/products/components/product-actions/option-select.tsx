@@ -1,6 +1,7 @@
 import { HttpTypes } from "@medusajs/types"
 import { clx } from "@medusajs/ui"
 import React from "react"
+import { useT } from "@lib/i18n/client"
 
 type OptionSelectProps = {
   option: HttpTypes.StoreProductOption
@@ -19,6 +20,7 @@ const OptionSelect: React.FC<OptionSelectProps> = ({
   "data-testid": dataTestId,
   disabled,
 }) => {
+  const t = useT()
   const filteredOptions = (option.values ?? []).map((v) => v.value)
 
   return (
@@ -57,7 +59,7 @@ const OptionSelect: React.FC<OptionSelectProps> = ({
         </div>
       </div>
       <div className="hidden flex-col gap-y-3 small:flex">
-        <span className="text-sm">Select {title}</span>
+        <span className="text-sm">{t(`Select ${title}`, `${title} বেছে নিন`)}</span>
         <div
           className="flex flex-wrap justify-between gap-2"
           data-testid={dataTestId}

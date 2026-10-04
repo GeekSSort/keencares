@@ -1,4 +1,5 @@
-import { SITE } from "@lib/site"
+import { getLang, getT } from "@lib/i18n/server"
+import { hoursLabel, SITE } from "@lib/site"
 import InfoPage from "@modules/info/info-page"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon, IconName } from "@modules/common/icons/kc-icons"
@@ -19,30 +20,42 @@ const PROMISE_ICONS: { icon: IconName; tint: string }[] = [
 ]
 const STEP_ICONS: IconName[] = ["bag", "check", "box", "truck"]
 
-const PROMISES = [
-  { title: "Original, or we don't sell it.", text: "We buy only from authorised importers and distributors. Every product page shows origin, importer, batch and expiry, so you can check for yourself." },
-  { title: "Fresh dates.", text: "We check the expiry before packing. If it would run out soon after it reaches you, it doesn't leave the shop." },
-  { title: "Pay when it arrives.", text: "Cash on delivery all over Bangladesh - or bKash, Nagad, Rocket or card if you'd rather pay now." },
-  { title: "A person picks up.", text: "Questions about a product or an order? Call or message us and someone who knows the shelf answers." },
-]
-
-const STEPS = [
-  ["You order", "No account needed - just your phone number."],
-  ["We confirm", "A quick SMS or call to confirm cash-on-delivery orders."],
-  ["We pack & ship", "Checked, sealed and handed to a trusted courier."],
-  ["You receive", "Track it any time. Pay cash when it arrives."],
-]
-
 export default async function AboutPage(props: { params: Promise<{ countryCode: string }> }) {
   const { countryCode } = await props.params
+  const t = await getT()
+  const hours = hoursLabel(await getLang())
+  const PROMISES = [
+    { title: t("Original, or we don't sell it.", "অরিজিনাল না হলে আমরা বেচি না।"), text: t("We buy only from authorised importers and distributors. Every product page shows origin, importer, batch and expiry, so you can check for yourself.", "আমরা শুধু অনুমোদিত আমদানিকারক ও ডিস্ট্রিবিউটরের কাছ থেকে কিনি। প্রতিটি পণ্যের পেজে দেশ, আমদানিকারক, ব্যাচ ও মেয়াদ লেখা থাকে, নিজেই মিলিয়ে নিতে পারেন।") },
+    { title: t("Fresh dates.", "মেয়াদ দেখে দিই।"), text: t("We check the expiry before packing. If it would run out soon after it reaches you, it doesn't leave the shop.", "প্যাক করার আগে মেয়াদ দেখি। হাতে পাওয়ার কিছুদিনের মধ্যেই মেয়াদ শেষ হবে, এমন পণ্য দোকান থেকে বের হয় না।") },
+    { title: t("Pay when it arrives.", "হাতে পেয়ে টাকা দিন।"), text: t("Cash on delivery all over Bangladesh - or bKash, Nagad, Rocket or card if you'd rather pay now.", "সারা বাংলাদেশে ক্যাশ অন ডেলিভারি। আগে দিতে চাইলে বিকাশ, নগদ, রকেট বা কার্ডেও দেওয়া যায়।") },
+    { title: t("A person picks up.", "ফোন ধরে মানুষ।"), text: t("Questions about a product or an order? Call or message us and someone who knows the shelf answers.", "পণ্য বা অর্ডার নিয়ে প্রশ্ন? কল বা মেসেজ করুন, যিনি পণ্য চেনেন তিনিই উত্তর দেবেন।") },
+  ]
+  const STEPS = [
+    [t("You order", "আপনি অর্ডার করেন"), t("No account needed - just your phone number.", "অ্যাকাউন্ট লাগে না, শুধু মোবাইল নম্বর।")],
+    [t("We confirm", "আমরা কনফার্ম করি"), t("A quick SMS or call to confirm cash-on-delivery orders.", "ক্যাশ অন ডেলিভারির অর্ডার SMS বা কলে কনফার্ম করি।")],
+    [t("We pack & ship", "প্যাক করে পাঠাই"), t("Checked, sealed and handed to a trusted courier.", "দেখে, সিল করে বিশ্বস্ত কুরিয়ারে দিই।")],
+    [t("You receive", "আপনি হাতে পান"), t("Track it any time. Pay cash when it arrives.", "যেকোনো সময় ট্র্যাক করুন। হাতে পেয়ে টাকা দিন।")],
+  ]
+  const why = t(
+    <>
+      <p>Buying supplements and skin care online in Bangladesh too often means fakes, old stock or prices that change by the hour. We started KeenCares to be the shop we wanted ourselves: honest labels, real stock, clear prices and someone you can call.</p>
+      <p>Every product we list shows where it comes from, who imported it, its batch and its expiry. Reviews come from people who bought it - we mark them as <b>verified buyer</b> - and we never hide honest criticism.</p>
+    </>,
+    <>
+      <p>বাংলাদেশে অনলাইনে সাপ্লিমেন্ট আর স্কিন কেয়ার কিনতে গেলে প্রায়ই নকল, পুরনো স্টক বা ঘণ্টায় ঘণ্টায় বদলানো দামের মুখে পড়তে হয়। নিজেরা যেমন দোকান চাইতাম, KeenCares তেমনই: সঠিক লেবেল, আসল স্টক, পরিষ্কার দাম আর কল করলে কথা বলার মানুষ।</p>
+      <p>প্রতিটি পণ্যে লেখা থাকে কোন দেশের, কে আমদানি করেছে, ব্যাচ ও মেয়াদ। রিভিউ দেন যাঁরা কিনেছেন তাঁরাই, আমরা তাঁদের <b>যাচাই করা ক্রেতা</b> হিসেবে চিহ্নিত করি। খারাপ রিভিউও আমরা লুকাই না।</p>
+    </>
+  )
   return (
     <InfoPage
       countryCode={countryCode}
       current="/about"
-      title="Your partner in wellness"
+      title={t("Your partner in wellness", "সুস্থতার সঙ্গী")}
       bg="bg-blk-lime"
-      intro={<>KeenCares is a Dhaka shop with one simple job: get <b>original</b> health, supplement, beauty and baby-care products to people across Bangladesh - at a fair price, with fresh dates, and without the guesswork.</>}
-      bangla={<p>কিনকেয়ার্স ঢাকার একটি দোকান। আমরা সারা বাংলাদেশে আসল সাপ্লিমেন্ট, স্বাস্থ্য, সৌন্দর্য ও শিশু-যত্নের পণ্য পৌঁছে দিই - ন্যায্য দামে, মেয়াদ দেখে, ক্যাশ অন ডেলিভারিতে।</p>}
+      intro={t(
+        <>KeenCares is a Dhaka shop with one simple job: get <b>original</b> health, supplement, beauty and baby-care products to people across Bangladesh - at a fair price, with fresh dates, and without the guesswork.</>,
+        <>KeenCares ঢাকার একটি দোকান। আমাদের কাজ একটাই: সারা বাংলাদেশে <b>অরিজিনাল</b> হেলথকেয়ার, সাপ্লিমেন্ট, বিউটি ও বেবি কেয়ার পণ্য পৌঁছে দেওয়া। ন্যায্য দামে, মেয়াদ দেখে, ক্যাশ অন ডেলিভারিতে।</>
+      )}
     >
       {/* phones: reading mode */}
       <div className="grid gap-8 small:hidden">
@@ -58,29 +71,28 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
           ))}
         </ul>
         <section>
-          <h2 className="text-[20px] font-extrabold leading-tight tracking-[-0.01em]">Why we started</h2>
+          <h2 className="text-[20px] font-extrabold leading-tight tracking-[-0.01em]">{t("Why we started", "কেন শুরু করলাম")}</h2>
           <div className="kc-prose-info mt-2 text-[16px] leading-[1.55] text-blk-ink/85">
-            <p>Buying supplements and skin care online in Bangladesh too often means fakes, old stock or prices that change by the hour. We started KeenCares to be the shop we wanted ourselves: honest labels, real stock, clear prices and someone you can call.</p>
-            <p>Every product we list shows where it comes from, who imported it, its batch and its expiry. Reviews come from people who bought it - we mark them as <b>verified buyer</b> - and we never hide honest criticism.</p>
+            {why}
           </div>
         </section>
         <section>
-          <h2 className="mb-3 text-[20px] font-extrabold leading-tight tracking-[-0.01em]">How an order works</h2>
+          <h2 className="mb-3 text-[20px] font-extrabold leading-tight tracking-[-0.01em]">{t("How an order works", "অর্ডার যেভাবে হয়")}</h2>
           <ol className="overflow-hidden rounded-2xl bg-blk-paper [&>*+*]:border-t [&>*+*]:border-blk-ink/10">
-            {STEPS.map(([t, d], i) => (
-              <li key={t} className="flex items-start gap-3 px-4 py-3">
+            {STEPS.map(([h, d], i) => (
+              <li key={h} className="flex items-start gap-3 px-4 py-3">
                 <span className="mt-0.5 flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-blk-green text-white"><Icon name={STEP_ICONS[i]} size={17} /></span>
                 <span className="min-w-0">
-                  <span className="block text-[16px] font-semibold">{t}</span>
+                  <span className="block text-[16px] font-semibold">{h}</span>
                   <span className="block text-[14px] leading-snug text-blk-ink/70">{d}</span>
                 </span>
               </li>
             ))}
           </ol>
         </section>
-        <ListGroup title="Come and see us" footer={SITE.hours} className="[&>div]:bg-blk-paper">
-          <ListRow title="Open in Maps" subtitle={SITE.address} icon="pin" tint="bg-blk-ink text-white" href={SITE.mapUrl} external />
-          <ListRow title="Contact us" icon="chat" tint="bg-blk-green text-white" href="/contact" />
+        <ListGroup title={t("Come and see us", "দোকানে আসুন")} footer={hours} className="[&>div]:bg-blk-paper">
+          <ListRow title={t("Open in Maps", "ম্যাপে দেখুন")} subtitle={SITE.address} icon="pin" tint="bg-blk-ink text-white" href={SITE.mapUrl} external />
+          <ListRow title={t("Contact us", "যোগাযোগ")} icon="chat" tint="bg-blk-green text-white" href="/contact" />
         </ListGroup>
       </div>
 
@@ -95,20 +107,19 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
         </ul>
 
         <section className="rounded-[24px] border-2 border-blk-ink bg-white p-5 small:p-7">
-          <h2 className="text-[28px] font-black leading-tight">Why we started</h2>
+          <h2 className="text-[28px] font-black leading-tight">{t("Why we started", "কেন শুরু করলাম")}</h2>
           <div className="kc-prose-info mt-3 text-[16px] leading-relaxed text-blk-ink/85">
-            <p>Buying supplements and skin care online in Bangladesh too often means fakes, old stock or prices that change by the hour. We started KeenCares to be the shop we wanted ourselves: honest labels, real stock, clear prices and someone you can call.</p>
-            <p>Every product we list shows where it comes from, who imported it, its batch and its expiry. Reviews come from people who bought it - we mark them as <b>verified buyer</b> - and we never hide honest criticism.</p>
+            {why}
           </div>
         </section>
 
         <section className="rounded-[24px] border-2 border-blk-ink bg-white p-5 small:p-7">
-          <h2 className="text-[28px] font-black leading-tight">How an order works</h2>
+          <h2 className="text-[28px] font-black leading-tight">{t("How an order works", "অর্ডার যেভাবে হয়")}</h2>
           <ol className="mt-5 grid gap-x-8 gap-y-5 small:grid-cols-2 medium:grid-cols-4">
-            {STEPS.map(([t, d], i) => (
-              <li key={t} className="border-t-2 border-blk-ink pt-3">
+            {STEPS.map(([h, d], i) => (
+              <li key={h} className="border-t-2 border-blk-ink pt-3">
                 <p className="kc-shout text-[44px] leading-none text-blk-leaf">{i + 1}</p>
-                <p className="mt-1 text-[18px] font-black">{t}</p>
+                <p className="mt-1 text-[18px] font-black">{h}</p>
                 <p className="mt-1 text-[16px] leading-snug text-blk-ink/75">{d}</p>
               </li>
             ))}
@@ -117,12 +128,12 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
 
         <section className="grid gap-4 rounded-[24px] border-2 border-blk-ink bg-blk-paper p-5 small:grid-cols-[1fr_auto] small:items-center small:p-7">
           <div>
-            <h2 className="text-[28px] font-black leading-tight">Come and see us</h2>
-            <p className="mt-1 text-[16px]">{SITE.address} · {SITE.hours}</p>
+            <h2 className="text-[28px] font-black leading-tight">{t("Come and see us", "দোকানে আসুন")}</h2>
+            <p className="mt-1 text-[16px]">{SITE.address} · {hours}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <a href={SITE.mapUrl} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-white px-5 text-[16px] font-bold shadow-[3px_3px_0_rgb(var(--kc-shadow))] transition-transform hover:-translate-y-0.5">Open map</a>
-            <LocalizedClientLink href="/contact" className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-blk-ink px-5 text-[16px] font-bold text-white transition-transform hover:-translate-y-0.5">Contact us</LocalizedClientLink>
+            <a href={SITE.mapUrl} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-white px-5 text-[16px] font-bold shadow-[3px_3px_0_rgb(var(--kc-shadow))] transition-transform hover:-translate-y-0.5">{t("Open map", "ম্যাপে দেখুন")}</a>
+            <LocalizedClientLink href="/contact" className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-blk-ink px-5 text-[16px] font-bold text-white transition-transform hover:-translate-y-0.5">{t("Contact us", "যোগাযোগ")}</LocalizedClientLink>
           </div>
         </section>
       </div>

@@ -2,6 +2,7 @@
 
 import type { PromoPopupData } from "@lib/data/kc"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { useT } from "@lib/i18n/client"
 import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
@@ -36,6 +37,7 @@ export default function PromoPopup({ popups }: { popups: PromoPopupData[] }) {
   const path = usePathname()
   const [open, setOpen] = useState<PromoPopupData | null>(null)
   const [copied, setCopied] = useState(false)
+  const tr = useT()
   const box = useRef<HTMLDivElement>(null)
   const back = useRef<HTMLElement | null>(null)
 
@@ -141,7 +143,7 @@ export default function PromoPopup({ popups }: { popups: PromoPopupData[] }) {
         className={`relative w-full overflow-hidden rounded-t-[28px] border-2 border-b-0 border-blk-ink pb-[env(safe-area-inset-bottom)] motion-safe:animate-[kc-sheet-up_.35s_cubic-bezier(0.16,1,0.3,1)] small:rounded-[28px] small:border-b-2 small:pb-0 small:shadow-[6px_6px_0_rgb(var(--kc-shadow))] small:motion-safe:animate-kc-pop ${side ? "small:flex small:max-w-[720px]" : "small:max-w-[520px]"} ${t.box}`}
         data-testid="promo-popup"
       >
-        <button onClick={close} aria-label="Close" className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-blk-ink transition-transform hover:rotate-90">
+        <button onClick={close} aria-label={tr("Close", "বন্ধ করুন")} className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-blk-ink transition-transform hover:rotate-90">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
         {/* eslint-disable-next-line @next/next/no-img-element -- uploaded in the admin, any host */}
@@ -152,19 +154,19 @@ export default function PromoPopup({ popups }: { popups: PromoPopupData[] }) {
           {open.code && (
             <button onClick={copy} className="mt-5 flex w-full items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-current px-4 py-3 text-left" aria-live="polite">
               <span>
-                <span className="block text-[12px] font-bold uppercase tracking-[0.12em]">Your code</span>
+                <span className="block text-[12px] font-bold uppercase tracking-[0.12em]">{tr("Your code", "আপনার কোড")}</span>
                 <span className="block text-[24px] font-black tracking-[0.08em]">{open.code}</span>
               </span>
-              <span className="shrink-0 rounded-full border-2 border-current px-3 py-1 text-[14px] font-bold">{copied ? "Copied" : "Copy"}</span>
+              <span className="shrink-0 rounded-full border-2 border-current px-3 py-1 text-[14px] font-bold">{copied ? tr("Copied", "কপি হয়েছে") : tr("Copy", "কপি করুন")}</span>
             </button>
           )}
           <div className="mt-5 grid gap-2">
             {/^https?:\/\//.test(href) ? (
-              <a href={href} onClick={close} className={cta} data-autofocus>{open.cta_label || "Shop now"}</a>
+              <a href={href} onClick={close} className={cta} data-autofocus>{open.cta_label || tr("Shop now", "এখনই কিনুন")}</a>
             ) : (
-              <LocalizedClientLink href={href.startsWith("/") ? href : `/${href}`} onClick={close} className={cta} data-autofocus>{open.cta_label || "Shop now"}</LocalizedClientLink>
+              <LocalizedClientLink href={href.startsWith("/") ? href : `/${href}`} onClick={close} className={cta} data-autofocus>{open.cta_label || tr("Shop now", "এখনই কিনুন")}</LocalizedClientLink>
             )}
-            <button onClick={close} className="h-11 text-[16px] font-bold underline underline-offset-4">No thanks</button>
+            <button onClick={close} className="h-11 text-[16px] font-bold underline underline-offset-4">{tr("No thanks", "না, ধন্যবাদ")}</button>
           </div>
         </div>
       </div>

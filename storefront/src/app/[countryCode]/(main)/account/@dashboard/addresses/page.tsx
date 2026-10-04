@@ -6,10 +6,11 @@ import { LargeTitle } from "@modules/mobile/list"
 
 import { getRegion } from "@lib/data/regions"
 import { retrieveCustomer } from "@lib/data/customer"
+import { getT } from "@lib/i18n/server"
 
-export const metadata: Metadata = {
-  title: "Addresses",
-  description: "View your addresses",
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return { title: t("Addresses", "ঠিকানা"), description: "View your addresses" }
 }
 
 export default async function Addresses(props: {
@@ -19,6 +20,7 @@ export default async function Addresses(props: {
   const { countryCode } = params
   const customer = await retrieveCustomer()
   const region = await getRegion(countryCode)
+  const t = await getT()
 
   if (!customer || !region) {
     notFound()
@@ -26,12 +28,11 @@ export default async function Addresses(props: {
 
   return (
     <div className="w-full" data-testid="addresses-page-wrapper">
-      <LargeTitle title="Addresses" sub="Saved addresses appear at checkout." className="-mx-4" />
+      <LargeTitle title={t("Addresses", "ঠিকানা")} sub={t("Saved addresses appear at checkout.", "সেভ করা ঠিকানা অর্ডারের সময় পাবেন।")} className="-mx-4" />
       <div className="mb-8 hidden flex-col gap-y-4 small:flex">
-        <h1 className="text-2xl-semi">Shipping Addresses</h1>
+        <h1 className="text-2xl-semi">{t("Delivery addresses", "ডেলিভারির ঠিকানা")}</h1>
         <p className="text-base-regular">
-          View and update your shipping addresses, you can add as many as you
-          like. Saving your addresses will make them available during checkout.
+          {t("Add as many delivery addresses as you like. Saved addresses are ready to pick at checkout.", "যত খুশি ডেলিভারির ঠিকানা যোগ করুন। সেভ করা ঠিকানা অর্ডারের সময় বেছে নিতে পারবেন।")}
         </p>
       </div>
       <AddressBook customer={customer} region={region} />

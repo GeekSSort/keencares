@@ -13,6 +13,7 @@ import {
   deleteCustomerAddress,
   updateCustomerAddress,
 } from "@lib/data/customer"
+import { useT } from "@lib/i18n/client"
 
 const act = "inline-flex h-11 items-center gap-2 rounded-full px-4 text-[14px] font-bold text-blk-ink transition-colors active:opacity-70 disabled:opacity-60"
 
@@ -27,6 +28,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
   address,
   isActive = false,
 }) => {
+  const t = useT()
   const [removing, setRemoving] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [successState, setSuccessState] = useState(false)
@@ -83,22 +85,22 @@ const EditAddress: React.FC<EditAddressProps> = ({
           <p data-testid="address-postal-city">{[address.city, address.province && address.province !== address.city ? address.province : null].filter(Boolean).join(", ")}</p>
         </div>
         {confirming ? (
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Remove this address?">
-            <span className="mr-auto text-[14px] font-bold">Remove this address?</span>
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("Remove this address?", "ঠিকানাটি মুছবেন?")}>
+            <span className="mr-auto text-[14px] font-bold">{t("Remove this address?", "ঠিকানাটি মুছবেন?")}</span>
             <button className={`${act} bg-red-100 text-red-800 kc-light`} onClick={removeAddress} disabled={removing} data-testid="address-delete-confirm">
-              {removing ? <Spinner /> : "Yes, remove"}
+              {removing ? <Spinner /> : t("Yes, remove", "হ্যাঁ, মুছুন")}
             </button>
-            <button className={`${act} bg-blk-paper`} onClick={() => setConfirming(false)} autoFocus>Keep</button>
+            <button className={`${act} bg-blk-paper`} onClick={() => setConfirming(false)} autoFocus>{t("Keep", "থাক")}</button>
           </div>
         ) : (
           <div className="flex items-center gap-2">
             <button className={`${act} bg-blk-paper`} onClick={open} data-testid="address-edit-button">
               <Edit />
-              Edit
+              {t("Edit", "পরিবর্তন করুন")}
             </button>
             <button className={`${act} bg-blk-paper`} onClick={() => setConfirming(true)} data-testid="address-delete-button">
               <Trash />
-              Remove
+              {t("Remove", "মুছুন")}
             </button>
           </div>
         )}
@@ -106,7 +108,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
 
       <Modal isOpen={state} close={close} data-testid="edit-address-modal">
         <Modal.Title>
-          Edit address
+          {t("Edit address", "ঠিকানা পরিবর্তন")}
         </Modal.Title>
         <form action={formAction}>
           <input type="hidden" name="addressId" value={address.id} />
@@ -118,7 +120,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
           )}
           <Modal.Footer>
             <div className="mt-5 flex gap-3">
-              <button type="reset" onClick={close} className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-white px-5 text-[16px] font-bold text-blk-ink" data-testid="cancel-button">Cancel</button>
+              <button type="reset" onClick={close} className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-white px-5 text-[16px] font-bold text-blk-ink" data-testid="cancel-button">{t("Cancel", "বাতিল")}</button>
               <SaveButton />
             </div>
           </Modal.Footer>

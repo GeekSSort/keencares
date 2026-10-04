@@ -1,21 +1,23 @@
+import { getT } from "@lib/i18n/server"
 import { daysLabel, SITE } from "@lib/site"
 import { DeliveryVan, HandoverScene, PackingScene } from "@modules/common/components/cartoons"
 import { SectionHead } from "@modules/mobile/list"
 
 const D = SITE.delivery
-const STEPS = [
-  { title: "Picked & packed", text: "Taken from our shelf in Azimpur, expiry checked, sealed in a box." },
-  { title: "On the way", text: `${daysLabel(D.insideDays)} inside Dhaka City, ${daysLabel(D.outsideDays)} outside. We SMS you the tracking code.` },
-  { title: "Handed to you", text: "Open the parcel in front of the rider. Happy with it? Then you pay." },
-]
-
 /** Home page: the order's journey as one cartoon strip: packing on the left, the van in the middle, the handover on the right. */
-export default function OrderStory() {
+export default async function OrderStory() {
+  const t = await getT()
+  const title = t("From our shelf to your door", "আমাদের শেলফ থেকে আপনার দরজায়")
+  const STEPS = [
+    { title: t("Picked & packed", "বাছাই ও প্যাক"), text: t("Taken from our shelf in Azimpur, expiry checked, sealed in a box.", "আজিমপুরের দোকান থেকে নিয়ে, মেয়াদ দেখে, বাক্সে সিল করা হয়।") },
+    { title: t("On the way", "পথে আছে"), text: t(`${daysLabel(D.insideDays)} inside Dhaka City, ${daysLabel(D.outsideDays)} outside. We SMS you the tracking code.`, `ঢাকার ভিতরে ${daysLabel(D.insideDays, "bn")}, বাইরে ${daysLabel(D.outsideDays, "bn")}। ট্র্যাকিং কোড SMS-এ পাঠাই।`) },
+    { title: t("Handed to you", "আপনার হাতে"), text: t("Open the parcel in front of the rider. Happy with it? Then you pay.", "রাইডারের সামনে পার্সেল খুলে দেখুন। ঠিক থাকলে তবেই টাকা দিন।") },
+  ]
   return (
     <section className="kc-screen py-7 small:py-[clamp(24px,5vh,96px)]">
       <div className="content-container w-full">
-        <div className="small:hidden"><SectionHead title="From our shelf to your door" /></div>
-        <h2 className="kc-shout hidden text-[clamp(48px,9vh,88px)] text-blk-ink small:block">From our shelf to your door</h2>
+        <div className="small:hidden"><SectionHead title={title} /></div>
+        <h2 className="kc-shout hidden text-[clamp(48px,9vh,88px)] text-blk-ink small:block">{title}</h2>
         <div className="mt-0 rounded-2xl border-2 border-blk-ink bg-blk-paper px-3 pt-4 small:mt-[clamp(16px,4vh,48px)] small:rounded-[28px] small:px-8 small:pt-8">
           {/* the three scenes share one ground line; the van crosses the middle third */}
           <div className="grid grid-cols-3 items-end" aria-hidden>

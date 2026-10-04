@@ -1,6 +1,7 @@
 "use server"
 
 import { sdk } from "@lib/config"
+import { getT } from "@lib/i18n/server"
 import { divisionOf, normalizeBdPhone } from "@lib/util/bd-districts"
 import { revalidateTag } from "next/cache"
 import { getAuthHeaders, getCacheTag, getCartId, removeCartId } from "./cookies"
@@ -40,16 +41,17 @@ export async function chooseDelivery(optionId: string) {
 
 /** One-page checkout: save details, delivery, payment — then place the COD order or send to the gateway. */
 export async function placeKcOrder(input: CheckoutInput): Promise<CheckoutResult> {
+  const t = await getT()
   const cartId = await getCartId()
-  if (!cartId) return { ok: false, error: "Your bag has expired. Please add the items again." }
+  if (!cartId) return { ok: false, error: t("Your bag has expired. Please add the items again.", "আপনার ব্যাগের সময় শেষ হয়ে গেছে। পণ্যগুলো আবার যোগ করুন।") }
   const phone = normalizeBdPhone(input.phone)
   const name = input.name.trim()
-  if (name.length < 2) return { ok: false, error: "Please enter your name", field: "name" }
-  if (!phone) return { ok: false, error: "Please enter a valid 11-digit mobile number (01XXXXXXXXX)", field: "phone" }
-  if (!input.district) return { ok: false, error: "Please choose your district", field: "district" }
-  if (input.address.trim().length < 5) return { ok: false, error: "Please write your full address (house, road, area)", field: "address" }
+  if (name.length < 2) return { ok: false, error: t("Please enter your name", "আপনার নাম লিখুন"), field: "name" }
+  if (!phone) return { ok: false, error: t("Please enter a valid 11-digit mobile number (01XXXXXXXXX)", "11 সংখ্যার সঠিক মোবাইল নম্বর লিখুন (01XXXXXXXXX)"), field: "phone" }
+  if (!input.district) return { ok: false, error: t("Please choose your district", "আপনার জেলা বেছে নিন"), field: "district" }
+  if (input.address.trim().length < 5) return { ok: false, error: t("Please write your full address (house, road, area)", "পুরো ঠিকানা লিখুন (বাসা, রোড, এলাকা)"), field: "address" }
   const email = (input.email || "").trim()
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "That email doesn't look right", field: "email" }
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: t("That email doesn't look right", "ইমেইলটি ঠিক নেই"), field: "email" }
 
   const headers = await getAuthHeaders()
   const [first, ...rest] = name.split(/\s+/)
@@ -82,7 +84,7 @@ export async function placeKcOrder(input: CheckoutInput): Promise<CheckoutResult
     await sdk.store.payment.initiatePaymentSession(cart, { provider_id: input.provider_id }, {}, headers)
   } catch (e: any) {
     await refresh()
-    return { ok: false, error: e?.message || "Something went wrong. Please try again." }
+    return { ok: false, error: e?.message || t("Something went wrong. Please try again.", "কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।") }
   }
 
   // Online payment: hand over to bKash / SSLCommerz
@@ -91,7 +93,7 @@ export async function placeKcOrder(input: CheckoutInput): Promise<CheckoutResult
       const { url } = await sdk.client.fetch<{ url: string }>(PAY_ROUTE[input.provider_id], { method: "POST", body: { cart_id: cartId }, headers })
       return { ok: true, redirect: url, external: true }
     } catch (e: any) {
-      return { ok: false, error: e?.message || "The payment gateway is not responding. Try again or choose Cash on Delivery." }
+      return { ok: false, error: e?.message || t("The payment gateway is not responding. Try again or choose Cash on Delivery.", "পেমেন্ট গেটওয়ে সাড়া দিচ্ছে না। আবার চেষ্টা করুন অথবা ক্যাশ অন ডেলিভারি বেছে নিন।") }
     }
   }
 
@@ -104,8 +106,8 @@ export async function placeKcOrder(input: CheckoutInput): Promise<CheckoutResult
       await removeCartId()
       return { ok: true, redirect: `/${input.countryCode}/order/${res.order.id}/confirmed` }
     }
-    return { ok: false, error: (res as any).error?.message || "We couldn't place the order. Please check the details and try again." }
+    return { ok: false, error: (res as any).error?.message || t("We couldn't place the order. Please check the details and try again.", "অর্ডারটি করা যায়নি। তথ্যগুলো দেখে আবার চেষ্টা করুন।") }
   } catch (e: any) {
-    return { ok: false, error: e?.message || "We couldn't place the order. Please try again." }
+    return { ok: false, error: e?.message || t("We couldn't place the order. Please try again.", "অর্ডারটি করা যায়নি। আবার চেষ্টা করুন।") }
   }
 }

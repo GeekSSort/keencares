@@ -1,5 +1,10 @@
+"use client"
+
+import { useT } from "@lib/i18n/client"
+
 /** Star rating with partial fill (e.g. 4.3 fills 4 and a third of the fifth star). */
 export default function Stars({ value, size = 16, className = "", fill = "#BDEB3B" }: { value: number; size?: number; className?: string; fill?: string }) {
+  const t = useT()
   const pct = Math.max(0, Math.min(100, (value / 5) * 100))
   const row = (fill: string) => (
     <span className="flex" aria-hidden>
@@ -12,7 +17,7 @@ export default function Stars({ value, size = 16, className = "", fill = "#BDEB3
     </span>
   )
   return (
-    <span className={`relative inline-flex ${className}`} role="img" aria-label={`${value} out of 5 stars`}>
+    <span className={`relative inline-flex ${className}`} role="img" aria-label={t(`${value} out of 5 stars`, `৫-এ ${value} স্টার`)}>
       {row("#FFFFFF")}
       <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${pct}%` }}>
         {row(fill)}

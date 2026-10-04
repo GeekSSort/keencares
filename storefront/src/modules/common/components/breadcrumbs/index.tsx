@@ -1,12 +1,14 @@
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { getBaseURL } from "@lib/util/env"
+import { getT } from "@lib/i18n/server"
 
 export type Crumb = { label: string; href?: string }
 
 /** Home › Category › Product, with schema.org BreadcrumbList for Google. */
 /** `trailOnly`: every crumb is a link and none is marked as the current page (the page shows its own title just below). */
-export default function Breadcrumbs({ items, countryCode, className = "", schema = true, trailOnly = false }: { items: Crumb[]; countryCode: string; className?: string; schema?: boolean; trailOnly?: boolean }) {
-  const all: Crumb[] = [{ label: "Home", href: "/" }, ...items]
+export default async function Breadcrumbs({ items, countryCode, className = "", schema = true, trailOnly = false }: { items: Crumb[]; countryCode: string; className?: string; schema?: boolean; trailOnly?: boolean }) {
+  const t = await getT()
+  const all: Crumb[] = [{ label: t("Home", "হোম"), href: "/" }, ...items]
   const base = getBaseURL().replace(/\/$/, "")
   const ld = {
     "@context": "https://schema.org",
@@ -19,7 +21,7 @@ export default function Breadcrumbs({ items, countryCode, className = "", schema
     })),
   }
   return (
-    <nav aria-label="Breadcrumb" className={`text-[14px] font-semibold text-blk-ink/70 ${className}`}>
+    <nav aria-label={t("Breadcrumb", "আপনি এখানে")} className={`text-[14px] font-semibold text-blk-ink/70 ${className}`}>
       <ol className="flex flex-wrap items-center gap-1.5 max-small:justify-center">
         {all.map((c, i) => (
           <li key={i} className="flex items-center gap-1.5 min-w-0">

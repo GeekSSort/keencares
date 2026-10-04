@@ -1,9 +1,11 @@
 "use client"
 
+import { useT } from "@lib/i18n/client"
 import { useEffect, useState } from "react"
 
 /** Sticky in-page tabs so shoppers can jump between sections instead of scrolling forever. */
 export default function SectionNav({ sections }: { sections: { id: string; label: string; count?: number }[] }) {
+  const t = useT()
   const [active, setActive] = useState(sections[0]?.id)
   useEffect(() => {
     const els = sections.map((s) => document.getElementById(s.id)).filter(Boolean) as HTMLElement[]
@@ -19,7 +21,7 @@ export default function SectionNav({ sections }: { sections: { id: string; label
   }, [sections])
 
   return (
-    <nav aria-label="On this page" className="hidden small:block sticky top-[var(--kc-head)] transition-[top] duration-300 z-20 -mx-4 border-y-2 border-blk-ink bg-white/95 px-4 backdrop-blur small:mx-0 small:rounded-full small:border-2 small:px-2">
+    <nav aria-label={t("On this page", "এই পাতায়")} className="hidden small:block sticky top-[var(--kc-head)] transition-[top] duration-300 z-20 -mx-4 border-y-2 border-blk-ink bg-white/95 px-4 backdrop-blur small:mx-0 small:rounded-full small:border-2 small:px-2">
       <ul className="flex gap-1 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {sections.map((s) => (
           <li key={s.id}>

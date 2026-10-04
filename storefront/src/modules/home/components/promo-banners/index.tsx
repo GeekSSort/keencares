@@ -1,4 +1,5 @@
 import { PromoBanner } from "@lib/data/kc"
+import { getT } from "@lib/i18n/server"
 import Carousel from "@modules/common/components/carousel"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 
@@ -7,8 +8,9 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
  * auto-advancing row. Images keep their own shape (never cropped), so banners in one slot should share a ratio.
  * Renders nothing when no banner is live for this spot.
  */
-export default function PromoBanners({ banners }: { banners: PromoBanner[] }) {
+export default async function PromoBanners({ banners }: { banners: PromoBanner[] }) {
   if (!banners.length) return null
+  const offers = (await getT())("Offers", "অফার")
   const frame = "block overflow-hidden rounded-2xl border-2 border-blk-ink bg-blk-paper small:rounded-[28px]"
   const picture = (b: PromoBanner) => (
     <picture>
@@ -32,11 +34,11 @@ export default function PromoBanners({ banners }: { banners: PromoBanner[] }) {
       <LocalizedClientLink href={b.link.startsWith("/") ? b.link : `/${b.link}`} className={frame}>{picture(b)}</LocalizedClientLink>
     )
   return (
-    <section aria-label="Offers" className="content-container py-3 small:py-5">
+    <section aria-label={offers} className="content-container py-3 small:py-5">
       {banners.length === 1 ? (
         item(banners[0])
       ) : (
-        <Carousel label="Offers" autoplay>
+        <Carousel label={offers} autoplay>
           {banners.map((b) => (
             <li key={b.id} className="w-full shrink-0 snap-start">{item(b)}</li>
           ))}

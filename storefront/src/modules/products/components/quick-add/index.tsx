@@ -1,6 +1,7 @@
 "use client"
 
 import { addToCart } from "@lib/data/cart"
+import { useT } from "@lib/i18n/client"
 import { flyToCart } from "@lib/util/fly-to-cart"
 import { useParams } from "next/navigation"
 import { useState, useTransition } from "react"
@@ -11,6 +12,7 @@ export default function QuickAdd({ variantId, title }: { variantId: string; titl
   const { countryCode } = useParams() as { countryCode: string }
   const [pending, startTransition] = useTransition()
   const [done, setDone] = useState(false)
+  const t = useT()
 
   const fly = (button: HTMLElement) =>
     flyToCart(button.closest("[data-product-card]")?.querySelector("img") as HTMLImageElement | null)
@@ -31,7 +33,7 @@ export default function QuickAdd({ variantId, title }: { variantId: string; titl
       type="button"
       onClick={onClick}
       disabled={pending}
-      aria-label={`Add ${title} to cart`}
+      aria-label={t(`Add ${title} to cart`, `${title} ব্যাগে যোগ করুন`)}
       className="kc-light inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-blk-ink px-0 text-[14px] xsmall:px-4 font-bold text-white small:shadow-[3px_3px_0_rgba(16,32,26,0.25)] transition-all duration-300 hover:bg-blk-green disabled:opacity-80"
     >
       {pending ? (
@@ -45,7 +47,7 @@ export default function QuickAdd({ variantId, title }: { variantId: string; titl
           <path d="M12 5v14M5 12h14" />
         </svg>
       )}
-      <span className="hidden xsmall:inline">{done ? "Added" : "Add"}</span>
+      <span className="hidden xsmall:inline">{done ? t("Added", "হয়েছে") : t("Add", "যোগ")}</span>
     </button>
   )
 }

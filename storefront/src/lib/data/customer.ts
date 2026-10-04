@@ -3,6 +3,7 @@
 import { sdk } from "@lib/config"
 import { divisionOf, normalizeBdPhone } from "@lib/util/bd-districts"
 import medusaError from "@lib/util/medusa-error"
+import { getT } from "@lib/i18n/server"
 import { HttpTypes } from "@medusajs/types"
 import { revalidateTag } from "next/cache"
 import { redirect } from "next/navigation"
@@ -159,12 +160,11 @@ export async function transferCart() {
   revalidateTag(cartCacheTag, { expire: 0 })
 }
 
-const PHONE_ERROR = "Enter an 11-digit mobile number, e.g. 01712345678."
 
 /** The saved-address form (name, mobile, address, district) as a Medusa address, in the same shape checkout writes. */
-const bdAddress = (formData: FormData) => {
+const bdAddress = async (formData: FormData) => {
   const phone = normalizeBdPhone(formData.get("phone") as string)
-  if (!phone) return { error: PHONE_ERROR }
+  if (!phone) return { error: (await getT())("Enter an 11-digit mobile number, e.g. 01712345678.", "11 সংখ্যার মোবাইল নম্বর দিন, যেমন 01712345678।") }
   const district = ((formData.get("city") as string) || "").trim()
   return {
     first_name: ((formData.get("first_name") as string) || "").trim(),
@@ -185,7 +185,7 @@ export const addCustomerAddress = async (
   const isDefaultBilling = (currentState.isDefaultBilling as boolean) || false
   const isDefaultShipping = (currentState.isDefaultShipping as boolean) || false
 
-  const fields = bdAddress(formData)
+  const fields = await bdAddress(formData)
   if ("error" in fields) return { success: false, error: fields.error }
   const address = { ...fields, is_default_billing: isDefaultBilling, is_default_shipping: isDefaultShipping }
 
@@ -235,7 +235,7 @@ export const updateCustomerAddress = async (
     return { success: false, error: "Address ID is required" }
   }
 
-  const address = bdAddress(formData)
+  const address = await bdAddress(formData)
   if ("error" in address) return { success: false, addressId, error: address.error }
 
   const headers = {

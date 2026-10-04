@@ -8,6 +8,7 @@ import AddressFields, { SaveButton } from "./address-fields"
 import Modal from "@modules/common/components/modal"
 import { HttpTypes } from "@medusajs/types"
 import { addCustomerAddress } from "@lib/data/customer"
+import { useT } from "@lib/i18n/client"
 
 const AddAddress = ({
   region,
@@ -16,6 +17,7 @@ const AddAddress = ({
   region: HttpTypes.StoreRegion
   addresses: HttpTypes.StoreCustomerAddress[]
 }) => {
+  const t = useT()
   const [successState, setSuccessState] = useState(false)
   const { state, open, close: closeModal } = useToggleState(false)
 
@@ -50,13 +52,13 @@ const AddAddress = ({
         onClick={open}
         data-testid="add-address-button"
       >
-        <span className="text-base-semi">New address</span>
+        <span className="text-base-semi">{t("New address", "নতুন ঠিকানা")}</span>
         <Plus />
       </button>
 
       <Modal isOpen={state} close={close} data-testid="add-address-modal">
         <Modal.Title>
-          Add address
+          {t("Add address", "ঠিকানা যোগ করুন")}
         </Modal.Title>
         <form action={formAction}>
           <Modal.Body>
@@ -69,7 +71,7 @@ const AddAddress = ({
           )}
           <Modal.Footer>
             <div className="mt-5 flex gap-3">
-              <button type="reset" onClick={close} className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-white px-5 text-[16px] font-bold text-blk-ink" data-testid="cancel-button">Cancel</button>
+              <button type="reset" onClick={close} className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-white px-5 text-[16px] font-bold text-blk-ink" data-testid="cancel-button">{t("Cancel", "বাতিল")}</button>
               <SaveButton />
             </div>
           </Modal.Footer>

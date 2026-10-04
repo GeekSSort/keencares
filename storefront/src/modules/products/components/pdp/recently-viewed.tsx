@@ -1,6 +1,7 @@
 "use client"
 
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { useT } from "@lib/i18n/client"
 import { useEffect, useState } from "react"
 
 type Seen = { id: string; handle: string; title: string; thumbnail?: string | null; price?: string }
@@ -8,6 +9,7 @@ const KEY = "kc_recent"
 
 /** Remembers what this shopper looked at (on their device only) and shows it as a row. */
 export default function RecentlyViewed({ current }: { current: Seen }) {
+  const t = useT()
   const [items, setItems] = useState<Seen[]>([])
   useEffect(() => {
     let list: Seen[] = []
@@ -26,9 +28,9 @@ export default function RecentlyViewed({ current }: { current: Seen }) {
     {/* phones: compact rail, ~2.2 cards in view */}
     <section className="content-container pb-6 pt-4 small:hidden" aria-labelledby="rv-title-m">
       <div className="mb-3 flex items-end justify-between gap-3">
-        <h2 id="rv-title-m" className="kc-shout text-[32px] leading-[0.95]">Recently viewed</h2>
+        <h2 id="rv-title-m" className="kc-shout text-[32px] leading-[0.95]">{t("Recently viewed", "সম্প্রতি দেখেছেন")}</h2>
         <button type="button" onClick={clear} className="-mr-2 shrink-0 rounded-lg px-2 py-1 text-[16px] font-semibold text-blk-leaf active:bg-blk-green/10">
-          Clear
+          {t("Clear", "মুছুন")}
         </button>
       </div>
       <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 no-scrollbar xsmall:-mx-6 xsmall:scroll-px-6 xsmall:px-6">
@@ -50,12 +52,12 @@ export default function RecentlyViewed({ current }: { current: Seen }) {
     </section>
     <section className="content-container hidden py-12 small:block">
       <div className="flex items-end justify-between gap-4">
-        <h2 className="kc-shout text-[36px] small:text-[48px] leading-none">Recently viewed</h2>
+        <h2 className="kc-shout text-[36px] small:text-[48px] leading-none">{t("Recently viewed", "সম্প্রতি দেখেছেন")}</h2>
         <button
           onClick={clear}
           className="text-[14px] font-bold text-blk-ink/70 underline underline-offset-4 hover:text-blk-ink"
         >
-          Clear
+          {t("Clear", "মুছুন")}
         </button>
       </div>
       <ul className="mt-5 flex items-stretch gap-3 overflow-x-auto pb-2 [scrollbar-width:thin]">

@@ -24,7 +24,7 @@ import { getLocale } from "@lib/data/locale-actions"
 export async function retrieveCart(cartId?: string, fields?: string) {
   const id = cartId || (await getCartId())
   fields ??=
-    "*items, *region, *items.product, *items.variant, *items.thumbnail, *items.metadata, +items.total, +items.compare_at_unit_price, *promotions, +shipping_methods.name, *shipping_address, *payment_collection.payment_sessions"
+    "*items, *region, *items.product, *items.variant, *items.thumbnail, *items.metadata, +items.total, +items.compare_at_unit_price, *items.tax_lines, *promotions, +shipping_methods.name, *shipping_address, *payment_collection.payment_sessions"
 
   if (!id) {
     return null

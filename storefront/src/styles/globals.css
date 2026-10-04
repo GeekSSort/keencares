@@ -161,6 +161,15 @@ html {
 :where(.kc-bn) {
   line-height: 1.02;
 }
+/* Whole interface in Bangla (<html lang="bn">): headlines written for English are set tighter than Bangla can take
+   (vowel signs above and below the line collide), and spaced-out capitals mean nothing in Bangla. */
+/* an element that stays Latin (the footer wordmark) opts out with lang="en" */
+html .kc-shout:lang(bn) {
+  line-height: 1.12;
+}
+html [class*="tracking-"]:lang(bn) {
+  letter-spacing: normal;
+}
 
 /* Focus ring: the browser's own (two-tone in Chromium, so it shows on white, ink and brand green alike), set off a
    little. A brand-green ring used to disappear on the green hero. */

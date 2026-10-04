@@ -1,5 +1,8 @@
 "use client"
 
+import { useT } from "@lib/i18n/client"
+import { shelfSubtotal } from "@lib/util/tax"
+
 import { convertToLocale } from "@lib/util/money"
 import { itemCount } from "@lib/util/cart-groups"
 import { HttpTypes } from "@medusajs/types"
@@ -13,9 +16,10 @@ import { useState } from "react"
 /** Right column on desktop; a collapsible bar on phones. */
 export default function OrderSummary({ cart }: { cart: HttpTypes.StoreCart }) {
   const [open, setOpen] = useState(false)
+  const t = useT()
   const body = (
     <>
-      <FreeDeliveryBar subtotal={Number(cart.item_subtotal ?? cart.subtotal ?? 0)} currency={cart.currency_code} />
+      <FreeDeliveryBar subtotal={shelfSubtotal(cart)} currency={cart.currency_code} />
       <div className="mt-2 max-h-[46vh] overflow-y-auto pr-1"><CartLines cart={cart} compact /></div>
       <div className="mt-4"><PromoCode cart={cart} /></div>
       <div className="mt-4"><Totals cart={cart} /></div>
@@ -28,8 +32,8 @@ export default function OrderSummary({ cart }: { cart: HttpTypes.StoreCart }) {
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-h-[52px] w-full items-center gap-3 px-4 py-2.5 text-left transition-colors active:bg-blk-paper">
           <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] bg-blk-lime text-blk-ink"><Icon name="bag" size={18} /></span>
           <span className="min-w-0 flex-1 text-[16px]">
-            {open ? "Hide" : "Show"} order summary
-            <span className="block text-[14px] text-blk-ink/70">{itemCount(cart)} {itemCount(cart) === 1 ? "item" : "items"}</span>
+            {open ? t("Hide order summary", "অর্ডারের হিসাব লুকান") : t("Show order summary", "অর্ডারের হিসাব দেখুন")}
+            <span className="block text-[14px] text-blk-ink/70">{t(`${itemCount(cart)} ${itemCount(cart) === 1 ? "item" : "items"}`, `${itemCount(cart)}টি পণ্য`)}</span>
           </span>
           <span className="shrink-0 text-[16px] font-bold tabular-nums">{convertToLocale({ amount: Number(cart.total), currency_code: cart.currency_code })}</span>
           <Icon name="down" size={18} className={`shrink-0 text-blk-ink/70 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
@@ -41,7 +45,7 @@ export default function OrderSummary({ cart }: { cart: HttpTypes.StoreCart }) {
         </div>
       </div>
       <aside className="hidden self-start rounded-[28px] border-2 border-blk-ink bg-white p-6 shadow-[6px_6px_0_rgb(var(--kc-shadow))] small:sticky small:top-24 small:block">
-        <p className="kc-shout mb-3 text-[36px]">Your order</p>
+        <p className="kc-shout mb-3 text-[36px]">{t("Your order", "আপনার অর্ডার")}</p>
         {body}
       </aside>
     </>

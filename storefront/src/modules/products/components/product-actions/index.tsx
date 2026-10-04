@@ -2,6 +2,7 @@
 
 import { addToCart } from "@lib/data/cart"
 import { createStockAlert } from "@lib/data/pdp"
+import { useT } from "@lib/i18n/client"
 import { SITE } from "@lib/site"
 import { flyToCart } from "@lib/util/fly-to-cart"
 import { getProductPrice } from "@lib/util/get-product-price"
@@ -31,6 +32,7 @@ const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || ""
 const PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE || ""
 
 export default function ProductActions({ product, disabled }: ProductActionsProps) {
+  const t = useT()
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -96,7 +98,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
       setAdded(true)
       setTimeout(() => setAdded(false), 1800)
     } catch (e: any) {
-      setError(e?.message || "Couldn't add to bag. Please try again.")
+      setError(e?.message || t("Couldn't add to bag. Please try again.", "ব্যাগে যোগ করা যায়নি। আবার চেষ্টা করুন।"))
     } finally {
       setAdding(null)
     }
@@ -147,20 +149,26 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
         <StockLine known={isValidVariant} inStock={stock.inStock} left={stock.left} />
         {!restricted && (
           <p className="mt-1.5 text-[14px] leading-snug text-blk-ink/70">
-            Cash on delivery. Open the parcel before you pay. Returns within {SITE.returns.requestDays} days.
+            {t(
+              `Cash on delivery. Open the parcel before you pay. Returns within ${SITE.returns.requestDays} days.`,
+              `ক্যাশ অন ডেলিভারি। পার্সেল খুলে দেখে টাকা দিন। ${SITE.returns.requestDays} দিনের মধ্যে রিটার্ন।`
+            )}
           </p>
         )}
       </div>
 
       {restricted ? (
         <div className="rounded-3xl border-2 border-blk-ink bg-blk-lime p-5">
-          <p className="text-[16px] font-black">Prescription medicine</p>
+          <p className="text-[16px] font-black">{t("Prescription medicine", "প্রেসক্রিপশনের ওষুধ")}</p>
           <p className="mt-1 text-[16px] text-blk-ink/80">
-            This item can&apos;t be ordered online. Talk to our pharmacist and we&apos;ll help you with a valid prescription.
+            {t(
+              "This item can't be ordered online. Talk to our pharmacist and we'll help you with a valid prescription.",
+              "এটি অনলাইনে অর্ডার করা যায় না। আমাদের ফার্মাসিস্টের সাথে কথা বলুন, প্রেসক্রিপশন থাকলে আমরা সাহায্য করব।"
+            )}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            {PHONE && <a href={`tel:${PHONE}`} className="inline-flex h-11 items-center rounded-full border-2 border-blk-ink bg-white px-5 font-bold">Call {PHONE}</a>}
-            {WHATSAPP && <a href={`https://wa.me/${WHATSAPP}?text=${waText}`} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center rounded-full border-2 border-blk-ink bg-[#25D366] px-5 font-bold">WhatsApp us</a>}
+            {PHONE && <a href={`tel:${PHONE}`} className="inline-flex h-11 items-center rounded-full border-2 border-blk-ink bg-white px-5 font-bold">{t(`Call ${PHONE}`, `কল করুন ${PHONE}`)}</a>}
+            {WHATSAPP && <a href={`https://wa.me/${WHATSAPP}?text=${waText}`} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center rounded-full border-2 border-blk-ink bg-[#25D366] px-5 font-bold">{t("WhatsApp us", "হোয়াটসঅ্যাপ করুন")}</a>}
           </div>
         </div>
       ) : isValidVariant && !stock.inStock ? (
@@ -170,7 +178,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
           {/* phones: compact grouped rows — the buy buttons live in the sticky bar */}
           <div className="overflow-hidden rounded-2xl bg-blk-paper small:hidden">
             <div className="flex min-h-[52px] items-center justify-between gap-3 px-4 py-2">
-              <span className="text-[16px]">Quantity</span>
+              <span className="text-[16px]">{t("Quantity", "পরিমাণ")}</span>
               <QtyStepper value={qty} max={maxQty} onChange={setQty} disabled={!canBuy} compact />
             </div>
             {WHATSAPP && (
@@ -181,7 +189,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
                 className="flex min-h-[52px] items-center gap-3 border-t border-blk-ink/10 px-4 py-2 transition-colors active:bg-blk-ink/5"
               >
                 <WhatsAppIcon size={22} />
-                <span className="flex-1 text-[16px]">Order on WhatsApp</span>
+                <span className="flex-1 text-[16px]">{t("Order on WhatsApp", "হোয়াটসঅ্যাপে অর্ডার করুন")}</span>
                 <Icon name="forward" size={18} className="shrink-0 text-blk-ink/70" />
               </a>
             )}
@@ -196,11 +204,11 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
             >
               <span className={`flex items-center justify-center gap-2 transition-transform duration-300 ${added ? "-translate-y-12" : ""}`}>
                 {adding === "cart" ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : null}
-                {!isValidVariant ? "Choose an option" : "Add to bag"}
+                {!isValidVariant ? t("Choose an option", "একটি অপশন বেছে নিন") : t("Add to bag", "ব্যাগে যোগ করুন")}
               </span>
               <span className={`absolute inset-0 flex items-center justify-center gap-2 bg-blk-green transition-transform duration-300 ${added ? "translate-y-0" : "translate-y-14"}`}>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden><path d="m5 12 5 5 9-10" /></svg>
-                Added to bag
+                {t("Added to bag", "ব্যাগে যোগ হয়েছে")}
               </span>
             </button>
           </div>
@@ -209,7 +217,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
             disabled={!canBuy || !!adding}
             className="-mt-2 hidden h-14 rounded-full border-2 border-blk-ink bg-blk-lime small:block text-[16px] font-black text-blk-ink shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-50"
           >
-            {adding === "buy" ? "Taking you to checkout…" : `Buy now${current ? ` - ${formatTotal(current.calculated_price_number * qty, current.currency_code)}` : ""}`}
+            {adding === "buy" ? t("Taking you to checkout…", "চেকআউটে নেওয়া হচ্ছে…") : `${t("Buy now", "এখনই কিনুন")}${current ? ` - ${formatTotal(current.calculated_price_number * qty, current.currency_code)}` : ""}`}
           </button>
           {WHATSAPP && (
             <a
@@ -218,7 +226,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
               rel="noreferrer"
               className="-mt-2 hidden h-12 items-center justify-center gap-2 rounded-full border-2 border-blk-ink/15 small:inline-flex text-[16px] font-bold text-blk-ink transition-colors hover:border-[#25D366] hover:bg-[#25D366]/10"
             >
-              <WhatsAppIcon /> Order on WhatsApp
+              <WhatsAppIcon /> {t("Order on WhatsApp", "হোয়াটসঅ্যাপে অর্ডার করুন")}
             </a>
           )}
           {error && <p role="alert" className="-mt-2 text-[14px] font-semibold text-red-700">{error}</p>}
@@ -247,6 +255,7 @@ const formatTotal = (n: number, currency: string) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: currency.toUpperCase(), maximumFractionDigits: 0 }).format(n).replace("BDT", "৳").replace(/\s/g, "")
 
 function StockLine({ known, inStock, left }: { known: boolean; inStock: boolean; left: number | null }) {
+  const t = useT()
   if (!known) return null
   const low = inStock && left !== null && left <= 5
   return (
@@ -255,21 +264,24 @@ function StockLine({ known, inStock, left }: { known: boolean; inStock: boolean;
         <span className={`absolute inline-flex h-full w-full rounded-full opacity-60 motion-safe:animate-ping ${inStock ? (low ? "bg-amber-500" : "bg-blk-green") : "bg-red-500"}`} />
         <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${inStock ? (low ? "bg-amber-500" : "bg-blk-green") : "bg-red-500"}`} />
       </span>
-      {!inStock ? "Out of stock" : low ? `Only ${left} left - order soon` : "In stock, ready to ship"}
+      {!inStock ? t("Out of stock", "স্টক শেষ") : low ? t(`Only ${left} left - order soon`, `মাত্র ${left}টি আছে, তাড়াতাড়ি অর্ডার করুন`) : t("In stock, ready to ship", "স্টকে আছে, পাঠানোর জন্য প্রস্তুত")}
     </p>
   )
 }
 
 function QtyStepper({ value, max, onChange, disabled, compact }: { value: number; max: number; onChange: (n: number) => void; disabled?: boolean; compact?: boolean }) {
+  const t = useT()
+  const less = t("One less", "একটি কমান")
+  const more = t("One more", "একটি বাড়ান")
   if (compact) {
     const b = "flex h-full w-10 items-center justify-center text-blk-ink transition-colors active:bg-blk-ink/10 disabled:opacity-30"
     return (
-      <div className="flex h-9 items-center overflow-hidden rounded-full bg-white" role="group" aria-label="Quantity">
-        <button type="button" className={b} onClick={() => onChange(value - 1)} disabled={disabled || value <= 1} aria-label="One less">
+      <div className="flex h-9 items-center overflow-hidden rounded-full bg-white" role="group" aria-label={t("Quantity", "পরিমাণ")}>
+        <button type="button" className={b} onClick={() => onChange(value - 1)} disabled={disabled || value <= 1} aria-label={less}>
           <Icon name="minus" size={18} />
         </button>
         <span key={value} className="w-7 text-center text-[16px] font-bold tabular-nums motion-safe:animate-kc-pop" aria-live="polite">{value}</span>
-        <button type="button" className={b} onClick={() => onChange(value + 1)} disabled={disabled || value >= max} aria-label="One more">
+        <button type="button" className={b} onClick={() => onChange(value + 1)} disabled={disabled || value >= max} aria-label={more}>
           <Icon name="plus" size={18} />
         </button>
       </div>
@@ -277,10 +289,10 @@ function QtyStepper({ value, max, onChange, disabled, compact }: { value: number
   }
   const btn = "flex h-full w-11 items-center justify-center text-[24px] font-bold transition-colors hover:bg-blk-lime disabled:opacity-30 disabled:hover:bg-transparent"
   return (
-    <div className="flex h-14 items-center overflow-hidden rounded-full border-2 border-blk-ink bg-white" role="group" aria-label="Quantity">
-      <button type="button" className={btn} onClick={() => onChange(value - 1)} disabled={disabled || value <= 1} aria-label="One less">−</button>
+    <div className="flex h-14 items-center overflow-hidden rounded-full border-2 border-blk-ink bg-white" role="group" aria-label={t("Quantity", "পরিমাণ")}>
+      <button type="button" className={btn} onClick={() => onChange(value - 1)} disabled={disabled || value <= 1} aria-label={less}>−</button>
       <span key={value} className="w-8 text-center text-[18px] font-black tabular-nums motion-safe:animate-kc-pop" aria-live="polite">{value}</span>
-      <button type="button" className={btn} onClick={() => onChange(value + 1)} disabled={disabled || value >= max} aria-label="One more">+</button>
+      <button type="button" className={btn} onClick={() => onChange(value + 1)} disabled={disabled || value >= max} aria-label={more}>+</button>
     </div>
   )
 }
@@ -290,11 +302,12 @@ function NotifyMe({ productId, variantId }: { productId: string; variantId?: str
   const [state, setState] = useState<"idle" | "done" | "error">("idle")
   const [msg, setMsg] = useState("")
   const [pending, start] = useTransition()
+  const t = useT()
   if (state === "done") {
     return (
       <div className="rounded-3xl border-2 border-blk-ink bg-blk-lime p-5 motion-safe:animate-kc-pop">
-        <p className="inline-flex items-center gap-1.5 text-[16px] font-black">You&apos;re on the list <Icon name="check" size={18} className="shrink-0" /></p>
-        <p className="text-[16px]">We&apos;ll SMS you the moment it&apos;s back.</p>
+        <p className="inline-flex items-center gap-1.5 text-[16px] font-black">{t("You're on the list", "আপনার নম্বর নেওয়া হয়েছে")} <Icon name="check" size={18} className="shrink-0" /></p>
+        <p className="text-[16px]">{t("We'll SMS you the moment it's back.", "স্টকে এলেই আপনাকে SMS করব।")}</p>
       </div>
     )
   }
@@ -311,8 +324,8 @@ function NotifyMe({ productId, variantId }: { productId: string; variantId?: str
         })
       }}
     >
-      <p className="text-[16px] font-black">Sold out for now</p>
-      <p className="text-[16px] text-blk-ink/80">Get an SMS when it&apos;s back in stock.</p>
+      <p className="text-[16px] font-black">{t("Sold out for now", "এখন স্টক শেষ")}</p>
+      <p className="text-[16px] text-blk-ink/80">{t("Get an SMS when it's back in stock.", "স্টকে এলে SMS পাবেন।")}</p>
       <div className="mt-3 flex gap-2">
         <input
           required
@@ -321,10 +334,10 @@ function NotifyMe({ productId, variantId }: { productId: string; variantId?: str
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           className="h-12 min-w-0 flex-1 rounded-full border-2 border-blk-ink bg-white px-4 text-[16px] outline-none focus:ring-4 focus:ring-blk-ink/10"
-          aria-label="Mobile number"
+          aria-label={t("Mobile number", "মোবাইল নম্বর")}
         />
         <button disabled={pending} className="h-12 rounded-full border-2 border-blk-ink bg-blk-ink px-5 font-bold text-white disabled:opacity-60">
-          {pending ? "…" : "Notify me"}
+          {pending ? "…" : t("Notify me", "জানান")}
         </button>
       </div>
       {state === "error" && <p className="mt-2 text-[14px] font-semibold text-red-700">{msg}</p>}

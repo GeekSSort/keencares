@@ -7,6 +7,7 @@ import { SortOptions } from "@modules/store/components/refinement-list/sort-prod
 import { listCategories } from "@lib/data/categories"
 import { listCollections } from "@lib/data/collections"
 import { listProducts } from "@lib/data/products"
+import { getT } from "@lib/i18n/server"
 import { LargeTitle } from "@modules/mobile/list"
 import MobileSortBar from "@modules/store/components/refinement-list/mobile-sort-bar"
 
@@ -27,7 +28,8 @@ const StoreTemplate = async ({
 }) => {
   const pageNumber = page ? parseInt(page) : 1
   const sort = sortBy || "created_at"
-  const title = q ? `Results for “${q}”` : "All products"
+  const t = await getT()
+  const title = q ? t(`Results for “${q}”`, `“${q}” খুঁজে যা পাওয়া গেছে`) : t("All products", "সব পণ্য")
 
   // phone: product count under the large title + category chips
   const [count, categories, { collections }] = await Promise.all([
@@ -50,7 +52,7 @@ const StoreTemplate = async ({
     <>
     <LargeTitle
       title={<span className="line-clamp-2 break-words">{title}</span>}
-      sub={count != null ? `${count} ${count === 1 ? "product" : "products"}` : undefined}
+      sub={count != null ? t(`${count} ${count === 1 ? "product" : "products"}`, `${count}টি পণ্য`) : undefined}
     />
     <div
       className="flex flex-col small:flex-row small:items-start pb-6 small:py-6 content-container"
@@ -65,7 +67,7 @@ const StoreTemplate = async ({
             className="kc-shout text-[56px] small:text-[96px] text-blk-ink"
             data-testid="store-page-title"
           >
-            {q ? `Results for “${q}”` : "All products"}
+            {title}
           </p>
         </div>
         <Suspense fallback={<SkeletonProductGrid />}>

@@ -1,3 +1,4 @@
+import { getT } from "@lib/i18n/server"
 import { themeFor } from "@lib/util/category-theme"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { SectionHead } from "@modules/mobile/list"
@@ -21,8 +22,9 @@ const SIDES = [
   "small:col-start-10 small:col-span-3 small:row-start-2",
 ]
 
-export default function CategoryBento({ categories }: { categories: BentoCategory[] }) {
+export default async function CategoryBento({ categories }: { categories: BentoCategory[] }) {
   if (!categories.length) return null
+  const tr = await getT()
   const n = categories.length
   const hero = n >= 5
   const rest = hero ? n - 5 : n
@@ -41,8 +43,8 @@ export default function CategoryBento({ categories }: { categories: BentoCategor
   return (
     <section className="kc-screen py-7 max-small:hidden small:py-[clamp(24px,5vh,96px)]">
       <div className="content-container w-full small:flex small:flex-1 small:flex-col">
-        <div className="small:hidden"><SectionHead title="Shop by category" href="/categories" /></div>
-        <h2 className="hidden small:block kc-shout text-[clamp(52px,10vh,96px)] text-blk-ink">Shop by category</h2>
+        <div className="small:hidden"><SectionHead title={tr("Shop by category", "ক্যাটাগরি দেখে কিনুন")} href="/categories" action={tr("See all", "সব দেখুন")} /></div>
+        <h2 className="hidden small:block kc-shout text-[clamp(52px,10vh,96px)] text-blk-ink">{tr("Shop by category", "ক্যাটাগরি দেখে কিনুন")}</h2>
         <ul className="mt-0 small:mt-[clamp(16px,4vh,48px)] grid grid-cols-2 small:grid-cols-12 auto-rows-[120px] small:flex-1 small:[grid-auto-rows:minmax(120px,1fr)] gap-3 small:gap-4">
           {categories.map((c, i) => {
             const t = themeFor(c.handle)
@@ -56,7 +58,7 @@ export default function CategoryBento({ categories }: { categories: BentoCategor
                 >
                   <div className="relative z-10">
                     <p className={`kc-shout ${big ? "text-[36px] small:text-[80px]" : "text-[20px] small:text-[36px]"}`}>{c.name}</p>
-                    {c.count > 0 && <p className="mt-1 text-[14px] small:mt-2 small:text-[14px] font-semibold">{c.count} products</p>}
+                    {c.count > 0 && <p className="mt-1 text-[14px] small:mt-2 small:text-[14px] font-semibold">{tr(`${c.count} products`, `${c.count}টি পণ্য`)}</p>}
                   </div>
                   <span className="relative z-10 hidden h-10 w-10 small:inline-flex items-center justify-center rounded-full bg-blk-ink text-white transition-transform duration-300 group-hover:translate-x-1 group-hover:-rotate-45" aria-hidden>
                     →

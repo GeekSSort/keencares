@@ -8,6 +8,7 @@ import { getBanners, getHomeHighlights } from "@lib/data/kc"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { getTagIds } from "@lib/data/tags"
+import { getT } from "@lib/i18n/server"
 import BlogTeaser from "@modules/home/components/blog-teaser"
 import CategoryBento from "@modules/home/components/category-bento"
 import Hero, { pickHero } from "@modules/home/components/hero"
@@ -32,6 +33,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
   const { countryCode } = await props.params
   const region = await getRegion(countryCode)
   if (!region) return null
+  const t = await getT()
 
   const list = (queryParams: Record<string, unknown>) =>
     listProducts({ regionId: region.id, queryParams })
@@ -115,8 +117,8 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       {slot("after_hero")}
       <ProductSection
         id="best-sellers"
-        title="Best sellers"
-        subtitle="What our customers reorder most"
+        title={t("Best sellers", "বেস্ট সেলার")}
+        subtitle={t("What our customers reorder most", "ক্রেতারা যা বারবার কেনেন")}
         href="/store"
         products={bestSellerRail}
         layout="carousel"
@@ -138,8 +140,8 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       <ReviewHighlights reviews={highlights.reviews} videos={highlights.videos} />
       {slot("after_reviews")}
       <ProductSection
-        title="Trending now"
-        subtitle="Popular picks this week"
+        title={t("Trending now", "এখন জনপ্রিয়")}
+        subtitle={t("Popular picks this week", "এই সপ্তাহে সবাই যা কিনছেন")}
         href="/store"
         products={trending}
         tone="dark"
@@ -156,7 +158,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       {slot("after_shelves")}
       <OrderStory />
       {slot("after_order_story")}
-      <ProductSection title="New arrivals" href="/store?sortBy=created_at" products={newest} layout="carousel" />
+      <ProductSection title={t("New arrivals", "নতুন এসেছে")} href="/store?sortBy=created_at" products={newest} layout="carousel" />
       {slot("after_new_arrivals")}
       <QuickAnswers />
       {slot("after_faq")}

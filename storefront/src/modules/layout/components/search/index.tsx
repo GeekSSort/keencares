@@ -6,6 +6,7 @@ import { useParams, useRouter, usePathname } from "next/navigation"
 import { useEffect, useId, useRef, useState, useTransition } from "react"
 import { createPortal } from "react-dom"
 import { Icon } from "@modules/common/icons/kc-icons"
+import { useT } from "@lib/i18n/client"
 
 const SearchGlyph = ({ className = "" }: { className?: string }) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden className={className}>
@@ -14,9 +15,11 @@ const SearchGlyph = ({ className = "" }: { className?: string }) => (
   </svg>
 )
 
-const PLACEHOLDERS = ["Search vitamin D3", "Search collagen", "Search baby lotion", "Search BP monitor", "Search The Ordinary"]
+// what shoppers type is in the catalogue's language (product names are English), so the examples stay as they are
+const EXAMPLES = ["vitamin D3", "collagen", "baby lotion", "BP monitor", "The Ordinary"]
 
 export function SearchBox({ autoFocus = false, onDone }: { autoFocus?: boolean; onDone?: () => void }) {
+  const t = useT()
   const { countryCode } = useParams() as { countryCode: string }
   const router = useRouter()
   const listId = useId()
@@ -30,7 +33,7 @@ export function SearchBox({ autoFocus = false, onDone }: { autoFocus?: boolean; 
 
   // Rotating example searches in the placeholder
   useEffect(() => {
-    const t = setInterval(() => setPh((n) => (n + 1) % PLACEHOLDERS.length), 2800)
+    const t = setInterval(() => setPh((n) => (n + 1) % EXAMPLES.length), 2800)
     return () => clearInterval(t)
   }, [])
 
@@ -88,7 +91,7 @@ export function SearchBox({ autoFocus = false, onDone }: { autoFocus?: boolean; 
     }}>
       <label className="group flex h-12 items-center gap-2.5 rounded-full border-2 border-blk-ink bg-white px-5 transition-shadow focus-within:shadow-[4px_4px_0_rgb(var(--kc-shadow))]">
         <SearchGlyph className="shrink-0 text-blk-ink" />
-        <span className="sr-only">Search products</span>
+        <span className="sr-only">{t("Search products", "পণ্য খুঁজুন")}</span>
         <input
           type="search"
           value={q}
@@ -96,7 +99,7 @@ export function SearchBox({ autoFocus = false, onDone }: { autoFocus?: boolean; 
           onChange={(e) => onChange(e.target.value)}
           onFocus={() => hits.length && setOpen(true)}
           onKeyDown={onKeyDown}
-          placeholder={PLACEHOLDERS[ph]}
+          placeholder={t(`Search ${EXAMPLES[ph]}`, `${EXAMPLES[ph]} খুঁজুন`)}
           role="combobox"
           aria-expanded={showPanel}
           aria-controls={listId}
@@ -132,12 +135,12 @@ export function SearchBox({ autoFocus = false, onDone }: { autoFocus?: boolean; 
               ))}
               <li>
                 <button type="submit" className="mt-1 w-full rounded-2xl px-3 py-2.5 text-left text-[14px] font-semibold text-kc-forest hover:bg-kc-mist">
-                  See all results for “{q.trim()}”
+                  {t(`See all results for “${q.trim()}”`, `“${q.trim()}” এর সব ফলাফল দেখুন`)}
                 </button>
               </li>
             </ul>
           ) : (
-            !pending && <p className="p-5 text-[14px] text-kc-muted">No products match “{q.trim()}”. Try a brand or ingredient.</p>
+            !pending && <p className="p-5 text-[14px] text-kc-muted">{t(`No products match “${q.trim()}”. Try a brand or ingredient.`, `“${q.trim()}” নামে কিছু পাওয়া যায়নি। ব্র্যান্ড বা উপাদানের নাম দিয়ে খুঁজুন।`)}</p>
           )}
         </div>
       )}
@@ -166,6 +169,7 @@ const writeRecent = (list: string[]) => {
 
 /** Full-screen iOS search screen (phones): field + Cancel, recent & popular, result rows. */
 function SearchScreen({ onClose }: { onClose: () => void }) {
+  const t = useT()
   const { countryCode } = useParams() as { countryCode: string }
   const router = useRouter()
   const [q, setQ] = useState("")
@@ -251,12 +255,12 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
       className="kc-search-screen fixed inset-0 z-[85] flex flex-col bg-white pb-[calc(54px+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] motion-safe:animate-[kc-sheet_.25s_cubic-bezier(0.16,1,0.3,1)]"
       role="dialog"
       aria-modal="true"
-      aria-label="Search"
+      aria-label={t("Search", "খুঁজুন")}
     >
       <form role="search" onSubmit={submit} className="flex shrink-0 items-center gap-2 border-b border-blk-ink/10 py-2 pl-4 pr-2">
         <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl bg-blk-paper pl-3 pr-1">
           <Icon name="search" size={18} className="shrink-0 text-blk-ink/70" />
-          <span className="sr-only">Search products</span>
+          <span className="sr-only">{t("Search products", "পণ্য খুঁজুন")}</span>
           <input
             ref={input}
             type="search"
@@ -267,7 +271,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
             autoCorrect="off"
             spellCheck={false}
             onChange={(e) => onChange(e.target.value)}
-            placeholder="Search products, brands"
+            placeholder={t("Search products, brands", "পণ্য বা ব্র্যান্ড খুঁজুন")}
             className="h-full w-full min-w-0 bg-transparent text-[16px] text-blk-ink outline-none placeholder:text-blk-ink/70 focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
             data-testid="search-screen-input"
           />
@@ -275,7 +279,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
           {q && (
             <button
               type="button"
-              aria-label="Clear search"
+              aria-label={t("Clear search", "লেখা মুছুন")}
               onClick={() => {
                 onChange("")
                 input.current?.focus()
@@ -289,7 +293,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
           )}
         </label>
         <button type="button" onClick={onClose} className="h-11 shrink-0 px-2 text-[16px] font-medium text-blk-leaf active:opacity-60">
-          Cancel
+          {t("Cancel", "বাতিল")}
         </button>
       </form>
 
@@ -299,9 +303,9 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
             {recent.length > 0 && (
               <section className="mb-7">
                 <div className="mb-1 flex items-center justify-between">
-                  <h2 className="text-[20px] font-extrabold tracking-[-0.01em]">Recent</h2>
+                  <h2 className="text-[20px] font-extrabold tracking-[-0.01em]">{t("Recent", "সম্প্রতি খুঁজেছেন")}</h2>
                   <button type="button" onClick={clearRecent} className="-mr-2 rounded-lg px-2 py-1 text-[16px] font-semibold text-blk-leaf active:bg-blk-green/10">
-                    Clear
+                    {t("Clear", "মুছুন")}
                   </button>
                 </div>
                 <ul className="[&>*+*]:border-t [&>*+*]:border-blk-ink/10">
@@ -318,7 +322,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
               </section>
             )}
             <section>
-              <h2 className="mb-3 text-[20px] font-extrabold tracking-[-0.01em]">Popular</h2>
+              <h2 className="mb-3 text-[20px] font-extrabold tracking-[-0.01em]">{t("Popular", "জনপ্রিয়")}</h2>
               <div className="flex flex-wrap gap-2">
                 {POPULAR.map((t) => (
                   <button key={t} type="button" onClick={() => pick(t)} className={chip}>
@@ -362,7 +366,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
                 }}
                 className="flex h-12 w-full items-center justify-center gap-1.5 rounded-xl bg-blk-paper text-[16px] font-semibold text-blk-leaf active:opacity-60"
               >
-                See all results for “{q.trim()}”
+                {t(`See all results for “${q.trim()}”`, `“${q.trim()}” এর সব ফলাফল দেখুন`)}
                 <Icon name="forward" size={16} />
               </button>
             </li>
@@ -372,8 +376,8 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
         {typing && !hits.length && !pending && searched && (
           <div className="px-8 pt-16 text-center">
             <Icon name="search" size={34} className="mx-auto text-blk-ink/25" />
-            <p className="mt-3 text-[20px] font-bold">No results for “{searched}”</p>
-            <p className="mt-1 text-[16px] text-blk-ink/70">Check the spelling, or try a brand or ingredient.</p>
+            <p className="mt-3 text-[20px] font-bold">{t(`No results for “${searched}”`, `“${searched}” নামে কিছু পাওয়া যায়নি`)}</p>
+            <p className="mt-1 text-[16px] text-blk-ink/70">{t("Check the spelling, or try a brand or ingredient.", "বানান দেখে নিন, অথবা ব্র্যান্ড বা উপাদানের নাম দিয়ে খুঁজুন।")}</p>
           </div>
         )}
       </div>
@@ -383,6 +387,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
 
 /** Phone header: a search icon that opens a full-screen search screen. */
 export function MobileSearch() {
+  const t = useT()
   const [open, setOpen] = useState(false)
   // the bottom tab bar's "Search" tab opens this screen
   useEffect(() => {
@@ -407,7 +412,7 @@ export function MobileSearch() {
 
   return (
     <>
-      <button onClick={() => setOpen(true)} aria-label="Search products" className="text-blk-ink">
+      <button onClick={() => setOpen(true)} aria-label={t("Search products", "পণ্য খুঁজুন")} className="text-blk-ink">
         <SearchGlyph className="h-[22px] w-[22px]" />
       </button>
       {open && createPortal(<SearchScreen onClose={() => setOpen(false)} />, document.body)}

@@ -1,6 +1,7 @@
 "use client"
 
 import { Icon } from "@modules/common/icons/kc-icons"
+import { useT } from "@lib/i18n/client"
 import React, { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
@@ -22,6 +23,7 @@ export default function Sheet({
   footer?: React.ReactNode
 }) {
   const [mounted, setMounted] = useState(false)
+  const t = useT()
   const panel = useRef<HTMLDivElement>(null)
   const drag = useRef<{ y: number; dy: number } | null>(null)
   useEffect(() => setMounted(true), [])
@@ -69,7 +71,7 @@ export default function Sheet({
           <div className="mx-auto mt-2 h-[5px] w-9 rounded-full bg-blk-ink/20" aria-hidden />
           <div className="flex items-center justify-between px-4 pb-2 pt-3">
             <p className="text-[20px] font-extrabold">{title}</p>
-            <button type="button" onClick={onClose} aria-label="Close" className="-mr-1 flex h-9 w-9 items-center justify-center rounded-full bg-blk-paper text-blk-ink/70 active:bg-blk-ink/10">
+            <button type="button" onClick={onClose} aria-label={t("Close", "বন্ধ করুন")} className="-mr-1 flex h-9 w-9 items-center justify-center rounded-full bg-blk-paper text-blk-ink/70 active:bg-blk-ink/10">
               <Icon name="x" size={18} />
             </button>
           </div>

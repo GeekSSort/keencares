@@ -1,6 +1,7 @@
 import { Dialog, Transition } from "@headlessui/react"
 import { clx } from "@medusajs/ui"
 import React, { Fragment } from "react"
+import { useT } from "@lib/i18n/client"
 
 import { ModalProvider, useModal } from "@lib/context/modal-context"
 import X from "@modules/common/icons/x"
@@ -81,12 +82,13 @@ const Modal = ({
 
 const Title: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { close } = useModal()
+  const t = useT()
 
   return (
     <Dialog.Title className="mb-3 flex items-center justify-between">
       <div className="text-[20px] font-black">{children}</div>
       <div>
-        <button type="button" onClick={close} aria-label="Close" className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full active:bg-blk-paper" data-testid="close-modal-button">
+        <button type="button" onClick={close} aria-label={t("Close", "বন্ধ করুন")} className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full active:bg-blk-paper" data-testid="close-modal-button">
           <X size={20} />
         </button>
       </div>

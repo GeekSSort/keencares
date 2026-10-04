@@ -8,10 +8,10 @@ export const tagColour = (tag: string) =>
   TAG_COLOURS[[...tag].reduce((n, c) => n + c.charCodeAt(0), 0) % TAG_COLOURS.length]
 
 export const formatDate = (iso: string, lang: "en" | "bn") =>
-  new Date(iso).toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { day: "numeric", month: "long", year: "numeric" })
+  new Date(iso).toLocaleDateString(lang === "bn" ? "bn-BD-u-nu-latn" : "en-GB", { day: "numeric", month: "long", year: "numeric" })
 
 export const minutesLabel = (m: number, lang: "en" | "bn") =>
-  lang === "bn" ? `${m.toLocaleString("bn-BD")} মিনিট পড়া` : `${m} min read`
+  lang === "bn" ? `${m} মিনিট পড়া` : `${m} min read`
 
 /** Phones: a post as a compact list row (photo, title, date). */
 export function PostRow({ post }: { post: BlogPost }) {

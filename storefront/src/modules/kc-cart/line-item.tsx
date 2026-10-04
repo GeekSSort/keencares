@@ -1,5 +1,6 @@
 "use client"
 
+import { useT } from "@lib/i18n/client"
 import { deleteLineItem, updateLineItem } from "@lib/data/cart"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
@@ -8,8 +9,8 @@ import Image from "next/image"
 import { useState, useTransition } from "react"
 
 const variantLabel = (item: HttpTypes.StoreCartLineItem) => {
-  const t = item.variant_title || item.variant?.title
-  return t && !["Default", "Default variant", item.product_title].includes(t) ? t : null
+  const title = item.variant_title || item.variant?.title
+  return title && !["Default", "Default variant", item.product_title].includes(title) ? title : null
 }
 
 export type RemovedLine = { variantId: string; quantity: number; title: string }
@@ -28,6 +29,7 @@ export default function LineItem({
   locked?: boolean // bundle items: no stepper / remove
   onRemoved?: (line: RemovedLine) => void
 }) {
+  const t = useT()
   const [pending, start] = useTransition()
   const [removing, setRemoving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -43,7 +45,7 @@ export default function LineItem({
       try {
         await updateLineItem({ lineId: item.id, quantity: q })
       } catch (e: any) {
-        setError(e?.message || "Couldn't update")
+        setError(e?.message || t("Couldn't update", "বদলানো যায়নি"))
       }
     })
   const remove = () => {
@@ -51,10 +53,10 @@ export default function LineItem({
     start(async () => {
       try {
         await deleteLineItem(item.id)
-        if (item.variant_id) onRemoved?.({ variantId: item.variant_id, quantity: Number(item.quantity), title: item.product_title || item.title || "Item" })
+        if (item.variant_id) onRemoved?.({ variantId: item.variant_id, quantity: Number(item.quantity), title: item.product_title || item.title || t("Item", "পণ্য") })
       } catch (e: any) {
         setRemoving(false)
-        setError(e?.message || "Couldn't remove")
+        setError(e?.message || t("Couldn't remove", "সরানো যায়নি"))
       }
     })
   }
@@ -91,16 +93,16 @@ export default function LineItem({
           <div className="min-w-0 small:hidden">{price}</div>
           {!locked && (
             <div className="flex shrink-0 items-center gap-1 small:contents">
-              <div className="flex h-11 items-center overflow-hidden rounded-full bg-blk-paper small:border-2 small:border-blk-ink small:bg-white" role="group" aria-label={`Quantity for ${item.product_title}`}>
-                <button onClick={() => (Number(item.quantity) <= 1 ? remove() : setQty(Number(item.quantity) - 1))} disabled={pending} className="flex h-full w-11 items-center justify-center text-[18px] font-bold transition-colors active:bg-blk-ink/10 hover:bg-blk-lime disabled:opacity-40" aria-label={Number(item.quantity) <= 1 ? "Remove" : "One less"}>
+              <div className="flex h-11 items-center overflow-hidden rounded-full bg-blk-paper small:border-2 small:border-blk-ink small:bg-white" role="group" aria-label={t(`Quantity for ${item.product_title}`, `${item.product_title} এর পরিমাণ`)}>
+                <button onClick={() => (Number(item.quantity) <= 1 ? remove() : setQty(Number(item.quantity) - 1))} disabled={pending} className="flex h-full w-11 items-center justify-center text-[18px] font-bold transition-colors active:bg-blk-ink/10 hover:bg-blk-lime disabled:opacity-40" aria-label={Number(item.quantity) <= 1 ? t("Remove", "সরান") : t("One less", "একটি কমান")}>
                   {Number(item.quantity) <= 1 ? trash : "−"}
                 </button>
                 <span key={String(item.quantity)} className="w-7 text-center text-[16px] font-black tabular-nums motion-safe:animate-kc-pop" data-testid="product-quantity">{item.quantity}</span>
-                <button onClick={() => setQty(Number(item.quantity) + 1)} disabled={pending || Number(item.quantity) >= max} className="flex h-full w-11 items-center justify-center text-[18px] font-bold transition-colors active:bg-blk-ink/10 hover:bg-blk-lime disabled:opacity-40" aria-label="One more">+</button>
+                <button onClick={() => setQty(Number(item.quantity) + 1)} disabled={pending || Number(item.quantity) >= max} className="flex h-full w-11 items-center justify-center text-[18px] font-bold transition-colors active:bg-blk-ink/10 hover:bg-blk-lime disabled:opacity-40" aria-label={t("One more", "একটি বাড়ান")}>+</button>
               </div>
-              <button onClick={remove} disabled={pending} aria-label="Remove" className={`order-first h-11 w-11 ${Number(item.quantity) <= 1 ? "hidden" : "flex"} items-center justify-center rounded-full text-blk-ink/70 active:bg-blk-paper small:order-none small:block small:h-11 small:w-auto small:px-2 small:rounded-none small:text-[14px] small:font-bold small:text-blk-ink/70 small:underline-offset-4 small:hover:text-red-700 small:hover:underline`} data-testid="product-delete-button">
+              <button onClick={remove} disabled={pending} aria-label={t("Remove", "সরান")} className={`order-first h-11 w-11 ${Number(item.quantity) <= 1 ? "hidden" : "flex"} items-center justify-center rounded-full text-blk-ink/70 active:bg-blk-paper small:order-none small:block small:h-11 small:w-auto small:px-2 small:rounded-none small:text-[14px] small:font-bold small:text-blk-ink/70 small:underline-offset-4 small:hover:text-red-700 small:hover:underline`} data-testid="product-delete-button">
                 <span className="small:hidden">{trash}</span>
-                <span className="hidden small:inline">Remove</span>
+                <span className="hidden small:inline">{t("Remove", "সরান")}</span>
               </button>
             </div>
           )}

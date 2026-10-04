@@ -7,6 +7,7 @@ import { Fragment, useState } from "react"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { themeFor } from "@lib/util/category-theme"
 import { CloseIcon, MenuIcon } from "@modules/common/icons/kc-icons"
+import { useT } from "@lib/i18n/client"
 
 type SideMenuProps = {
   categories: { name: string; handle: string }[]
@@ -15,6 +16,7 @@ type SideMenuProps = {
 const SideMenu = ({ categories }: SideMenuProps) => {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
+  const tr = useT()
 
   return (
     <>
@@ -22,7 +24,7 @@ const SideMenu = ({ categories }: SideMenuProps) => {
         onClick={() => setOpen(true)}
         className="flex items-center gap-x-2 text-blk-ink"
         data-testid="nav-menu-button"
-        aria-label="Open menu"
+        aria-label={tr("Open menu", "মেনু খুলুন")}
       >
         <MenuIcon />
       </button>
@@ -55,7 +57,7 @@ const SideMenu = ({ categories }: SideMenuProps) => {
             >
               <div className="flex items-center justify-between h-16 px-5 border-b border-kc-line">
                 <BrandLogo className="h-8 w-auto" />
-                <button onClick={close} aria-label="Close menu" data-testid="close-menu-button">
+                <button onClick={close} aria-label={tr("Close menu", "মেনু বন্ধ করুন")} data-testid="close-menu-button">
                   <CloseIcon />
                 </button>
               </div>
@@ -81,38 +83,38 @@ const SideMenu = ({ categories }: SideMenuProps) => {
                 <ul className="flex flex-col gap-y-4 mt-8 text-[16px] font-semibold">
                   <li>
                     <LocalizedClientLink href="/store" onClick={close} className="text-kc-ink">
-                      Shop all products
+                      {tr("Shop all products", "সব পণ্য দেখুন")}
                     </LocalizedClientLink>
                   </li>
                   <li>
                     <LocalizedClientLink href="/bundles" onClick={close} className="inline-flex rounded-full bg-blk-lime px-3 py-1 font-black text-blk-ink">
-                      Bundles &amp; combo offers
+                      {tr("Bundles & combo offers", "কম্বো অফার")}
                     </LocalizedClientLink>
                   </li>
                   <li>
                     <LocalizedClientLink href="/track" onClick={close} className="text-blk-ink">
-                      Track your order
+                      {tr("Track your order", "অর্ডার ট্র্যাক করুন")}
                     </LocalizedClientLink>
                   </li>
                   <li>
                     <LocalizedClientLink href="/blog" onClick={close} className="text-blk-ink">
-                      Blog
+                      {tr("Blog", "ব্লগ")}
                     </LocalizedClientLink>
                   </li>
                   <li>
                     <LocalizedClientLink href="/account" onClick={close} className="text-kc-ink" data-testid="account-link">
-                      My account and orders
+                      {tr("My account and orders", "আমার অ্যাকাউন্ট ও অর্ডার")}
                     </LocalizedClientLink>
                   </li>
                   <li>
                     <LocalizedClientLink href="/cart" onClick={close} className="text-kc-ink" data-testid="cart-link">
-                      Cart
+                      {tr("Cart", "ব্যাগ")}
                     </LocalizedClientLink>
                   </li>
                 </ul>
               </nav>
               <p className="px-5 py-4 text-[14px] text-kc-muted border-t border-kc-line">
-                Cash on delivery all over Bangladesh
+                {tr("Cash on delivery all over Bangladesh", "সারা দেশে ক্যাশ অন ডেলিভারি")}
               </p>
             </DialogPanel>
           </TransitionChild>

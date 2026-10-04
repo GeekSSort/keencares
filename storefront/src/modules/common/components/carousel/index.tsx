@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { useT } from "@lib/i18n/client"
 
 // Horizontal product rail: swipe on touch, drag with the mouse, or use the arrows.
 export default function Carousel({
@@ -17,6 +18,7 @@ export default function Carousel({
   /** advance one card every few seconds; pauses on hover / focus / touch and while off-screen */
   autoplay?: boolean
 }) {
+  const t = useT()
   const track = useRef<HTMLUListElement>(null)
   const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null)
   const [edges, setEdges] = useState({ start: true, end: false })
@@ -125,7 +127,7 @@ export default function Carousel({
             type="button"
             onClick={() => page(dir)}
             disabled={dir === -1 ? edges.start : edges.end}
-            aria-label={dir === -1 ? "Previous products" : "Next products"}
+            aria-label={dir === -1 ? t("Previous products", "আগের পণ্য") : t("Next products", "পরের পণ্য")}
             className={`flex h-12 w-12 items-center justify-center rounded-full border-2 transition-colors disabled:opacity-30 disabled:pointer-events-none ${btn}`}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className={dir === -1 ? "rotate-180" : ""}>

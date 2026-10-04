@@ -3,6 +3,7 @@ import { Icon, IconName } from "@modules/common/icons/kc-icons"
 import { SectionHead } from "@modules/mobile/list"
 import { DescBlock, parseDescription, splitDescription } from "@lib/util/description"
 import React from "react"
+import { getLang, getT } from "@lib/i18n/server"
 
 const DescBlocks = ({ blocks }: { blocks: DescBlock[] }) => (
   <>
@@ -21,16 +22,17 @@ const DescBlocks = ({ blocks }: { blocks: DescBlock[] }) => (
 )
 
 /** The description as headings, lists and paragraphs; anything past the opening sits behind "Read more". */
-function Description({ text, testId }: { text?: string | null; testId: string }) {
+async function Description({ text, testId }: { text?: string | null; testId: string }) {
+  const t = await getT()
   const [lead, rest] = splitDescription(parseDescription(text || ""))
-  if (!lead.length) return <p data-testid={testId}>Details coming soon.</p>
+  if (!lead.length) return <p data-testid={testId}>{t("Details coming soon.", "বিস্তারিত শীঘ্রই আসছে।")}</p>
   return (
     <div className="max-w-[65ch]" data-testid={testId}>
       <DescBlocks blocks={lead} />
       {rest.length > 0 && (
         <details className="group/more mt-3 [&_summary::-webkit-details-marker]:hidden">
           <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-1 font-bold text-blk-leaf underline underline-offset-4 group-open/more:sr-only">
-            Read more
+            {t("Read more", "আরও পড়ুন")}
           </summary>
           <DescBlocks blocks={rest} />
         </details>
@@ -40,30 +42,36 @@ function Description({ text, testId }: { text?: string | null; testId: string })
 }
 
 /** Description + a facts table (compliance info) + how-to-use / ingredients / warnings. */
-export default function ProductDetails({ product }: { product: HttpTypes.StoreProduct }) {
+export default async function ProductDetails({ product }: { product: HttpTypes.StoreProduct }) {
+  const t = await getT()
+  const loc = (await getLang()) === "bn" ? "bn-BD-u-nu-latn" : "en-GB"
+  const CODE = t("Product code", "পণ্য কোড")
   const m = (product.metadata || {}) as Record<string, any>
   const expiry = m.kc_expiry ? new Date(`${m.kc_expiry}-01`) : null
   const facts: [string, string | null | undefined][] = [
-    ["Brand", product.collection?.title],
-    ["Country of origin", m.kc_origin],
-    ["Importer", m.kc_importer],
-    ["Net quantity", m.kc_net_qty],
-    ["Batch no.", m.kc_batch],
-    ["Expiry", expiry && !isNaN(+expiry) ? expiry.toLocaleDateString("en-GB", { month: "long", year: "numeric" }) : m.kc_expiry],
+    [t("Brand", "ব্র্যান্ড"), product.collection?.title],
+    [t("Country of origin", "প্রস্তুতকারী দেশ"), m.kc_origin],
+    [t("Importer", "আমদানিকারক"), m.kc_importer],
+    [t("Net quantity", "নিট পরিমাণ"), m.kc_net_qty],
+    [t("Batch no.", "ব্যাচ নং"), m.kc_batch],
+    [t("Expiry", "মেয়াদ শেষ"), expiry && !isNaN(+expiry) ? expiry.toLocaleDateString(loc, { month: "long", year: "numeric" }) : m.kc_expiry],
     ["MRP", m.kc_mrp ? `৳${Number(m.kc_mrp).toLocaleString("en-IN")}` : null],
-    ["Product code", product.variants?.[0]?.sku],
+    [CODE, product.variants?.[0]?.sku],
   ]
   const blocks = [
-    { title: "How to use", body: m.kc_how_to_use, bg: "bg-blk-lime" },
-    { title: "Ingredients", body: m.kc_ingredients, bg: "bg-blk-paper" },
-    { title: "Warnings", body: m.kc_warnings, bg: "kc-light bg-amber-100" },
+    { kind: "use", title: t("How to use", "ব্যবহারের নিয়ম"), body: m.kc_how_to_use, bg: "bg-blk-lime" },
+    { kind: "ingredients", title: t("Ingredients", "উপাদান"), body: m.kc_ingredients, bg: "bg-blk-paper" },
+    { kind: "warnings", title: t("Warnings", "সতর্কতা"), body: m.kc_warnings, bg: "kc-light bg-amber-100" },
   ].filter((b) => b.body)
   const found = facts.filter(([, v]) => v)
   // a product code on its own is not worth a panel
-  const shown = found.some(([k]) => k !== "Product code") ? found : []
+  const shown = found.some(([k]) => k !== CODE) ? found : []
   const labelNote = product.categories?.some((c) => /supplement|vitamin/i.test(c.handle || ""))
-    ? "Always read the label. Supplements are not a substitute for a varied diet or medical advice."
-    : "Always read the label."
+    ? t(
+        "Always read the label. Supplements are not a substitute for a varied diet or medical advice.",
+        "ব্যবহারের আগে লেবেল পড়ে নিন। সাপ্লিমেন্ট সুষম খাবার বা ডাক্তারের পরামর্শের বিকল্প নয়।"
+      )
+    : t("Always read the label.", "ব্যবহারের আগে লেবেল পড়ে নিন।")
   const highlights = String(m.kc_highlights || "")
     .split("\n")
     .map((x) => x.trim())
@@ -71,7 +79,7 @@ export default function ProductDetails({ product }: { product: HttpTypes.StorePr
 
   const rows: { title: string; icon: IconName; tint: string; body: React.ReactNode }[] = [
     {
-      title: "Description",
+      title: t("Description", "বিবরণ"),
       icon: "file",
       tint: "bg-blk-green text-white",
       body: <Description text={product.description} testId="product-description-mobile" />,
@@ -79,7 +87,7 @@ export default function ProductDetails({ product }: { product: HttpTypes.StorePr
     ...(highlights.length
       ? [
           {
-            title: "Highlights",
+            title: t("Highlights", "বিশেষ দিক"),
             icon: "sparkle" as IconName,
             tint: "bg-blk-lime text-blk-ink",
             body: (
@@ -97,14 +105,14 @@ export default function ProductDetails({ product }: { product: HttpTypes.StorePr
       : []),
     ...blocks.map((b) => ({
       title: b.title,
-      icon: (b.title === "How to use" ? "info" : b.title === "Ingredients" ? "pill" : "alert") as IconName,
-      tint: b.title === "How to use" ? "bg-blk-green text-white" : b.title === "Ingredients" ? "bg-blk-ink text-white" : "bg-blk-lime text-blk-ink",
+      icon: (b.kind === "use" ? "info" : b.kind === "ingredients" ? "pill" : "alert") as IconName,
+      tint: b.kind === "use" ? "bg-blk-green text-white" : b.kind === "ingredients" ? "bg-blk-ink text-white" : "bg-blk-lime text-blk-ink",
       body: <div className="whitespace-pre-line">{b.body}</div>,
     })),
     ...(shown.length
       ? [
           {
-            title: "Product facts",
+            title: t("Product facts", "পণ্যের তথ্য"),
             icon: "receipt" as IconName,
             tint: "bg-blk-green text-white",
             body: (
@@ -129,7 +137,7 @@ export default function ProductDetails({ product }: { product: HttpTypes.StorePr
     <>
       {/* phones: inset grouped list of expandable rows */}
       <div className="small:hidden">
-        <SectionHead title="About this product" />
+        <SectionHead title={t("About this product", "পণ্য সম্পর্কে")} />
         <div className="overflow-hidden rounded-2xl bg-blk-paper [&>*+*]:border-t [&>*+*]:border-blk-ink/10">
           {rows.map((row, i) => (
             <details key={row.title} open={i === 0} className="group/row [&_summary::-webkit-details-marker]:hidden">
@@ -147,7 +155,7 @@ export default function ProductDetails({ product }: { product: HttpTypes.StorePr
       </div>
     <div className="hidden gap-8 small:grid medium:grid-cols-[1.3fr_1fr]">
       <div>
-        <h3 className="kc-shout text-[36px] small:text-[44px]">About this product</h3>
+        <h3 className="kc-shout text-[36px] small:text-[44px]">{t("About this product", "পণ্য সম্পর্কে")}</h3>
         <div className="mt-4 text-[16px] leading-relaxed text-blk-ink/85">
           <Description text={product.description} testId="product-description" />
         </div>
@@ -168,7 +176,7 @@ export default function ProductDetails({ product }: { product: HttpTypes.StorePr
 
       {shown.length > 0 && (
         <div className="self-start rounded-3xl border-2 border-blk-ink bg-white">
-          <p className="border-b-2 border-blk-ink px-5 py-4 text-[16px] font-black">Product facts</p>
+          <p className="border-b-2 border-blk-ink px-5 py-4 text-[16px] font-black">{t("Product facts", "পণ্যের তথ্য")}</p>
           <dl className="divide-y-2 divide-dashed divide-blk-ink/10">
             {shown.map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4 px-5 py-3 text-[16px]">

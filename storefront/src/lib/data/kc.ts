@@ -1,5 +1,6 @@
 "use server"
 
+import { getT } from "@lib/i18n/server"
 import { friendlyError } from "@lib/util/friendly-error"
 import { sdk } from "@lib/config"
 
@@ -31,7 +32,8 @@ export async function answerConfirmation(id: string, t: string, decision: "confi
     })
     return { order: r.order, error: null as string | null }
   } catch (e: any) {
-    return { order: null, error: e?.message || "Something went wrong" }
+    const tr = await getT()
+    return { order: null, error: tr(e?.message || "Something went wrong", "কাজটি করা যায়নি। আমাদের ফোন করুন।") }
   }
 }
 
@@ -52,7 +54,10 @@ export async function trackOrder(phone: string, order: string) {
     const r = await sdk.client.fetch<{ order: TrackView }>("/store/kc/track", { method: "POST", body: { phone, order } })
     return { order: r.order, error: null as string | null }
   } catch (e: any) {
-    return { order: null, error: e?.message || "No order found" }
+    // the API answers in English: say the two usual ones in Bangla
+    const tr = await getT()
+    const msg = String(e?.message || "No order found")
+    return { order: null, error: tr(msg, /no order/i.test(msg) ? "এই মোবাইল নম্বর ও অর্ডার নম্বরে কোনো অর্ডার পাওয়া যায়নি" : /enter your/i.test(msg) ? "মোবাইল নম্বর ও অর্ডার নম্বর লিখুন" : msg) }
   }
 }
 
@@ -75,10 +80,11 @@ export async function sendContactMessage(input: ContactInput) {
     })
     return { ticket: r, error: null as string | null }
   } catch (e: any) {
+    const tr = await getT()
     const msg = String(e?.message || "")
     return {
       ticket: null,
-      error: /too many/i.test(msg) ? "You've sent a few messages already. Please call us instead." : friendlyError(msg, "Couldn't send. Please call us."),
+      error: /too many/i.test(msg) ? tr("You've sent a few messages already. Please call us instead.", "আপনি কয়েকটি মেসেজ পাঠিয়ে ফেলেছেন। দয়া করে আমাদের ফোন করুন।") : friendlyError(msg, tr("Couldn't send. Please call us.", "পাঠানো যায়নি। দয়া করে আমাদের ফোন করুন।"), tr),
     }
   }
 }

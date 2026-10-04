@@ -3,6 +3,7 @@
 import { friendlyError } from "@lib/util/friendly-error"
 import { sdk } from "@lib/config"
 import { revalidateTag } from "next/cache"
+import { getT } from "@lib/i18n/server"
 
 export type Review = {
   id: string
@@ -86,7 +87,7 @@ export async function uploadReviewPhotos(form: FormData) {
     headers: { "x-publishable-api-key": process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || "" },
   })
   const json: any = await res.json().catch(() => ({}))
-  if (!res.ok) return { urls: [], error: json.message || "Photo upload failed" }
+  if (!res.ok) return { urls: [], error: json.message || (await getT())("Photo upload failed", "ছবি আপলোড হয়নি") }
   return { urls: (json.files || []).map((f: any) => f.url as string), error: null }
 }
 
@@ -104,7 +105,7 @@ export async function submitReview(input: {
     if (r.published) revalidateTag(`reviews-${input.product_id}`, { expire: 0 })
     return { ok: true, published: r.published, review: r.review, error: null as string | null }
   } catch (e: any) {
-    return { ok: false, published: false, review: null, error: e?.message || "Couldn't post your review" }
+    return { ok: false, published: false, review: null, error: e?.message || (await getT())("Couldn't post your review", "রিভিউ পাঠানো যায়নি") }
   }
 }
 
@@ -120,6 +121,6 @@ export async function createStockAlert(input: { product_id: string; variant_id?:
     await sdk.client.fetch("/store/stock-alerts", { method: "POST", body: input })
     return { ok: true, error: null as string | null }
   } catch (e: any) {
-    return { ok: false, error: friendlyError(e?.message || "", "Please try again") }
+    return { ok: false, error: friendlyError(e?.message || "", (await getT())("Please try again", "আবার চেষ্টা করুন"), await getT()) }
   }
 }

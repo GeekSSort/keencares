@@ -1,5 +1,6 @@
 "use client"
 
+import { useT } from "@lib/i18n/client"
 import { answerConfirmation, ConfirmView } from "@lib/data/kc"
 import { convertToLocale } from "@lib/util/money"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -12,6 +13,7 @@ export default function ConfirmOrder({ initial, token }: { initial: ConfirmView;
   const [error, setError] = useState<string | null>(null)
   const [asking, setAsking] = useState(false)
   const [pending, start] = useTransition()
+  const t = useT()
 
   const answer = (d: "confirm" | "cancel") =>
     start(async () => {
@@ -39,16 +41,16 @@ export default function ConfirmOrder({ initial, token }: { initial: ConfirmView;
           )}
         </div>
 
-        <p className="mt-6 text-[16px] font-bold uppercase tracking-[0.12em] opacity-80">Order #{order.display_id}</p>
+        <p className="mt-6 text-[16px] font-bold uppercase tracking-[0.12em] opacity-80">{t(`Order #${order.display_id}`, `অর্ডার #${order.display_id}`)}</p>
         <h1 className="kc-shout mt-2 text-[56px] small:text-[96px]">
-          {state === "confirmed" ? "Confirmed!" : state === "cancelled" ? "Cancelled" : "Confirm your order"}
+          {state === "confirmed" ? t("Confirmed!", "নিশ্চিত হয়েছে!") : state === "cancelled" ? t("Cancelled", "বাতিল হয়েছে") : t("Confirm your order", "অর্ডার নিশ্চিত করুন")}
         </h1>
         <p className="kc-bn mt-3 max-w-lg text-[18px] font-medium leading-[1.6] opacity-85">
           {state === "confirmed"
-            ? "ধন্যবাদ! আমরা এখনই প্যাক করছি। কুরিয়ারে দিলে SMS-এ ট্র্যাকিং নম্বর পাবেন।"
+            ? t("Thank you! We're packing it now. You'll get the tracking number by SMS when it goes to the courier.", "ধন্যবাদ! আমরা এখনই প্যাক করছি। কুরিয়ারে দিলে SMS-এ ট্র্যাকিং নম্বর পাবেন।")
             : state === "cancelled"
-              ? "অর্ডারটি বাতিল হয়েছে। ভুল করে হলে আবার অর্ডার করুন।"
-              : "ক্যাশ অন ডেলিভারি অর্ডারটি নিশ্চিত করুন - তাহলেই আমরা পাঠিয়ে দেব।"}
+              ? t("This order was cancelled. If that was a mistake, please order again.", "অর্ডারটি বাতিল হয়েছে। ভুল করে হলে আবার অর্ডার করুন।")
+              : t("Confirm your cash on delivery order and we'll send it right away.", "ক্যাশ অন ডেলিভারি অর্ডারটি নিশ্চিত করুন - তাহলেই আমরা পাঠিয়ে দেব।")}
         </p>
 
         <div className="mt-8 w-full max-w-md rounded-3xl border-2 border-blk-ink bg-white p-5 text-left text-blk-ink shadow-[6px_6px_0_rgb(var(--kc-shadow))]">
@@ -73,23 +75,23 @@ export default function ConfirmOrder({ initial, token }: { initial: ConfirmView;
           <div className="mt-8 flex w-full max-w-md flex-col gap-3">
             <button onClick={() => answer("confirm")} disabled={pending}
               className="h-14 rounded-full border-2 border-blk-ink bg-blk-green text-[18px] font-black text-white shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-60">
-              {pending ? "…" : "Yes, confirm my order"}
+              {pending ? "…" : t("Yes, confirm my order", "হ্যাঁ, অর্ডার নিশ্চিত করছি")}
             </button>
             {!asking ? (
               <button onClick={() => setAsking(true)} className="text-[16px] font-semibold underline underline-offset-4 opacity-75 hover:opacity-100">
-                I didn&apos;t order this / cancel
+                {t("I didn't order this / cancel", "আমি অর্ডার করিনি / বাতিল করুন")}
               </button>
             ) : (
               <div className="animate-kc-fade-up flex items-center justify-center gap-3">
-                <span className="text-[16px] font-semibold">Cancel the order?</span>
-                <button onClick={() => answer("cancel")} disabled={pending} className="rounded-full border-2 border-blk-ink kc-light bg-red-100 px-4 py-1.5 text-[14px] font-bold">Yes, cancel</button>
-                <button onClick={() => setAsking(false)} className="rounded-full border-2 border-blk-ink bg-white px-4 py-1.5 text-[14px] font-bold">No</button>
+                <span className="text-[16px] font-semibold">{t("Cancel the order?", "অর্ডার বাতিল করবেন?")}</span>
+                <button onClick={() => answer("cancel")} disabled={pending} className="rounded-full border-2 border-blk-ink kc-light bg-red-100 px-4 py-1.5 text-[14px] font-bold">{t("Yes, cancel", "হ্যাঁ, বাতিল")}</button>
+                <button onClick={() => setAsking(false)} className="rounded-full border-2 border-blk-ink bg-white px-4 py-1.5 text-[14px] font-bold">{t("No", "না")}</button>
               </div>
             )}
           </div>
         )}
 
-        <LocalizedClientLink href="/" className="mt-10 text-[16px] font-bold underline underline-offset-4">Continue shopping →</LocalizedClientLink>
+        <LocalizedClientLink href="/" className="mt-10 text-[16px] font-bold underline underline-offset-4">{t("Continue shopping", "আরও কেনাকাটা করুন")} →</LocalizedClientLink>
       </div>
     </section>
   )
