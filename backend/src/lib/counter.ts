@@ -16,6 +16,7 @@ import {
 } from "@medusajs/medusa/core-flows"
 import { dhakaMidnight, normalizeBdPhone } from "./bd"
 import { regionFor } from "./bundles"
+import { lineRefund, refundTotal } from "./finance"
 import { COD_PROVIDER, getOrder, markDelivered, setOrderMeta, shipWholeOrder } from "./orders"
 
 /**
@@ -146,7 +147,7 @@ export async function listStock(container: MedusaContainer, opts: { q?: string; 
   const { data } = await query.graph({
     entity: "variant",
     fields: [
-      "id", "title", "sku", "barcode", "manage_inventory", "allow_backorder", "product.id", "product.title", "product.thumbnail", "product.status",
+      "id", "title", "sku", "barcode", "manage_inventory", "allow_backorder", "metadata", "product.id", "product.title", "product.thumbnail", "product.status",
       "inventory_items.inventory.location_levels.stocked_quantity", "inventory_items.inventory.location_levels.reserved_quantity",
     ],
     // ponytail: loads every variant and filters in memory, because status depends on stock levels; fine to a few thousand products
@@ -164,6 +165,7 @@ export async function listStock(container: MedusaContainer, opts: { q?: string; 
       variant_title: ["Default variant", "Default", v.product.title].includes(v.title) ? null : (v.title as string),
       sku: v.sku as string | null, barcode: v.barcode as string | null, thumbnail: (v.product.thumbnail || null) as string | null,
       status, stocked: tracked ? stocked : null, reserved: tracked ? reserved : 0, available: tracked ? available : null,
+      cost: costOf(v),
     }
   }).sort((a, b) => a.title.localeCompare(b.title))
 
@@ -175,6 +177,20 @@ export async function listStock(container: MedusaContainer, opts: { q?: string; 
   const take = Math.min(opts.limit || 50, 200)
   const skip = opts.offset || 0
   return { items: shown.slice(skip, skip + take), count: shown.length, counts, offset: skip, limit: take }
+}
+
+/** What one unit cost the shop to buy (variant.metadata.kc_cost), or null when it has not been entered. */
+export const costOf = (v: { metadata?: Record<string, any> | null } | null | undefined) => {
+  const n = Number(v?.metadata?.kc_cost)
+  return v?.metadata?.kc_cost != null && v.metadata.kc_cost !== "" && Number.isFinite(n) && n >= 0 ? n : null
+}
+
+/** Saves the buying price of one unit; null clears it. Profit on the dashboard is worked out from this. */
+export async function setCost(container: MedusaContainer, variantId: string, cost: number | null) {
+  const products = container.resolve(Modules.PRODUCT)
+  const [variant] = await products.listProductVariants({ id: variantId }, { take: 1, select: ["id", "metadata"] })
+  if (!variant) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Product not found")
+  await products.updateProductVariants(variantId, { metadata: { ...(variant.metadata || {}), kc_cost: cost } })
 }
 
 /** Saves the barcode printed on the pack to a product, so the next scan finds it. A barcode belongs to one product only. */
@@ -313,25 +329,47 @@ export async function sellAtCounter(container: MedusaContainer, input: CounterSa
   return { order_id: result.id as string, display_id: placed?.display_id as number | undefined, total: Number(placed?.total ?? 0), warning }
 }
 
-/** Counter sales since midnight in Dhaka, with totals per payment type, for counting the cash drawer. */
+/** Money given back at the counter since a moment, per refund method (from order.metadata.kc_returns). */
+export async function refundsSince(container: MedusaContainer, since: Date) {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  // a return rewrites the order's metadata, so every order with a return since then was updated since then
+  const { data } = await query.graph({ entity: "order", fields: ["id", "metadata"], filters: { updated_at: { $gte: since } } as any, pagination: { take: 5000 } })
+  const by: Record<string, number> = Object.fromEntries(COUNTER_PAYMENTS.map((p) => [p, 0]))
+  for (const o of data as any[]) for (const r of (o.metadata?.kc_returns || []) as any[]) {
+    if (new Date(r.at).getTime() >= since.getTime()) by[r.by] = (by[r.by] || 0) + Number(r.amount || 0)
+  }
+  return by
+}
+
+/**
+ * Counter sales since midnight in Dhaka, for the till's top bar. Per payment method: what was taken (the payment
+ * amounts, which do not change when items come back later) and what was refunded today. Net = taken - refunded.
+ */
 export async function counterSummary(container: MedusaContainer) {
   const since = dhakaMidnight()
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
     entity: "order",
-    fields: ["id", "display_id", "created_at", "total", "status", "metadata", "shipping_address.first_name", "shipping_address.phone"],
+    fields: ["id", "display_id", "created_at", "total", "status", "metadata", "shipping_address.first_name", "shipping_address.phone",
+      "payment_collections.payments.amount", "payment_collections.payments.captured_at"],
     filters: { created_at: { $gte: since }, status: { $ne: "canceled" } } as any,
     // ponytail: reads the day's orders and filters in memory; fine up to ~1000 orders a day, then filter in SQL
     pagination: { take: 1000, order: { created_at: "DESC" } },
   })
   const sales = (data as any[]).filter(isCounterOrder)
-  const by: Record<string, number> = Object.fromEntries(COUNTER_PAYMENTS.map((p) => [p, 0]))
-  for (const o of sales) by[o.metadata.kc_counter_payment] = (by[o.metadata.kc_counter_payment] || 0) + Number(o.total)
+  const paidOn = (o: any) => ((o.payment_collections || []) as any[]).flatMap((pc) => pc.payments || []).filter((p) => p.captured_at).reduce((s, p) => s + Number(p.amount), 0)
+  const taken: Record<string, number> = Object.fromEntries(COUNTER_PAYMENTS.map((p) => [p, 0]))
+  for (const o of sales) taken[o.metadata.kc_counter_payment] = (taken[o.metadata.kc_counter_payment] || 0) + paidOn(o)
+  const refunds = await refundsSince(container, since)
+  const sum = (r: Record<string, number>) => Object.values(r).reduce((a, b) => a + b, 0)
   return {
     since,
     count: sales.length,
-    total: sales.reduce((s, o) => s + Number(o.total), 0),
-    by_payment: by,
+    taken,
+    refunds,
+    // what each method holds after today's refunds; for cash this is today's change in the drawer
+    by_payment: Object.fromEntries(COUNTER_PAYMENTS.map((p) => [p, (taken[p] || 0) - (refunds[p] || 0)])),
+    total: sum(taken) - sum(refunds),
     recent: sales.slice(0, 10).map((o) => ({ id: o.id, display_id: o.display_id, created_at: o.created_at, total: Number(o.total), payment: o.metadata.kc_counter_payment, transaction_id: o.metadata.kc_counter_trx || null, phone: o.shipping_address?.phone || null })),
   }
 }
@@ -384,8 +422,11 @@ export async function findReturnOrder(container: MedusaContainer, code: string) 
         returned: back,
         // only what the customer actually received can come back
         returnable: Math.max(0, Number(d.delivered_quantity || 0) - back),
-        // what the customer paid per piece, discounts included. The line total only covers the pieces not yet returned.
-        unit_refund: Math.round(Number(i.total) / Math.max(1, Number(i.quantity) - back)),
+        // what the customer paid for the pieces not yet returned (discounts included), and how many those are;
+        // the refund for q pieces is lineRefund(line_total, remaining, q) in lib/finance.ts
+        line_total: Number(i.total),
+        remaining: Math.max(0, Number(i.quantity) - back),
+        unit_refund: lineRefund(Number(i.total), Math.max(0, Number(i.quantity) - back), 1),
       }
     }),
   }
@@ -404,15 +445,15 @@ export async function returnAtCounter(container: MedusaContainer, input: Counter
   const order = await findReturnOrder(container, String((data[0] as any).display_id))
   if (order.canceled) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "This order was cancelled, so nothing can be returned on it")
 
-  let amount = 0
-  for (const line of input.items) {
+  if (new Set(input.items.map((i) => i.id)).size !== input.items.length) throw new MedusaError(MedusaError.Types.INVALID_DATA, "The same product is listed twice on this return")
+  const refundLines = input.items.map((line) => {
     const item = order.items.find((i) => i.id === line.id)
     if (!item) throw new MedusaError(MedusaError.Types.INVALID_DATA, "That product is not on this receipt")
     if (line.quantity > item.returnable) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `Only ${item.returnable} of "${item.title}" can still be returned`)
-    amount += item.unit_refund * line.quantity
-  }
-  // never give back more than was paid and not yet refunded
-  amount = Math.min(amount, Math.max(0, order.paid - order.refunded))
+    return { lineTotal: item.line_total, remaining: item.remaining, quantity: line.quantity }
+  })
+  // never more than was paid and not yet refunded
+  const amount = refundTotal(refundLines, order.paid, order.refunded)
 
   const [location] = await container.resolve(Modules.STOCK_LOCATION).listStockLocations({}, { take: 1 })
   if (!location) throw new MedusaError(MedusaError.Types.NOT_FOUND, "No stock location is set up. Run the store setup first.")

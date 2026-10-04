@@ -27,7 +27,12 @@ function keencaresAdminTheme() {
           `<style id="kc-theme">${css}</style>
 <script>window.__KC_LOGO__=${JSON.stringify(logo)};
 new MutationObserver(function(){var t=document.title;if(t.indexOf("Medusa")>-1)document.title=t.replace(/Welcome to Medusa/g,"Sign in").replace(/Medusa/g,"KeenCares Admin")}).observe(document.querySelector("title")||document.head,{subtree:true,childList:true,characterData:true});
-document.title="KeenCares Admin";</script></head>`
+document.title="KeenCares Admin";
+/* Cashier logins see only the till. This only tidies the screen; the server refuses everything else (lib/roles.ts). */
+(function(){var role=null,busy=false;setInterval(function(){var p=location.pathname;
+if(p.indexOf("/login")>-1||p.indexOf("/invite")>-1||p.indexOf("/reset-password")>-1){role=null;document.documentElement.classList.remove("kc-cashier");return}
+if(role===null&&!busy){busy=true;fetch("/admin/users/me",{credentials:"include"}).then(function(r){return r.ok?r.json():null}).then(function(d){busy=false;if(d&&d.user){role=d.user.metadata&&d.user.metadata.kc_role==="cashier"?"cashier":"owner";document.documentElement.classList.toggle("kc-cashier",role==="cashier")}}).catch(function(){busy=false})}
+if(role==="cashier"&&p.indexOf("/app/counter")!==0)location.replace("/app/counter")},700)})();</script></head>`
         )
     },
   }

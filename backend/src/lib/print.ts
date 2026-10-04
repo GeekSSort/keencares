@@ -157,6 +157,9 @@ function label(o: any) {
   </section>`
 }
 
+/** Money already given back on this order at the counter (order.metadata.kc_returns). */
+const returned = (o: any) => ((o.metadata?.kc_returns || []) as any[]).reduce((s, r) => s + Number(r.amount || 0), 0)
+
 /** Till receipt for a counter sale, sized for an 80 mm thermal printer. */
 function receipt(o: any) {
   const s = store()
@@ -172,7 +175,8 @@ function receipt(o: any) {
     <div class="rc-row"><span>Items</span><span>${taka(o.item_subtotal ?? o.subtotal)}</span></div>
     ${Number(o.discount_total) ? `<div class="rc-row"><span>Discount</span><span>−${taka(o.discount_total)}</span></div>` : ""}
     ${Number(o.tax_total) ? `<div class="rc-row"><span>VAT</span><span>${taka(o.tax_total)}</span></div>` : ""}
-    <div class="rc-row rc-total"><span>Total</span><span>${taka(o.total)}</span></div>
+    ${returned(o) ? `<div class="rc-row"><span>Returned, money given back</span><span>−${taka(returned(o))}</span></div>` : ""}
+    <div class="rc-row rc-total"><span>${returned(o) ? "Total after returns" : "Total"}</span><span>${taka(o.total)}</span></div>
     <div class="rc-row"><span>Paid by</span><span>${e(paidBy)}</span></div>
     ${o.metadata?.kc_counter_trx ? `<div class="rc-row"><span>bKash TrxID</span><span>${e(o.metadata.kc_counter_trx)}</span></div>` : ""}
     <div class="rc-bar">${code128Svg(`KC${o.display_id}`, { height: 36, module: 1.4 })}</div>

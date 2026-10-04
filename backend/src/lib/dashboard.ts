@@ -1,7 +1,8 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { dhakaDay, dhakaMidnight } from "./bd"
-import { isCounterOrder } from "./counter"
+import { costOf, isCounterOrder } from "./counter"
+import { countsAsSale, grossProfit, netProfit, ProfitLine } from "./finance"
 import { kc } from "./reviews"
 
 const DAYS = 30
@@ -17,12 +18,14 @@ export async function dashboard(container: MedusaContainer) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
     entity: "order",
-    fields: ["id", "created_at", "total", "status", "metadata", "items.product_title", "items.title", "items.quantity", "items.unit_price", "items.thumbnail"],
+    fields: ["id", "created_at", "total", "status", "metadata", "items.product_title", "items.title", "items.quantity", "items.unit_price", "items.thumbnail",
+      "items.id", "items.variant_id", "items.total", "items.detail.return_requested_quantity", "items.detail.return_received_quantity"],
     filters: { created_at: { $gte: dhakaMidnight(DAYS - 1) } } as any,
     // ponytail: reads a month of orders and adds them up in memory; fine to a few thousand orders a month, then aggregate in SQL
     pagination: { take: 5000, order: { created_at: "DESC" } },
   })
-  const orders = (data as any[]).filter((o) => o.status !== "canceled" && o.metadata?.kc_confirmation !== "cancelled")
+  // cancelled orders, refused calls and parcels the courier brought back are not sales
+  const orders = (data as any[]).filter(countsAsSale)
 
   const sum = (list: any[]) => ({ total: list.reduce((s, o) => s + Number(o.total), 0), orders: list.length })
   const onDay = (daysAgo: number) => { const day = dhakaDay(dhakaMidnight(daysAgo)); return orders.filter((o) => dhakaDay(o.created_at) === day) }
@@ -53,6 +56,42 @@ export async function dashboard(container: MedusaContainer) {
     sold.set(title, row)
   }
 
+  /*
+   * Profit = what the products sold for, minus what they cost to buy (gross profit; rent, salaries, courier and
+   * gateway fees are not known here). The cost is the one saved on the order line when it was sold; older orders
+   * fall back to today's cost price. Returned pieces are left out of both sides. Products with no cost price
+   * cannot be judged, so they are counted separately instead of being treated as free.
+   */
+  const { data: costs } = await query.graph({ entity: "variant", fields: ["id", "metadata"], pagination: { take: 5000 } })
+  const costNow = new Map((costs as any[]).map((v) => [v.id, costOf(v)]))
+  // The cost saved at the time of sale. Read from the line items themselves: an order read returns the versioned
+  // order-item metadata instead, which does not carry what the order.placed subscriber wrote.
+  const { data: lines } = await query.graph({
+    entity: "order_line_item",
+    fields: ["id", "metadata"],
+    filters: { created_at: { $gte: new Date(dhakaMidnight(DAYS - 1).getTime() - 60_000) } } as any,
+    pagination: { take: 20000 },
+  })
+  const costThen = new Map((lines as any[]).map((l) => [l.id, costOf(l)]))
+  const earned = new Map<string, { title: string; thumbnail: string | null; units: number; sales: number; cost: number }>()
+  const profit = (list: any[], perProduct = false) => {
+    const lines: ProfitLine[] = []
+    for (const o of list) for (const i of o.items || []) {
+      const pieces = Number(i.quantity) - Number(i.detail?.return_requested_quantity || 0) - Number(i.detail?.return_received_quantity || 0)
+      if (pieces <= 0) continue
+      const unitCost = costThen.get(i.id) ?? costNow.get(i.variant_id) ?? null
+      const sales = Number(i.total) // discounts included; already covers only the pieces not returned
+      lines.push({ sales, pieces, unitCost })
+      if (perProduct && unitCost !== null) {
+        const title = i.product_title || i.title
+        const row = earned.get(title) || { title, thumbnail: i.thumbnail || null, units: 0, sales: 0, cost: 0 }
+        row.units += pieces; row.sales += sales; row.cost += unitCost * pieces
+        earned.set(title, row)
+      }
+    }
+    return grossProfit(lines)
+  }
+
   const { data: variants } = await query.graph({
     entity: "variant",
     fields: ["id", "allow_backorder", "product.id", "product.title", "product.thumbnail", "product.status", "inventory_items.required_quantity", "inventory_items.inventory.location_levels.available_quantity"],
@@ -72,7 +111,24 @@ export async function dashboard(container: MedusaContainer) {
   ])
 
   const month = since(DAYS - 1)
+  const monthProfit = profit(month, true)
+  // running costs entered on the Expenses page, for the same 30 days
+  const spent = await service.listExpenses({ spent_on: { $gte: dhakaDay(dhakaMidnight(DAYS - 1)) } } as any, { take: 5000, select: ["amount"] })
+  const expenses = spent.reduce((s, e) => s + Number(e.amount), 0)
+  const byProfit = [...earned.values()].map((r) => ({ ...r, cost: Math.round(r.cost * 100) / 100, profit: Math.round((r.sales - r.cost) * 100) / 100 })).sort((a, b) => b.profit - a.profit)
   return {
+    profit: {
+      today: profit(onDay(0)),
+      week: profit(since(6)),
+      month: monthProfit,
+      // net = gross profit minus the running costs of the same 30 days
+      expenses,
+      net: netProfit(monthProfit.profit, expenses),
+      costed: [...costNow.values()].filter((c) => c !== null).length,
+      best: byProfit.slice(0, 6),
+      // sold for less than they cost
+      losing: byProfit.filter((r) => r.profit < 0).reverse().slice(0, 6),
+    },
     today: sum(onDay(0)),
     yesterday: sum(onDay(1)),
     week: sum(since(6)),

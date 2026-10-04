@@ -3,16 +3,17 @@
  *
  *   STOCK_FILE=./data/stock.csv yarn set-stock
  *
- * The file is CSV with a header row and two columns: the product's SKU or barcode, then the quantity.
- *   sku,quantity
- *   kc-44493917552705,24
+ * The file is CSV with a header row: the product's SKU or barcode, the quantity, and optionally the cost price
+ * (what one unit cost the shop). Leave the quantity empty to load only the cost.
+ *   sku,quantity,cost
+ *   kc-44493917552705,24,310
  * Products not in the file are left exactly as they are. Staff can also count one product at a time in
  * admin > Counter sale > Stock count.
  */
 import { readFileSync } from "fs"
 import { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
-import { setStock } from "../lib/counter"
+import { setCost, setStock } from "../lib/counter"
 
 export default async function setStockFromFile({ container }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
@@ -22,12 +23,14 @@ export default async function setStockFromFile({ container }: ExecArgs) {
   const products = container.resolve(Modules.PRODUCT)
   let done = 0
   const problems: string[] = []
-  for (const [code, qty] of rows) {
+  for (const [code, qty, cost] of rows) {
     const quantity = Number(qty)
-    if (!Number.isInteger(quantity) || quantity < 0) { problems.push(`${code}: "${qty}" is not a whole number`); continue }
+    if (qty && (!Number.isInteger(quantity) || quantity < 0)) { problems.push(`${code}: "${qty}" is not a whole number`); continue }
+    if (cost && !(Number(cost) >= 0)) { problems.push(`${code}: cost "${cost}" is not a number`); continue }
     const [variant] = await products.listProductVariants({ $or: [{ sku: code }, { barcode: code }] } as any, { take: 1, select: ["id"] })
     if (!variant) { problems.push(`${code}: no product has this SKU or barcode`); continue }
-    await setStock(container, variant.id, quantity)
+    if (qty) await setStock(container, variant.id, quantity)
+    if (cost) await setCost(container, variant.id, Number(cost))
     done++
   }
   logger.info(`Stock set for ${done} of ${rows.length} products`)

@@ -10,7 +10,10 @@ import { sdk } from "../../lib/sdk"
 
 type Sum = { total: number; orders: number }
 type Day = { date: string; online: number; counter: number; orders: number }
+type Profit = { sales: number; cost: number; profit: number; margin: number; units: number; unknown_units: number; unknown_sales: number }
+type Earned = { title: string; thumbnail: string | null; units: number; sales: number; cost: number; profit: number }
 type Data = {
+  profit: { today: Profit; week: Profit; month: Profit; expenses: number; net: number; costed: number; best: Earned[]; losing: Earned[] }
   today: Sum; yesterday: Sum; week: Sum; month: Sum; month_counter: Sum; days: Day[]
   waiting: { to_confirm: number; to_ship: number; in_transit: number }
   support: { open: number; overdue: number }; reviews_pending: number
@@ -122,6 +125,17 @@ const Todo = ({ count, label, to, alert }: { count: number; label: string; to: s
 const Thumb = ({ src }: { src: string | null }) =>
   src ? <img src={src} alt="" className="h-9 w-9 shrink-0 rounded-md border border-ui-border-base bg-white object-contain" /> : <div className="h-9 w-9 shrink-0 rounded-md bg-ui-bg-subtle" />
 
+/** Profit for one period. A loss is written as a loss, in red, not as a minus sign to decode. */
+const ProfitStat = ({ label, p }: { label: string; p: Profit }) => (
+  <Container className="p-5">
+    <Text size="small" className="text-ui-fg-subtle">{p.profit < 0 ? label.replace("Profit", "Loss") : label}</Text>
+    <p className={`mt-1 text-[28px] font-semibold leading-none tracking-tight tabular-nums ${p.profit < 0 ? "text-ui-fg-error" : "text-ui-fg-base"}`}>{taka(Math.abs(p.profit))}</p>
+    <Text size="xsmall" className="mt-2 tabular-nums text-ui-fg-muted">
+      {p.units ? `${taka(p.sales)} sales − ${taka(p.cost)} cost · ${p.margin}% margin` : "No sales of products with a cost price"}
+    </Text>
+  </Container>
+)
+
 const VIEWS = [{ key: "chart", label: "Chart" }, { key: "table", label: "Table" }] as const
 
 const DashboardPage = () => {
@@ -149,6 +163,50 @@ const DashboardPage = () => {
         <Stat label="Last 30 days" value={taka(d.month.total)} note={`${d.month.orders} orders · ${share}% at the counter`} />
         <Stat label="Average order" value={taka(average)} note="over the last 30 days" />
       </div>
+
+      {/* profit: only as good as the cost prices entered on the Inventory page */}
+      {!d.profit.costed ? (
+        <Container className="px-5 py-4">
+          <Text weight="plus">Profit</Text>
+          <Text size="small" className="max-w-[70ch] text-ui-fg-subtle">To see profit and loss, enter what each product costs you to buy. Add the cost price on the <Link to="/stock" className="text-ui-fg-interactive">Inventory</Link> page; profit appears here as soon as a product with a cost price is sold.</Text>
+        </Container>
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <ProfitStat label="Profit today" p={d.profit.today} />
+            <ProfitStat label="Profit, last 7 days" p={d.profit.week} />
+            <ProfitStat label="Profit, last 30 days" p={d.profit.month} />
+            {/* what is left after the running costs from the Expenses page */}
+            <Container className="p-5">
+              <Text size="small" className="text-ui-fg-subtle">{d.profit.net < 0 ? "Net loss, last 30 days" : "Net profit, last 30 days"}</Text>
+              <p className={`mt-1 text-[28px] font-semibold leading-none tracking-tight tabular-nums ${d.profit.net < 0 ? "text-ui-fg-error" : "text-ui-fg-base"}`}>{taka(Math.abs(d.profit.net))}</p>
+              <Text size="xsmall" className="mt-2 tabular-nums text-ui-fg-muted">
+                {d.profit.expenses ? <>{taka(d.profit.month.profit)} profit − {taka(d.profit.expenses)} <Link to="/expenses" className="text-ui-fg-interactive">expenses</Link></> : <>No expenses entered. <Link to="/expenses" className="text-ui-fg-interactive">Add rent, salaries, ads</Link></>}
+              </Text>
+            </Container>
+          </div>
+          <Container className="divide-y p-0">
+            <div className="px-5 py-3">
+              <Text weight="plus">Profit by product</Text>
+              <Text size="xsmall" className="max-w-[90ch] tabular-nums text-ui-fg-muted">
+                Last 30 days. Profit is the selling price minus the cost price. Rent, salaries and other running costs come off in "Net profit" above.
+                {d.profit.month.unknown_units ? <> {d.profit.month.unknown_units} units ({taka(d.profit.month.unknown_sales)}) were sold with no cost price and are left out. <Link to="/stock" className="text-ui-fg-interactive">Add cost prices</Link></> : null}
+              </Text>
+            </div>
+            {!d.profit.best.length && <Text size="small" className="px-5 py-6 text-ui-fg-muted">No product with a cost price has been sold in the last 30 days.</Text>}
+            {[...d.profit.best.filter((r) => r.profit >= 0), ...d.profit.losing].map((r) => (
+              <div key={r.title} className="flex items-center gap-3 px-5 py-2.5">
+                <Thumb src={r.thumbnail} />
+                <Text size="small" className="line-clamp-2 min-w-0 flex-1" title={r.title}>{r.title}</Text>
+                <Text size="small" className="hidden w-44 text-right tabular-nums text-ui-fg-muted sm:block">{r.units} sold · {taka(r.sales)} − {taka(r.cost)}</Text>
+                {r.profit < 0
+                  ? <Badge size="2xsmall" color="red" className="tabular-nums">Loss {taka(-r.profit)}</Badge>
+                  : <Text size="small" weight="plus" className="w-24 text-right tabular-nums">{taka(r.profit)}</Text>}
+              </div>
+            ))}
+          </Container>
+        </>
+      )}
 
       <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
         <Container className="divide-y p-0">

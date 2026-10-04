@@ -1,0 +1,19 @@
+import type { AuthenticatedMedusaRequest, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { dhakaDay } from "../../../../lib/bd"
+import { kc } from "../../../../lib/reviews"
+import { ExpenseBodyType } from "./validators"
+
+/** GET /admin/kc/expenses?month=2026-10 — that month's expenses, newest first, with the total per category. */
+export async function GET(req: MedusaRequest, res: MedusaResponse) {
+  const month = /^\d{4}-\d{2}$/.test(String(req.query.month)) ? String(req.query.month) : dhakaDay(new Date()).slice(0, 7)
+  const expenses = await kc(req.scope).listExpenses({ spent_on: { $gte: `${month}-01`, $lte: `${month}-31` } } as any, { order: { spent_on: "DESC", created_at: "DESC" }, take: 2000 })
+  const by_category: Record<string, number> = {}
+  for (const e of expenses) by_category[e.category] = (by_category[e.category] || 0) + Number(e.amount)
+  res.json({ month, expenses, total: expenses.reduce((s, e) => s + Number(e.amount), 0), by_category })
+}
+
+/** POST /admin/kc/expenses */
+export async function POST(req: AuthenticatedMedusaRequest<ExpenseBodyType>, res: MedusaResponse) {
+  const expense = await kc(req.scope).createExpenses({ ...req.validatedBody, note: req.validatedBody.note || null, created_by: req.auth_context?.actor_id || null } as any)
+  res.status(201).json({ expense })
+}

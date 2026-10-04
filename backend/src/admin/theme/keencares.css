@@ -50,6 +50,8 @@
 
 /* Primary buttons: solid green instead of charcoal */
 .bg-ui-button-inverted { background-color: var(--button-inverted) !important; }
+/* ...but a disabled one must look disabled, or staff press a button that does nothing */
+.bg-ui-button-inverted:disabled { background-color: var(--bg-disabled) !important; color: var(--fg-disabled) !important; box-shadow: none !important; }
 .shadow-buttons-inverted { box-shadow: 0 0 0 1px rgba(0, 110, 52, 1), 0 1px 2px rgba(0, 70, 33, 0.4) !important; }
 
 /* Checked checkboxes, switches and radios */
@@ -97,8 +99,10 @@ aside nav .gap-y-1 > div:has(> div > a[href$="/cod-queue"]) { order: 10; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/counter"]) { order: 11; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/app/orders"]) { order: 12; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/support"]) { order: 13; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/expenses"]) { order: 14; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/app/products"]) { order: 20; }           /* Catalogue */
 aside nav .gap-y-1 > div:has(> div > a[href$="/stock"]) { order: 21; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/purchases"]) { order: 21; }
 /* Medusa's own Inventory page is replaced in the menu by the simpler Stock page; it is still there at /inventory (Stock > Advanced) */
 aside nav .gap-y-1 > div:has(> div > a[href$="/app/inventory"]) { display: none; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/bundles"]) { order: 22; }
@@ -186,3 +190,9 @@ div:has(> div > .kc-login) > :nth-child(2) { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
   div:has(> div > .kc-login), .kc-login img, .kc-login .kc-chip i { animation: none !important; }
 }
+
+/* ---------------- Cashier login: only the till ---------------- */
+/* The class is set by the script in medusa-config.ts. This is tidiness, not security: the server refuses the rest. */
+.kc-cashier aside nav .gap-y-1 > div:not(:has(a[href$="/counter"])),
+.kc-cashier aside a[href$="/settings"],
+.kc-cashier aside nav .gap-y-1 > div::before { display: none !important; }

@@ -1,0 +1,38 @@
+import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { MedusaContainer } from "@medusajs/framework/types"
+import { Modules } from "@medusajs/framework/utils"
+
+/**
+ * Staff roles. A user is the owner (sees everything) unless user.metadata.kc_role says otherwise.
+ * "cashier" can only work the till: sell, take returns, print receipts and close the day.
+ * The owner sets the role on the user's page in Settings > Users.
+ */
+export const ROLES = ["owner", "cashier"] as const
+export type Role = (typeof ROLES)[number]
+
+// ponytail: 30 s in-memory cache per process, so a role change takes up to 30 s to bite; fine on one server
+const cache = new Map<string, { role: Role; at: number }>()
+export async function roleOf(container: MedusaContainer, userId: string): Promise<Role> {
+  const hit = cache.get(userId)
+  if (hit && Date.now() - hit.at < 30_000) return hit.role
+  const user = await container.resolve(Modules.USER).retrieveUser(userId, { select: ["id", "metadata"] }).catch(() => null)
+  const role: Role = user?.metadata?.kc_role === "cashier" ? "cashier" : "owner"
+  cache.set(userId, { role, at: Date.now() })
+  return role
+}
+export const forgetRole = (userId: string) => cache.delete(userId)
+
+// what a cashier may call: the till itself, in full...
+const TILL = /^\/admin\/kc\/(counter\/(items|sales|returns|barcode|customer|closing)|print)(\/|$)/
+// ...and the few things the admin screen needs to load, read-only
+const SHELL = /^\/admin\/(users\/me|product-categories|stores|notifications|feature-flags)(\/|$)/
+
+/** Refuses everything outside the till for cashiers. The rule lives on the server, so hiding menus is not the protection. */
+export async function cashierGuard(req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
+  const auth = (req as any).auth_context
+  if (auth?.actor_type !== "user" || !auth.actor_id) return next()
+  if ((await roleOf(req.scope, auth.actor_id)) !== "cashier") return next()
+  const path = req.baseUrl + req.path
+  if (TILL.test(path) || (req.method === "GET" && SHELL.test(path))) return next()
+  res.status(403).json({ type: "not_allowed", message: "This login can only use the counter. Ask the owner if you need more." })
+}

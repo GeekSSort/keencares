@@ -9,9 +9,11 @@ type Payment = "cash" | "bkash" | "card"
 type ReturnOrder = {
   id: string; display_id: number; created_at: string; canceled: boolean; counter: boolean; payment: Payment | null
   name: string; phone: string | null; total: number; paid: number; refunded: number
-  items: { id: string; title: string; variant_title: string | null; thumbnail: string | null; quantity: number; returned: number; returnable: number; unit_refund: number }[]
+  items: { id: string; title: string; variant_title: string | null; thumbnail: string | null; quantity: number; returned: number; returnable: number; unit_refund: number; line_total: number; remaining: number }[]
 }
 const REFUND_BY: { key: Payment; label: string }[] = [{ key: "cash", label: "Cash" }, { key: "bkash", label: "bKash" }, { key: "card", label: "Card" }]
+// the same formula as lineRefund() in backend/src/lib/finance.ts; the server works the real amount out again
+const lineRefund = (lineTotal: number, remaining: number, quantity: number) => (remaining <= 0 || quantity <= 0 ? 0 : Math.round(((lineTotal * Math.min(quantity, remaining)) / remaining) * 100) / 100)
 const tap = "outline-none transition-[background-color,transform] duration-150 focus-visible:shadow-borders-focus active:scale-[0.97]"
 
 /**
@@ -38,7 +40,7 @@ export function CounterReturn({ code: scanned, onClose }: { code: string; onClos
 
   const picked = (o?.items || []).filter((i) => qty[i.id] > 0).map((i) => ({ id: i.id, quantity: qty[i.id] }))
   const left = o ? Math.max(0, o.paid - o.refunded) : 0
-  const refund = Math.min(left, (o?.items || []).reduce((s, i) => s + (qty[i.id] || 0) * i.unit_refund, 0))
+  const refund = Math.min(left, (o?.items || []).reduce((s, i) => s + lineRefund(i.line_total, i.remaining, qty[i.id] || 0), 0))
   const nothingLeft = !!o && o.items.every((i) => i.returnable <= 0)
 
   const save = useMutation({
@@ -92,7 +94,7 @@ export function CounterReturn({ code: scanned, onClose }: { code: string; onClos
                       <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white shadow-borders-base">{i.thumbnail && <img src={i.thumbnail} alt="" className="h-full w-full object-contain" />}</div>
                       <div className="min-w-0 flex-1">
                         <p className="txt-compact-small-plus line-clamp-2 text-ui-fg-base">{i.title}{i.variant_title ? ` · ${i.variant_title}` : ""}</p>
-                        <p className="txt-compact-xsmall tabular-nums text-ui-fg-muted">Bought {i.quantity} · {taka(i.unit_refund)} each{i.returned ? ` · ${i.returned} already returned` : ""}</p>
+                        <p className="txt-compact-xsmall tabular-nums text-ui-fg-muted">Bought {i.quantity}{i.remaining > 0 ? ` · ${taka(i.unit_refund)} each` : ""}{i.returned ? ` · ${i.returned} already returned` : ""}</p>
                       </div>
                       {i.returnable > 0 && !o.canceled && (
                         <div className="flex shrink-0 items-center rounded-full bg-ui-bg-subtle">

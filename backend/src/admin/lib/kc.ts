@@ -63,7 +63,11 @@ export const syncCouriers = () => sdk.client.fetch<{ changed: number }>(`/admin/
 
 export const RISK_COLOR = { low: "green", medium: "orange", high: "red", new: "blue" } as const
 export const RISK_LABEL = { low: "Low risk", medium: "Medium risk", high: "High risk", new: "New customer" } as const
-export const taka = (n: number) => "৳" + Math.round(Number(n) || 0).toLocaleString("en-IN")
+// whole taka as ৳1,02,640; an amount that carries paisa keeps them (৳544.05), never silently rounded
+export const taka = (n: number) => {
+  const v = Math.round((Number(n) || 0) * 100) / 100
+  return "৳" + v.toLocaleString("en-IN", Number.isInteger(v) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
 
 /** Opens the printable page in a new tab (admin session cookie authorises it). */
 export const openPrint = (doc: "invoice" | "slip" | "label" | "receipt", ids: string[]) =>

@@ -4,6 +4,7 @@ import { Badge, Button, Container, Input, Label, Skeleton, Text, toast } from "@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
+import { CashClosing } from "../../components/cash-closing"
 import { CounterReturn } from "../../components/counter-return"
 import { Empty, LoadError, Pager } from "../../components/kc"
 import { openPrint, taka } from "../../lib/kc"
@@ -14,7 +15,7 @@ type Item = {
   thumbnail: string | null; price: number; was: number; available: number | null
 }
 type Line = Item & { quantity: number }
-type Summary = { count: number; total: number; by_payment: Record<string, number>; recent: { id: string; display_id: number; created_at: string; total: number; payment: string; transaction_id: string | null; phone: string | null }[] }
+type Summary = { count: number; total: number; by_payment: Record<string, number>; refunds: Record<string, number>; recent: { id: string; display_id: number; created_at: string; total: number; payment: string; transaction_id: string | null; phone: string | null }[] }
 type Done = { order_id: string; display_id?: number; total: number; payment: Payment; change: number | null; trx: string; warning?: string }
 const PAYMENTS = [{ key: "cash", label: "Cash" }, { key: "bkash", label: "bKash" }, { key: "card", label: "Card" }] as const
 type Payment = (typeof PAYMENTS)[number]["key"]
@@ -145,6 +146,7 @@ const CounterPage = () => {
   const [phone, setPhone] = useState("")
   const [done, setDone] = useState<Done | null>(null)
   const [returning, setReturning] = useState("") // the receipt code of a return in progress
+  const [closing, setClosing] = useState(false) // the "Close the day" drawer
 
   const summary = useQuery({ queryKey: ["kc-counter"], queryFn: () => sdk.client.fetch<Summary>("/admin/kc/counter/sales"), refetchInterval: 60_000 })
   const cats = useQuery({
@@ -163,13 +165,13 @@ const CounterPage = () => {
 
   const add = (item: Item) => {
     if (item.available !== null && item.available <= 0) return toast.error("Out of stock", { description: item.title })
+    // never more than what is on the shelf (checked here, not inside the updater, so the message shows once)
+    const max = item.available ?? Infinity
+    if ((lines.find((l) => l.variant_id === item.variant_id)?.quantity || 0) >= max) return toast.error(`Only ${max} in stock`, { description: item.title, id: `max-${item.variant_id}` })
     setLines((ls) => {
       const at = ls.findIndex((l) => l.variant_id === item.variant_id)
       if (at < 0) return [...ls, { ...item, quantity: 1 }]
-      // never more than what is on the shelf
-      const max = item.available ?? Infinity
-      if (ls[at].quantity >= max) { toast.error(`Only ${max} in stock`, { description: item.title }); return ls }
-      return ls.map((l, i) => (i === at ? { ...l, quantity: l.quantity + 1 } : l))
+      return ls.map((l, i) => (i === at ? { ...l, quantity: Math.min(max, l.quantity + 1) } : l))
     })
   }
   const backToGrid = () => { setTyped(""); setSearch(""); setUnknown(""); scan.current?.focus() }
@@ -206,7 +208,7 @@ const CounterPage = () => {
   const total = lines.reduce((s, l) => s + l.price * l.quantity, 0)
   const units = lines.reduce((n, l) => n + l.quantity, 0)
   const cash = payment === "cash"
-  const change = Number(received) - total
+  const change = Math.round((Number(received) - total) * 100) / 100
   const trxOk = /^[A-Z0-9]{8,12}$/.test(trx)
   // the mobile number is the customer's ID: 11 digits starting 01, nothing else is asked
   const phoneOk = /^01[3-9]\d{8}$/.test(phone)
@@ -224,10 +226,12 @@ const CounterPage = () => {
       body: { items: lines.map((l) => ({ variant_id: l.variant_id, quantity: l.quantity })), payment, phone: phone || null, transaction_id: payment === "bkash" ? trx : null },
     }),
     onSuccess: (r) => {
-      setDone({ ...r, total: r.total || total, payment, trx: payment === "bkash" ? trx : "", change: cash && received ? Number(received) - (r.total || total) : null })
+      setDone({ ...r, total: r.total || total, payment, trx: payment === "bkash" ? trx : "", change: cash && received ? Math.round((Number(received) - (r.total || total)) * 100) / 100 : null })
       setStep(2)
       qc.invalidateQueries({ queryKey: ["kc-counter"] })
       qc.invalidateQueries({ queryKey: ["kc-counter-items"] })
+      // the same customer may come back to the till: their order count has just changed
+      qc.invalidateQueries({ queryKey: ["kc-counter-customer"] })
     },
     onError: (e: any) => toast.error("Sale not completed", { description: e.message }),
   })
@@ -242,6 +246,7 @@ const CounterPage = () => {
   const picking = step === 0
   return (
     <div className="kc-pos isolate flex flex-col gap-4">
+      <CashClosing open={closing} onClose={() => setClosing(false)} />
       <CounterReturn code={returning} onClose={() => { setReturning(""); backToGrid() }} />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* ---------- products (step 1) ---------- */}
@@ -252,9 +257,11 @@ const CounterPage = () => {
               <div className="flex items-center gap-3">
                 <h1 className="text-[22px] font-semibold leading-none tracking-tight text-ui-fg-base">Counter sale</h1>
                 <Button size="small" variant="secondary" onClick={() => setReturning("?")}>Return</Button>
+                <Button size="small" variant="secondary" onClick={() => setClosing(true)}>Close the day</Button>
               </div>
               <dl className="flex flex-wrap gap-1.5 tabular-nums">
-                {[{ label: "Today", value: s ? `${taka(s.total)} · ${s.count} sale${s.count === 1 ? "" : "s"}` : "…", strong: true }, ...PAYMENTS.map((p) => ({ label: p.label, value: s ? taka(s.by_payment[p.key] || 0) : "…", strong: false }))].map((x) => (
+                {[{ label: "Today", value: s ? `${taka(s.total)} · ${s.count} sale${s.count === 1 ? "" : "s"}` : "…", strong: true }, ...PAYMENTS.map((p) => ({ label: p.label, value: s ? taka(s.by_payment[p.key] || 0) : "…", strong: false })),
+                  ...(s && Object.values(s.refunds || {}).some(Boolean) ? [{ label: "Refunds, already taken off", value: taka(Object.values(s.refunds).reduce((a, b) => a + b, 0)), strong: false }] : [])].map((x) => (
                   <div key={x.label} className={`flex items-baseline gap-1.5 rounded-full px-3 py-1 ${x.strong ? "bg-[#BDEB3B] text-[#10201A]" : "bg-ui-bg-subtle text-ui-fg-base"}`}>
                     <dt className="txt-compact-xsmall opacity-70">{x.label}</dt>
                     <dd className="txt-compact-small-plus">{x.value}</dd>

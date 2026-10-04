@@ -34,7 +34,11 @@ export const verifyToken = (value: string, token: string) => {
 
 export const sha256 = (s: string) => crypto.createHash("sha256").update(s).digest("hex")
 
-export const taka = (n: number) => "৳" + Math.round(Number(n) || 0).toLocaleString("en-IN")
+/** Whole taka as ৳1,02,640. An amount that carries paisa (a percentage discount) keeps them: ৳544.05. */
+export const taka = (n: number) => {
+  const v = Math.round((Number(n) || 0) * 100) / 100
+  return "৳" + v.toLocaleString("en-IN", Number.isInteger(v) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
 
 /** SMS texts. Kept short: Bangla SMS segments are 70 characters. */
 export const SMS = {

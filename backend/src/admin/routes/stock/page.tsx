@@ -10,7 +10,7 @@ import { sdk } from "../../lib/sdk"
 type Status = "in" | "low" | "out" | "uncounted"
 type Row = {
   variant_id: string; product_id: string; title: string; variant_title: string | null; sku: string | null; barcode: string | null
-  thumbnail: string | null; status: Status; stocked: number | null; reserved: number; available: number | null
+  thumbnail: string | null; status: Status; stocked: number | null; reserved: number; available: number | null; cost: number | null
 }
 type Data = { items: Row[]; count: number; counts: Record<"all" | Status, number> }
 const FILTERS = [
@@ -41,10 +41,27 @@ function StockRow({ row, onSaved }: { row: Row; onSaved: () => void }) {
   })
   const commit = (text: string) => {
     const n = Number(text)
-    if (text === "" || !Number.isInteger(n) || n < 0 || n === row.stocked) return
+    if (text === "" || n === row.stocked) return
+    // a negative or fractional count is not saved: say so and show the saved number again
+    if (!Number.isInteger(n) || n < 0) { toast.error("Enter a whole number, 0 or more", { description: row.title }); return setValue(row.stocked === null ? "" : String(row.stocked)) }
     save.mutate(n)
   }
   const bump = (by: number) => { const n = Math.max(0, (Number(value) || 0) + by); setValue(String(n)); commit(String(n)) }
+  // the cost price saves the same way: on Enter or on leaving the box; an empty box clears it
+  const [cost, setCost] = useState(row.cost === null ? "" : String(row.cost))
+  const [costSaved, setCostSaved] = useState(false)
+  useEffect(() => setCost(row.cost === null ? "" : String(row.cost)), [row.cost])
+  const saveCost = useMutation({
+    mutationFn: (value: number | null) => sdk.client.fetch("/admin/kc/counter/cost", { method: "POST", body: { variant_id: row.variant_id, cost: value } }),
+    onSuccess: () => { setCostSaved(true); setTimeout(() => setCostSaved(false), 2000); onSaved() },
+    onError: (e: any) => { toast.error("Cost price not saved", { description: e.message }); setCost(row.cost === null ? "" : String(row.cost)) },
+  })
+  const commitCost = (text: string) => {
+    const n = text === "" ? null : Number(text)
+    if (n === row.cost) return
+    if (n !== null && !(n >= 0)) { toast.error("The cost price cannot be below 0", { description: row.title }); return setCost(row.cost === null ? "" : String(row.cost)) }
+    saveCost.mutate(n)
+  }
   const s = STATUS[row.status]
   return (
     <Table.Row>
@@ -56,7 +73,7 @@ function StockRow({ row, onSaved }: { row: Row; onSaved: () => void }) {
       </Table.Cell>
       <Table.Cell>
         <div className="flex items-center gap-2">
-          <form className="flex items-center rounded-md shadow-borders-base" onSubmit={(e) => { e.preventDefault(); commit(value) }}>
+          <form noValidate className="flex items-center rounded-md shadow-borders-base" onSubmit={(e) => { e.preventDefault(); commit(value) }}>
             <button type="button" className={`${step} rounded-l-md`} aria-label={`One fewer: ${row.title}`} disabled={save.isPending || !(Number(value) > 0)} onClick={() => bump(-1)}><Minus /></button>
             <Input type="number" min={0} size="small" placeholder="–" aria-label={`Quantity in stock: ${row.title}`} value={value}
               className="w-16 rounded-none text-center tabular-nums shadow-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
@@ -67,6 +84,16 @@ function StockRow({ row, onSaved }: { row: Row; onSaved: () => void }) {
             {save.isPending ? <Text size="xsmall">Saving</Text> : justSaved ? <><Check /><Text size="xsmall">Saved</Text></> : null}
           </span>
         </div>
+      </Table.Cell>
+      <Table.Cell>
+        <form noValidate className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); commitCost(cost) }}>
+          <Input type="number" min={0} step="any" size="small" placeholder="–" aria-label={`Cost price in taka: ${row.title}`} value={cost}
+            className="w-24 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+            onChange={(e) => setCost(e.target.value)} onBlur={() => commitCost(cost)} />
+          <span className="flex w-14 items-center gap-1 text-ui-fg-subtle" aria-live="polite">
+            {saveCost.isPending ? <Text size="xsmall">Saving</Text> : costSaved ? <><Check /><Text size="xsmall">Saved</Text></> : null}
+          </span>
+        </form>
       </Table.Cell>
       <Table.Cell>
         <Badge size="2xsmall" color={s.color}>{s.label}</Badge>
@@ -96,7 +123,7 @@ const StockPage = () => {
 
   return (
     <Container className="divide-y p-0">
-      <PageHead title="Inventory" hint="How many of each product you have. Change a number and it saves by itself. Every sale, on the website or at the counter, lowers it, and a product stops selling at zero.">
+      <PageHead title="Inventory" hint="How many of each product you have. Change a number and it saves by itself. Every sale, on the website or at the counter, lowers it, and a product stops selling at zero. The cost price is what one unit cost you to buy; the dashboard works out profit from it.">
         <Link to="/inventory" className="txt-compact-small text-ui-fg-subtle outline-none hover:text-ui-fg-base focus-visible:shadow-borders-focus">Advanced settings</Link>
       </PageHead>
       <div className="flex flex-wrap items-center gap-3 px-6 py-3">
@@ -117,7 +144,8 @@ const StockPage = () => {
             <Table.Row>
               <Table.HeaderCell>Product</Table.HeaderCell>
               <Table.HeaderCell className="w-56">Quantity in stock</Table.HeaderCell>
-              <Table.HeaderCell className="w-56">Status</Table.HeaderCell>
+              <Table.HeaderCell className="w-48">Cost price (৳ each)</Table.HeaderCell>
+              <Table.HeaderCell className="w-48">Status</Table.HeaderCell>
             </Table.Row>
           </Table.Header>
           <Table.Body>{items.map((row) => <StockRow key={row.variant_id} row={row} onSaved={refresh} />)}</Table.Body>

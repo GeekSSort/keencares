@@ -26,3 +26,15 @@ export const CounterReturnBody = z.object({
   note: z.string().trim().max(200).nullish(),
 })
 export type CounterReturnBodyType = z.infer<typeof CounterReturnBody>
+
+// the buying price of one unit, in taka; null clears it
+export const CostBody = z.object({ variant_id: z.string().min(1), cost: z.number().min(0).max(10000000).nullable() })
+export type CostBodyType = z.infer<typeof CostBody>
+
+export const CashClosingBody = z.object({
+  counted: z.number().int("Use whole taka").min(0).max(100000000),
+  // left in the drawer for the next day
+  carried: z.number().int().min(0).max(100000000),
+  note: z.string().trim().max(200).nullish(),
+})
+export type CashClosingBodyType = z.infer<typeof CashClosingBody>
