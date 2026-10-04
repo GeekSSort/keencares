@@ -11,6 +11,7 @@ export type BlogPost = {
   author: string | null
   lang: "en" | "bn"
   published_at: string
+  updated_at?: string
   seo_title: string | null
   seo_description: string | null
   reading_minutes: number

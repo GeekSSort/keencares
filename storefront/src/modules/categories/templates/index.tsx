@@ -73,9 +73,10 @@ export default async function CategoryTemplate({
     <section className="hidden border-b-2 border-blk-ink small:block" style={{ background: theme.bg, color: theme.fg }}>
       <div className="content-container py-12 small:py-16">
         <Breadcrumbs schema={false} className="mb-3 !text-inherit [&_[aria-current]]:!text-inherit [&_a:hover]:!text-inherit" countryCode={countryCode} items={[...[...parents].reverse().map((p) => ({ label: p.name, href: `/categories/${p.handle}` })), { label: category.name }]} />
-        <h1 className="kc-shout text-[64px] small:text-[128px] motion-safe:animate-kc-fade-up" data-testid="category-page-title">
+        {/* not an <h1>: the phone title above is the page's one <h1>; this is the same title for wide screens */}
+        <p role="heading" aria-level={1} className="kc-shout text-[64px] small:text-[128px] motion-safe:animate-kc-fade-up" data-testid="category-page-title">
           {category.name}
-        </h1>
+        </p>
         {category.description && (
           <p className="mt-4 max-w-prose text-[16px] font-medium">{category.description}</p>
         )}

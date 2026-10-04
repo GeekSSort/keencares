@@ -59,8 +59,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   }
 
   const metadata = {
-    title: `${collection.title} | KeenCares`,
-    description: `${collection.title} collection`,
+    // the site's title template adds "| KeenCares"
+    title: collection.title,
+    description: `Shop original ${collection.title} products online in Bangladesh at KeenCares, checked for authenticity. Cash on delivery all over the country.`,
+    alternates: { canonical: `/${params.countryCode}/collections/${params.handle}` },
   } as Metadata
 
   return metadata

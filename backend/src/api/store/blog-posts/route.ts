@@ -5,7 +5,7 @@ import { readingMinutes } from "../../../modules/blog/utils"
 
 const PUBLIC_FIELDS = [
   "id", "title", "slug", "excerpt", "cover_image", "tags", "author", "lang",
-  "published_at", "seo_title", "seo_description", "content",
+  "published_at", "updated_at", "seo_title", "seo_description", "content",
 ] as const
 
 // GET /store/blog-posts?tag=&lang=&limit=&offset=  (published posts only)

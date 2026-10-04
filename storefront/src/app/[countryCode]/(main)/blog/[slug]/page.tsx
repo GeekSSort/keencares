@@ -26,7 +26,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       title,
       description,
       publishedTime: post.published_at,
-      images: post.cover_image ? [{ url: post.cover_image }] : undefined,
+      modifiedTime: post.updated_at,
+      // a post without its own cover still needs a picture when it is shared
+      images: [{ url: post.cover_image || "/opengraph-image.jpg" }],
       tags: post.tags ?? undefined,
     },
   }
@@ -48,10 +50,13 @@ export default async function BlogPostPage(props: Props) {
     "@type": "BlogPosting",
     headline: post.title,
     description: post.excerpt ?? undefined,
-    image: post.cover_image ?? undefined,
+    image: post.cover_image || `${getBaseURL()}/opengraph-image.jpg`,
     datePublished: post.published_at,
-    author: { "@type": "Organization", name: post.author || "KeenCares" },
-    publisher: { "@type": "Organization", name: "KeenCares" },
+    dateModified: post.updated_at || post.published_at,
+    mainEntityOfPage: `${getBaseURL()}/${countryCode}/blog/${post.slug}`,
+    // a named writer is a Person; the shop's own name is an Organization
+    author: !post.author || /keencares/i.test(post.author) ? { "@type": "Organization", name: "KeenCares", url: getBaseURL() } : { "@type": "Person", name: post.author },
+    publisher: { "@type": "Organization", name: "KeenCares", url: getBaseURL(), logo: { "@type": "ImageObject", url: `${getBaseURL()}/icon-512.png` } },
     inLanguage: bn ? "bn-BD" : "en",
   }
 
@@ -84,7 +89,7 @@ export default async function BlogPostPage(props: Props) {
         {post.excerpt && <p className="mt-3 max-w-3xl text-[16px] leading-[1.5] small:mt-5 small:text-[24px] small:font-medium small:leading-relaxed text-blk-ink/75">{post.excerpt}</p>}
         <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[14px] font-medium text-blk-ink/70 small:mt-6 small:gap-x-6 small:text-[14px] small:font-semibold small:text-blk-ink/70">
           {post.author && <span>{post.author}</span>}
-          <span>{formatDate(post.published_at, post.lang)}</span>
+          <time dateTime={post.published_at}>{formatDate(post.published_at, post.lang)}</time>
           <span>{minutesLabel(post.reading_minutes, post.lang)}</span>
         </p>
       </header>

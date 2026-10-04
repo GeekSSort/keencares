@@ -5,6 +5,7 @@ import { Metadata } from "next"
 
 export const metadata: Metadata = {
   title: "Privacy policy",
+  alternates: { canonical: `/${process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"}/privacy` },
   description: "What KeenCares collects, why, who we share it with and how to ask us to change or delete it.",
 }
 

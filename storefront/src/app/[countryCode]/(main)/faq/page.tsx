@@ -7,6 +7,7 @@ import { Metadata } from "next"
 
 export const metadata: Metadata = {
   title: "FAQ",
+  alternates: { canonical: `/${process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"}/faq` },
   description: "Answers about originality, payments, cash on delivery, delivery times, returns and your KeenCares account.",
 }
 

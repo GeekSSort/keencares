@@ -212,13 +212,14 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
 
           <div className="grid flex-1 grid-cols-1 items-center gap-2 px-5 pt-6 xsmall:px-8 small:grid-cols-[1.15fr_1fr] small:gap-6 small:px-10 small:pt-[clamp(16px,3vh,40px)]">
             <div key={slide.key} className="relative z-10" aria-live="polite">
-              <h1 className={`kc-shout ${/[ঀ-৿]/.test(slide.lines[0]) ? "kc-bn" : ""} text-[56px] xsmall:text-[80px] small:text-[64px] medium:text-[80px] large:text-[80px]`}>
+              {/* not an <h1>: the phone title above is the page's one <h1>; this is the same title for wide screens */}
+              <p role="heading" aria-level={1} className={`kc-shout ${/[ঀ-৿]/.test(slide.lines[0]) ? "kc-bn" : ""} text-[56px] xsmall:text-[80px] small:text-[64px] medium:text-[80px] large:text-[80px]`}>
                 {slide.lines.map((line, n) => (
                   <span key={n} className="-mt-[0.14em] block overflow-hidden pb-[0.08em] pt-[0.14em]">
                     <span className="block group-data-[moved=true]/hero:motion-safe:animate-kc-line-up" style={{ animationDelay: `${0.06 + n * 0.1}s` }}>{line}</span>
                   </span>
                 ))}
-              </h1>
+              </p>
               {slide.sub && <p className="mt-4 line-clamp-2 max-w-[30rem] text-[16px] font-semibold leading-relaxed group-data-[moved=true]/hero:motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.25s" }}>{slide.sub}</p>}
               {slide.buy && <BuyChip product={slide.buy} className="mt-5 max-w-[26rem]" />}
               <div className={`${slide.buy ? "mt-3" : "mt-6"} flex flex-wrap gap-2.5 group-data-[moved=true]/hero:motion-safe:animate-kc-fade-up`} style={{ animationDelay: "0.35s" }}>{slide.actions}</div>

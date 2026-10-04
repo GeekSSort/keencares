@@ -6,6 +6,7 @@ import { Metadata } from "next"
 const R = SITE.returns
 export const metadata: Metadata = {
   title: "Return & refund policy",
+  alternates: { canonical: `/${process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"}/returns` },
   description: `Request a return within ${R.requestDays} days of delivery. Damaged or wrong items: tell us within ${R.damagedHours} hours. Refunds within ${R.refundBusinessDays} working days.`,
 }
 

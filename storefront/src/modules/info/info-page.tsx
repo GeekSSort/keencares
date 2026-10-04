@@ -54,7 +54,8 @@ export default function InfoPage({
         <span className="absolute -right-12 -top-16 h-56 w-56 rounded-full bg-white/25" aria-hidden />
         <div className="content-container relative py-10 small:py-14">
           <Breadcrumbs countryCode={countryCode} items={[{ label: title }]} className="mb-5" />
-          <h1 className="kc-shout text-[56px] leading-[0.88] small:text-[96px]">{title}</h1>
+          {/* not an <h1>: the phone title above is the page's one <h1>; this is the same title for wide screens */}
+          <p role="heading" aria-level={1} className="kc-shout text-[56px] leading-[0.88] small:text-[96px]">{title}</p>
           <div className="mt-4 max-w-2xl text-[16px] font-medium leading-relaxed small:text-[18px]">{intro}</div>
           {updated && <p className="mt-3 text-[14px] font-semibold opacity-70">Last updated: {updated}</p>}
         </div>

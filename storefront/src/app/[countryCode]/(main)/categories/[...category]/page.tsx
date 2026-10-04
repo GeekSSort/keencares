@@ -49,16 +49,20 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   try {
     const productCategory = await getCategoryByHandle(params.category)
 
-    const title = productCategory.name
+    const n = Math.max(1, Number((await props.searchParams).page) || 1)
+    const title = n > 1 ? `${productCategory.name}, page ${n}` : productCategory.name
+    // a category's own description when it says enough; a one-liner is too thin for a search result
     const description =
-      productCategory.description ||
-      `Shop original ${title} online in Bangladesh. Cash on delivery all over the country.`
+      (productCategory.description || "").length >= 70
+        ? productCategory.description
+        : `Shop original ${productCategory.name} online in Bangladesh at KeenCares. ${productCategory.description ? productCategory.description + " " : ""}Cash on delivery all over the country.`
 
     return {
       title,
       description,
       alternates: {
-        canonical: `${getBaseURL()}/${params.countryCode}/categories/${params.category.join("/")}`,
+        // page 2, 3... are real pages of their own, so crawlers can walk through them to every product
+        canonical: `${getBaseURL()}/${params.countryCode}/categories/${params.category.join("/")}${n > 1 ? `?page=${n}` : ""}`,
       },
       openGraph: { title, description },
     }

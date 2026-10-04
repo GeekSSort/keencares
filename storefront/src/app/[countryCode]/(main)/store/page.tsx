@@ -3,10 +3,8 @@ import { Metadata } from "next"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 import StoreTemplate from "@modules/store/templates"
 
-export const metadata: Metadata = {
-  title: "Store",
-  description: "Explore all of our products.",
-}
+const DESCRIPTION =
+  "Browse every product at KeenCares: original supplements, health care, beauty, baby care and medical devices, with cash on delivery all over Bangladesh."
 
 type Params = {
   searchParams: Promise<{
@@ -18,6 +16,18 @@ type Params = {
   params: Promise<{
     countryCode: string
   }>
+}
+
+export async function generateMetadata(props: Params): Promise<Metadata> {
+  const { countryCode } = await props.params
+  const { page } = await props.searchParams
+  const n = Math.max(1, Number(page) || 1)
+  return {
+    title: n > 1 ? `All products, page ${n}` : "All products",
+    description: DESCRIPTION,
+    // page 2, 3... are real pages of their own; sort and search variants are not, so they point back here
+    alternates: { canonical: `/${countryCode}/store${n > 1 ? `?page=${n}` : ""}` },
+  }
 }
 
 export default async function StorePage(props: Params) {

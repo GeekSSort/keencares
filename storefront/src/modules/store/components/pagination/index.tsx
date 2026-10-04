@@ -3,6 +3,7 @@
 import { clx } from "@medusajs/ui"
 import { Icon } from "@modules/common/icons/kc-icons"
 import { useListNav } from "@modules/store/components/list-nav"
+import { usePathname, useSearchParams } from "next/navigation"
 
 export function Pagination({
   page,
@@ -14,6 +15,16 @@ export function Pagination({
   'data-testid'?: string
 }) {
   const { go, busy } = useListNav()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  // the address of page p with the current filters kept; page 1 is the plain address
+  const hrefFor = (p: number) => {
+    const params = new URLSearchParams(searchParams)
+    if (p > 1) params.set("page", String(p))
+    else params.delete("page")
+    const query = params.toString()
+    return query ? `${pathname}?${query}` : pathname
+  }
 
   // Helper function to generate an array of numbers within a range
   const arrayRange = (start: number, stop: number) =>
@@ -24,25 +35,35 @@ export function Pagination({
     go((params) => params.set("page", newPage.toString()), true)
   }
 
-  // Function to render a page button
+  // A page number is a real link, so search engines can walk from page 1 to every product (most products are only
+  // linked from page 2 onwards). A click still changes the page in place, without a full reload.
   const renderPageButton = (
     p: number,
     label: string | number,
     isCurrent: boolean
-  ) => (
-    <button
-      key={p}
-      aria-current={isCurrent ? "page" : undefined}
-      className={clx(
-        "flex h-11 min-w-11 items-center justify-center rounded-full border-2 px-3 text-[16px] font-bold tabular-nums transition-colors",
-        isCurrent ? "border-blk-ink bg-blk-ink text-white" : "border-transparent text-blk-ink/70 hover:border-blk-ink hover:text-blk-ink"
-      )}
-      disabled={isCurrent}
-      onClick={() => handlePageChange(p)}
-    >
-      {label}
-    </button>
-  )
+  ) => {
+    const className = clx(
+      "flex h-11 min-w-11 items-center justify-center rounded-full border-2 px-3 text-[16px] font-bold tabular-nums transition-colors",
+      isCurrent ? "border-blk-ink bg-blk-ink text-white" : "border-transparent text-blk-ink/70 hover:border-blk-ink hover:text-blk-ink"
+    )
+    return isCurrent ? (
+      <span key={p} aria-current="page" className={className}>{label}</span>
+    ) : (
+      <a
+        key={p}
+        href={hrefFor(p)}
+        aria-label={`Page ${label}`}
+        className={className}
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey) return // let "open in new tab" work
+          e.preventDefault()
+          handlePageChange(p)
+        }}
+      >
+        {label}
+      </a>
+    )
+  }
 
   // Function to render ellipsis
   const renderEllipsis = (key: string) => (

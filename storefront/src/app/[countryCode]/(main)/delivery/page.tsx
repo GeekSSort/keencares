@@ -6,6 +6,7 @@ import { Metadata } from "next"
 const D = SITE.delivery
 export const metadata: Metadata = {
   title: "Delivery information",
+  alternates: { canonical: `/${process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"}/delivery` },
   description: `Inside Dhaka ৳${D.insideFee} (${daysLabel(D.insideDays)}), outside Dhaka ৳${D.outsideFee} (${daysLabel(D.outsideDays)}). Cash on delivery all over Bangladesh.`,
 }
 

@@ -4,9 +4,20 @@ import { LargeTitle } from "@modules/mobile/list"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Metadata } from "next"
 
-export const metadata: Metadata = {
-  title: "Blog",
-  description: "Guides on supplements, skincare, baby care and everyday health from KeenCares.",
+const CC = process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"
+
+export async function generateMetadata(props: { searchParams: Promise<{ tag?: string; page?: string }> }): Promise<Metadata> {
+  const { tag, page } = await props.searchParams
+  const n = Math.max(1, Number(page) || 1)
+  return {
+    title: `${tag ? `Articles about ${tag}` : "Blog"}${n > 1 ? `, page ${n}` : ""}`,
+    description: tag
+      ? `KeenCares guides about ${tag}: what to buy, how to use it and how to check it is original.`
+      : "Guides on supplements, skincare, baby care and everyday health from KeenCares.",
+    // page 2, 3... are real pages so every post can be reached; a topic filter is a view of the same list
+    alternates: { canonical: `/${CC}/blog${!tag && n > 1 ? `?page=${n}` : ""}` },
+    ...(tag ? { robots: { index: false, follow: true } } : {}),
+  }
 }
 
 const PAGE = 9
@@ -48,7 +59,8 @@ export default async function BlogIndex(props: { searchParams: Promise<{ tag?: s
       </div>
       <section className="hidden border-b-2 border-blk-ink bg-blk-green text-white small:block">
         <div className="content-container pb-10 pt-4 small:py-16">
-          <h1 className="kc-shout text-[80px] small:text-[160px]">Blog</h1>
+          {/* not an <h1>: the phone title above is the page's one <h1>; this is the same title for wide screens */}
+          <p role="heading" aria-level={1} className="kc-shout text-[80px] small:text-[160px]">Blog</p>
           <p className="mt-3 max-w-xl text-[16px] small:text-[20px] font-medium text-white">
             Guides on supplements, skincare, baby care and everyday health, written by the KeenCares team.
           </p>

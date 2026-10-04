@@ -60,12 +60,13 @@ const StoreTemplate = async ({
       <RefinementList sortBy={sort} brands={brands} activeBrand={activeBrand?.handle} />
       <div className="w-full">
         <div className="mb-8 hidden small:block">
-          <h1
+          {/* not an <h1>: the phone title above is the page's one <h1>; this is the same title for wide screens */}
+          <p role="heading" aria-level={1}
             className="kc-shout text-[56px] small:text-[96px] text-blk-ink"
             data-testid="store-page-title"
           >
             {q ? `Results for “${q}”` : "All products"}
-          </h1>
+          </p>
         </div>
         <Suspense fallback={<SkeletonProductGrid />}>
           <PaginatedProducts

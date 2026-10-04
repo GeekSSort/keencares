@@ -11,7 +11,8 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { LargeTitle, ListGroup, ListRow } from "@modules/mobile/list"
 
 export const metadata: Metadata = {
-  title: "Categories | KeenCares",
+  title: "Categories",
+  alternates: { canonical: `/${process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"}/categories` },
   description:
     "Shop original supplements, healthcare, beauty, baby care and medical devices by category. Cash on delivery all over Bangladesh.",
 }
@@ -55,7 +56,8 @@ export default async function CategoriesPage(props: { params: Promise<{ countryC
 
       {/* Desktop heading */}
       <div className="content-container hidden pt-14 small:block">
-        <h1 className="kc-shout text-[96px] text-blk-ink">Categories</h1>
+        {/* not an <h1>: the phone title above is the page's one <h1>; this is the same title for wide screens */}
+        <p role="heading" aria-level={1} className="kc-shout text-[96px] text-blk-ink">Categories</p>
         <p className="mt-2 text-[16px] text-blk-ink/70">Shop original healthcare, supplements, beauty and baby care by department.</p>
       </div>
 

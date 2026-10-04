@@ -3,6 +3,7 @@ import { sdk } from "@lib/config"
 import { getBaseURL } from "@lib/util/env"
 import { listCategories } from "@lib/data/categories"
 import { listBlogPosts } from "@lib/data/blog"
+import { listCollections } from "@lib/data/collections"
 
 export const revalidate = 3600
 
@@ -24,13 +25,19 @@ async function allProducts() {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = `${getBaseURL()}/${cc}`
-  const [products, categories, blog] = await Promise.all([allProducts(), listCategories({ fields: "handle,updated_at" }).catch(() => []), listBlogPosts({ limit: 200 })])
-  const info = ["about", "contact", "faq", "delivery", "returns", "terms", "privacy", "blog", "bundles"]
+  const [products, categories, blog, brands] = await Promise.all([
+    allProducts(),
+    listCategories({ fields: "handle,updated_at" }).catch(() => []),
+    listBlogPosts({ limit: 200 }),
+    listCollections({ limit: "200", fields: "handle" }).then((r) => r.collections, () => []),
+  ])
+  const info = ["about", "contact", "faq", "delivery", "returns", "terms", "privacy", "blog", "bundles", "store", "categories"]
   return [
     { url: base, changeFrequency: "daily", priority: 1 },
     ...info.map((p) => ({ url: `${base}/${p}`, changeFrequency: "monthly" as const, priority: 0.5 })),
     ...categories.map((c) => ({ url: `${base}/categories/${c.handle}`, changeFrequency: "daily" as const, priority: 0.8 })),
+    ...brands.map((c) => ({ url: `${base}/collections/${c.handle}`, changeFrequency: "weekly" as const, priority: 0.6 })),
     ...products.map((p) => ({ url: `${base}/products/${p.handle}`, lastModified: p.updated_at, changeFrequency: "weekly" as const, priority: 0.7 })),
-    ...blog.posts.map((p) => ({ url: `${base}/blog/${p.slug}`, changeFrequency: "monthly" as const, priority: 0.5 })),
+    ...blog.posts.map((p) => ({ url: `${base}/blog/${p.slug}`, lastModified: p.updated_at || p.published_at, changeFrequency: "monthly" as const, priority: 0.5 })),
   ]
 }

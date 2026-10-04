@@ -124,13 +124,19 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next()
   }
 
-  // if one of the country codes is in the url and the cache id is not set, set the cache id and redirect
+  // The country code is in the url but there is no cache id yet: serve the page and set the cookie on the way.
+  // This used to redirect to the same address to set the cookie first. Search engine crawlers do not keep
+  // cookies, so they were redirected for ever and no page could be indexed.
   if (urlHasCountryCode && !cacheIdCookie) {
-    response.cookies.set("_medusa_cache_id", cacheId, {
+    // the page being rendered now reads the cookie too, so hand it the new id with this request
+    const headers = new Headers(request.headers)
+    headers.set("cookie", [request.headers.get("cookie"), `_medusa_cache_id=${cacheId}`].filter(Boolean).join("; "))
+    const next = NextResponse.next({ request: { headers } })
+    next.cookies.set("_medusa_cache_id", cacheId, {
       maxAge: 60 * 60 * 24,
     })
 
-    return response
+    return next
   }
 
   // check if the url is a static asset

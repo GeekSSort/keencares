@@ -8,6 +8,7 @@ import { Metadata } from "next"
 
 export const metadata: Metadata = {
   title: "Contact us",
+  alternates: { canonical: `/${process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"}/contact` },
   description: `Call ${SITE.phoneDisplay} (${SITE.hours}), e-mail ${SITE.email} or visit our shop in Azimpur, Dhaka.`,
 }
 

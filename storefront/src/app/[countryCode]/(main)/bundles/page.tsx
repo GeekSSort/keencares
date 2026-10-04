@@ -8,6 +8,7 @@ import { Metadata } from "next"
 
 export const metadata: Metadata = {
   title: "Bundles & combo offers",
+  alternates: { canonical: `/${process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"}/bundles` },
   description: "Save more when you buy supplements and care products together at KeenCares.",
 }
 
@@ -21,7 +22,8 @@ export default async function BundlesPage(props: { params: Promise<{ countryCode
       <section className="hidden border-b-2 border-blk-ink bg-blk-lime small:block">
         <div className="content-container py-10 small:py-16">
           <Breadcrumbs countryCode={countryCode} items={[{ label: "Bundles" }]} className="mb-6" />
-          <h1 className="kc-shout text-[72px] small:text-[140px] leading-[0.85]">Bundles</h1>
+          {/* not an <h1>: the phone title above is the page's one <h1>; this is the same title for wide screens */}
+          <p role="heading" aria-level={1} className="kc-shout text-[72px] small:text-[140px] leading-[0.85]">Bundles</p>
           <p className="mt-4 max-w-xl text-[18px] font-medium">
             Handpicked combos at a lower price{best ? ` - save up to ${best}%` : ""}. One tap adds the whole set to your bag.
           </p>
