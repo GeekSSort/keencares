@@ -1,4 +1,9 @@
 export default function medusaError(error: any): never {
+  // Stock ran out between the page loading and the tap (it may have just sold at the shop counter).
+  // Say that plainly instead of showing the server's wording.
+  if (/required inventory/i.test(String(error?.message || error?.response?.data?.message || ""))) {
+    throw new Error("Sorry, there are not that many left in stock. Please choose a smaller quantity.")
+  }
   if (error.response) {
     // The request was made and the server responded with a status code
     // that falls out of the range of 2xx

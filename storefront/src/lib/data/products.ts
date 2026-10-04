@@ -51,6 +51,9 @@ export const listProducts = async ({
 
   const next = {
     ...(await getCacheOptions("products")),
+    // Stock and prices change in the admin and at the shop counter, which cannot clear this cache.
+    // A minute keeps "in stock" honest without hitting the backend on every view.
+    revalidate: 60,
   }
 
   return sdk.client
