@@ -15,8 +15,10 @@ if [ ! -f .env ]; then
 fi
 set -a; source .env; set +a
 
-echo "==> Building and starting database, redis, backend, caddy"
-docker compose up -d --build postgres redis backend caddy
+# PROXY_SERVICE= (empty) in .env skips Caddy, for a server that runs the shop on an IP and port (docker-compose.ip.yml)
+PROXY_SERVICE=${PROXY_SERVICE-caddy}
+echo "==> Building and starting database, redis, backend${PROXY_SERVICE:+, $PROXY_SERVICE}"
+docker compose up -d --build postgres redis backend $PROXY_SERVICE
 
 echo "==> Waiting for the Medusa backend to be healthy"
 for i in $(seq 1 90); do
@@ -52,8 +54,9 @@ fi
 echo "==> Building and starting the Next.js storefront"
 docker compose build storefront
 docker compose up -d storefront
-docker image prune -f >/dev/null
+# only this project's leftover images: the server may be shared with other apps
+docker image prune -f --filter "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME:-$(basename "$PWD" | tr '[:upper:]' '[:lower:]')}" >/dev/null
 
 echo
-echo "Shop:   https://$SHOP_DOMAIN"
-echo "Admin:  https://$API_DOMAIN/app"
+echo "Shop:   ${SHOP_URL:-https://$SHOP_DOMAIN}"
+echo "Admin:  ${API_URL:-https://$API_DOMAIN}/app"

@@ -14,6 +14,8 @@ const S3_PATHNAME = process.env.MEDUSA_CLOUD_S3_PATHNAME
 // Hostname of your public Medusa API (e.g. api.keencares.com) so product images
 // uploaded to the backend can be optimised by next/image.
 const MEDUSA_IMAGE_HOST = process.env.MEDUSA_IMAGE_HOSTNAME
+// "http" only when the API is served from an IP and port with no certificate
+const MEDUSA_IMAGE_PROTOCOL = process.env.MEDUSA_IMAGE_PROTOCOL || "https"
 
 const nextConfig = {
   reactStrictMode: true,
@@ -74,7 +76,7 @@ const nextConfig = {
         hostname: "medusa-server-testing.s3.us-east-1.amazonaws.com",
       },
       ...(MEDUSA_IMAGE_HOST
-        ? [{ protocol: "https", hostname: MEDUSA_IMAGE_HOST }]
+        ? [{ protocol: MEDUSA_IMAGE_PROTOCOL, hostname: MEDUSA_IMAGE_HOST }]
         : []),
       ...(S3_HOSTNAME && S3_PATHNAME
         ? [

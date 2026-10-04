@@ -37,7 +37,8 @@ services:
       NODE_ENV: production
       STOREFRONT_URL: https://${SHOP_DOMAIN}
       STORE_COUNTRY: ${DEFAULT_REGION:-bd}
-      DATABASE_URL: postgres://medusa:${POSTGRES_PASSWORD}@postgres:5432/medusa
+      # sslmode=disable: Medusa asks for SSL in production unless told otherwise, and this Postgres has none
+      DATABASE_URL: postgres://medusa:${POSTGRES_PASSWORD}@postgres:5432/medusa?sslmode=disable
       REDIS_URL: redis://redis:6379
       MEDUSA_BACKEND_URL: https://${API_DOMAIN}
       STORE_CORS: https://${SHOP_DOMAIN}

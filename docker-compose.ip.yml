@@ -1,0 +1,35 @@
+# Run the shop on the server's IP and two ports over plain http: no domain, no certificate, no Caddy.
+# For a shared VPS or a first look before the domain is moved. Card/bKash payments, the installable
+# app and courier webhooks need https, so they stay off until the shop is on a real domain.
+# Turn it on in .env:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.ip.yml
+#   PROXY_SERVICE=
+#   SERVER_IP=203.0.113.10
+#   SHOP_PORT=3040
+#   API_PORT=4040
+#   SHOP_URL=http://203.0.113.10:3040
+#   API_URL=http://203.0.113.10:4040
+services:
+  backend:
+    build:
+      args:
+        MEDUSA_BACKEND_URL: ${API_URL}
+    environment:
+      STOREFRONT_URL: ${SHOP_URL}
+      MEDUSA_BACKEND_URL: ${API_URL}
+      STORE_CORS: ${SHOP_URL}
+      ADMIN_CORS: ${API_URL}
+      AUTH_CORS: ${API_URL},${SHOP_URL}
+    ports:
+      - "${API_PORT}:9000"
+
+  storefront:
+    build:
+      args:
+        NEXT_PUBLIC_BASE_URL: ${SHOP_URL}
+        MEDUSA_IMAGE_HOSTNAME: ${SERVER_IP}
+        MEDUSA_IMAGE_PROTOCOL: http
+    environment:
+      NEXT_PUBLIC_BASE_URL: ${SHOP_URL}
+    ports:
+      - "${SHOP_PORT}:8000"

@@ -107,6 +107,9 @@ module.exports = defineConfig({
       jwtSecret: process.env.JWT_SECRET,
       cookieSecret: process.env.COOKIE_SECRET,
     },
+    // Served over plain http (an IP and port, no certificate): browsers drop a Secure cookie there,
+    // so the admin could never stay signed in.
+    ...(BACKEND_URL.startsWith("http://") ? { cookieOptions: { secure: false } } : {}),
   },
   admin: {
     // Admin dashboard is served by the backend at /app

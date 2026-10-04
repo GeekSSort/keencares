@@ -1,6 +1,12 @@
 import "server-only"
 import { cookies as nextCookies } from "next/headers"
 
+// Secure cookies in production, except when the shop is served over plain http (an IP and port,
+// no certificate): browsers drop a Secure cookie there, so the bag and sign-in would never stick.
+export const SECURE_COOKIES =
+  process.env.NODE_ENV === "production" &&
+  !process.env.NEXT_PUBLIC_BASE_URL?.startsWith("http://")
+
 export const getAuthHeaders = async (): Promise<
   { authorization: string } | Record<string, never>
 > => {
@@ -55,7 +61,7 @@ export const setAuthToken = async (token: string) => {
     maxAge: 60 * 60 * 24 * 7,
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: SECURE_COOKIES,
   })
 }
 
@@ -78,7 +84,7 @@ export const setCartId = async (cartId: string) => {
     httpOnly: true,
     // "lax" (not "strict") so the bag survives the round trip through bKash / SSLCommerz
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: SECURE_COOKIES,
   })
 }
 
