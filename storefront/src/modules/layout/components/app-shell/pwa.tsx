@@ -41,6 +41,16 @@ export default function Pwa() {
     else window.addEventListener("load", register, { once: true })
   }, [])
 
+  // in our Android app: a light haptic tick on every tap of something tappable, as native apps give
+  useEffect(() => {
+    if (!/KeenCaresApp/.test(navigator.userAgent) || !navigator.vibrate) return
+    const onTap = (e: MouseEvent) => {
+      if ((e.target as Element | null)?.closest?.("a, button, [role=button], summary, label, select, input[type=checkbox], input[type=radio]")) navigator.vibrate(8)
+    }
+    document.addEventListener("click", onTap, { capture: true, passive: true })
+    return () => document.removeEventListener("click", onTap, { capture: true })
+  }, [])
+
   useEffect(() => {
     if (standalone() || inApp() || dismissedLately()) return
     let timer: ReturnType<typeof setTimeout> | undefined

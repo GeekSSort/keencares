@@ -38,4 +38,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- lets the shop's navigator.vibrate() calls (taps, add to bag) reach the phone -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

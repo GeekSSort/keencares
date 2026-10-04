@@ -11,6 +11,8 @@ change to the storefront shows up in the app without a new release. Built with [
   `capacitor.config.js`.
 - A "No connection" screen (`www/index.html`) when the shop cannot be reached.
 - The web view's user agent ends in `KeenCaresApp`; the site uses it to hide its "install the app" card.
+- Haptics: a light tick on every tap and a stronger one when something goes in the bag. The site does this with
+  `navigator.vibrate` (`app-shell/pwa.tsx`, `fly-to-cart.ts`); the app only has to hold the `VIBRATE` permission.
 
 ## Build
 Needs Node 20+, JDK 21 and the Android SDK (`ANDROID_HOME`).
@@ -27,6 +29,10 @@ To try it against the storefront on your own machine (emulator; `10.0.2.2` is th
 ```bash
 KC_APP_URL=http://10.0.2.2:8000 npm run apk
 ```
+
+On a real phone connected with `adb`, `npm run apk:local` does it all: it forwards the phone's `localhost:8000` and
+`:9000` to this computer (`adb reverse`), builds an APK that opens `http://localhost:8000`, and installs it. The
+forwarding is lost when the phone disconnects; run `adb reverse tcp:8000 tcp:8000 && adb reverse tcp:9000 tcp:9000` again.
 
 Run `npm run apk` again without `KC_APP_URL` before sharing a build, or it will keep pointing at your machine.
 

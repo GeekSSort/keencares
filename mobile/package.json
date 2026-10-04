@@ -6,6 +6,7 @@
   "scripts": {
     "sync": "cap sync android",
     "apk": "cap sync android && cd android && ./gradlew assembleDebug",
+    "apk:local": "adb reverse tcp:8000 tcp:8000 && adb reverse tcp:9000 tcp:9000 && KC_APP_URL=http://localhost:8000 npm run apk && adb install -r android/app/build/outputs/apk/debug/app-debug.apk",
     "release": "cap sync android && cd android && ./gradlew bundleRelease"
   },
   "dependencies": {
