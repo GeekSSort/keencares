@@ -1,9 +1,10 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
 import { ChatBubbleLeftRight } from "@medusajs/icons"
-import { Badge, Button, Container, Heading, Input, Text, Textarea, toast } from "@medusajs/ui"
+import { Badge, Button, Container, Input, Text, Textarea, toast } from "@medusajs/ui"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Link } from "react-router-dom"
+import { Empty, LoadError, PageHead, Pager, Pills, RowsSkeleton } from "../../components/kc"
 import { sdk } from "../../lib/sdk"
 
 type Ticket = {
@@ -12,6 +13,7 @@ type Ticket = {
   due_at: string; resolved_at: string | null; staff_note: string | null; created_at: string
 }
 const TABS = ["open", "overdue", "resolved", "all"] as const
+const LABEL = { open: "Open", overdue: "Overdue", resolved: "Resolved", all: "All" } as const
 const TOPIC: Record<Ticket["topic"], string> = { order: "Order", delivery: "Delivery", product: "Product", refund: "Return / refund", other: "Other" }
 const PAGE = 20
 
@@ -31,7 +33,7 @@ const SupportPage = () => {
   const [page, setPage] = useState(0)
   const [noting, setNoting] = useState<string | null>(null)
   const [note, setNote] = useState("")
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["kc-tickets", tab, q, page],
     queryFn: () => sdk.client.fetch<{ tickets: Ticket[]; count: number; open_count: number; overdue_count: number }>("/admin/kc/support-tickets", {
       query: { status: tab, q: q || undefined, limit: PAGE, offset: page * PAGE },
@@ -50,28 +52,19 @@ const SupportPage = () => {
 
   return (
     <Container className="divide-y p-0">
-      <div className="flex items-center justify-between px-6 py-4">
-        <div>
-          <Heading level="h1">Support</Heading>
-          <Text size="small" className="text-ui-fg-subtle">
-            Messages from the Contact page. The customer gets an SMS with the ticket number and is promised a reply within 72 hours — call or SMS them, then mark it resolved.
-          </Text>
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 px-6 py-3">
-        {TABS.map((t) => {
-          const n = t === "open" ? data?.open_count : t === "overdue" ? data?.overdue_count : 0
-          return (
-            <button key={t} onClick={() => { setTab(t); setPage(0) }}
-              className={`txt-compact-small-plus rounded-full px-3 py-1.5 capitalize transition-all ${tab === t ? "bg-ui-button-inverted text-white shadow" : "bg-ui-bg-subtle text-ui-fg-subtle hover:bg-ui-bg-subtle-hover"} ${t === "overdue" && n ? "ring-1 ring-ui-tag-red-border" : ""}`}>
-              {t}{n ? ` · ${n}` : ""}
-            </button>
-          )
-        })}
-        <Input size="small" type="search" placeholder="Ticket, name, phone, order" className="ml-auto max-w-[260px]" value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} />
+      <PageHead title="Support" hint="Messages from the Contact page. The customer gets an SMS with the ticket number and is promised a reply within 72 hours. Call or SMS them, then mark it resolved." />
+      <div className="flex flex-wrap items-center gap-3 px-6 py-3">
+        <Pills label="Ticket status" value={tab} onChange={(t) => { setTab(t); setPage(0) }}
+          tabs={TABS.map((t) => ({ key: t, label: LABEL[t], count: t === "open" ? data?.open_count : t === "overdue" ? data?.overdue_count : undefined, alert: t === "overdue" }))} />
+        <div className="ml-auto w-full max-w-[260px]"><Input size="small" type="search" placeholder="Ticket, name, phone, order" aria-label="Search tickets" value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
       </div>
 
-      {!isLoading && !tickets.length && <Text size="small" className="px-6 py-10 text-center text-ui-fg-muted">Nothing here. 🎉</Text>}
+      {isError && <LoadError what="tickets" onRetry={() => refetch()} />}
+      {isLoading && <RowsSkeleton />}
+      {!isLoading && !isError && !tickets.length && (
+        <Empty title={q ? "No tickets match that search" : tab === "open" || tab === "overdue" ? "No tickets need a reply" : "No tickets here"}
+          hint={!q && tab === "open" ? "Messages sent from the shop's Contact page land here." : undefined} />
+      )}
 
       {tickets.map((t) => {
         const due = dueLabel(t)
@@ -79,7 +72,7 @@ const SupportPage = () => {
           <div key={t.id} className="flex flex-col gap-3 px-6 py-4 md:flex-row">
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <Text size="small" weight="plus" className="font-mono">{t.number}</Text>
+                <Text size="small" weight="plus" className="font-mono tabular-nums">{t.number}</Text>
                 <Badge size="2xsmall" color="blue">{TOPIC[t.topic]}</Badge>
                 {t.status === "resolved"
                   ? <Badge size="2xsmall" color="green">Resolved {t.resolved_at ? new Date(t.resolved_at).toLocaleDateString("en-GB") : ""}</Badge>
@@ -88,21 +81,21 @@ const SupportPage = () => {
               </div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <Text size="small" weight="plus">{t.name}</Text>
-                <a href={`tel:${t.phone}`} className="txt-compact-small text-ui-fg-interactive">{t.phone}</a>
+                <a href={`tel:${t.phone}`} className="txt-compact-small tabular-nums text-ui-fg-interactive hover:text-ui-fg-interactive-hover">{t.phone}</a>
                 {t.email && <a href={`mailto:${t.email}?subject=${encodeURIComponent(`Re: ${t.number}`)}`} className="txt-compact-small text-ui-fg-interactive">{t.email}</a>}
                 {t.order_number && (
                   <Link to={`/orders?q=${encodeURIComponent(t.order_number)}`} className="txt-compact-small text-ui-fg-interactive">Order #{t.order_number}</Link>
                 )}
               </div>
-              <Text size="small" className="whitespace-pre-line rounded-md bg-ui-bg-subtle px-3 py-2">{t.message}</Text>
+              <Text size="small" className="max-w-[75ch] whitespace-pre-line rounded-md bg-ui-bg-subtle px-3 py-2">{t.message}</Text>
               {t.staff_note && noting !== t.id && (
                 <Text size="xsmall" className="text-ui-fg-subtle"><b>Staff note:</b> {t.staff_note}</Text>
               )}
               {noting === t.id && (
                 <div className="space-y-2 pt-1">
-                  <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What was done (only staff see this)" autoFocus />
+                  <Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What was done (only staff see this)" aria-label="Staff note" autoFocus />
                   <div className="flex flex-wrap gap-2">
-                    <Button size="small" isLoading={update.isPending} onClick={() => update.mutate({ id: t.id, staff_note: note, status: "resolved" })}>Save & resolve</Button>
+                    <Button size="small" isLoading={update.isPending} onClick={() => update.mutate({ id: t.id, staff_note: note, status: "resolved" })}>Save and resolve</Button>
                     <Button size="small" variant="secondary" onClick={() => update.mutate({ id: t.id, staff_note: note })}>Save note</Button>
                     <Button size="small" variant="transparent" onClick={() => setNoting(null)}>Cancel</Button>
                   </div>
@@ -121,15 +114,7 @@ const SupportPage = () => {
         )
       })}
 
-      {count > PAGE && (
-        <div className="flex items-center justify-between px-6 py-3">
-          <Text size="small" className="text-ui-fg-subtle">{page * PAGE + 1}–{Math.min(count, (page + 1) * PAGE)} of {count}</Text>
-          <div className="flex gap-2">
-            <Button size="small" variant="secondary" disabled={!page} onClick={() => setPage((p) => p - 1)}>Prev</Button>
-            <Button size="small" variant="secondary" disabled={(page + 1) * PAGE >= count} onClick={() => setPage((p) => p + 1)}>Next</Button>
-          </div>
-        </div>
-      )}
+      <Pager page={page} pageSize={PAGE} count={count} onPage={setPage} />
     </Container>
   )
 }

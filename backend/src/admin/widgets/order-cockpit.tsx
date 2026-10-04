@@ -1,6 +1,7 @@
 import { defineWidgetConfig } from "@medusajs/admin-sdk"
 import type { AdminOrder, DetailWidgetProps } from "@medusajs/framework/types"
-import { Badge, Button, Container, Input, Text, toast } from "@medusajs/ui"
+import { ArrowUpRightMini, Check, Phone, TruckFast } from "@medusajs/icons"
+import { Badge, Button, Container, Input, Skeleton, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 import { bookCourier, decide, getOrderKc, openPrint, RISK_COLOR, RISK_LABEL, syncCouriers, taka } from "../lib/kc"
@@ -12,6 +13,16 @@ const STEPS = [
   { key: "delivered", label: "Delivered" },
 ] as const
 const ADV_KEY = "kc-order-advanced"
+// Medusa UI tag tokens, so every block flips with dark mode
+const TONE = {
+  cancelled: "bg-ui-tag-red-bg border-ui-tag-red-border",
+  placed: "bg-ui-tag-orange-bg border-ui-tag-orange-border",
+  confirmed: "bg-ui-bg-highlight border-ui-border-interactive",
+  shipped: "bg-ui-bg-subtle border-ui-border-base",
+  delivered: "bg-ui-tag-green-bg border-ui-tag-green-border",
+} as const
+const linkButton = "txt-compact-small-plus inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 outline-none transition-[background-color,transform] duration-200 focus-visible:shadow-borders-focus active:scale-[0.98]"
+const caption = "txt-compact-xsmall-plus text-ui-fg-muted"
 
 /**
  * One clear panel at the top of every order: where it is, what to do next, the money in plain words.
@@ -19,10 +30,11 @@ const ADV_KEY = "kc-order-advanced"
  */
 const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
   const qc = useQueryClient()
+  const prompt = usePrompt()
   const root = useRef<HTMLDivElement>(null)
   const [note, setNote] = useState("")
   const [advanced, setAdvanced] = useState(() => localStorage.getItem(ADV_KEY) === "1")
-  const { data, isLoading } = useQuery({ queryKey: ["kc-order", order.id], queryFn: () => getOrderKc(order.id) })
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["kc-order", order.id], queryFn: () => getOrderKc(order.id) })
 
   // fold Medusa's default sections (everything after this panel in the main column)
   useEffect(() => {
@@ -56,7 +68,7 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
   }
   const decideM = useMutation({
     mutationFn: (d: "confirmed" | "cancelled") => decide(order.id, d, note || undefined),
-    onSuccess: (_r, d) => { toast.success(d === "confirmed" ? "Confirmed — customer got an SMS" : "Order cancelled"); refresh() },
+    onSuccess: (_r, d) => { toast.success(d === "confirmed" ? "Confirmed. The customer got an SMS." : "Order cancelled"); refresh() },
     onError: (e: any) => toast.error(e.message),
   })
   const bookM = useMutation({
@@ -64,10 +76,31 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
     onSuccess: (r) => { toast.success(`Booked with ${r.courier.name} · ${r.courier.tracking_code}`); refresh() },
     onError: (e: any) => toast.error(e.message),
   })
-  const syncM = useMutation({ mutationFn: syncCouriers, onSuccess: (r) => { toast.success(r.changed ? "Status updated" : "No change from the courier yet"); refresh() } })
+  const syncM = useMutation({
+    mutationFn: syncCouriers,
+    onSuccess: (r) => { toast.success(r.changed ? "Status updated" : "No change from the courier yet"); refresh() },
+    onError: (e: any) => toast.error("Could not reach the courier", { description: e?.message }),
+  })
+  const cancel = async () => {
+    if (await prompt({ title: "Cancel this order?", description: "The customer gets an SMS saying it was cancelled.", confirmText: "Cancel order", cancelText: "Keep order" })) decideM.mutate("cancelled")
+  }
 
+  if (isError) {
+    return (
+      <Container ref={root as any} className="flex items-center justify-between gap-4 p-6">
+        <Text size="small" className="text-ui-fg-subtle">Could not load this order's panel.</Text>
+        <Button size="small" variant="secondary" onClick={() => refetch()}>Try again</Button>
+      </Container>
+    )
+  }
   if (isLoading || !data) {
-    return <Container ref={root as any} className="p-6"><Text size="small" className="text-ui-fg-muted">Loading order…</Text></Container>
+    return (
+      <Container ref={root as any} className="space-y-5 p-6" aria-busy="true" aria-label="Loading order">
+        <Skeleton className="h-7 w-44" />
+        <Skeleton className="h-8 w-full" />
+        <Skeleton className="h-28 w-full rounded-xl" />
+      </Container>
+    )
   }
 
   const d = data
@@ -77,26 +110,25 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
   const wa = tel ? `https://wa.me/88${tel}` : ""
 
   // ---- the one thing to do now ----
-  let next: { tone: string; title: string; body: React.ReactNode }
+  let next: { title: string; body: React.ReactNode }
   if (d.stage === "cancelled") {
-    next = { tone: "bg-[#FFE4EE]", title: "This order is cancelled", body: <Text size="small">Nothing to do. {d.staff_note ? `Note: ${d.staff_note}` : ""}</Text> }
+    next = { title: "This order is cancelled", body: <Text size="small">Nothing to do. {d.staff_note ? `Note: ${d.staff_note}` : ""}</Text> }
   } else if (d.stage === "placed") {
     next = {
-      tone: "bg-[#FFF4C2]",
       title: `Step 1 · Call ${first} to confirm`,
       body: (
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            {tel && <a href={`tel:${tel}`} className="txt-compact-small-plus rounded-full bg-[#10201A] px-4 py-2 text-white">📞 Call {tel}</a>}
-            {wa && <a href={wa} target="_blank" rel="noreferrer" className="txt-compact-small-plus rounded-full bg-[#25D366] px-4 py-2 text-white">WhatsApp</a>}
+            {tel && <a href={`tel:${tel}`} className={`${linkButton} bg-ui-button-inverted tabular-nums text-ui-fg-on-color hover:bg-ui-button-inverted-hover`}><Phone /> Call {tel}</a>}
+            {wa && <a href={wa} target="_blank" rel="noreferrer" className={`${linkButton} bg-ui-bg-base text-ui-fg-base shadow-buttons-neutral hover:bg-ui-bg-base-hover`}>WhatsApp <ArrowUpRightMini /></a>}
             <Badge size="2xsmall" color={RISK_COLOR[d.risk.level]}>{RISK_LABEL[d.risk.level]} · {d.risk.score}/100</Badge>
           </div>
           <Text size="xsmall" className="text-ui-fg-subtle">{d.risk.reasons.join(" · ")}</Text>
-          <Text size="xsmall" className="text-ui-fg-subtle">The customer also got an SMS link — if they tap it, this step completes by itself.</Text>
-          <Input size="small" placeholder="Note from the call (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+          <Text size="xsmall" className="max-w-[65ch] text-ui-fg-subtle">The customer also got an SMS link. If they tap it, this step completes by itself.</Text>
+          <Input size="small" placeholder="Note from the call (optional)" aria-label="Note from the call" value={note} onChange={(e) => setNote(e.target.value)} />
           <div className="flex gap-2">
-            <Button size="small" isLoading={decideM.isPending && decideM.variables === "confirmed"} onClick={() => decideM.mutate("confirmed")}>✓ Customer confirmed</Button>
-            <Button size="small" variant="secondary" isLoading={decideM.isPending && decideM.variables === "cancelled"} onClick={() => confirm("Cancel this order? The customer gets an SMS.") && decideM.mutate("cancelled")}>Cancel order</Button>
+            <Button size="small" isLoading={decideM.isPending && decideM.variables === "confirmed"} onClick={() => decideM.mutate("confirmed")}><Check /> Customer confirmed</Button>
+            <Button size="small" variant="secondary" isLoading={decideM.isPending && decideM.variables === "cancelled"} onClick={cancel}>Cancel order</Button>
           </div>
         </div>
       ),
@@ -104,16 +136,15 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
   } else if (d.stage === "confirmed") {
     const none = !d.couriers.steadfast && !d.couriers.pathao
     next = {
-      tone: "bg-[#E4F7EA]",
       title: "Step 2 · Pack it and book the courier",
       body: (
         <div className="flex flex-col gap-3">
-          <Text size="small">Print the packing slip, pack the items, then book. The tracking number is texted to {first} automatically.</Text>
+          <Text size="small" className="max-w-[65ch]">Print the packing slip, pack the items, then book. The tracking number is texted to {first} automatically.</Text>
           <div className="flex flex-wrap gap-2">
-            <Button size="small" variant="secondary" onClick={() => openPrint("slip", [order.id])}>🖨 Packing slip</Button>
+            <Button size="small" variant="secondary" onClick={() => openPrint("slip", [order.id])}>Print packing slip</Button>
             {(["steadfast", "pathao"] as const).map((c) => (
               <Button key={c} size="small" disabled={!d.couriers[c]} isLoading={bookM.isPending && bookM.variables === c} onClick={() => bookM.mutate(c)}>
-                🚚 Book {c === "steadfast" ? "Steadfast" : "Pathao"}
+                <TruckFast /> Book {c === "steadfast" ? "Steadfast" : "Pathao"}
               </Button>
             ))}
           </div>
@@ -123,25 +154,24 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
     }
   } else if (d.stage === "shipped") {
     next = {
-      tone: "bg-[#E3F3FF]",
       title: `Step 3 · On the way with ${d.courier?.name === "pathao" ? "Pathao" : "Steadfast"}`,
       body: (
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-white px-3 py-1.5 font-mono text-[15px] font-bold shadow-borders-base">{d.courier?.tracking_code}</span>
-            <Badge size="2xsmall" color="blue">{d.courier?.courier_status || d.courier?.status}</Badge>
+            <span className="rounded-md bg-ui-bg-base px-3 py-1.5 font-mono text-[14px] font-semibold text-ui-fg-base shadow-borders-base">{d.courier?.tracking_code}</span>
+            <Badge size="2xsmall" color="grey">{d.courier?.courier_status || d.courier?.status}</Badge>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button size="small" variant="secondary" onClick={() => openPrint("label", [order.id])}>🖨 Label</Button>
-            {d.courier?.tracking_url && <a href={d.courier.tracking_url} target="_blank" rel="noreferrer"><Button size="small" variant="secondary">Courier tracking ↗</Button></a>}
+            <Button size="small" variant="secondary" onClick={() => openPrint("label", [order.id])}>Print label</Button>
+            {d.courier?.tracking_url && <a href={d.courier.tracking_url} target="_blank" rel="noreferrer" className={`${linkButton} bg-ui-bg-base text-ui-fg-base shadow-buttons-neutral hover:bg-ui-bg-base-hover`}>Courier tracking <ArrowUpRightMini /></a>}
             <Button size="small" variant="secondary" isLoading={syncM.isPending} onClick={() => syncM.mutate()}>Check status now</Button>
           </div>
-          <Text size="xsmall" className="text-ui-fg-muted">Checked automatically every 30 minutes. When it's delivered, the cash is recorded and {first} gets a thank-you SMS.</Text>
+          <Text size="xsmall" className="max-w-[65ch] text-ui-fg-muted">Checked automatically every 30 minutes. When it's delivered, the cash is recorded and {first} gets a thank-you SMS.</Text>
         </div>
       ),
     }
   } else {
-    next = { tone: "bg-[#D4F53C]", title: "Delivered ✓ — all done", body: <Text size="small">{d.cod ? `Cash ${taka(d.money.total)} collected by the courier.` : "Paid online."} {first} was asked for a review.</Text> }
+    next = { title: "Delivered. All done.", body: <Text size="small">{d.cod ? `Cash ${taka(d.money.total)} collected by the courier.` : "Paid online."} {first} was asked for a review.</Text> }
   }
 
   return (
@@ -150,8 +180,8 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
         {/* title + progress */}
         <div className="flex flex-wrap items-center justify-between gap-3 px-6 pt-5">
           <div>
-            <p className="text-[26px] font-black leading-none text-ui-fg-base">Order #{d.display_id}</p>
-            <Text size="xsmall" className="mt-1 text-ui-fg-muted">{new Date(d.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</Text>
+            <p className="text-[24px] font-semibold leading-none tracking-tight tabular-nums text-ui-fg-base">Order #{d.display_id}</p>
+            <Text size="xsmall" className="mt-1.5 tabular-nums text-ui-fg-muted">{new Date(d.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</Text>
           </div>
           <div className="flex gap-2">
             <Button size="small" variant="secondary" onClick={() => openPrint("invoice", [order.id])}>Invoice</Button>
@@ -166,64 +196,69 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
         {d.stage !== "cancelled" && (
           <ol className="grid grid-cols-4 gap-1 px-6 py-5">
             {STEPS.map((s, i) => (
-              <li key={s.key} className="relative flex flex-col items-center text-center">
-                {i > 0 && <span className={`absolute right-1/2 top-3.5 h-1 w-full ${i <= at ? "bg-[#009245]" : "bg-ui-border-base"}`} />}
-                <span className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#10201A] text-[12px] font-bold ${i <= at ? "bg-[#009245] text-white" : i === at + 1 ? "bg-[#D4F53C] text-[#10201A]" : "bg-white text-[#10201A]"}`}>{i <= at ? "✓" : i + 1}</span>
+              <li key={s.key} aria-current={i === at ? "step" : undefined} className="relative flex flex-col items-center text-center">
+                {i > 0 && <span className={`absolute right-1/2 top-3 h-0.5 w-full ${i <= at ? "bg-ui-bg-interactive" : "bg-ui-border-base"}`} />}
+                <span className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-semibold tabular-nums ${i <= at ? "bg-ui-bg-interactive text-ui-fg-on-color" : i === at + 1 ? "bg-[#BDEB3B] text-[#10201A]" : "bg-ui-bg-base text-ui-fg-muted shadow-borders-base"}`}>{i <= at ? <Check /> : i + 1}</span>
                 <span className={`txt-compact-xsmall-plus mt-1.5 ${i <= at ? "text-ui-fg-base" : "text-ui-fg-muted"}`}>{s.label}</span>
               </li>
             ))}
           </ol>
         )}
         {/* next step */}
-        <div className={`mx-4 mb-4 rounded-xl border-2 border-[#10201A] p-4 ${next.tone}`}>
-          <p className="mb-2 text-[16px] font-bold text-[#10201A]">{next.title}</p>
+        <div className={`mx-4 mb-4 rounded-xl border p-4 ${d.stage === "cancelled" ? "mt-5" : ""} ${TONE[d.stage]}`}>
+          <p className="mb-2 text-[16px] font-semibold tracking-tight text-ui-fg-base">{next.title}</p>
           {next.body}
         </div>
       </Container>
 
       <div className="grid gap-3 md:grid-cols-2">
         <Container className="p-5">
-          <Text size="xsmall" weight="plus" className="uppercase tracking-wide text-ui-fg-muted">Customer</Text>
-          <p className="mt-1 text-[16px] font-bold">{d.customer.name || "—"}</p>
-          {d.customer.phone && <a href={`tel:${tel}`} className="txt-compact-small-plus text-ui-fg-interactive">{tel}</a>}
+          <p className={caption}>Customer</p>
+          <p className="mt-1 text-[16px] font-semibold text-ui-fg-base">{d.customer.name || "No name given"}</p>
+          {d.customer.phone && <a href={`tel:${tel}`} className="txt-compact-small-plus tabular-nums text-ui-fg-interactive hover:text-ui-fg-interactive-hover">{tel}</a>}
           <Text size="small" className="mt-1">{d.customer.address}</Text>
-          <Badge size="2xsmall" className="mt-1">{d.customer.city}</Badge>
+          {d.customer.city && <Badge size="2xsmall" className="mt-1">{d.customer.city}</Badge>}
           {d.customer.email && <Text size="xsmall" className="mt-2 text-ui-fg-muted">{d.customer.email}</Text>}
-          {d.rider_note && <p className="mt-3 rounded-lg bg-[#FFF4C2] px-3 py-2 text-[13px]">📝 {d.rider_note}</p>}
-          <Text size="xsmall" className="mt-3 text-ui-fg-muted">{d.risk.orders} earlier order(s) from this number</Text>
+          {d.rider_note && (
+            <div className="mt-3 rounded-lg border border-ui-tag-orange-border bg-ui-tag-orange-bg px-3 py-2">
+              <p className={caption}>Note for the rider</p>
+              <Text size="small">{d.rider_note}</Text>
+            </div>
+          )}
+          <Text size="xsmall" className="mt-3 tabular-nums text-ui-fg-muted">{d.risk.orders} earlier order(s) from this number</Text>
         </Container>
         <Container className="p-5">
-          <Text size="xsmall" weight="plus" className="uppercase tracking-wide text-ui-fg-muted">Money</Text>
-          <p className="mt-1 text-[16px] font-bold">
+          <p className={caption}>Money</p>
+          <p className="mt-1 text-[16px] font-semibold tabular-nums text-ui-fg-base">
             {d.stage === "cancelled" ? "Nothing to collect" : d.cod ? (d.paid ? `Cash ${taka(d.money.total)} collected` : `Collect ${taka(d.money.total)} in cash`) : `Paid ${taka(d.money.total)} by ${d.payment_label}`}
           </p>
-          <dl className="mt-3 flex flex-col gap-1 text-[13px]">
+          <dl className="mt-3 flex flex-col gap-1 text-[13px] tabular-nums">
             <div className="flex justify-between"><dt className="text-ui-fg-subtle">Items</dt><dd>{taka(d.money.items)}</dd></div>
             {d.money.discount > 0 && <div className="flex justify-between"><dt className="text-ui-fg-subtle">Discount</dt><dd>−{taka(d.money.discount)}</dd></div>}
             <div className="flex justify-between"><dt className="text-ui-fg-subtle">Delivery</dt><dd>{d.money.delivery ? taka(d.money.delivery) : "Free"}</dd></div>
-            <div className="mt-1 flex justify-between border-t border-ui-border-base pt-1.5 font-bold"><dt>Total</dt><dd>{taka(d.money.total)}</dd></div>
+            <div className="mt-1 flex justify-between border-t border-ui-border-base pt-1.5 font-semibold"><dt>Total</dt><dd>{taka(d.money.total)}</dd></div>
           </dl>
         </Container>
       </div>
 
       <Container className="divide-y p-0">
-        <div className="flex items-center justify-between px-5 py-3">
-          <Text size="small" weight="plus">Items ({d.items.reduce((n, i) => n + i.quantity, 0)})</Text>
+        <div className="px-5 py-3">
+          <Text size="small" weight="plus" className="tabular-nums">Items ({d.items.reduce((n, i) => n + i.quantity, 0)})</Text>
         </div>
         {d.items.map((i) => (
           <div key={i.id} className="flex items-center gap-3 px-5 py-3">
-            {i.thumbnail ? <img src={i.thumbnail} className="h-11 w-11 rounded-lg border bg-white object-contain" /> : <div className="h-11 w-11 rounded-lg bg-ui-bg-subtle" />}
+            {i.thumbnail ? <img src={i.thumbnail} alt="" className="h-11 w-11 rounded-lg border border-ui-border-base bg-white object-contain" /> : <div className="h-11 w-11 rounded-lg bg-ui-bg-subtle" />}
             <div className="min-w-0 flex-1">
               <Text size="small" weight="plus" className="truncate">{i.title}</Text>
               <Text size="xsmall" className="text-ui-fg-muted">{[i.variant, i.bundle && `Bundle: ${i.bundle}`].filter(Boolean).join(" · ")}</Text>
             </div>
-            <Text size="small"><span className="text-ui-fg-muted">{i.quantity} ×</span> {taka(i.unit_price)}</Text>
+            <Text size="small" className="tabular-nums"><span className="text-ui-fg-muted">{i.quantity} ×</span> {taka(i.unit_price)}</Text>
           </div>
         ))}
       </Container>
 
-      <button onClick={() => setAdvanced((a) => !a)} className="txt-compact-small-plus self-start rounded-full px-3 py-1.5 text-ui-fg-subtle hover:bg-ui-bg-subtle-hover">
-        {advanced ? "▲ Hide advanced details" : "▼ Advanced details (payments, fulfilment, edits, JSON)"}
+      <button type="button" aria-expanded={advanced} onClick={() => setAdvanced((a) => !a)} className="txt-compact-small-plus self-start rounded-md px-3 py-1.5 text-ui-fg-subtle outline-none transition-colors duration-200 hover:bg-ui-bg-subtle-hover focus-visible:shadow-borders-focus">
+        {advanced ? "Hide advanced details" : "Show advanced details (payments, fulfilment, edits, JSON)"}
       </button>
     </div>
   )

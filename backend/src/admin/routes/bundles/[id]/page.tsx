@@ -1,5 +1,5 @@
 import { Trash } from "@medusajs/icons"
-import { Badge, Button, Container, Heading, Input, Label, Select, Switch, Text, Textarea, toast } from "@medusajs/ui"
+import { Badge, Button, Container, Heading, Input, Label, Select, Switch, Text, Textarea, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
@@ -20,6 +20,7 @@ const BundleEditor = () => {
   const isNew = id === "new"
   const navigate = useNavigate()
   const qc = useQueryClient()
+  const prompt = usePrompt()
   const { data } = useQuery({ queryKey: ["kc-bundle", id], queryFn: () => getBundle(id!), enabled: !isNew })
   const [form, setForm] = useState<Partial<Bundle>>({ title: "", discount_type: "percent", discount_value: 10, active: true, theme: "green", badge: "" })
   const [items, setItems] = useState<Picked[]>([])
@@ -82,6 +83,7 @@ const BundleEditor = () => {
   const remove = useMutation({
     mutationFn: () => deleteBundle(id!),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["kc-bundles"] }); navigate("/bundles") },
+    onError: (e: any) => toast.error(e.message),
   })
   const set = (k: keyof Bundle) => (e: any) => setForm((f) => ({ ...f, [k]: e?.target ? e.target.value : e }))
 
@@ -91,7 +93,7 @@ const BundleEditor = () => {
         <div className="flex items-center justify-between px-6 py-4">
           <Heading level="h1">{isNew ? "New bundle" : form.title || "Bundle"}</Heading>
           <div className="flex gap-2">
-            {!isNew && <Button size="small" variant="danger" onClick={() => confirm("Delete this bundle?") && remove.mutate()}>Delete</Button>}
+            {!isNew && <Button size="small" variant="danger" isLoading={remove.isPending} onClick={async () => { if (await prompt({ title: "Delete this bundle?", description: `"${form.title}" will be removed from the shop.`, confirmText: "Delete" })) remove.mutate() }}>Delete</Button>}
             <Button size="small" isLoading={save.isPending} onClick={() => save.mutate()}>Save</Button>
           </div>
         </div>
@@ -128,34 +130,35 @@ const BundleEditor = () => {
           <Heading level="h2">Products in this bundle</Heading>
           {original > 0 && (
             <div className="text-right">
-              <Text size="small" className="text-ui-fg-muted line-through">{taka(original)}</Text>
-              <Text size="large" weight="plus">{taka(total)} <Badge size="2xsmall" color="green">save {taka(original - total)}</Badge></Text>
+              <Text size="small" className="tabular-nums text-ui-fg-muted line-through">{taka(original)}</Text>
+              <Text size="large" weight="plus" className="tabular-nums">{taka(total)} <Badge size="2xsmall" color="green">save {taka(original - total)}</Badge></Text>
             </div>
           )}
         </div>
+        {!items.length && <Text size="small" className="px-6 py-6 text-ui-fg-muted">No products yet. Search below and add at least two.</Text>}
         {items.map((i, n) => (
           <div key={i.variant_id} className="flex items-center gap-3 px-6 py-3">
-            {i.thumbnail ? <img src={i.thumbnail} className="h-10 w-10 rounded border object-contain" /> : <div className="h-10 w-10 rounded bg-ui-bg-subtle" />}
+            {i.thumbnail ? <img src={i.thumbnail} alt="" className="h-10 w-10 rounded-md border border-ui-border-base bg-white object-contain" /> : <div className="h-10 w-10 rounded bg-ui-bg-subtle" />}
             <div className="min-w-0 flex-1">
               <Text size="small" weight="plus" className="truncate">{i.title}</Text>
               <Text size="xsmall" className="text-ui-fg-muted">{i.variant_title && !["Default variant", "Default", i.title].includes(i.variant_title) ? `${i.variant_title} · ` : ""}{taka(i.price)} each</Text>
             </div>
-            <Input type="number" min={1} max={20} className="w-20" value={String(i.quantity)} onChange={(e) => setItems((s) => s.map((x, j) => (j === n ? { ...x, quantity: Math.max(1, Number(e.target.value) || 1) } : x)))} />
-            <Button size="small" variant="transparent" onClick={() => setItems((s) => s.filter((_, j) => j !== n))}><Trash /></Button>
+            <Input type="number" min={1} max={20} className="w-20 tabular-nums" aria-label={`Quantity of ${i.title}`} value={String(i.quantity)} onChange={(e) => setItems((s) => s.map((x, j) => (j === n ? { ...x, quantity: Math.max(1, Number(e.target.value) || 1) } : x)))} />
+            <Button size="small" variant="transparent" aria-label={`Remove ${i.title}`} onClick={() => setItems((s) => s.filter((_, j) => j !== n))}><Trash /></Button>
           </div>
         ))}
         <div className="px-6 py-4">
-          <Input type="search" placeholder="Search products to add…" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Input type="search" placeholder="Search products to add" aria-label="Search products to add" value={q} onChange={(e) => setQ(e.target.value)} />
           {(search.data?.products || []).length > 0 && q.trim().length > 1 && (
             <div className="mt-2 max-h-72 overflow-y-auto rounded-lg border">
               {(search.data!.products as any[]).flatMap((p) =>
                 (p.variants || []).map((v: any) => (
                   <button key={v.id} disabled={items.some((i) => i.variant_id === v.id)}
                     onClick={() => { setItems((s) => [...s, { product_id: p.id, variant_id: v.id, quantity: 1, title: p.title, variant_title: v.title, thumbnail: p.thumbnail, price: priceOf(v) }]); setQ("") }}
-                    className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-ui-bg-subtle-hover disabled:opacity-40">
-                    {p.thumbnail ? <img src={p.thumbnail} className="h-8 w-8 rounded object-contain" /> : <div className="h-8 w-8" />}
+                    className="flex w-full items-center gap-3 px-3 py-2 text-left outline-none transition-colors duration-200 hover:bg-ui-bg-subtle-hover focus-visible:bg-ui-bg-subtle-hover disabled:opacity-40">
+                    {p.thumbnail ? <img src={p.thumbnail} alt="" className="h-8 w-8 rounded bg-white object-contain" /> : <div className="h-8 w-8" />}
                     <span className="txt-compact-small flex-1 truncate">{p.title}{p.variants.length > 1 ? ` — ${v.title}` : ""}</span>
-                    <span className="txt-compact-small text-ui-fg-muted">{taka(priceOf(v))}</span>
+                    <span className="txt-compact-small tabular-nums text-ui-fg-muted">{taka(priceOf(v))}</span>
                   </button>
                 ))
               )}

@@ -160,26 +160,26 @@ function label(o: any) {
 const CSS = `
 *{box-sizing:border-box}body{margin:0;background:#e9ece8;font-family:"Hind Siliguri","Segoe UI",Arial,sans-serif;color:#10201A;font-size:13px}
 .toolbar{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;justify-content:center;padding:10px;background:#10201A;color:#fff}
-.toolbar button{height:38px;padding:0 18px;border-radius:999px;border:2px solid #10201A;background:#D4F53C;font-weight:800;font-size:14px;cursor:pointer}
+.toolbar button{height:38px;padding:0 18px;border-radius:999px;border:2px solid #10201A;background:#BDEB3B;font-weight:800;font-size:14px;cursor:pointer}
 .page{background:#fff;margin:16px auto;box-shadow:0 4px 18px rgba(0,0,0,.12);position:relative;overflow:hidden}
 .a4{width:210mm;min-height:297mm;padding:14mm}
 .label{width:100mm;height:150mm;padding:5mm;border:2px solid #000;display:flex;flex-direction:column;gap:3mm}
 .muted{color:#5b6b62}.small{font-size:11px}.r{text-align:right}.mono{font-family:ui-monospace,monospace;font-size:12px}
-.chip{display:inline-block;margin-top:2px;padding:0 6px;border-radius:99px;background:#D4F53C;font-size:10px;font-weight:800}
+.chip{display:inline-block;margin-top:2px;padding:0 6px;border-radius:99px;background:#BDEB3B;font-size:10px;font-weight:800}
 .inv-head{display:flex;justify-content:space-between;align-items:center}.logo svg{height:44px;width:auto}
 .doc-title{font-size:30px;font-weight:900;letter-spacing:.04em}
-.band{height:8px;margin:10px 0 16px;border-radius:99px;background:linear-gradient(90deg,#009245 0 60%,#D4F53C 60% 80%,#8FD3FF 80% 90%,#FF7EB0 90%)}
+.band{height:8px;margin:10px 0 16px;border-radius:99px;background:linear-gradient(90deg,#00873F 0 70%,#BDEB3B 70%)}
 .grid3{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:14px;margin-bottom:16px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}
-.cap{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:#009245;margin-bottom:3px}
+.cap{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:#00873F;margin-bottom:3px}
 .big{font-size:20px;font-weight:900}
 .stamp{display:table;margin-top:6px;padding:3px 10px;border:2px solid;border-radius:6px;font-weight:900;letter-spacing:.06em;transform:rotate(-3deg)}
-.stamp.paid{color:#009245}.stamp.due{color:#b45309}
+.stamp.paid{color:#00873F}.stamp.due{color:#b45309}
 table.items{width:100%;border-collapse:collapse;margin-top:6px}
 table.items th{background:#10201A;color:#fff;text-align:left;padding:8px;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
 table.items td{padding:9px 8px;border-bottom:1px dashed #cfd8d2;vertical-align:top}
 table.items tbody tr:nth-child(even) td{background:#f5f8f6}
 .totals{margin:14px 0 0 auto;width:280px}.totals div{display:flex;justify-content:space-between;padding:4px 0}
-.totals .grand{margin-top:6px;padding:10px 12px;border-radius:10px;background:#009245;color:#fff;font-size:17px;font-weight:900}
+.totals .grand{margin-top:6px;padding:10px 12px;border-radius:10px;background:#00873F;color:#fff;font-size:17px;font-weight:900}
 .barcode{margin-top:18px}.barcode svg{height:52px;width:auto}
 .inv-foot{position:absolute;left:14mm;right:14mm;bottom:12mm;border-top:2px solid #10201A;padding-top:8px;display:grid;gap:4px}
 .slip-head{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:3px solid #10201A;padding-bottom:10px}

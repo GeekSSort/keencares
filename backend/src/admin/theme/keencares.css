@@ -1,31 +1,31 @@
 /* KeenCares admin theme — overrides Medusa UI tokens with the brand green.
    Injected into the admin page by the vite hook in medusa-config.ts. */
 :root:root {
-  --kc-green: #009245;
-  --kc-green-dark: #00733a;
-  --kc-lime: #d4f53c;
+  --kc-green: #00873f;
+  --kc-green-dark: #006e33;
+  --kc-lime: #bdeb3b;
   --kc-ink: #10201a;
   --kc-paper: #f3f6f1;
 
-  --bg-interactive: rgba(0, 146, 69, 1);
-  --fg-interactive: rgba(0, 146, 69, 1);
-  --fg-interactive-hover: rgba(0, 115, 58, 1);
-  --border-interactive: rgba(0, 146, 69, 1);
+  --bg-interactive: rgba(0, 135, 63, 1);
+  --fg-interactive: rgba(0, 135, 63, 1);
+  --fg-interactive-hover: rgba(0, 110, 51, 1);
+  --border-interactive: rgba(0, 135, 63, 1);
   --bg-highlight: rgba(234, 245, 238, 1);
   --bg-highlight-hover: rgba(211, 235, 220, 1);
   --bg-subtle: rgba(246, 249, 246, 1);
   --bg-subtle-hover: rgba(236, 243, 238, 1);
-  --button-inverted: rgba(0, 146, 69, 1);
-  --button-inverted-hover: rgba(0, 122, 58, 1);
-  --button-inverted-pressed: rgba(0, 99, 47, 1);
+  --button-inverted: rgba(0, 135, 63, 1);
+  --button-inverted-hover: rgba(0, 110, 51, 1);
+  --button-inverted-pressed: rgba(0, 90, 42, 1);
   --contrast-bg-base: rgba(16, 32, 26, 1);
   --contrast-bg-base-hover: rgba(26, 48, 39, 1);
   --contrast-bg-base-pressed: rgba(36, 62, 51, 1);
-  --borders-focus: 0px 0px 0px 1px rgba(255, 255, 255, 1), 0px 0px 0px 3px rgba(0, 146, 69, 0.55);
-  --borders-interactive-with-active: 0px 0px 0px 4px rgba(0, 146, 69, 0.2), 0px 0px 0px 1px rgba(0, 146, 69, 1);
-  --borders-interactive-with-focus: 0px 1px 2px 0px rgba(0, 70, 33, 0.5), 0px 0px 0px 1px rgba(0, 146, 69, 1),
-    0px 0px 0px 2px rgba(255, 255, 255, 1), 0px 0px 0px 4px rgba(0, 146, 69, 0.6);
-  --borders-interactive-with-shadow: 0px 1px 2px 0px rgba(0, 70, 33, 0.5), 0px 0px 0px 1px rgba(0, 146, 69, 1);
+  --borders-focus: 0px 0px 0px 1px rgba(255, 255, 255, 1), 0px 0px 0px 3px rgba(0, 135, 63, 0.55);
+  --borders-interactive-with-active: 0px 0px 0px 4px rgba(0, 135, 63, 0.2), 0px 0px 0px 1px rgba(0, 135, 63, 1);
+  --borders-interactive-with-focus: 0px 1px 2px 0px rgba(0, 70, 33, 0.5), 0px 0px 0px 1px rgba(0, 135, 63, 1),
+    0px 0px 0px 2px rgba(255, 255, 255, 1), 0px 0px 0px 4px rgba(0, 135, 63, 0.6);
+  --borders-interactive-with-shadow: 0px 1px 2px 0px rgba(0, 70, 33, 0.5), 0px 0px 0px 1px rgba(0, 135, 63, 1);
 }
 :root.dark, .dark.dark {
   --bg-interactive: rgba(52, 199, 112, 1);
@@ -34,11 +34,11 @@
   --border-interactive: rgba(52, 199, 112, 1);
   --bg-highlight: rgba(10, 52, 32, 1);
   --bg-highlight-hover: rgba(14, 70, 42, 1);
-  --button-inverted: rgba(0, 146, 69, 1);
+  --button-inverted: rgba(0, 135, 63, 1);
   --button-inverted-hover: rgba(0, 170, 82, 1);
   --button-inverted-pressed: rgba(0, 190, 92, 1);
   --borders-focus: 0px 0px 0px 1px rgba(24, 24, 27, 1), 0px 0px 0px 3px rgba(52, 199, 112, 0.8);
-  --borders-interactive-with-active: 0px 0px 0px 1px rgba(52, 199, 112, 1), 0px 0px 0px 4px rgba(0, 146, 69, 0.3);
+  --borders-interactive-with-active: 0px 0px 0px 1px rgba(52, 199, 112, 1), 0px 0px 0px 4px rgba(0, 135, 63, 0.3);
   --borders-interactive-with-shadow: 0px -1px 2px 0px rgba(200, 245, 215, 0.4), 0px 0px 0px 1px rgba(52, 199, 112, 1);
 }
 
@@ -55,9 +55,9 @@ aside, div:has(> aside) {
   --bg-subtle: #0b3a24;
   --bg-subtle-hover: rgba(255, 255, 255, 0.08);
   --bg-subtle-pressed: rgba(255, 255, 255, 0.12);
-  --bg-base: #d4f53c;               /* active item = lime pill */
-  --bg-base-hover: #c8ec2a;
-  --bg-component-hover: #009245;
+  --bg-base: #bdeb3b;               /* active item = lime pill */
+  --bg-base-hover: #b0e02c;
+  --bg-component-hover: #00873f;
   --fg-base: #ffffff;
   --fg-subtle: rgba(226, 243, 232, 0.82);
   --fg-muted: rgba(226, 243, 232, 0.55);
@@ -74,25 +74,24 @@ aside button p.font-medium { color: #fff !important; }
 aside a:not(.bg-ui-bg-base) div.bg-ui-bg-base.rounded-\[4px\] { background: transparent !important; box-shadow: none !important; color: var(--fg-subtle); }
 /* the active (lime) item keeps dark text */
 aside a.bg-ui-bg-base, aside a.bg-ui-bg-base * , aside a[class*="bg-ui-bg-base"] p { color: #10201a !important; }
-aside a.bg-ui-bg-base svg { color: #009245 !important; }
+aside a.bg-ui-bg-base svg { color: #00873f !important; }
 aside a { transition: background-color .2s, transform .2s cubic-bezier(.2,.9,.25,1.2); }
 aside a:hover { transform: translateX(2px); }
 /* store avatar: white K on green */
-aside span.rounded-md > span { background: #009245 !important; color: #fff !important; font-weight: 800; }
-aside span.rounded-md { box-shadow: 0 0 0 2px #d4f53c !important; }
+aside span.rounded-md > span { background: #00873f !important; color: #fff !important; font-weight: 800; }
+aside span.rounded-md { box-shadow: 0 0 0 2px #bdeb3b !important; }
 /* green accent bar under the top header */
 body::before {
   content: ""; position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 100;
-  background: linear-gradient(90deg, #009245, #d4f53c 60%, #8fd3ff);
+  background: linear-gradient(90deg, #00873f 0 70%, #bdeb3b 70%);
 }
 
 /* ---------------- Login page ---------------- */
 .min-h-dvh:has(.kc-login) {
   background:
-    radial-gradient(circle at 12% 18%, rgba(212, 245, 60, 0.9) 0 90px, transparent 91px),
-    radial-gradient(circle at 88% 82%, rgba(255, 126, 176, 0.85) 0 120px, transparent 121px),
-    radial-gradient(circle at 92% 12%, rgba(143, 211, 255, 0.9) 0 56px, transparent 57px),
-    linear-gradient(135deg, #009245 0%, #00733a 100%) !important;
+    radial-gradient(circle at 12% 18%, #bdeb3b 0 90px, transparent 91px),
+    radial-gradient(circle at 90% 84%, rgba(189, 235, 59, 0.28) 0 140px, transparent 141px),
+    linear-gradient(135deg, #00873f 0%, #006e33 100%) !important;
   position: relative;
   overflow: hidden;
 }

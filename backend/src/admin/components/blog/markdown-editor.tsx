@@ -14,7 +14,7 @@ const MD_CSS = `
 .kc-md p{margin:.7em 0}
 .kc-md ul{list-style:disc;padding-left:1.4em;margin:.6em 0}
 .kc-md ol{list-style:decimal;padding-left:1.4em;margin:.6em 0}
-.kc-md blockquote{border-left:4px solid #009245;padding:.2em 1em;margin:1em 0;color:var(--fg-subtle)}
+.kc-md blockquote{border-left:4px solid #00873F;padding:.2em 1em;margin:1em 0;color:var(--fg-subtle)}
 .kc-md a{color:#00733a;text-decoration:underline}
 .kc-md img{max-width:100%;border-radius:12px;margin:1em 0}
 .kc-md code{background:var(--bg-subtle);padding:.1em .35em;border-radius:4px;font-size:.9em}

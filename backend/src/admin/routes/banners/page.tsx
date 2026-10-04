@@ -1,8 +1,9 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
 import { Photo, Trash } from "@medusajs/icons"
-import { Badge, Button, Container, Heading, Input, Label, Select, Switch, Text, toast, usePrompt } from "@medusajs/ui"
+import { Badge, Button, Container, Input, Label, Select, Switch, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
+import { Empty, LoadError, PageHead, RowsSkeleton } from "../../components/kc"
 import { uploadImage } from "../../lib/blog"
 import { sdk } from "../../lib/sdk"
 
@@ -50,7 +51,7 @@ const BannersPage = () => {
   const [uploading, setUploading] = useState<"image" | "image_mobile" | null>(null)
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => (f ? { ...f, [k]: v } : f))
 
-  const { data, isLoading } = useQuery({ queryKey: ["kc-banners"], queryFn: () => sdk.client.fetch<{ banners: Banner[] }>("/admin/kc/banners") })
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["kc-banners"], queryFn: () => sdk.client.fetch<{ banners: Banner[] }>("/admin/kc/banners") })
   const done = (msg: string) => { qc.invalidateQueries({ queryKey: ["kc-banners"] }); toast.success(msg) }
   const save = useMutation({
     mutationFn: ({ id, ...f }: Form) =>
@@ -89,13 +90,13 @@ const BannersPage = () => {
       {form?.[field] ? (
         <div className="relative overflow-hidden rounded-md border">
           <img src={form[field]!} alt="" className={`w-full object-cover ${field === "image" ? "aspect-[4/1]" : "aspect-[4/3]"}`} />
-          <Button size="small" variant="secondary" className="absolute right-2 top-2" onClick={() => set(field, field === "image" ? "" : null)}><Trash /></Button>
+          <Button size="small" variant="secondary" className="absolute right-2 top-2" aria-label="Remove image" onClick={() => set(field, field === "image" ? "" : null)}><Trash /></Button>
         </div>
       ) : (
-        <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed px-3 py-6 text-center hover:bg-ui-bg-subtle">
+        <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-ui-border-strong px-3 py-6 text-center transition-colors duration-200 focus-within:shadow-borders-focus hover:bg-ui-bg-subtle">
           <Text size="small" weight="plus">{uploading === field ? "Uploading…" : "Choose an image"}</Text>
           <Text size="xsmall" className="text-ui-fg-muted">{hint}</Text>
-          <input type="file" accept="image/*" className="hidden" onChange={(e) => upload(field, e.target.files?.[0])} />
+          <input type="file" accept="image/*" className="sr-only" onChange={(e) => upload(field, e.target.files?.[0])} />
         </label>
       )}
     </div>
@@ -106,13 +107,9 @@ const BannersPage = () => {
 
   return (
     <Container className="divide-y p-0">
-      <div className="flex items-center justify-between gap-4 px-6 py-4">
-        <div>
-          <Heading level="h1">Banners</Heading>
-          <Text size="small" className="text-ui-fg-subtle">Promotional images on the shop's home page, placed between any two sections. Set a start and end time and a banner goes live and comes down by itself; the shop updates within a minute.</Text>
-        </div>
+      <PageHead title="Banners" hint="Promotional images on the shop's home page, placed between any two sections. Set a start and end time and a banner goes live and comes down by itself. The shop updates within a minute.">
         {!form && <Button size="small" onClick={() => setForm(EMPTY)}>Add banner</Button>}
-      </div>
+      </PageHead>
 
       {form && (
         <div className="grid gap-4 px-6 py-5 md:grid-cols-2">
@@ -169,19 +166,25 @@ const BannersPage = () => {
         </div>
       )}
 
-      {!isLoading && !banners.length && !form && <Text size="small" className="px-6 py-10 text-center text-ui-fg-muted">No banners yet. Add one for your next offer.</Text>}
+      {isError && <LoadError what="banners" onRetry={() => refetch()} />}
+      {isLoading && <RowsSkeleton rows={3} />}
+      {!isLoading && !isError && !banners.length && !form && (
+        <Empty title="No banners yet" hint="Add one for your next offer. It can go live and come down on a schedule.">
+          <Button size="small" variant="secondary" onClick={() => setForm(EMPTY)}>Add a banner</Button>
+        </Empty>
+      )}
 
       {banners.map((b) => {
         const s = state(b)
         return (
           <div key={b.id} className="flex flex-wrap items-center gap-4 px-6 py-4">
-            <img src={b.image} alt="" className="aspect-[4/1] w-48 shrink-0 rounded-md border object-cover" />
+            <img src={b.image} alt="" className="aspect-[4/1] w-48 shrink-0 rounded-md border border-ui-border-base object-cover" />
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <Text size="small" weight="plus">{b.title}</Text>
                 <Badge size="2xsmall" color={s.color}>{s.label}</Badge>
               </div>
-              <Text size="xsmall" className="text-ui-fg-muted">
+              <Text size="xsmall" className="tabular-nums text-ui-fg-muted">
                 {PLACES[b.placement] ?? b.placement} · {when(b.starts_at) ? `from ${when(b.starts_at)}` : "from now"} · {when(b.ends_at) ? `until ${when(b.ends_at)}` : "no end date"}
               </Text>
               {b.link && <Text size="xsmall" className="truncate text-ui-fg-subtle">→ {b.link}</Text>}

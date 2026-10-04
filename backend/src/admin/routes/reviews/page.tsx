@@ -1,9 +1,10 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { Star } from "@medusajs/icons"
-import { Badge, Button, Container, Heading, Input, Text, Textarea, toast } from "@medusajs/ui"
+import { Star, ThumbUp } from "@medusajs/icons"
+import { Badge, Button, Container, Input, Text, Textarea, toast } from "@medusajs/ui"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Link } from "react-router-dom"
+import { Empty, LoadError, PageHead, Pager, Pills, RowsSkeleton } from "../../components/kc"
 import { sdk } from "../../lib/sdk"
 
 type Review = {
@@ -12,10 +13,11 @@ type Review = {
   helpful: number; created_at: string; product: { id: string; title: string; thumbnail: string | null } | null
 }
 const TABS = ["pending", "published", "hidden", "all"] as const
+const LABEL = { pending: "Pending", published: "Published", hidden: "Hidden", all: "All" } as const
 const PAGE = 20
 
 const Stars = ({ n }: { n: number }) => (
-  <span className="text-[15px] tracking-tight" aria-label={`${n} stars`}>
+  <span className="text-[14px] tracking-tight" role="img" aria-label={`${n} out of 5 stars`}>
     <span style={{ color: "#f5a524" }}>{"★".repeat(n)}</span><span className="text-ui-fg-disabled">{"★".repeat(5 - n)}</span>
   </span>
 )
@@ -27,7 +29,7 @@ const ReviewsPage = () => {
   const [page, setPage] = useState(0)
   const [replying, setReplying] = useState<string | null>(null)
   const [reply, setReply] = useState("")
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["kc-reviews", tab, q, page],
     queryFn: () => sdk.client.fetch<{ reviews: Review[]; count: number; pending_count: number }>("/admin/kc/reviews", {
       query: { status: tab, q: q || undefined, limit: PAGE, offset: page * PAGE },
@@ -45,47 +47,43 @@ const ReviewsPage = () => {
 
   return (
     <Container className="divide-y p-0">
-      <div className="flex items-center justify-between px-6 py-4">
-        <div>
-          <Heading level="h1">Reviews</Heading>
-          <Text size="small" className="text-ui-fg-subtle">Verified buyers are published automatically. Others wait here for approval. Review text can't be edited — only approved, hidden or replied to.</Text>
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 px-6 py-3">
-        {TABS.map((t) => (
-          <button key={t} onClick={() => { setTab(t); setPage(0) }}
-            className={`txt-compact-small-plus rounded-full px-3 py-1.5 capitalize transition-all ${tab === t ? "bg-ui-button-inverted text-white shadow" : "bg-ui-bg-subtle text-ui-fg-subtle hover:bg-ui-bg-subtle-hover"}`}>
-            {t}{t === "pending" && data?.pending_count ? ` · ${data.pending_count}` : ""}
-          </button>
-        ))}
-        <Input size="small" type="search" placeholder="Search name or text" className="ml-auto max-w-[240px]" value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} />
+      <PageHead title="Reviews" hint="Verified buyers are published automatically. Others wait here for approval. Review text can't be edited, only approved, hidden or replied to." />
+      <div className="flex flex-wrap items-center gap-3 px-6 py-3">
+        <Pills label="Review status" value={tab} onChange={(t) => { setTab(t); setPage(0) }}
+          tabs={TABS.map((t) => ({ key: t, label: LABEL[t], count: t === "pending" ? data?.pending_count : undefined, alert: true }))} />
+        <div className="ml-auto w-full max-w-[240px]"><Input size="small" type="search" placeholder="Search name or text" aria-label="Search reviews" value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
       </div>
 
-      {!isLoading && !reviews.length && <Text size="small" className="px-6 py-10 text-center text-ui-fg-muted">No reviews here.</Text>}
+      {isError && <LoadError what="reviews" onRetry={() => refetch()} />}
+      {isLoading && <RowsSkeleton />}
+      {!isLoading && !isError && !reviews.length && (
+        <Empty title={q ? "No reviews match that search" : tab === "pending" ? "No reviews are waiting" : "No reviews here"}
+          hint={tab === "pending" && !q ? "New reviews from people we can't match to an order show up here for approval." : undefined} />
+      )}
 
       {reviews.map((r) => (
         <div key={r.id} className="flex gap-4 px-6 py-4">
-          {r.product?.thumbnail ? <img src={r.product.thumbnail} className="h-12 w-12 shrink-0 rounded-md border object-contain" /> : <div className="h-12 w-12 shrink-0 rounded-md bg-ui-bg-subtle" />}
+          {r.product?.thumbnail ? <img src={r.product.thumbnail} alt="" className="h-12 w-12 shrink-0 rounded-md border border-ui-border-base bg-white object-contain" /> : <div className="h-12 w-12 shrink-0 rounded-md bg-ui-bg-subtle" />}
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <Stars n={r.rating} />
               <Text size="small" weight="plus">{r.name}</Text>
               {r.verified ? <Badge size="2xsmall" color="green">Verified buyer</Badge> : <Badge size="2xsmall" color="grey">Not verified</Badge>}
               <Badge size="2xsmall" color={r.status === "published" ? "green" : r.status === "pending" ? "orange" : "red"}>{r.status}</Badge>
-              <Text size="xsmall" className="text-ui-fg-muted">{new Date(r.created_at).toLocaleDateString("en-GB")} · {r.phone} · 👍 {r.helpful}</Text>
+              <Text size="xsmall" className="inline-flex items-center gap-1 tabular-nums text-ui-fg-muted">{new Date(r.created_at).toLocaleDateString("en-GB")} · {r.phone} · <ThumbUp className="h-3.5 w-3.5" aria-label="Helpful votes" /> {r.helpful}</Text>
             </div>
             {r.product && <Link to={`/products/${r.product.id}`} className="txt-compact-xsmall text-ui-fg-interactive">{r.product.title}</Link>}
             {r.title && <Text size="small" weight="plus">{r.title}</Text>}
-            <Text size="small" className="whitespace-pre-line">{r.body}</Text>
+            <Text size="small" className="max-w-[70ch] whitespace-pre-line">{r.body}</Text>
             {!!r.images?.length && (
               <div className="flex gap-2 pt-1">
-                {r.images.map((u) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} className="h-16 w-16 rounded-md border object-cover" /></a>)}
+                {r.images.map((u, n) => <a key={u} href={u} target="_blank" rel="noreferrer" className="rounded-md outline-none focus-visible:shadow-borders-focus"><img src={u} alt={`Customer photo ${n + 1}`} className="h-16 w-16 rounded-md border border-ui-border-base object-cover transition-opacity duration-200 hover:opacity-80" /></a>)}
               </div>
             )}
             {r.reply && replying !== r.id && <div className="mt-1 rounded-md bg-ui-bg-subtle px-3 py-2"><Text size="xsmall" weight="plus">KeenCares replied:</Text><Text size="small">{r.reply}</Text></div>}
             {replying === r.id && (
               <div className="space-y-2 pt-1">
-                <Textarea rows={2} value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Public reply shown under the review" />
+                <Textarea rows={2} value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Public reply shown under the review" aria-label="Public reply" autoFocus />
                 <div className="flex gap-2">
                   <Button size="small" isLoading={update.isPending} onClick={() => update.mutate({ id: r.id, reply })}>Post reply</Button>
                   <Button size="small" variant="secondary" onClick={() => setReplying(null)}>Cancel</Button>
@@ -101,15 +99,7 @@ const ReviewsPage = () => {
         </div>
       ))}
 
-      {count > PAGE && (
-        <div className="flex items-center justify-between px-6 py-3">
-          <Text size="small" className="text-ui-fg-subtle">{page * PAGE + 1}–{Math.min(count, (page + 1) * PAGE)} of {count}</Text>
-          <div className="flex gap-2">
-            <Button size="small" variant="secondary" disabled={!page} onClick={() => setPage((p) => p - 1)}>Prev</Button>
-            <Button size="small" variant="secondary" disabled={(page + 1) * PAGE >= count} onClick={() => setPage((p) => p + 1)}>Next</Button>
-          </div>
-        </div>
-      )}
+      <Pager page={page} pageSize={PAGE} count={count} onPage={setPage} />
     </Container>
   )
 }

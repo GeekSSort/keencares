@@ -1,9 +1,10 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
 import { DocumentText, Plus } from "@medusajs/icons"
-import { Badge, Button, Container, Heading, Input, Select, Table, Text } from "@medusajs/ui"
+import { Badge, Button, Container, Input, Select, Table, Text } from "@medusajs/ui"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
+import { Empty, LoadError, PageHead, RowsSkeleton } from "../../components/kc"
 import { listPosts } from "../../lib/blog"
 
 const PAGE = 20
@@ -14,7 +15,7 @@ const BlogListPage = () => {
   const [status, setStatus] = useState("all")
   const [page, setPage] = useState(0)
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["blog-posts", q, status, page],
     queryFn: () =>
       listPosts({ q: q || undefined, status: status === "all" ? undefined : status, limit: PAGE, offset: page * PAGE }),
@@ -26,17 +27,11 @@ const BlogListPage = () => {
 
   return (
     <Container className="divide-y p-0">
-      <div className="flex items-center justify-between px-6 py-4">
-        <div>
-          <Heading level="h1">Blog</Heading>
-          <Text size="small" className="text-ui-fg-subtle">
-            Write articles for the shop. Published posts appear at /blog.
-          </Text>
-        </div>
+      <PageHead title="Blog" hint="Write articles for the shop. Published posts appear at /blog.">
         <Button size="small" onClick={() => navigate("/blog/new")}>
           <Plus /> New post
         </Button>
-      </div>
+      </PageHead>
 
       <div className="flex flex-wrap items-center gap-3 px-6 py-4">
         <div className="w-full max-w-xs">
@@ -44,6 +39,7 @@ const BlogListPage = () => {
             type="search"
             size="small"
             placeholder="Search titles"
+            aria-label="Search posts"
             value={q}
             onChange={(e) => {
               setQ(e.target.value)
@@ -63,13 +59,14 @@ const BlogListPage = () => {
         </div>
       </div>
 
-      {isLoading ? (
-        <Text className="px-6 py-8 text-ui-fg-subtle">Loading posts…</Text>
+      {isError ? (
+        <LoadError what="posts" onRetry={() => refetch()} />
+      ) : isLoading ? (
+        <RowsSkeleton />
       ) : posts.length === 0 ? (
-        <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
-          <Text className="text-ui-fg-subtle">{q || status !== "all" ? "No posts match." : "No posts yet. Write your first one."}</Text>
-          <Button size="small" variant="secondary" onClick={() => navigate("/blog/new")}>New post</Button>
-        </div>
+        <Empty title={q || status !== "all" ? "No posts match" : "No posts yet"} hint={q || status !== "all" ? undefined : "Articles help shoppers choose and bring visitors from search."}>
+          <Button size="small" variant="secondary" onClick={() => navigate("/blog/new")}>Write a post</Button>
+        </Empty>
       ) : (
         <>
           <Table>
