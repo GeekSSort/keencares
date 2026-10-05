@@ -1,0 +1,11 @@
+/* Brand green from the storefront; lime for links on dark, where the green is too dim. */
+:root {
+  --vp-c-brand-1: #00873f;
+  --vp-c-brand-2: #00732f;
+  --vp-c-brand-3: #00873f;
+  --vp-c-brand-soft: rgba(0, 135, 63, 0.14);
+}
+.dark {
+  --vp-c-brand-1: #bdeb3b;
+  --vp-c-brand-2: #d0f26b;
+}

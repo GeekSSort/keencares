@@ -35,3 +35,6 @@ dump.rdb
 
 # documents kept next to the code, not in the repo
 *.docx
+
+# docs site
+docs/.vitepress/cache/
