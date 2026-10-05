@@ -94,6 +94,17 @@ services:
       NEXT_PUBLIC_DEFAULT_REGION: ${DEFAULT_REGION:-bd}
       REVALIDATE_SECRET: ${REVALIDATE_SECRET}
 
+  # The docs site (docs/), behind a password. Off unless DOCS_PASSWORD is set: deploy.sh starts it by name.
+  docs:
+    profiles: [docs]
+    build:
+      context: .
+      dockerfile: docs/Dockerfile
+    restart: unless-stopped
+    environment:
+      DOCS_USER: ${DOCS_USER:-keencares}
+      DOCS_PASSWORD: ${DOCS_PASSWORD:-}
+
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
@@ -104,6 +115,7 @@ services:
     environment:
       SHOP_DOMAIN: ${SHOP_DOMAIN}
       API_DOMAIN: ${API_DOMAIN}
+      DOCS_DOMAIN: ${DOCS_DOMAIN:-docs.localhost}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

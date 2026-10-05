@@ -1,0 +1,10 @@
+# The docs site inside its container: static files, one login for everything.
+:80 {
+	encode zstd gzip
+	basic_auth {
+		{$DOCS_USER:keencares} {$DOCS_HASH}
+	}
+	root * /srv
+	try_files {path} {path}.html {path}/index.html
+	file_server
+}

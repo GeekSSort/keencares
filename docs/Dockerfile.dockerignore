@@ -1,0 +1,12 @@
+# Everything is left out except what the docs site reads.
+*
+!docs
+docs/node_modules
+docs/.vitepress/dist
+docs/.vitepress/cache
+!README.md
+!CLAUDE.md
+!e2e/README.md
+!desktop/README.md
+!tools/mock-gateways/README.md
+!storefront/public/icon-192.png

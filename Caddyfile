@@ -12,3 +12,8 @@
 	}
 	reverse_proxy backend:9000
 }
+
+# The docs site, when DOCS_PASSWORD is set (it asks for the login itself). Unused otherwise.
+{$DOCS_DOMAIN:docs.localhost} {
+	reverse_proxy docs:80
+}

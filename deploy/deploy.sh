@@ -61,9 +61,15 @@ for i in $(seq 1 45); do
   sleep 2
   [ "$i" = 45 ] && { echo "Storefront did not start. Check: docker compose logs storefront"; exit 1; }
 done
+# the docs site is optional: it exists only once someone has chosen a password for it
+if [ -n "${DOCS_PASSWORD:-}" ]; then
+  echo "==> Building and starting the docs site"
+  docker compose up -d --build docs || echo "The docs site did not start (the shop is unaffected). Check: docker compose logs docs"
+fi
 # only this project's leftover images: the server may be shared with other apps
 docker image prune -f --filter "label=com.docker.compose.project=${COMPOSE_PROJECT_NAME:-$(basename "$PWD" | tr '[:upper:]' '[:lower:]')}" >/dev/null
 
 echo
 echo "Shop:   ${SHOP_URL:-https://$SHOP_DOMAIN}"
 echo "Admin:  ${API_URL:-https://$API_DOMAIN}/app"
+[ -n "${DOCS_PASSWORD:-}" ] && echo "Docs:   ${DOCS_URL:-https://${DOCS_DOMAIN:-set DOCS_DOMAIN}}  (login: ${DOCS_USER:-keencares})" || true

@@ -9,6 +9,7 @@
 #   API_PORT=4040
 #   SHOP_URL=http://203.0.113.10:3040
 #   API_URL=http://203.0.113.10:4040
+#   DOCS_PORT=5040        (only used when DOCS_PASSWORD is set)
 services:
   backend:
     build:
@@ -33,3 +34,7 @@ services:
       NEXT_PUBLIC_BASE_URL: ${SHOP_URL}
     ports:
       - "${SHOP_PORT}:8000"
+
+  docs:
+    ports:
+      - "${DOCS_PORT:-5040}:80"
