@@ -1,16 +1,20 @@
 import { defineConfig } from "vitepress"
+import { withMermaid } from "vitepress-plugin-mermaid"
 import { sections } from "./readme"
 
 const readme = Object.fromEntries(sections().map((s) => [s.slug, { text: s.title, link: `/guide/${s.slug}` }]))
 const pick = (...slugs: string[]) => slugs.map((s) => readme[s])
 
-export default defineConfig({
+// withMermaid draws the README's ```mermaid blocks; VitePress alone shows them as code.
+export default withMermaid(defineConfig({
   title: "KeenCares",
   description: "The complete system behind the KeenCares shop: website, counter, stock, books, customers and apps",
   srcExclude: ["audit/**"],
   ignoreDeadLinks: "localhostLinks",
   // The docs write things like `key` {a, b}; markdown-it-attrs would read the braces as HTML attributes.
   markdown: { attrs: { disable: true } },
+  // Pre-bundle mermaid whole: some of its dependencies are CommonJS and leave the dev site blank otherwise.
+  vite: { optimizeDeps: { include: ["mermaid"] } },
   themeConfig: {
     nav: [
       { text: "Contents", link: "/solution/" },
@@ -38,7 +42,7 @@ export default defineConfig({
       { text: "Screenshots", link: "/screenshots" },
       {
         text: "Set up and run",
-        items: pick("run-locally", "settings", "integrations", "contabo", "backups", "customising", "troubleshooting"),
+        items: pick("run-locally", "operations", "settings", "integrations", "contabo", "backups", "customising", "troubleshooting"),
       },
       {
         text: "Developers",
@@ -56,4 +60,4 @@ export default defineConfig({
     outline: { level: [2, 3], label: "On this page" },
     search: { provider: "local" },
   },
-})
+}))

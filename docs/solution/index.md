@@ -24,6 +24,7 @@ This page lists everything in these docs. Start with the part you care about.
 | Page | What you will find |
 |---|---|
 | [Run it on your computer](/guide/run-locally) | Starting the shop on a laptop to try it or work on it |
+| [Running the shop day to day](/guide/operations) | The order workflow from new order to delivered, and managing products and content |
 | [Settings](/guide/settings) | Every setting, and what it changes |
 | [Payments, SMS, couriers and e-mail](/guide/integrations) | Connecting bKash, SSLCommerz, the SMS service, Steadfast, Pathao and e-mail |
 | [Go live on a server](/guide/contabo) | Putting the shop on a Contabo server, step by step |
