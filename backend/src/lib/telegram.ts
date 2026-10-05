@@ -1,0 +1,110 @@
+import { taka } from "./bd"
+
+/**
+ * Messages to the owner on Telegram. The owner has no app of his own, so this is where the shop tells him what
+ * happened: a new website order, a support ticket, the day's closing, and a summary each morning.
+ *
+ *   TELEGRAM_BOT_TOKEN  the bot's token from @BotFather
+ *   TELEGRAM_CHAT_ID    who gets the messages: the owner's chat with the bot (`yarn telegram-chat` prints it after
+ *                       he presses Start). Several people: ids separated by commas.
+ *
+ * The bot only ever writes to those chats and answers nobody, so a stranger who finds it learns nothing.
+ * Without both settings the text is logged as [telegram:dev]. Never throws: a failed message must not break a sale.
+ */
+// ponytail: the chat id is typed into .env by whoever sets the server up. If owners ever need to connect
+// themselves, add a link code on Settings > Store and read it from getUpdates.
+
+/** `text` is Telegram's small HTML (b, blockquote); the texts in TG escape what customers typed. */
+export async function tellOwner(text: string): Promise<boolean> {
+  const token = process.env.TELEGRAM_BOT_TOKEN
+  const chats = (process.env.TELEGRAM_CHAT_ID || "").split(",").map((s) => s.trim()).filter(Boolean)
+  if (!token || !chats.length) {
+    console.log(`[telegram:dev] ${text.replace(/<[^>]+>/g, "").replace(/\n+/g, " | ")}`)
+    return false
+  }
+  let sent = false
+  for (const chat_id of chats) {
+    try {
+      const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ chat_id, text, parse_mode: "HTML", link_preview_options: { is_disabled: true } }),
+        signal: AbortSignal.timeout(8000),
+      })
+      if (r.ok) sent = true
+      else console.error(`[telegram] to ${chat_id} failed: ${r.status} ${(await r.text()).slice(0, 200)}`)
+    } catch (e: any) {
+      // the error text never includes the address, which carries the token
+      console.error(`[telegram] to ${chat_id} failed: ${e.name || "error"}`)
+    }
+  }
+  return sent
+}
+
+/** Customers type names and messages; in HTML mode these three characters would break the message. */
+const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+const b = (s: unknown) => `<b>${esc(s)}</b>`
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+const list = (title: string, lines: (string | false | 0)[]) => {
+  const shown = lines.filter(Boolean)
+  return shown.length ? `\n${b(title)}\n${shown.map((l) => `•  ${l}`).join("\n")}` : ""
+}
+
+/**
+ * The texts, as plain functions so they can be checked without a network. Each starts with one symbol for its
+ * kind, so the owner can tell them apart in the chat list, and puts the figure that matters in bold.
+ */
+export const TG = {
+  order: (o: { no: number | string; total: number; cod: boolean; name: string; place: string; items: number }): string =>
+    [
+      `🛒 ${b(`New order #${o.no}`)}`,
+      `${b(taka(o.total))}  ·  ${o.cod ? "Cash on delivery" : "Paid online"}`,
+      "",
+      `${esc(o.name)}${o.place ? `, ${esc(o.place)}` : ""}`,
+      plural(o.items, "item"),
+    ].join("\n"),
+
+  ticket: (t: { number: string; name: string; phone: string; topic: string; message: string }): string =>
+    [
+      `💬 ${b("Support ticket")}  ${esc(t.number)}`,
+      `${esc(t.topic)}  ·  ${esc(t.name)}  ·  ${esc(t.phone)}`,
+      `<blockquote>${esc(t.message.slice(0, 300))}</blockquote>`,
+    ].join("\n"),
+
+  dayClosed: (d: { sales: number; orders: number; profit: number; diff: number }): string =>
+    [
+      `🔒 ${b("Day closed")}`,
+      "",
+      `Sales:   ${b(taka(d.sales))}  (${plural(d.orders, "order")})`,
+      `Profit:  ${b(taka(d.profit))}`,
+      `Cash:    ${d.diff === 0 ? "✅ matched" : `⚠️ ${b(`${taka(Math.abs(d.diff))} ${d.diff < 0 ? "short" : "over"}`)}`}`,
+    ].join("\n"),
+
+  /** The morning summary: yesterday in one line, then only the things that need doing. */
+  morning: (d: {
+    yesterday: { total: number; orders: number }
+    to_confirm: number; to_ship: number; tickets: number
+    out: number; expired: number; expiring: number
+    cod_due: number; customer_due: number; supplier_due: number
+  }): string => {
+    const todo = list("To do", [
+      d.to_confirm && `${plural(d.to_confirm, "order")} to confirm`,
+      d.to_ship && `${plural(d.to_ship, "order")} to send`,
+      d.tickets && `${plural(d.tickets, "open ticket")}`,
+      d.out && `${plural(d.out, "product")} out of stock`,
+      d.expired && `${plural(d.expired, "product")} expired`,
+      d.expiring && `${plural(d.expiring, "product")} expiring soon`,
+    ])
+    const money = list("Money", [
+      d.cod_due > 0 && `Cash on delivery to come:  ${b(taka(d.cod_due))}`,
+      d.customer_due > 0 && `Customers owe you:  ${b(taka(d.customer_due))}`,
+      d.supplier_due > 0 && `You owe suppliers:  ${b(taka(d.supplier_due))}`,
+    ])
+    return [
+      `☀️ ${b("Good morning")}`,
+      `Yesterday:  ${b(taka(d.yesterday.total))}  from ${plural(d.yesterday.orders, "order")}`,
+      todo || "\nNothing is waiting.",
+      money,
+    ].filter(Boolean).join("\n")
+  },
+}

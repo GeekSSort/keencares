@@ -23,7 +23,8 @@
     "import-shopify": "medusa exec ./src/scripts/import-shopify.ts",
     "import-sample": "IMPORT_FILE=./data/keencares-sample.json medusa exec ./src/scripts/import-shopify.ts",
     "sync-settings": "medusa exec ./src/scripts/sync-settings.ts",
-    "set-stock": "medusa exec ./src/scripts/set-stock.ts"
+    "set-stock": "medusa exec ./src/scripts/set-stock.ts",
+    "telegram-chat": "medusa exec ./src/scripts/telegram-chat.ts"
   },
   "dependencies": {
     "@medusajs/admin-sdk": "2.21.2",

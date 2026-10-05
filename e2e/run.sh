@@ -22,6 +22,8 @@ MOCK_ENV=(
   STEADFAST_API_KEY=sf_test STEADFAST_SECRET_KEY=sf_secret STEADFAST_BASE_URL=http://localhost:4010/steadfast
   PATHAO_CLIENT_ID=pt_id PATHAO_CLIENT_SECRET=pt_secret PATHAO_USERNAME=test@keencares.com PATHAO_PASSWORD=test
   PATHAO_STORE_ID=1234 PATHAO_BASE_URL=http://localhost:4010/pathao
+  # empty on purpose: test orders must never reach the owner's real Telegram
+  TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID=
 )
 
 start_stack() {

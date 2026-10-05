@@ -5,6 +5,7 @@ import { cashHistory, cashState, closeCash } from "../../../../../lib/cashup"
 import { dashboard } from "../../../../../lib/dashboard"
 import { getRules } from "../../../../../lib/shop-rules"
 import { sendSms } from "../../../../../lib/sms"
+import { TG, tellOwner } from "../../../../../lib/telegram"
 import { CashClosingBodyType } from "../validators"
 
 /** GET /admin/kc/counter/closing — what the drawer should hold now, and the last closings. */
@@ -18,12 +19,13 @@ export async function POST(req: AuthenticatedMedusaRequest<CashClosingBodyType>,
   const diff = Number(closing.difference)
   await record(req, "closing.add", "Day closed", `Counted ${tk(Number(closing.counted))}, expected ${tk(Number(closing.expected))}: ${diff === 0 ? "matched" : `${tk(Math.abs(diff))} ${diff < 0 ? "short" : "over"}`}`)
   res.status(201).json({ closing })
-  // the owner's end-of-day text: sent after the answer, so a slow SMS never holds the cashier up; it never throws
+  // the owner's end-of-day message, by Telegram and (when a number is set) SMS: sent after the answer, so a slow
+  // message never holds the cashier up; neither throws
   try {
     const { owner_phone } = await getRules(req.scope)
-    if (owner_phone) {
-      const d = await dashboard(req.scope)
-      await sendSms(req.scope, owner_phone, SMS.dayClosed({ sales: d.today.total, orders: d.today.orders, profit: d.profit.today.profit, diff }), "day-closed")
-    }
-  } catch (e: any) { console.error(`[closing] owner SMS: ${e.message}`) }
+    const d = await dashboard(req.scope)
+    const day = { sales: d.today.total, orders: d.today.orders, profit: d.profit.today.profit, diff }
+    await tellOwner(TG.dayClosed(day))
+    if (owner_phone) await sendSms(req.scope, owner_phone, SMS.dayClosed(day), "day-closed")
+  } catch (e: any) { console.error(`[closing] owner message: ${e.message}`) }
 }

@@ -210,6 +210,11 @@ Without keys, SMS and e-mail are **logged**, not sent. Look for `[sms:dev]`, `[e
 - Storefront `modules/layout/components/analytics`: GA4 and the Meta Pixel load only when `NEXT_PUBLIC_GA_ID` / `NEXT_PUBLIC_META_PIXEL_ID` are set; use `track()` / `<Track>` for events. Backend subscriber `order-capi.ts` sends the same Purchase to Meta's Conversions API (`META_PIXEL_ID`, `META_CAPI_TOKEN`) with the order id as the event id, so the pair is counted once.
 - Storefront language: `lib/i18n` (`getT()` on the server, `useT()` in client components, text written as `t("English", "বাংলা")`), chosen with the header toggle and kept in the `kc_lang` cookie. One language at a time; database content is not translated.
 
+## The owner's Telegram
+- The owner has no app; the shop writes to him on Telegram through the bot `@keencaresbot` (`lib/telegram.ts`, `tellOwner()`; texts in `TG`, checked by `telegram.unit.spec.ts`). It never throws, and without `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` it logs `[telegram:dev]`.
+- What is sent: a new website order (subscriber `order-telegram.ts`; counter sales are left out, there are dozens a day), a support ticket, the day's closing (with the owner's SMS, in the closing route) and a summary at 9 am Dhaka (job `owner-morning`). A new kind of message is a function in `TG` plus one `tellOwner()` call.
+- The bot only writes to the chat ids in `.env` and answers nobody. `yarn telegram-chat` lists who has pressed Start, and sends a test message once the id is set. `e2e/run.sh` blanks both settings so test orders never reach him.
+
 ## History (who changed what)
 - Admin **History** (`backend/src/admin/routes/history`, `GET /admin/kc/activity`, owner only) lists every change with the time and the login that made it. Model `kc_activity`; rows are only ever added.
 - A route that corrects, deletes or changes something calls `record(req, kind, title, detail)` from `lib/activity.ts` after the change, with the old and new value in `detail`. It never throws. A new edit or delete route needs this call.

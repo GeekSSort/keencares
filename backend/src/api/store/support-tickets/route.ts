@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { SMS, normalizeBdPhone } from "../../../lib/bd"
 import { sendEmail, ticketCustomerEmail, ticketStaffEmail } from "../../../lib/emails"
 import { sendSms } from "../../../lib/sms"
+import { TG, tellOwner } from "../../../lib/telegram"
 import { createTicket, REPLY_HOURS, shopInbox, TOPICS } from "../../../lib/support"
 import { TicketBodyType } from "./validators"
 
@@ -26,6 +27,7 @@ export async function POST(req: MedusaRequest<TicketBodyType>, res: MedusaRespon
   await sendSms(req.scope, phone, SMS.ticket(ticket.number), "support-ticket")
   await sendEmail(req.scope, shopInbox(), ticketStaffEmail(t), "support-ticket-staff")
   if (ticket.email) await sendEmail(req.scope, ticket.email, ticketCustomerEmail(t), "support-ticket")
+  await tellOwner(TG.ticket({ number: ticket.number, name: ticket.name, phone, topic: t.topicLabel, message: ticket.message }))
 
   req.scope.resolve(ContainerRegistrationKeys.LOGGER).info(`[kc] support ticket ${ticket.number} from ${phone}`)
   res.json({ number: ticket.number, reply_hours: REPLY_HOURS })
