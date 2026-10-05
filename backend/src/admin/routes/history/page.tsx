@@ -3,7 +3,7 @@ import { Clock } from "@medusajs/icons"
 import { Container, Input, Text } from "@medusajs/ui"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { Empty, LoadError, PageHead, Pager, RowsSkeleton } from "../../components/kc"
+import { ClearFilters, Empty, LoadError, PageHead, Pager, Pick, RowsSkeleton } from "../../components/kc"
 import { useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
@@ -19,9 +19,12 @@ const HistoryPage = () => {
   const t = useT()
   const [q, setQ] = useState("")
   const [page, setPage] = useState(0)
+  const [f, setF] = useState({ group: "", actor: "", from: "", to: "" })
+  const set = (patch: Partial<typeof f>) => { setF({ ...f, ...patch }); setPage(0) }
+  const filtered = !!(f.group || f.actor || f.from || f.to)
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["kc-activity", q, page],
-    queryFn: () => sdk.client.fetch<{ items: Line[]; count: number }>("/admin/kc/activity", { query: { q, offset: page * PAGE, limit: PAGE } }),
+    queryKey: ["kc-activity", q, f, page],
+    queryFn: () => sdk.client.fetch<{ items: Line[]; count: number; actors: string[] }>("/admin/kc/activity", { query: { q, ...f, offset: page * PAGE, limit: PAGE } }),
     placeholderData: keepPreviousData,
   })
   return (
@@ -29,9 +32,20 @@ const HistoryPage = () => {
       <PageHead title={t("History", "ইতিহাস")} hint={t("Who changed what, and when. This list cannot be edited.", "কে কী বদলেছে, কখন। এই তালিকা বদলানো যায় না।")}>
         <Input autoFocus type="search" className="w-full sm:w-64" placeholder={t("Search a product or a person", "পণ্য বা নাম খুঁজুন")} aria-label={t("Search history", "ইতিহাস খুঁজুন")} value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} />
       </PageHead>
+      <div className="flex flex-wrap items-center gap-2 px-6 pb-3">
+        <Pick label={t("Any kind of change", "সব ধরনের পরিবর্তন")} value={f.group} onChange={(group) => set({ group })} options={[
+          { value: "sales", label: t("Sales and cash", "বিক্রি ও ক্যাশ") }, { value: "stock", label: t("Products, stock and prices", "পণ্য, স্টক ও দাম") },
+          { value: "buying", label: t("Purchases and expenses", "মাল কেনা ও খরচ") }, { value: "customers", label: t("Customers", "ক্রেতা") }, { value: "settings", label: t("Settings and staff", "সেটিংস ও কর্মী") },
+        ]} />
+        <Pick label={t("Anyone", "যে কেউ")} value={f.actor} onChange={(actor) => set({ actor })} options={(data?.actors || []).map((a) => ({ value: a, label: a === "auto" ? t("Automatic", "নিজে থেকে") : a }))} />
+        <label className="txt-compact-small flex items-center gap-1.5 text-ui-fg-subtle">{t("From", "থেকে")}<Input size="small" type="date" className="w-36" max={f.to || undefined} value={f.from} onChange={(e) => set({ from: e.target.value })} /></label>
+        <label className="txt-compact-small flex items-center gap-1.5 text-ui-fg-subtle">{t("to", "পর্যন্ত")}<Input size="small" type="date" className="w-36" min={f.from || undefined} value={f.to} onChange={(e) => set({ to: e.target.value })} /></label>
+        <ClearFilters on={filtered} onClear={() => set({ group: "", actor: "", from: "", to: "" })} />
+        {!!data && <Text size="small" className="ml-auto tabular-nums text-ui-fg-muted">{t(`${data.count} lines`, `${data.count}টি লাইন`)}</Text>}
+      </div>
       {isLoading ? <RowsSkeleton rows={8} />
         : isError ? <LoadError what={t("the history", "ইতিহাস")} onRetry={refetch} />
-        : !data?.items.length ? <Empty title={q ? t("Nothing found", "কিছু পাওয়া যায়নি") : t("No changes yet", "এখনও কোনো পরিবর্তন নেই")} hint={t("Changes to prices, stock, expenses and settings will show here.", "দাম, স্টক, খরচ ও সেটিংসের পরিবর্তন এখানে দেখা যাবে।")} />
+        : !data?.items.length ? <Empty title={q || filtered ? t("Nothing found", "কিছু পাওয়া যায়নি") : t("No changes yet", "এখনও কোনো পরিবর্তন নেই")} hint={t("Changes to prices, stock, expenses and settings will show here.", "দাম, স্টক, খরচ ও সেটিংসের পরিবর্তন এখানে দেখা যাবে।")} />
         : (
           <ul className="divide-y">
             {data.items.map((l) => (

@@ -45,13 +45,32 @@ export async function productTitle(container: MedusaContainer, productId: string
 
 export const tk = (n: number | null | undefined) => (n == null ? "nothing" : "৳" + (Math.round(Number(n) * 100) / 100).toLocaleString("en-IN"))
 
-/** The history, newest first, for the admin History page. */
-export async function listActivity(container: MedusaContainer, opts: { q?: string; offset?: number; limit?: number }) {
+/** What the History page's "what" filter offers, and the kinds of line each one covers (by the start of `kind`). */
+export const HISTORY_GROUPS: Record<string, string[]> = {
+  sales: ["sale.", "due.", "closing."],
+  stock: ["stock.", "cost.", "price.", "expiry.", "product."],
+  buying: ["purchase.", "supplier.", "expense."],
+  customers: ["crm."],
+  settings: ["rules.", "staff.", "tax.", "medusa."],
+}
+
+/** The history, newest first, for the admin History page. `from` / `to` are Dhaka days, "YYYY-MM-DD". */
+export async function listActivity(container: MedusaContainer, opts: { q?: string; group?: string; actor?: string; from?: string; to?: string; offset?: number; limit?: number }) {
   const take = Math.min(opts.limit || 50, 200)
   const word = (opts.q || "").trim()
-  const filters: any = word ? { $or: [{ title: { $ilike: `%${word}%` } }, { actor: { $ilike: `%${word}%` } }, { detail: { $ilike: `%${word}%` } }] } : {}
-  const [items, count] = await kc(container).listAndCountActivities(filters, { order: { created_at: "DESC" }, skip: opts.offset || 0, take })
-  return { items, count, offset: opts.offset || 0, limit: take }
+  const and: any[] = []
+  if (word) and.push({ $or: [{ title: { $ilike: `%${word}%` } }, { actor: { $ilike: `%${word}%` } }, { detail: { $ilike: `%${word}%` } }] })
+  if (opts.group && HISTORY_GROUPS[opts.group]) and.push({ $or: HISTORY_GROUPS[opts.group].map((start) => ({ kind: { $like: `${start}%` } })) })
+  if (opts.actor) and.push({ actor: opts.actor })
+  const day = /^\d{4}-\d{2}-\d{2}$/
+  if (opts.from && day.test(opts.from)) and.push({ created_at: { $gte: new Date(`${opts.from}T00:00:00+06:00`) } })
+  if (opts.to && day.test(opts.to)) and.push({ created_at: { $lte: new Date(`${opts.to}T23:59:59.999+06:00`) } })
+  const [[items, count], actors] = await Promise.all([
+    kc(container).listAndCountActivities(and.length ? { $and: and } : {}, { order: { created_at: "DESC" }, skip: opts.offset || 0, take }),
+    // everyone who has a line, for the "who" filter
+    (container.resolve(ContainerRegistrationKeys.PG_CONNECTION) as any)("kc_activity").distinct("actor").whereNull("deleted_at").orderBy("actor").pluck("actor") as Promise<string[]>,
+  ])
+  return { items, count, actors, offset: opts.offset || 0, limit: take }
 }
 
 /* ---------- changes made on Medusa's own screens ---------- */

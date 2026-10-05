@@ -2,12 +2,13 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { kc } from "../../../../lib/reviews"
 
-/** GET /admin/kc/reviews?status=pending|published|hidden&q=&limit=&offset= */
+/** GET /admin/kc/reviews?status=pending|published|hidden&rating=1..5&q=&limit=&offset= */
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const q = req.query as Record<string, string>
   const filters: Record<string, any> = {}
   if (q.status && q.status !== "all") filters.status = q.status
   if (q.product_id) filters.product_id = q.product_id
+  if (Number(q.rating) >= 1 && Number(q.rating) <= 5) filters.rating = Number(q.rating)
   if (q.q) filters.$or = [{ name: { $ilike: `%${q.q}%` } }, { body: { $ilike: `%${q.q}%` } }]
   const [reviews, count] = await kc(req.scope).listAndCountReviews(filters, {
     order: { created_at: "DESC" },

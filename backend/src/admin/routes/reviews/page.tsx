@@ -4,7 +4,7 @@ import { Badge, Button, Container, Input, Text, Textarea, toast } from "@medusaj
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import { Empty, LoadError, PageHead, Pager, Pills, RowsSkeleton } from "../../components/kc"
+import { Empty, LoadError, PageHead, Pager, Pick, Pills, RowsSkeleton } from "../../components/kc"
 import { sdk } from "../../lib/sdk"
 
 type Review = {
@@ -27,12 +27,13 @@ const ReviewsPage = () => {
   const [tab, setTab] = useState<(typeof TABS)[number]>("pending")
   const [q, setQ] = useState("")
   const [page, setPage] = useState(0)
+  const [rating, setRating] = useState("")
   const [replying, setReplying] = useState<string | null>(null)
   const [reply, setReply] = useState("")
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["kc-reviews", tab, q, page],
+    queryKey: ["kc-reviews", tab, q, rating, page],
     queryFn: () => sdk.client.fetch<{ reviews: Review[]; count: number; pending_count: number }>("/admin/kc/reviews", {
-      query: { status: tab, q: q || undefined, limit: PAGE, offset: page * PAGE },
+      query: { status: tab, q: q || undefined, rating: rating || undefined, limit: PAGE, offset: page * PAGE },
     }),
     placeholderData: keepPreviousData,
   })
@@ -51,6 +52,7 @@ const ReviewsPage = () => {
       <div className="flex flex-wrap items-center gap-3 px-6 py-3">
         <Pills label="Review status" value={tab} onChange={(t) => { setTab(t); setPage(0) }}
           tabs={TABS.map((t) => ({ key: t, label: LABEL[t], count: t === "pending" ? data?.pending_count : undefined, alert: true }))} />
+        <Pick label="Any rating" value={rating} onChange={(v) => { setRating(v); setPage(0) }} options={[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: `${n} star${n === 1 ? "" : "s"}` }))} />
         <div className="ml-auto w-full max-w-[240px]"><Input size="small" type="search" placeholder="Search name or text" aria-label="Search reviews" value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
       </div>
 

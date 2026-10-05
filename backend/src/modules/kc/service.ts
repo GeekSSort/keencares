@@ -3,6 +3,7 @@ import Activity from "./models/activity"
 import Banner from "./models/banner"
 import Bundle from "./models/bundle"
 import CashClosing from "./models/cash-closing"
+import Contact from "./models/contact"
 import Expense from "./models/expense"
 import OtpCode from "./models/otp-code"
 import Popup from "./models/popup"
@@ -12,6 +13,6 @@ import StockAlert from "./models/stock-alert"
 import SupportTicket from "./models/support-ticket"
 import WriteOff from "./models/write-off"
 
-class KcModuleService extends MedusaService({ Review, StockAlert, SupportTicket, OtpCode, Popup, Bundle, Banner, Expense, Purchase, CashClosing, Activity, WriteOff }) {}
+class KcModuleService extends MedusaService({ Review, StockAlert, SupportTicket, OtpCode, Popup, Bundle, Banner, Expense, Purchase, CashClosing, Activity, WriteOff, Contact }) {}
 
 export default KcModuleService

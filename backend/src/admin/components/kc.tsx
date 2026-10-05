@@ -31,6 +31,26 @@ export function Pills<K extends string>({ tabs, value, onChange, label, scroll }
   )
 }
 
+/**
+ * One filter as a drop-down, for the row under a page's title. The first choice ("" = everything) is the label
+ * itself, so a row of these reads "Any category · Anyone · Any time" and a filter in use stands out in green.
+ */
+export function Pick({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: readonly { value: string; label: string }[] }) {
+  return (
+    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}
+      className={`txt-compact-small h-8 max-w-[220px] cursor-pointer truncate rounded-md border bg-ui-bg-field px-2 outline-none transition-colors focus-visible:shadow-borders-focus ${value ? "border-ui-border-interactive text-ui-fg-interactive" : "border-ui-border-base text-ui-fg-subtle hover:bg-ui-bg-field-hover"}`}>
+      <option value="">{label}</option>
+      {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+    </select>
+  )
+}
+
+/** "Clear filters", shown only while a filter is on. */
+export const ClearFilters = ({ on, onClear }: { on: boolean; onClear: () => void }) => {
+  const t = useT()
+  return on ? <Button size="small" variant="transparent" onClick={onClear}>{t("Clear filters", "ফিল্টার সরান")}</Button> : null
+}
+
 export const Pager = ({ page, pageSize, count, onPage }: { page: number; pageSize: number; count: number; onPage: (p: number) => void }) => {
   const t = useT()
   const range = `${page * pageSize + 1}–${Math.min(count, (page + 1) * pageSize)}`

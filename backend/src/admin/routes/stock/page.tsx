@@ -5,7 +5,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { AddProduct } from "../../components/add-product"
-import { Empty, LoadError, PageHead, Pager, Pills, RowsSkeleton } from "../../components/kc"
+import { ClearFilters, Empty, LoadError, PageHead, Pager, Pick, Pills, RowsSkeleton } from "../../components/kc"
 import { taka } from "../../lib/kc"
 import { T, useT } from "../../lib/lang"
 import { useScanner } from "../../lib/scanner"
@@ -271,11 +271,14 @@ const StockPage = () => {
   // every scan with Enter). Typing a name never sets it, so the popup below only follows a real scan.
   const [scanned, setScanned] = useState("")
   const scanner = useScanner((code) => { setQ(code); setPage(0); setScanned(code.trim()) })
+  const [category, setCategory] = useState("")
+  const [missing, setMissing] = useState("")
+  const categories = useQuery({ queryKey: ["kc-categories"], queryFn: () => sdk.client.fetch<{ product_categories: { id: string; name: string }[] }>("/admin/product-categories", { query: { limit: 200, fields: "id,name", order: "name" } }), staleTime: 300_000 })
   const prompt = usePrompt()
   const looksScanned = /^[0-9A-Za-z-]{6,}$/.test(q.trim()) && /\d{4,}/.test(q)
   const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = useQuery({
-    queryKey: ["kc-stock", filter, q, page],
-    queryFn: () => sdk.client.fetch<Data>("/admin/kc/stock", { query: { status: filter === "all" ? undefined : filter, q: q || undefined, offset: page * PAGE, limit: PAGE } }),
+    queryKey: ["kc-stock", filter, q, category, missing, page],
+    queryFn: () => sdk.client.fetch<Data>("/admin/kc/stock", { query: { status: filter === "all" ? undefined : filter, q: q || undefined, category: category || undefined, missing: missing || undefined, offset: page * PAGE, limit: PAGE } }),
     placeholderData: keepPreviousData,
   })
   const refresh = () => { qc.invalidateQueries({ queryKey: ["kc-stock"] }); qc.invalidateQueries({ queryKey: ["kc-counter-items"] }); qc.invalidateQueries({ queryKey: ["kc-dashboard"] }) }
@@ -327,6 +330,9 @@ const StockPage = () => {
       <div className="flex flex-wrap items-center gap-3 px-6 py-3">
         <Pills label={t("Show", "দেখান")} value={filter} onChange={(f) => { setFilter(f); setPage(0) }}
           tabs={FILTERS.map((f) => ({ key: f.key, label: t(f.label, f.bn), count: c?.[f.key], alert: f.key === "out" }))} />
+        <Pick label={t("Any category", "সব ক্যাটাগরি")} value={category} onChange={(v) => { setCategory(v); setPage(0) }} options={(categories.data?.product_categories || []).map((c) => ({ value: c.id, label: c.name }))} />
+        <Pick label={t("Missing something?", "কিছু বাদ আছে?")} value={missing} onChange={(v) => { setMissing(v); setPage(0) }} options={[{ value: "cost", label: t("No cost price", "কেনা দাম নেই") }, { value: "barcode", label: t("No barcode", "বারকোড নেই") }, { value: "expiry", label: t("No expiry date", "মেয়াদ দেওয়া নেই") }]} />
+        <ClearFilters on={!!(category || missing)} onClear={() => { setCategory(""); setMissing(""); setPage(0) }} />
         <div className="ml-auto w-full max-w-[280px]"><Input autoFocus size="small" type="search" placeholder={t("Scan a barcode, or type a name", "বারকোড স্ক্যান করুন, অথবা নাম লিখুন")} aria-label={t("Search products", "পণ্য খুঁজুন")} value={q}
           onKeyDown={(e) => { if (e.key === "Enter" && looksScanned) setScanned(q.trim()) }} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
       </div>

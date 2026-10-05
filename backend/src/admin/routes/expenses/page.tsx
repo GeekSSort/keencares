@@ -41,6 +41,7 @@ const ExpensesPage = () => {
   const t = useT()
   const label = (key: string) => { const k = KINDS.find((c) => c.key === key); return k ? t(k.label, k.bn) : key }
   const [month, setMonth] = useState(today().slice(0, 7))
+  const [only, setOnly] = useState("") // show one kind of expense
   const [kind, setKind] = useState("")
   const [amount, setAmount] = useState("")
   const [date, setDate] = useState(today())
@@ -157,14 +158,16 @@ const ExpensesPage = () => {
             {/* where the money went: one bar per kind, longest first */}
             <div className="space-y-2 px-6 py-4">
               {groups.map(([key, sum]) => (
-                <div key={key} className="flex items-center gap-3">
+                <button type="button" key={key} aria-pressed={only === key} title={t("Show only this kind", "শুধু এই খরচ দেখান")} onClick={() => setOnly(only === key ? "" : key)}
+                  className={`flex w-full items-center gap-3 rounded-md px-1 py-0.5 text-left outline-none transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus ${only && only !== key ? "opacity-40" : ""}`}>
                   <Text size="small" className="w-40 shrink-0 truncate">{label(key)}</Text>
                   <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-ui-bg-subtle"><div className="h-full rounded-full bg-[#00873F]" style={{ width: `${Math.max(2, (sum / biggest) * 100)}%` }} /></div>
                   <Text size="small" weight="plus" className="w-24 shrink-0 text-right tabular-nums">{taka(sum)}</Text>
-                </div>
+                </button>
               ))}
+              <Text size="xsmall" className="px-1 text-ui-fg-muted">{only ? <button type="button" className="text-ui-fg-interactive outline-none focus-visible:shadow-borders-focus" onClick={() => setOnly("")}>{t(`Showing only ${label(only)}. Show everything`, `শুধু ${label(only)} দেখানো হচ্ছে। সব দেখান`)}</button> : t("Tap a line to see only that kind.", "শুধু একটি খরচ দেখতে লাইনে চাপুন।")}</Text>
             </div>
-            {data.expenses.map((e) => editing?.id === e.id ? (
+            {data.expenses.filter((e) => !only || e.category === only).map((e) => editing?.id === e.id ? (
               <form key={e.id} className="flex flex-wrap items-center gap-2 bg-ui-bg-subtle px-6 py-2.5" onSubmit={(ev) => { ev.preventDefault(); if (editOk) edit.mutate(editing) }}
                 onKeyDown={(ev) => { if (ev.key === "Escape") setEditing(null) }}>
                 <Input type="date" size="small" aria-label={t("Day it was paid", "যেদিন দেওয়া হয়েছে")} max={today()} className="w-40" value={editing.spent_on} onChange={(ev) => setEditing({ ...editing, spent_on: ev.target.value })} />

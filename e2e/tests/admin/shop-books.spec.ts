@@ -144,9 +144,38 @@ test.describe("Shop books @upgrade", () => {
     expect((await get(request, `/admin/kc/counter/returns?code=${sale.receipt_no}`)).id).toBe(first.order_id)
   })
 
+  test("a customer about to run out is reminded once, and counted when they buy again", async ({ request }) => {
+    const phone = uniquePhone()
+    const list = (tab: string) => get(request, `/admin/kc/crm?tab=${tab}&q=${phone}`)
+    const start = await list("now")
+    test.skip(start.settings.days_before < 1, "Reminders are set to the very day a pack runs out; this test needs at least one day before")
+    // one pack lasts a day, so a customer who buys it now is due a reminder at once
+    await post(request, "/admin/kc/crm/lasts", { product_id: product, days: 1 })
+    const first = await post(request, "/admin/kc/counter/sales", { items: [{ variant_id: variant, quantity: 1 }], payment: "cash", phone })
+    const [due] = (await list("now")).rows
+    expect(due).toMatchObject({ phone, product_id: product, order_id: first.order_id, days_left: 1, times: 1, contacted: null })
+    // a counter customer ticked nothing, so no SMS unless the owner switched that on: staff call instead
+    if (!start.settings.counter_sms) expect((await request.post("/admin/kc/crm", { data: { phone, how: "sms", product_id: product, order_id: first.order_id } })).ok()).toBeFalsy()
+    await post(request, "/admin/kc/crm", { phone, how: "call", product_id: product, order_id: first.order_id })
+    expect((await list("now")).rows).toEqual([])
+    expect((await list("reminded")).rows[0].contacted.how).toBe("call")
+    // they come in and buy it again: the reminder worked, and the countdown starts over on the new sale
+    const second = await post(request, "/admin/kc/counter/sales", { items: [{ variant_id: variant, quantity: 1 }], payment: "cash", phone })
+    const after = await list("now")
+    expect(after.rows[0]).toMatchObject({ order_id: second.order_id, times: 2, contacted: null })
+    expect(after.came_back.returned).toBe(start.came_back.returned + 1)
+    // "do not remind me" takes the number off every list; the card keeps the whole story
+    await post(request, "/admin/kc/crm", { phone, how: "stop" })
+    expect((await list("now")).rows).toEqual([])
+    const card = (await get(request, `/admin/kc/crm/customer?phone=${phone}`)).customer
+    expect(card).toMatchObject({ phone, orders: 2, counter: 2, stopped: true })
+    near(card.spent, first.total + second.total)
+    expect(card.log.map((l: any) => l.how)).toEqual(["stop", "call"])
+  })
+
   test("the history has a line for each of these, and the month report downloads", async ({ request }) => {
     const kinds = (await get(request, "/admin/kc/activity?limit=200")).items.map((i: any) => i.kind)
-    for (const kind of ["product.add", "sale.discount", "sale.offline", "sale.credit", "due.collect", "sale.return", "stock.writeoff", "stock.writeoff.undo", "purchase.add", "purchase.delete", "cost.change"]) expect(kinds, `history line "${kind}"`).toContain(kind)
+    for (const kind of ["product.add", "sale.discount", "sale.offline", "sale.credit", "due.collect", "sale.return", "stock.writeoff", "stock.writeoff.undo", "purchase.add", "purchase.delete", "cost.change", "product.lasts", "crm.call", "crm.stop"]) expect(kinds, `history line "${kind}"`).toContain(kind)
     const report = await request.get("/admin/kc/report")
     expect(report.status()).toBe(200)
     expect(report.headers()["content-type"]).toContain("text/csv")

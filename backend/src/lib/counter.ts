@@ -165,12 +165,15 @@ export type StockStatus = "in" | "low" | "out" | "uncounted"
  * Every product with its shelf count, for the admin Stock page. "stocked" is what was last counted minus what has
  * shipped since; "reserved" is promised to orders that have not shipped yet; "available" is what can still be sold.
  */
-export async function listStock(container: MedusaContainer, opts: { q?: string; status?: string; offset?: number; limit?: number }) {
+/** What can be missing on a product, for the Inventory page's "missing" filter. */
+export const STOCK_MISSING = ["cost", "barcode", "expiry"] as const
+
+export async function listStock(container: MedusaContainer, opts: { q?: string; status?: string; category?: string; missing?: string; offset?: number; limit?: number }) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
     entity: "variant",
     fields: [
-      "id", "title", "sku", "barcode", "manage_inventory", "allow_backorder", "metadata", "product.metadata", "product.id", "product.title", "product.thumbnail", "product.status",
+      "id", "title", "sku", "barcode", "manage_inventory", "allow_backorder", "metadata", "product.metadata", "product.id", "product.title", "product.thumbnail", "product.status", "product.categories.id",
       "inventory_items.inventory.location_levels.stocked_quantity", "inventory_items.inventory.location_levels.reserved_quantity",
     ],
     // ponytail: loads every variant and filters in memory, because status depends on stock levels; fine to a few thousand products
@@ -191,11 +194,13 @@ export async function listStock(container: MedusaContainer, opts: { q?: string; 
       cost: costOf(v),
       expiry: validExpiry(v.product?.metadata?.kc_expiry) ? (v.product.metadata.kc_expiry as string) : null,
       expiry_at: v.product?.metadata?.kc_expiry_at as string | undefined,
+      categories: ((v.product?.categories || []) as any[]).map((c) => c.id as string),
     }
   }).sort((a, b) => a.title.localeCompare(b.title))
 
   const word = (opts.q || "").trim().toLowerCase()
-  const found = word ? rows.filter((r) => [r.title, r.sku, r.barcode].some((t) => t?.toLowerCase().includes(word))) : rows
+  const lacks = { cost: (r: (typeof rows)[number]) => r.cost === null, barcode: (r: (typeof rows)[number]) => !r.barcode, expiry: (r: (typeof rows)[number]) => !r.expiry }[opts.missing || ""]
+  const found = rows.filter((r) => (!word || [r.title, r.sku, r.barcode].some((t) => t?.toLowerCase().includes(word))) && (!opts.category || r.categories.includes(opts.category)) && (!lacks || lacks(r)))
   const counts = { all: found.length, in: 0, low: 0, out: 0, uncounted: 0 }
   for (const r of found) counts[r.status]++
   const shown = ["in", "low", "out", "uncounted"].includes(opts.status || "") ? found.filter((r) => r.status === opts.status) : found
@@ -207,7 +212,7 @@ export async function listStock(container: MedusaContainer, opts: { q?: string; 
   // which expiry dates are still on the shelf: the dated deliveries, oldest sold first
   const batches = page.length ? await purchaseBatches(container) : new Map()
   return {
-    items: page.map(({ expiry_at, ...r }) => ({
+    items: page.map(({ expiry_at, categories, ...r }) => ({
       ...r, price: prices.get(r.variant_id)?.price ?? null, was: prices.get(r.variant_id)?.was ?? null,
       batches: r.stocked === null ? [] : batchesLeft(r.stocked, batchesSince(batches.get(r.variant_id), expiry_at), r.expiry),
     })),

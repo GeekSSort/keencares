@@ -99,6 +99,7 @@ aside nav .gap-y-1 > div:has(> div > a[href$="/cod-queue"]) { order: 10; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/counter"]) { order: 11; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/app/orders"]) { order: 12; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/support"]) { order: 13; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/reminders"]) { order: 13; }            /* daily work: who to remind today */
 aside nav .gap-y-1 > div:has(> div > a[href$="/expenses"]) { order: 14; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/app/tax"]) { order: 15; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/history"]) { order: 16; }

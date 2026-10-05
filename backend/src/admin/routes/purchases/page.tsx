@@ -4,7 +4,7 @@ import { Badge, Button, Container, FocusModal, IconButton, Input, Label, Text, t
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 import { AddProduct } from "../../components/add-product"
-import { Empty, enterNext, Key, LoadError, PageHead, RowsSkeleton } from "../../components/kc"
+import { ClearFilters, Empty, enterNext, Key, LoadError, PageHead, Pick, RowsSkeleton } from "../../components/kc"
 import { taka } from "../../lib/kc"
 import { useScanner } from "../../lib/scanner"
 import { T, useT } from "../../lib/lang"
@@ -73,6 +73,8 @@ const PurchasesPage = () => {
   const [lines, setLines] = useState<Line[]>([])
   const [q, setQ] = useState("")
   const [paying, setPaying] = useState<Paying>("all")
+  const [from, setFrom] = useState("") // list filter: one supplier
+  const [unpaid, setUnpaid] = useState("") // list filter: only purchases not fully paid
   const [part, setPart] = useState("")
   const [more, setMore] = useState(false) // date, invoice number and note: rarely needed, so tucked away
   const [extra, setExtra] = useState({ bought_on: today(), invoice_no: "", note: "", tax: "" })
@@ -210,6 +212,11 @@ const PurchasesPage = () => {
             <Text size="small" className="text-ui-fg-subtle"><T en="Bought in" bn="যে মাসে কেনা" /></Text>
             <Input type="month" size="small" aria-label={t("Month", "মাস")} max={today().slice(0, 7)} value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Pick label={t("Any supplier", "সব সাপ্লায়ার")} value={from} onChange={setFrom} options={[...new Set((data?.purchases || []).map((p) => p.supplier))].sort().map((s) => ({ value: s, label: s }))} />
+            <Pick label={t("Paid or not", "দেওয়া বা বাকি")} value={unpaid} onChange={setUnpaid} options={[{ value: "1", label: t("Still owed only", "শুধু বাকি আছে") }]} />
+            <ClearFilters on={!!(from || unpaid)} onClear={() => { setFrom(""); setUnpaid("") }} />
+          </div>
           <p className="text-[32px] font-semibold leading-none tracking-tight tabular-nums text-ui-fg-base">{data ? taka(data.total) : ""}</p>
         </div>
         {isError ? (
@@ -221,7 +228,7 @@ const PurchasesPage = () => {
             <Button onClick={start}><T en="New purchase" bn="মাল এসেছে" /></Button>
           </Empty>
         ) : (
-          data.purchases.map((p) => editing?.id === p.id ? (
+          data.purchases.filter((p) => (!from || p.supplier === from) && (!unpaid || p.total - p.paid > 0)).map((p) => editing?.id === p.id ? (
             <form key={p.id} className="grid gap-2 bg-ui-bg-subtle px-6 py-3 sm:grid-cols-[minmax(0,1fr)_160px_160px]" onSubmit={(e) => { e.preventDefault(); if (editing.supplier.trim() && editing.bought_on) editSave.mutate() }}
               onKeyDown={(e) => { if (e.key === "Escape") setEditing(null) }}>
               <div className="space-y-1"><Label size="small"><T en="Supplier" bn="সাপ্লায়ার" /></Label><Input autoFocus size="small" maxLength={120} value={editing.supplier} onChange={(e) => setEditing({ ...editing, supplier: e.target.value })} /></div>

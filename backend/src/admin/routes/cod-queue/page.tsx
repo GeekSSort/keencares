@@ -5,7 +5,7 @@ import { Badge, Button, Checkbox, Container, Input, Table, Text, toast, usePromp
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import { Empty, LoadError, PageHead, Pager, Pills, RowsSkeleton } from "../../components/kc"
+import { ClearFilters, Empty, LoadError, PageHead, Pager, Pick, Pills, RowsSkeleton } from "../../components/kc"
 import { bookCourier, decide, getQueue, openPrint, QueueRow, syncCouriers, taka } from "../../lib/kc"
 
 const TABS = [
@@ -23,6 +23,8 @@ const CodQueuePage = () => {
   const [picked, setPicked] = useState<string[]>([])
   const [q, setQ] = useState("")
   const [page, setPage] = useState(0)
+  const [area, setArea] = useState("")
+  const [pay, setPay] = useState("")
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["kc-queue"], queryFn: getQueue, refetchInterval: 60_000 })
   const sync = useMutation({
     mutationFn: syncCouriers,
@@ -50,7 +52,9 @@ const CodQueuePage = () => {
   const all: QueueRow[] = (data?.[tab] as QueueRow[] | undefined) ?? []
   // find one customer without scrolling: order number, name, phone or city
   const word = q.trim().toLowerCase()
-  const found = word ? all.filter((r) => [`#${r.display_id}`, r.name, r.phone, r.city, ...(r.items || [])].some((t) => String(t || "").toLowerCase().includes(word))) : all
+  // "Dhaka City" is the inside-Dhaka delivery area (storefront lib/util/bd-districts.ts); every other district is outside
+  const found = all.filter((r) => (!word || [`#${r.display_id}`, r.name, r.phone, r.city, ...(r.items || [])].some((t) => String(t || "").toLowerCase().includes(word)))
+    && (!area || (r.city === "Dhaka City") === (area === "inside")) && (!pay || (r.payment === "cod") === (pay === "cod")))
   const rows = found.slice(page * PAGE, page * PAGE + PAGE)
   const current = TABS.find((t) => t.key === tab)!
 
@@ -72,6 +76,9 @@ const CodQueuePage = () => {
 
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
         <div className="w-full max-w-[320px]"><Input size="small" type="search" placeholder={tt("Order number, name, phone or city", "অর্ডার নম্বর, নাম, ফোন বা শহর")} aria-label={tt("Search orders", "অর্ডার খুঁজুন")} value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
+        <Pick label={tt("Anywhere", "সব জায়গা")} value={area} onChange={(v) => { setArea(v); setPage(0); setPicked([]) }} options={[{ value: "inside", label: tt("Inside Dhaka", "ঢাকার ভিতরে") }, { value: "outside", label: tt("Outside Dhaka", "ঢাকার বাইরে") }]} />
+        <Pick label={tt("Any payment", "সব পেমেন্ট")} value={pay} onChange={(v) => { setPay(v); setPage(0); setPicked([]) }} options={[{ value: "cod", label: tt("Cash on delivery", "ক্যাশ অন ডেলিভারি") }, { value: "paid", label: tt("Already paid", "আগেই পরিশোধ") }]} />
+        <ClearFilters on={!!(area || pay)} onClear={() => { setArea(""); setPay(""); setPage(0) }} />
         <Text size="xsmall" className="text-ui-fg-muted">{tt(current.hint, current.hintBn)}</Text>
       </div>
 
@@ -80,7 +87,7 @@ const CodQueuePage = () => {
       ) : isLoading ? (
         <RowsSkeleton rows={6} />
       ) : !rows.length ? (
-        <Empty title={word ? tt("No order matches that search", "এই খোঁজে কোনো অর্ডার পাওয়া যায়নি") : tt("All caught up", "সব কাজ শেষ")} hint={word ? tt("Check the number or try part of the name.", "নম্বর ঠিক আছে কি না দেখুন, অথবা নামের কিছু অংশ লিখুন।") : tt(current.empty, current.emptyBn)} />
+        <Empty title={word || area || pay ? tt("No order matches that search", "এই খোঁজে কোনো অর্ডার পাওয়া যায়নি") : tt("All caught up", "সব কাজ শেষ")} hint={word || area || pay ? tt("Check the number or try part of the name.", "নম্বর ঠিক আছে কি না দেখুন, অথবা নামের কিছু অংশ লিখুন।") : tt(current.empty, current.emptyBn)} />
       ) : (
         <>
           <div className="overflow-x-auto"><Table>
