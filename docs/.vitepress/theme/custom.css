@@ -9,3 +9,7 @@
   --vp-c-brand-1: #bdeb3b;
   --vp-c-brand-2: #d0f26b;
 }
+
+/* Two phone screenshots side by side */
+.vp-doc .pair p { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 560px; }
+.vp-doc img { border: 1px solid var(--vp-c-divider); border-radius: 8px; }

@@ -176,9 +176,9 @@ onUnmounted(() => {
       <div class="words wide">
         <h2>The rest is in the manual.</h2>
         <p class="actions">
-          <a class="button" href="/guide/what">Read the guide</a>
+          <a class="button" href="/solution/">See everything it does</a>
           <a class="button plain" href="/screenshots">See every screen</a>
-          <a class="button plain" href="/dev/conventions">For developers</a>
+          <a class="button plain" href="/guide/run-locally">Set it up</a>
         </p>
       </div>
     </section>

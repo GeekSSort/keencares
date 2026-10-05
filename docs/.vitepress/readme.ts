@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 
-// The guide is the root README, one page per numbered section, so the manual
+// README sections the site does not show: the solution pages cover them, in plainer words.
+const SKIP = ["what", "features", "roadmap"]
+
+// The set-up and developer pages are the root README, one page per numbered section, so the manual
 // is written once. A section starts at `<a id="slug"></a>` followed by `## `.
 export function sections(docsDir = process.cwd()) {
   const parts = readFileSync(resolve(docsDir, "../README.md"), "utf8").split(
@@ -9,6 +12,7 @@ export function sections(docsDir = process.cwd()) {
   )
   const out: { slug: string; title: string; content: string }[] = []
   for (let i = 1; i < parts.length; i += 2) {
+    if (SKIP.includes(parts[i])) continue
     const body = parts[i + 1]
     out.push({
       slug: parts[i],
@@ -16,8 +20,9 @@ export function sections(docsDir = process.cwd()) {
       content: body
         .replace(/^## \S+ \d+\. /m, "# ")
         .replace(/^#(#+ )/gm, "$1") // sub-headings move up one level
+        .replace(/^(#+ )[^\w\s`"'(]+\s+/gm, "$1") // headings without the README's emoji
         .replace(/src="docs\//g, 'src="../')
-        .replace(/src="(?!https?:|\.\.\/)/g, 'src="../../') // other repo files,
+        .replace(/src="(?!https?:|\.\.\/)/g, 'src="../../'), // other repo files
     })
   }
   return out

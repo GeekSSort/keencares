@@ -1,28 +1,50 @@
 import { defineConfig } from "vitepress"
 import { sections } from "./readme"
 
+const readme = Object.fromEntries(sections().map((s) => [s.slug, { text: s.title, link: `/guide/${s.slug}` }]))
+const pick = (...slugs: string[]) => slugs.map((s) => readme[s])
+
 export default defineConfig({
   title: "KeenCares",
-  description: "How the KeenCares shop is built, run and deployed",
+  description: "The complete system behind the KeenCares shop: website, counter, stock, books, customers and apps",
   srcExclude: ["audit/**"],
   ignoreDeadLinks: "localhostLinks",
   // The docs write things like `key` {a, b}; markdown-it-attrs would read the braces as HTML attributes.
   markdown: { attrs: { disable: true } },
   themeConfig: {
     nav: [
-      { text: "Guide", link: "/guide/what" },
+      { text: "Contents", link: "/solution/" },
       { text: "Screenshots", link: "/screenshots" },
-      { text: "Developers", link: "/dev/conventions" },
+      { text: "Set up and run", link: "/guide/run-locally" },
+      { text: "Developers", link: "/guide/architecture" },
     ],
     sidebar: [
+      { text: "Contents", link: "/solution/" },
       {
-        text: "Guide",
-        items: sections().map((s) => ({ text: s.title, link: `/guide/${s.slug}` })),
+        text: "What the shop does",
+        items: [
+          { text: "The website", link: "/solution/website" },
+          { text: "Orders, payment and delivery", link: "/solution/orders" },
+          { text: "The counter", link: "/solution/counter" },
+          { text: "Stock and purchases", link: "/solution/stock" },
+          { text: "Money", link: "/solution/money" },
+          { text: "Customers", link: "/solution/customers" },
+          { text: "Marketing", link: "/solution/marketing" },
+          { text: "The apps", link: "/solution/apps" },
+          { text: "Staff and control", link: "/solution/staff" },
+          { text: "What is left", link: "/solution/whats-left" },
+        ],
       },
       { text: "Screenshots", link: "/screenshots" },
       {
+        text: "Set up and run",
+        items: pick("run-locally", "settings", "integrations", "contabo", "backups", "customising", "troubleshooting"),
+      },
+      {
         text: "Developers",
+        collapsed: true,
         items: [
+          ...pick("architecture", "folders", "developers", "versions"),
           { text: "Conventions", link: "/dev/conventions" },
           { text: "End-to-end tests", link: "/dev/testing" },
           { text: "Mock gateways", link: "/dev/mock-gateways" },
@@ -31,7 +53,7 @@ export default defineConfig({
         ],
       },
     ],
-    outline: [2, 3],
+    outline: { level: [2, 3], label: "On this page" },
     search: { provider: "local" },
   },
 })
