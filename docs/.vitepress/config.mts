@@ -15,7 +15,11 @@ export default withMermaid(defineConfig({
   markdown: { attrs: { disable: true } },
   // Pre-bundle mermaid whole: some of its dependencies are CommonJS and leave the dev site blank otherwise.
   vite: { optimizeDeps: { include: ["mermaid"] } },
+  head: [["link", { rel: "icon", type: "image/svg+xml", href: "/icon.svg" }]],
   themeConfig: {
+    // The logo carries the name, so the text title is off. Copies of the storefront's logo files, in docs/public.
+    logo: { light: "/logo.svg", dark: "/logo-dark.svg", alt: "KeenCares" },
+    siteTitle: false,
     nav: [
       { text: "Contents", link: "/solution/" },
       { text: "Case study", link: "/case-study" },
