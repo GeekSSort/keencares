@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>KeenCares offline till</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https: http: data:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>
+  * { box-sizing: border-box; }
+  :root { --field: #007637; --plank: #00592A; --page: #F4F8F1; --paper: #E2EEE2; --ink: #12261B; --ink2: #51655A; --line: rgba(18,38,27,.14); --amber: #FFB238; --on-amber: #2B1A00; --red: #B42318; }
+  body { margin: 0; height: 100vh; display: grid; grid-template-rows: auto 1fr; background: var(--page); color: var(--ink); font: 16px/1.4 -apple-system, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  kbd { font: 600 11px ui-monospace, Menlo, monospace; padding: 1px 5px; border-radius: 5px; background: rgba(0,0,0,.14); margin-left: 6px; }
+  /* the bar says plainly that this is not the normal till */
+  header { background: #8A4B00; color: #fff; padding: 10px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  header.online { background: var(--field); }
+  header b { font-size: 17px; }
+  header span { opacity: .9; font-size: 14px; }
+  header button { margin-left: auto; height: 40px; padding: 0 18px; border-radius: 20px; background: #fff; color: var(--plank); font-weight: 700; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; padding: 16px 20px; min-height: 0; }
+  section { background: #fff; border-radius: 18px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .scan { padding: 16px; border-bottom: 1px solid var(--line); }
+  .scan input { width: 100%; height: 52px; border-radius: 14px; border: 1px solid var(--line); padding: 0 16px; font: inherit; font-size: 18px; }
+  .scan p { margin: 8px 2px 0; font-size: 13px; color: var(--ink2); }
+  #results { overflow-y: auto; }
+  #results button { display: grid; grid-template-columns: 1fr auto; gap: 12px; width: 100%; padding: 12px 18px; text-align: left; border-bottom: 1px solid var(--line); }
+  #results button:hover, #results button.at { background: var(--paper); }
+  #results small { display: block; color: var(--ink2); font-size: 13px; }
+  #results b { font-variant-numeric: tabular-nums; }
+  .empty { padding: 40px 24px; text-align: center; color: var(--ink2); }
+  #lines { flex: 1; overflow-y: auto; padding: 4px 18px; }
+  .line { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 12px 0; border-bottom: 1px dashed var(--line); }
+  .line p { margin: 0; font-weight: 600; } .line small { color: var(--ink2); font-weight: 400; }
+  .qty { display: flex; align-items: center; height: 36px; border-radius: 18px; background: var(--paper); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .qty button { width: 36px; height: 36px; font-size: 18px; } .qty span { min-width: 22px; text-align: center; }
+  .line > b { min-width: 72px; text-align: right; font-variant-numeric: tabular-nums; }
+  .foot { padding: 16px 18px; background: var(--paper); display: grid; gap: 12px; }
+  .total { display: flex; justify-content: space-between; align-items: baseline; }
+  .total b { font-size: 40px; line-height: 1; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+  .big { height: 56px; border-radius: 28px; background: var(--amber); color: var(--on-amber); font-weight: 700; font-size: 17px; width: 100%; }
+  .big:disabled { opacity: .5; cursor: default; }
+  .quiet { height: 44px; border-radius: 22px; background: #fff; padding: 0 18px; font-weight: 600; }
+  .pay { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pay button { height: 56px; border-radius: 14px; background: #fff; font-weight: 700; }
+  .pay button[aria-checked=true] { background: var(--field); color: #fff; }
+  label { font-size: 14px; font-weight: 600; display: block; margin-bottom: 4px; }
+  .foot input { width: 100%; height: 48px; border-radius: 12px; border: 1px solid var(--line); padding: 0 14px; font: inherit; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .change { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-radius: 12px; background: #fff; font-weight: 700; }
+  .change.short { background: #FDE2DF; color: var(--red); }
+  .note { font-size: 13px; color: var(--ink2); margin: 0; }
+  #problem { color: var(--red); font-weight: 600; font-size: 14px; margin: 0; min-height: 18px; }
+  .done { padding: 30px 22px; text-align: center; display: grid; gap: 14px; }
+  .done h2 { margin: 0; font-size: 26px; } .done .give { background: var(--ink); color: #fff; border-radius: 14px; padding: 14px; }
+  .done .give b { display: block; font-size: 40px; color: var(--amber); font-variant-numeric: tabular-nums; }
+  [hidden] { display: none !important; }
+</style></head><body>
+<header id="bar"><b id="state">Offline till</b><span id="waiting"></span><button id="back" hidden>Open the full till</button></header>
+<main>
+  <section>
+    <div class="scan">
+      <input id="scan" autocomplete="off" spellcheck="false" placeholder="Scan a product, or type its name and press Enter" aria-label="Scan or search a product">
+      <p id="catalogNote"></p>
+    </div>
+    <div id="results"></div>
+  </section>
+
+  <section id="sale">
+    <div id="lines"><div class="empty" id="none">No items yet. Scan a product or search by name.</div></div>
+
+    <div class="foot" id="step0">
+      <div class="total"><span id="count">Total</span><b id="sum">৳0</b></div>
+      <button class="big" id="toPay" disabled>Take payment <kbd>Enter</kbd></button>
+    </div>
+
+    <div class="foot" id="step1" hidden>
+      <div class="total"><span id="payNote">To pay</span><b id="payable">৳0</b></div>
+      <div class="row2">
+        <div><label for="discount">Discount (৳)</label><input id="discount" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
+        <div><label for="received">Cash received</label><input id="received" type="number" min="0" inputmode="numeric"></div>
+      </div>
+      <div class="pay" role="radiogroup" aria-label="How are they paying?">
+        <button role="radio" data-pay="cash" aria-checked="true">Cash <kbd>F7</kbd></button>
+        <button role="radio" data-pay="bkash" aria-checked="false">bKash <kbd>F8</kbd></button>
+        <button role="radio" data-pay="card" aria-checked="false">Card <kbd>F9</kbd></button>
+      </div>
+      <div id="trxBox" hidden><label for="trx">bKash transaction ID</label><input id="trx" autocomplete="off" spellcheck="false" maxlength="12" style="text-transform:uppercase"><p class="note">It cannot be checked while offline. Look at the customer's phone before you confirm.</p></div>
+      <div class="change" id="change" hidden><span id="changeLabel">Change to give</span><b id="changeValue"></b></div>
+      <p id="problem" role="alert"></p>
+      <div style="display:flex;gap:10px"><button class="quiet" id="backToItems">Back <kbd>Esc</kbd></button><button class="big" id="confirm">Confirm payment <kbd>Enter</kbd></button></div>
+      <p class="note">Returns, credit and new products need the internet. This sale is saved on this computer and sent to the shop when the connection is back.</p>
+    </div>
+
+    <div class="done" id="step2" hidden>
+      <h2>Sale saved</h2>
+      <p id="doneLine" style="margin:0;color:var(--ink2)"></p>
+      <div class="give" id="give" hidden>Change to give<b id="giveValue"></b></div>
+      <button class="big" id="next">Next customer <kbd>Enter</kbd></button>
+      <button class="quiet" id="reprint">Print the receipt again <kbd>P</kbd></button>
+    </div>
+  </section>
+</main>
+
+<script src="till-math.js"></script>
+<script>
+  const { totals, taka } = window.kcTillMath
+  const $ = (id) => document.getElementById(id)
+  let catalog = { items: [], tax: { on: false }, fetched_at: null }
+  let lines = []      // [{ variant_id, title, price, tax_rate, quantity }]
+  let found = []      // search results on screen
+  let at = 0          // the highlighted result
+  let step = 0
+  let payment = "cash"
+  let last = null     // the sale just saved, for "print again"
+
+  const sum = () => totals(lines, step === 1 ? $("discount").value : 0, catalog.tax)
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]))
+
+  function add(item) {
+    const line = lines.find((l) => l.variant_id === item.variant_id)
+    if (line) line.quantity++
+    else lines.push({ variant_id: item.variant_id, title: item.title + (item.variant_title ? " · " + item.variant_title : ""), price: item.price, tax_rate: item.tax_rate, quantity: 1 })
+    $("scan").value = ""; found = []; draw()
+  }
+  // an exact barcode or SKU goes straight into the sale; anything else lists products by name
+  function look(text) {
+    const q = text.trim()
+    if (!q) return
+    const code = catalog.items.filter((i) => i.barcode === q || i.sku === q)
+    if (code.length === 1) return add(code[0])
+    const words = q.toLowerCase().split(/\s+/)
+    found = catalog.items.filter((i) => words.every((w) => (i.title + " " + (i.variant_title || "")).toLowerCase().includes(w))).slice(0, 30)
+    at = 0
+    draw()
+  }
+
+  function draw() {
+    const t = sum()
+    const units = lines.reduce((n, l) => n + l.quantity, 0)
+    $("results").innerHTML = found.length
+      ? found.map((i, n) => `<button data-n="${n}" class="${n === at ? "at" : ""}"><span>${esc(i.title)}${i.variant_title ? " · " + esc(i.variant_title) : ""}<small>${esc(i.barcode || i.sku || "")}</small></span><b>${taka(i.price)}</b></button>`).join("")
+      : $("scan").value.trim() ? `<div class="empty">No product matches. Check the spelling, or scan the pack.</div>` : `<div class="empty">Scan a barcode. To search, type a name and press Enter.</div>`
+    $("none").hidden = lines.length > 0
+    for (const el of [...$("lines").querySelectorAll(".line")]) el.remove()
+    $("lines").insertAdjacentHTML("beforeend", lines.map((l, n) => `<div class="line"><p>${esc(l.title)}<br><small>${taka(l.price)} each</small></p>
+      <div class="qty"${step ? " hidden" : ""}><button data-less="${n}" aria-label="One fewer ${esc(l.title)}">−</button><span>${l.quantity}</span><button data-more="${n}" aria-label="One more ${esc(l.title)}">+</button></div><b>${taka(l.price * l.quantity)}</b></div>`).join(""))
+    $("count").textContent = units ? `${units} item${units === 1 ? "" : "s"}` : "Total"
+    $("sum").textContent = taka(t.items)
+    $("toPay").disabled = !lines.length
+    for (const n of [0, 1, 2]) $("step" + n).hidden = step !== n
+    if (step === 1) {
+      $("payable").textContent = taka(t.payable)
+      $("payNote").textContent = "To pay" + (t.discount ? ` · ${taka(t.items)} − ${taka(t.discount)}` : "") + (t.tax ? (catalog.tax.included ? ` · includes ${catalog.tax.name} ${taka(t.tax)}` : ` · + ${catalog.tax.name} ${taka(t.tax)}`) : "")
+      const cash = payment === "cash"
+      $("received").parentElement.style.visibility = cash ? "visible" : "hidden"
+      $("trxBox").hidden = payment !== "bkash"
+      const got = $("received").value
+      const change = Math.round((Number(got) - t.payable) * 100) / 100
+      $("change").hidden = !(cash && got !== "")
+      $("change").classList.toggle("short", change < 0)
+      $("changeLabel").textContent = change < 0 ? "Still to pay" : "Change to give"
+      $("changeValue").textContent = taka(Math.abs(change))
+      for (const b of document.querySelectorAll("[data-pay]")) b.setAttribute("aria-checked", String(b.dataset.pay === payment))
+      $("confirm").disabled = blocked()
+    }
+  }
+  const blocked = () => {
+    const t = sum()
+    const d = $("discount").value
+    if (d !== "" && (!Number.isInteger(Number(d)) || Number(d) < 0 || Number(d) > t.items)) return "The discount is whole taka, and not more than the sale."
+    if (payment === "cash" && $("received").value !== "" && Number($("received").value) < t.payable) return "The cash received is less than the total."
+    return ""
+  }
+  const go = (n) => { step = n; $("problem").textContent = ""; draw(); (n === 0 ? $("scan") : n === 1 ? (payment === "cash" ? $("received") : payment === "bkash" ? $("trx") : $("confirm")) : $("next")).focus() }
+
+  async function confirm() {
+    const why = blocked()
+    if (why) { $("problem").textContent = why; return }
+    const t = sum()
+    $("confirm").disabled = true
+    const got = payment === "cash" && $("received").value !== "" ? Number($("received").value) : null
+    const r = await window.kcTill.sell({
+      items: lines.map((l) => ({ variant_id: l.variant_id, quantity: l.quantity, unit_price: l.price, title: l.title, tax_rate: l.tax_rate })),
+      discount: t.discount, payment, transaction_id: payment === "bkash" ? $("trx").value.trim().toUpperCase() : null,
+      payable: t.payable, tax: t.tax, received: got,
+    })
+    if (r.error) { $("problem").textContent = r.error; $("confirm").disabled = false; return }
+    last = r.receipt_no
+    $("doneLine").textContent = `Receipt ${r.receipt_no} · ${taka(t.payable)} by ${{ cash: "cash", bkash: "bKash", card: "card" }[payment]}`
+    const change = got === null ? 0 : Math.round((got - t.payable) * 100) / 100
+    $("give").hidden = !(change > 0); $("giveValue").textContent = taka(change)
+    go(2)
+  }
+  function nextCustomer() { lines = []; found = []; payment = "cash"; for (const id of ["discount", "received", "trx", "scan"]) $(id).value = ""; go(0) }
+
+  /* ---------- clicks ---------- */
+  $("results").addEventListener("click", (e) => { const b = e.target.closest("[data-n]"); if (b) add(found[Number(b.dataset.n)]) })
+  $("lines").addEventListener("click", (e) => {
+    const less = e.target.closest("[data-less]"), more = e.target.closest("[data-more]")
+    if (less) { const l = lines[Number(less.dataset.less)]; if (--l.quantity < 1) lines.splice(Number(less.dataset.less), 1); draw() }
+    if (more) { lines[Number(more.dataset.more)].quantity++; draw() }
+  })
+  $("toPay").addEventListener("click", () => go(1))
+  $("backToItems").addEventListener("click", () => go(0))
+  $("confirm").addEventListener("click", confirm)
+  $("next").addEventListener("click", nextCustomer)
+  $("reprint").addEventListener("click", () => last && window.kcTill.reprint(last))
+  $("back").addEventListener("click", () => window.kcTill.online())
+  for (const b of document.querySelectorAll("[data-pay]")) b.addEventListener("click", () => { payment = b.dataset.pay; go(1) })
+  for (const id of ["discount", "received", "trx"]) $(id).addEventListener("input", () => { $("problem").textContent = ""; draw() })
+  $("scan").addEventListener("input", () => { if (!$("scan").value.trim()) { found = []; draw() } })
+
+  /* ---------- keys: the same ones as the full till ---------- */
+  window.addEventListener("keydown", (e) => {
+    const inScan = e.target === $("scan")
+    if (e.key === "Enter") {
+      e.preventDefault()
+      if (step === 0) { if (inScan && $("scan").value.trim()) { if (found.length && found[at]) add(found[at]); else look($("scan").value) } else if (lines.length) go(1) }
+      else if (step === 1) confirm()
+      else nextCustomer()
+    } else if (e.key === "F2") { e.preventDefault(); if (step === 0 && lines.length) go(1); else if (step === 1) confirm(); else if (step === 2) nextCustomer() }
+    else if (e.key === "Escape") { if (step === 1) go(0); else if (step === 0) { $("scan").value = ""; found = []; draw() } }
+    else if (step === 0 && found.length && (e.key === "ArrowDown" || e.key === "ArrowUp")) { e.preventDefault(); at = Math.max(0, Math.min(found.length - 1, at + (e.key === "ArrowDown" ? 1 : -1))); draw() }
+    else if (step === 0 && inScan && !$("scan").value && lines.length && ["+", "=", "-"].includes(e.key)) { e.preventDefault(); const l = lines[lines.length - 1]; l.quantity += e.key === "-" ? -1 : 1; if (l.quantity < 1) lines.pop(); draw() }
+    else if (step === 1 && ["F7", "F8", "F9"].includes(e.key)) { e.preventDefault(); payment = ["cash", "bkash", "card"][["F7", "F8", "F9"].indexOf(e.key)]; go(1) }
+    else if (step === 2 && e.key.toLowerCase() === "p" && last) window.kcTill.reprint(last)
+    else if (step === 0 && !inScan && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) $("scan").focus()
+  })
+
+  /* ---------- the connection and the waiting sales ---------- */
+  function status(s) {
+    $("bar").classList.toggle("online", s.online)
+    $("state").textContent = s.online ? "Internet is back" : "Offline till"
+    const n = s.pending
+    $("waiting").textContent = n ? `${n} sale${n === 1 ? "" : "s"} waiting to be sent to the shop${s.problem ? ". " + s.problem : ""}` : s.online ? "Every sale has been sent." : "The internet is down. Sales are saved on this computer."
+    $("back").hidden = !s.online
+  }
+  window.kcTill.onStatus(status)
+  window.kcTill.load().then((r) => {
+    catalog = r.catalog || catalog
+    const when = catalog.fetched_at ? new Date(catalog.fetched_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : null
+    $("catalogNote").textContent = when ? `${catalog.items.length} products, with prices as they were on ${when}.` : "No product list has been saved on this computer yet. Open the full till once while online."
+    status(r.status)
+    draw()
+    $("scan").focus()
+  })
+</script>
+</body></html>

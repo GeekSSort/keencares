@@ -67,3 +67,18 @@ export type CashClosingEditBodyType = z.infer<typeof CashClosingEditBody>
 // money a customer pays towards what they owe
 export const DueCollectBody = z.object({ phone: z.string().trim().min(6).max(20), amount: z.number().positive("Enter the amount").max(100000000), by: z.enum(COUNTER_PAYMENTS) })
 export type DueCollectBodyType = z.infer<typeof DueCollectBody>
+
+// sales made at the counter while the internet was down, sent by the desktop app when it is back
+export const OfflineSalesBody = z.object({
+  sales: z.array(z.object({
+    offline_id: z.string().uuid(),
+    receipt_no: z.string().regex(/^OFF-[0-9-]{3,20}$/),
+    sold_at: z.string().datetime(),
+    items: z.array(z.object({ variant_id: z.string().min(1), quantity: z.number().int().min(1).max(999), unit_price: z.number().min(0).max(10000000) })).min(1).max(100),
+    discount: z.number().int().min(0).max(10000000).nullish(),
+    payment: z.enum(COUNTER_PAYMENTS),
+    transaction_id: z.string().trim().max(40).nullish(),
+    payable: z.number().min(0).max(100000000),
+  })).min(1).max(50),
+})
+export type OfflineSalesBodyType = z.infer<typeof OfflineSalesBody>

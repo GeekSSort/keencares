@@ -125,9 +125,28 @@ test.describe("Shop books @upgrade", () => {
     await post(request, "/admin/kc/counter/cost", { variant_id: variant, cost: COST })
   })
 
+  test("a sale made offline is booked at what was charged, and never twice", async ({ request }) => {
+    const cashBefore = (await drawer(request)).cash_sales
+    const stockBefore = (await shelf(request)).stocked
+    // sold on the counter PC while the internet was down: 2 pieces at 10 under today's price, less a 15 taka discount
+    const sale = { offline_id: crypto.randomUUID(), receipt_no: `OFF-990101-${Date.now() % 100000}`, sold_at: new Date().toISOString(), items: [{ variant_id: variant, quantity: 2, unit_price: PRICE - 10 }], discount: 15, payment: "cash", payable: 2 * (PRICE - 10) - 15 }
+    const [first] = (await post(request, "/admin/kc/counter/offline", { sales: [sale] })).results
+    expect(first.error).toBeUndefined()
+    expect(first.status).toBe("synced")
+    expect(first.total).toBe(sale.payable)
+    // the desktop app sends it again after a dropped connection: the same order comes back, nothing new is made
+    const [again] = (await post(request, "/admin/kc/counter/offline", { sales: [sale] })).results
+    expect(again.status).toBe("already")
+    expect(again.order_id).toBe(first.order_id)
+    expect((await shelf(request)).stocked).toBe(stockBefore - 2)
+    near((await drawer(request)).cash_sales - cashBefore, sale.payable)
+    // a return finds it by the number printed on the offline receipt
+    expect((await get(request, `/admin/kc/counter/returns?code=${sale.receipt_no}`)).id).toBe(first.order_id)
+  })
+
   test("the history has a line for each of these, and the month report downloads", async ({ request }) => {
     const kinds = (await get(request, "/admin/kc/activity?limit=200")).items.map((i: any) => i.kind)
-    for (const kind of ["product.add", "sale.discount", "sale.credit", "due.collect", "sale.return", "stock.writeoff", "stock.writeoff.undo", "purchase.add", "purchase.delete", "cost.change"]) expect(kinds, `history line "${kind}"`).toContain(kind)
+    for (const kind of ["product.add", "sale.discount", "sale.offline", "sale.credit", "due.collect", "sale.return", "stock.writeoff", "stock.writeoff.undo", "purchase.add", "purchase.delete", "cost.change"]) expect(kinds, `history line "${kind}"`).toContain(kind)
     const report = await request.get("/admin/kc/report")
     expect(report.status()).toBe(200)
     expect(report.headers()["content-type"]).toContain("text/csv")

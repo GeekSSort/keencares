@@ -23,7 +23,7 @@ export async function roleOf(container: MedusaContainer, userId: string): Promis
 export const forgetRole = (userId: string) => cache.delete(userId)
 
 // what a cashier may call: the till itself, in full...
-const TILL = /^\/admin\/kc\/(counter\/(items|sales|returns|barcode|customer|closing|dues)|print)(\/|$)/
+const TILL = /^\/admin\/kc\/(counter\/(items|sales|returns|barcode|customer|closing|dues|offline)|print)(\/|$)/
 // ...and the few things the admin screen needs to load, read-only
 const SHELL = /^\/admin\/(users\/me|product-categories|stores|notifications|feature-flags)(\/|$)/
 

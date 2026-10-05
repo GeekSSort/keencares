@@ -1,0 +1,28 @@
+{
+  "name": "keencares-desk",
+  "productName": "KeenCares",
+  "version": "0.1.0",
+  "description": "The KeenCares admin as a desktop app: the till at the counter, the dashboard for the owner.",
+  "author": "KeenCares",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "check": "node till-math.check.js && node --check main.js && node --check preload.js && node --check rehearse.js",
+    "rehearse": "rm -rf .rehearse && KC_REHEARSE=sell electron . --user-data-dir=.rehearse && KC_REHEARSE=sync electron . --user-data-dir=.rehearse",
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:win": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.keencares.desk",
+    "files": ["main.js", "preload.js", "till-math.js", "setup.html", "offline.html", "till.html", "assets/**"],
+    "directories": { "output": "dist", "buildResources": "assets" },
+    "mac": { "target": ["dmg"], "icon": "assets/icon.png", "category": "public.app-category.business" },
+    "win": { "target": ["nsis"], "icon": "assets/icon.png" },
+    "nsis": { "oneClick": true, "perMachine": false, "shortcutName": "KeenCares" }
+  }
+}

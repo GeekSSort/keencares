@@ -356,8 +356,12 @@ export type CounterSaleInput = {
   transaction_id?: string | null
   discount?: number | null
 }
-/** Set by the server from the login's role, never taken from the browser. */
-export type SaleLimits = { discount_max_percent?: number | null }
+/**
+ * Set by the server, never taken from the browser. `discount_max_percent` comes from the login's role.
+ * `offline` marks a sale that was already made at the counter while the internet was down (lib/offline.ts):
+ * the goods and the money have changed hands, so checks that would refuse it are skipped and it is tagged.
+ */
+export type SaleLimits = { discount_max_percent?: number | null; offline?: { id: string; receipt: string; sold_at: string; charged: number } }
 
 /** Rings up a counter sale: order placed, payment recorded, items handed over. Returns the order id. */
 export async function sellAtCounter(container: MedusaContainer, input: CounterSaleInput, staffId?: string, limits: SaleLimits = {}) {
@@ -382,7 +386,7 @@ async function ringUp(container: MedusaContainer, input: CounterSaleInput, staff
 
   // bKash: the sale is tied to the transaction the customer shows, so the money can be matched in the bKash statement
   const trx = (input.transaction_id || "").trim().toUpperCase()
-  if (methods.includes("bkash")) {
+  if (methods.includes("bkash") && !limits.offline) {
     if (!/^[A-Z0-9]{8,12}$/.test(trx)) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Enter the bKash transaction ID from the customer's payment message (letters and numbers, like AGK7X2L9QP)")
     // one payment pays for one sale: an ID that was already used is refused
     const { data: recent } = await query.graph({
@@ -416,7 +420,7 @@ async function ringUp(container: MedusaContainer, input: CounterSaleInput, staff
       items: input.items,
       promo_codes: input.promo_code ? [input.promo_code.trim().toUpperCase()] : undefined,
       // copied onto the order: tells the order.placed subscriber and the order desk to leave this one alone
-      metadata: { kc_channel: COUNTER, kc_confirmation: "confirmed", kc_confirmed_by: "staff", kc_payment: "prepaid", kc_counter_payment: input.payment, kc_counter_trx: methods.includes("bkash") ? trx : null, kc_counter_discount: input.discount || null, kc_staff: staffId || null, kc_phone: phone },
+      metadata: { kc_channel: COUNTER, kc_confirmation: "confirmed", kc_confirmed_by: "staff", kc_payment: "prepaid", kc_counter_payment: input.payment, kc_counter_trx: methods.includes("bkash") ? trx : null, kc_counter_discount: input.discount || null, kc_staff: staffId || null, kc_phone: phone, ...(limits.offline ? { kc_offline: limits.offline } : {}) },
     } as any,
   })
 
@@ -424,9 +428,10 @@ async function ringUp(container: MedusaContainer, input: CounterSaleInput, staff
   // It then flows into the order like any discount: the receipt, later refunds and profit all see the reduced price.
   if (input.discount) {
     // a line is worth its price times quantity, less what a promo code already took off (totals are not stored on a cart)
-    const { data: priced } = await query.graph({ entity: "cart", fields: ["id", "items.id", "items.unit_price", "items.quantity", "items.adjustments.amount"], filters: { id: cart.id } })
+    const { data: priced } = await query.graph({ entity: "cart", fields: ["id", "items.id", "items.unit_price", "items.quantity", "items.is_tax_inclusive", "items.adjustments.amount"], filters: { id: cart.id } })
     const lines = (((priced[0] as any)?.items || []) as any[]).map((i) => ({
       id: i.id as string,
+      inclusive: !!i.is_tax_inclusive,
       total: Number(i.unit_price) * Number(i.quantity) - ((i.adjustments || []) as any[]).reduce((t, x) => t + Number(x.amount || 0), 0),
     }))
     if (!lines.length || lines.some((l) => !Number.isFinite(l.total))) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "Could not work out the sale total for the discount. The sale was not made.")
@@ -436,7 +441,9 @@ async function ringUp(container: MedusaContainer, input: CounterSaleInput, staff
       throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `This login can give up to ${limits.discount_max_percent}% off (৳${maxDiscount(worth, limits.discount_max_percent)} on this sale). Ask the owner for more.`)
     const shares = spreadDiscount(lines.map((l) => l.total), input.discount)
     await container.resolve(Modules.CART).addLineItemAdjustments(
-      lines.map((l, i) => ({ item_id: l.id, amount: shares[i], code: "COUNTER", description: "Discount at the counter" })).filter((a) => a.amount > 0) as any
+      // When shelf prices include the tax, so does the discount: ৳15 off means the customer pays ৳15 less.
+      // Without this flag the tax is added to the discount and ৳15 takes ৳17.25 off at 15% VAT.
+      lines.map((l, i) => ({ item_id: l.id, amount: shares[i], code: "COUNTER", description: "Discount at the counter", is_tax_inclusive: l.inclusive })).filter((a) => a.amount > 0) as any
     )
   }
 
@@ -612,9 +619,23 @@ const RETURN_FIELDS = [
   "payment_collections.payments.refunds.amount",
 ]
 
+/** A receipt printed while the till was offline ("OFF-261005-1406-3") -> the order it became when it was sent to the server. */
+async function offlineReceipt(container: MedusaContainer, code: string) {
+  const receipt = code.trim().toUpperCase()
+  if (!/^OFF-[0-9-]+$/.test(receipt)) return null
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "order", fields: ["id", "display_id", "metadata"], filters: { created_at: { $gte: dhakaMidnight(120) } } as any,
+    // ponytail: scans four months of orders for the offline receipt number; fine to a few thousand
+    pagination: { take: 10000, order: { created_at: "DESC" } },
+  })
+  const found = (data as any[]).find((o) => o.metadata?.kc_offline?.receipt === receipt)
+  if (!found) throw new MedusaError(MedusaError.Types.NOT_FOUND, `No sale has the offline receipt ${receipt}. If it was made today, it may not have been sent to the server yet.`)
+  return found.display_id as number
+}
+
 /** The order a scanned receipt belongs to, with what can still be brought back and what each piece refunds. */
 export async function findReturnOrder(container: MedusaContainer, code: string) {
-  const display_id = receiptNumber(code)
+  const display_id = (await offlineReceipt(container, code)) ?? receiptNumber(code)
   if (!display_id) throw new MedusaError(MedusaError.Types.INVALID_DATA, "That is not a receipt number. Scan the barcode on the receipt, or type the number (KC-209).")
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({ entity: "order", fields: RETURN_FIELDS, filters: { display_id } as any })

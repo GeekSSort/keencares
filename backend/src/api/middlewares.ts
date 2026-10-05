@@ -8,7 +8,7 @@ import { ExpenseBody } from "./admin/kc/expenses/validators"
 import { PopupBody, PopupUpdateBody } from "./admin/kc/popups/validators"
 import { BundleBody } from "./admin/kc/bundles/validators"
 import { PostBody, PostUpdateBody } from "./admin/blog-posts/validators"
-import { BarcodeBody, CashClosingBody, CashClosingEditBody, CostBody, CounterPaymentEditBody, CounterReturnBody, CounterSaleBody, DueCollectBody, ExpiryBody, PriceBody, StockBody } from "./admin/kc/counter/validators"
+import { BarcodeBody, CashClosingBody, CashClosingEditBody, CostBody, CounterPaymentEditBody, CounterReturnBody, CounterSaleBody, DueCollectBody, ExpiryBody, OfflineSalesBody, PriceBody, StockBody } from "./admin/kc/counter/validators"
 import { PurchaseBody, PurchaseEditBody, PurchasePayBody, SupplierPayBody } from "./admin/kc/purchases/validators"
 import { RulesBody } from "./admin/kc/rules/validators"
 import { StaffRoleBody } from "./admin/kc/staff/validators"
@@ -34,6 +34,7 @@ export default defineMiddlewares({
     { matcher: "/admin/kc/staff/:id", method: "POST", middlewares: [validateAndTransformBody(StaffRoleBody)] },
     { matcher: "/admin/kc/writeoffs", method: "POST", middlewares: [validateAndTransformBody(WriteOffBody)] },
     { matcher: "/admin/kc/rules", method: "POST", middlewares: [validateAndTransformBody(RulesBody)] },
+    { matcher: "/admin/kc/counter/offline", method: "POST", middlewares: [validateAndTransformBody(OfflineSalesBody)] },
     { matcher: "/admin/kc/counter/dues", method: "POST", middlewares: [validateAndTransformBody(DueCollectBody)] },
     { matcher: "/admin/kc/tax", method: "POST", middlewares: [validateAndTransformBody(TaxBody)] },
     { matcher: "/admin/kc/tax/products", method: "POST", middlewares: [validateAndTransformBody(ProductTaxBody)] },

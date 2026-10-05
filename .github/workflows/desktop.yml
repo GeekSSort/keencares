@@ -1,0 +1,28 @@
+name: Desktop app
+# Builds the desktop app (desktop/) for Windows and Mac. It never runs by itself on a push to main: start it by
+# hand from the Actions tab, or push a tag like desktop-v0.1.0. The installers are attached to the run.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["desktop-v*"]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, script: "dist:win", files: "desktop/dist/*.exe" }
+          - { os: macos-latest, script: "dist:mac", files: "desktop/dist/*.dmg" }
+    runs-on: ${{ matrix.os }}
+    defaults: { run: { working-directory: desktop } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
+      - run: npm ci
+      # unsigned for now: no certificate is configured (see desktop/README.md, "Not done yet")
+      - run: npm run ${{ matrix.script }}
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+      - uses: actions/upload-artifact@v4
+        with: { name: "keencares-desktop-${{ matrix.os }}", path: "${{ matrix.files }}", if-no-files-found: error }
