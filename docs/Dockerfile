@@ -10,6 +10,14 @@ RUN npm run build
 
 FROM caddy:2-alpine
 COPY --from=build /repo/docs/.vitepress/dist /srv
+# the sign-in page lives outside /srv, with its own copies of the logo and the two typefaces
+COPY docs/login /login
+COPY docs/public/logo.svg docs/public/logo-dark.svg docs/public/icon.svg /login/
+COPY --from=build \
+  /repo/docs/node_modules/@fontsource-variable/anek-bangla/files/anek-bangla-latin-wdth-normal.woff2 \
+  /repo/docs/node_modules/@fontsource/hind-siliguri/files/hind-siliguri-latin-400-normal.woff2 \
+  /repo/docs/node_modules/@fontsource/hind-siliguri/files/hind-siliguri-latin-600-normal.woff2 \
+  /login/fonts/
 COPY docs/Caddyfile /etc/caddy/Caddyfile
-# Caddy wants the password hashed. Hashing it at start lets .env hold the plain one. No password, no site.
-CMD ["sh", "-c", ": \"${DOCS_PASSWORD:?Set DOCS_PASSWORD in .env}\" && export DOCS_HASH=\"$(caddy hash-password --plaintext \"$DOCS_PASSWORD\")\" && exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile"]
+COPY docs/start.sh /start.sh
+CMD ["/start.sh"]

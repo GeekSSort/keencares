@@ -1,10 +1,44 @@
 # The docs site inside its container: static files, one login for everything.
+# The login is our own page (docs/login) rather than the browser's password box, which cannot be styled.
+# The page sends the name and password to /_auth; a right answer gets a cookie, and only that cookie opens the docs.
+# DOCS_LOGIN and DOCS_TOKEN are worked out from DOCS_USER and DOCS_PASSWORD when the container starts (docs/start.sh).
 :80 {
 	encode zstd gzip
-	basic_auth {
-		{$DOCS_USER:keencares} {$DOCS_HASH}
+
+	# the sign-in page, its logo and fonts: the only files open to everyone
+	handle_path /_login/* {
+		root * /login
+		header Cache-Control "no-cache"
+		file_server
 	}
-	root * /srv
-	try_files {path} {path}.html {path}/index.html
-	file_server
+
+	@right {
+		path /_auth
+		header X-Docs-Login {$DOCS_LOGIN}
+	}
+	handle @right {
+		header Set-Cookie "kc_docs={$DOCS_TOKEN}; Path=/; Max-Age=2592000; HttpOnly; SameSite=Lax"
+		respond 204
+	}
+	handle /_auth {
+		respond 401
+	}
+
+	handle /_logout {
+		header Set-Cookie "kc_docs=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax"
+		redir * /_login/ 302
+	}
+
+	@in header_regexp Cookie (^|;\s*)kc_docs={$DOCS_TOKEN}(;|$)
+	handle @in {
+		root * /srv
+		try_files {path} {path}.html {path}/index.html
+		file_server
+	}
+
+	# everyone else is sent to sign in, and brought back to the page they asked for
+	handle {
+		header Cache-Control "no-store"
+		redir * /_login/?next={http.request.uri_escaped} 302
+	}
 }
