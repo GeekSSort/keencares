@@ -46,7 +46,7 @@ jobs:
       - name: Send the code and deploy
         run: |
           set -o pipefail
-          git archive --format=tar.gz HEAD -- . ':(exclude)mobile' ':(exclude)docs' \
+          git archive --format=tar.gz HEAD -- . ':(exclude)mobile' \
             | ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
                   -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
                   "$VPS_USER@$VPS_HOST" "$(git rev-parse HEAD)"
