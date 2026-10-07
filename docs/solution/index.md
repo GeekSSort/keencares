@@ -37,7 +37,6 @@ This page lists everything in these docs. Start with the part you care about.
 | Page | What you will find |
 |---|---|
 | [The pitch](/) | The whole idea in ten slides |
-| [Case study](/case-study) | The old Shopify store beside the new system, and what changed |
 | [Screenshots](/screenshots) | Every screen of the website, the admin, the desktop app and the mobile app |
 
 ## For developers

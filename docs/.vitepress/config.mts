@@ -22,7 +22,6 @@ export default withMermaid(defineConfig({
     siteTitle: false,
     nav: [
       { text: "Contents", link: "/solution/" },
-      { text: "Case study", link: "/case-study" },
       { text: "Screenshots", link: "/screenshots" },
       { text: "Set up and run", link: "/guide/run-locally" },
       { text: "Developers", link: "/guide/architecture" },
@@ -44,7 +43,6 @@ export default withMermaid(defineConfig({
           { text: "What is left", link: "/solution/whats-left" },
         ],
       },
-      { text: "Case study", link: "/case-study" },
       { text: "Screenshots", link: "/screenshots" },
       {
         text: "Set up and run",
