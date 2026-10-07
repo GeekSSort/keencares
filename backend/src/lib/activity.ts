@@ -6,7 +6,8 @@ import { purchaseFacts } from "./purchases"
 import { kc } from "./reviews"
 
 const names = new Map<string, string>()
-async function actorName(container: MedusaContainer, userId?: string) {
+/** The login's e-mail for a user id, cached; "someone" when it cannot be read. Also used to sign loyalty ledger rows. */
+export async function actorName(container: MedusaContainer, userId?: string) {
   if (!userId) return "someone"
   if (!names.has(userId)) {
     const user = await container.resolve(Modules.USER).retrieveUser(userId, { select: ["id", "email"] }).catch(() => null)
@@ -50,7 +51,7 @@ export const HISTORY_GROUPS: Record<string, string[]> = {
   sales: ["sale.", "due.", "closing."],
   stock: ["stock.", "cost.", "price.", "expiry.", "product."],
   buying: ["purchase.", "supplier.", "expense."],
-  customers: ["crm."],
+  customers: ["crm.", "loyalty."],
   settings: ["rules.", "staff.", "tax.", "medusa."],
 }
 

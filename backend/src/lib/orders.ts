@@ -7,6 +7,7 @@ import {
   markOrderFulfillmentAsDeliveredWorkflow,
 } from "@medusajs/medusa/core-flows"
 import { normalizeBdPhone } from "./bd"
+import { awardForOrder } from "./loyalty"
 
 export const COD_PROVIDER = "pp_system_default"
 
@@ -97,5 +98,11 @@ export async function markDelivered(container: MedusaContainer, o: KcOrder) {
     } catch (e: any) {
       logger.warn(`[kc] capture ${p.id} on delivery failed: ${e.message}`)
     }
+  }
+  try {
+    await awardForOrder(container, o)
+  } catch (e: any) {
+    // the job kc-loyalty-backfill picks up anything missed here
+    logger.warn(`[kc] loyalty award for ${o.display_id || o.id} failed: ${e.message}`)
   }
 }

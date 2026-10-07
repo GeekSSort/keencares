@@ -11,13 +11,14 @@ import { useTransition } from "react"
 const LINKS = [
   { href: "/account", en: "Overview", bn: "একনজরে", icon: "home" as IconName, testid: "overview-link" },
   { href: "/account/shelf", en: "Your shelf", bn: "আপনার শেলফ", icon: "pill" as IconName, testid: "shelf-link" },
+  { href: "/account/loyalty", en: "Loyalty points", bn: "লয়ালটি পয়েন্ট", icon: "gift" as IconName, testid: "loyalty-link" },
   { href: "/account/orders", en: "Orders", bn: "অর্ডার", icon: "box" as IconName, testid: "orders-link" },
   { href: "/account/addresses", en: "Addresses", bn: "ঠিকানা", icon: "pin" as IconName, testid: "addresses-link" },
   { href: "/account/profile", en: "Profile", bn: "প্রোফাইল", icon: "user" as IconName, testid: "profile-link" },
 ]
 
 /** Pills that scroll sideways on phones, a sticky list on desktop. */
-const AccountNav = ({ customer }: { customer: HttpTypes.StoreCustomer | null }) => {
+const AccountNav = ({ customer: _customer }: { customer: HttpTypes.StoreCustomer | null }) => {
   const t = useT()
   const route = usePathname()
   const { countryCode } = useParams() as { countryCode: string }

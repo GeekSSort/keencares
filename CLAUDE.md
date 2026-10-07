@@ -215,6 +215,14 @@ Without keys, SMS and e-mail are **logged**, not sent. Look for `[sms:dev]`, `[e
 - What is sent: a new website order (subscriber `order-telegram.ts`; counter sales are left out, there are dozens a day), a support ticket, the day's closing (with the owner's SMS, in the closing route) and a summary at 9 am Dhaka (job `owner-morning`). A new kind of message is a function in `TG` plus one `tellOwner()` call.
 - The bot only writes to the chat ids in `.env` and answers nobody. `yarn telegram-chat` lists who has pressed Start, and sends a test message once the id is set. `e2e/run.sh` blanks both settings so test orders never reach him.
 
+## Loyalty points
+- Admin **Loyalty** (`backend/src/admin/routes/loyalty`, model `kc_loyalty_entry`, `lib/loyalty.ts`, API `/admin/kc/loyalty`): customers earn points when an order is **delivered** — the moment the sale is real, so fake COD orders never earn — and redeem the whole balance for a **single-use voucher**: a Medusa promotion (code `KCL-…`, `limit: 1`) typed into the bag, checkout, or the till.
+- The customer is the **mobile number** (the `lib/refills.ts` rule): website, guest and counter orders of one person share one balance. The ledger is append-only; a balance is the sum of its rows.
+- The award is called in `markDelivered()` (`lib/orders.ts`), so counter sales earn at once and website orders on delivery; the job `kc-loyalty-backfill` (every 30 min) awards any delivered order that has no row yet. Orders delivered before `settings.since` earn nothing.
+- Redemption creates the promotion first, then the ledger row — a failure can never take points without giving a code. Website: `GET /store/kc/loyalty` and `POST /store/kc/loyalty/redeem` (need a signed-in customer; middleware `authenticate("customer", …)` in `api/middlewares.ts`). Till: `GET/POST /admin/kc/counter/loyalty` (in `TILL`), code goes into the sale's `promo_code`.
+- Settings are `store.metadata.kc_loyalty` (`on`, `earn_per_taka`, `point_taka`, `min_redeem`, `since`), changed on the Loyalty page and recorded in History. Manual adjustments (+/− points with a note) are owner-only and recorded too. Returns do not take points back automatically; the owner adjusts by hand.
+- The storefront page is `app/[countryCode]/(main)/account/@dashboard/loyalty` (nav link in `modules/account/components/account-nav`); data actions in `lib/data/loyalty.ts`. The native app does not show points yet.
+
 ## History (who changed what)
 - Admin **History** (`backend/src/admin/routes/history`, `GET /admin/kc/activity`, owner only) lists every change with the time and the login that made it. Model `kc_activity`; rows are only ever added.
 - A route that corrects, deletes or changes something calls `record(req, kind, title, detail)` from `lib/activity.ts` after the change, with the old and new value in `detail`. It never throws. A new edit or delete route needs this call.

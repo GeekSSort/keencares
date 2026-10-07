@@ -114,7 +114,7 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
       <div className="content-container grid grid-cols-1 gap-0 pb-2 small:grid-cols-12 small:gap-14 small:py-8" data-testid="product-container">
         {/* phones: edge-to-edge photos under the floating bar */}
         <div className="-mx-4 self-start xsmall:-mx-6 small:sticky small:top-[160px] small:col-span-6 small:mx-0">
-          <MediaGallery images={images} videos={videos} tint={theme.tint} badge={pct > 0 ? `−${pct}%` : null} title={product.title} />
+          <MediaGallery images={images} videos={videos} tint={theme.tint} badge={pct > 0 ? t(`${pct}% Off`, `${pct}% ছাড়`) : null} title={product.title} />
         </div>
 
         {/* phones: a white sheet that slides up over the bottom of the gallery */}

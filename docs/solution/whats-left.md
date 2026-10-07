@@ -10,7 +10,7 @@ Almost everything described in these docs is built and running. This is the hone
 ## Small gaps
 
 - **The abandoned-bag SMS** links to the bag, which only opens on the device that filled it. It needs a link that works anywhere.
-- **The shopping app** takes cash on delivery only. bKash and card payment, reviews, bundles, discount codes, dark mode and Bangla are still to come.
+- **The shopping app** takes cash on delivery only. bKash and card payment, reviews, bundles, discount codes, loyalty points, dark mode and Bangla are still to come.
 - **The desktop app** is installed by hand and does not update itself.
 - **The admin in Bangla** covers the till fully and other pages in part.
 

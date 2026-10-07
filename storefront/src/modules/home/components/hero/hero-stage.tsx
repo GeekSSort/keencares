@@ -1,10 +1,9 @@
 "use client"
 
 import { useLang, useT } from "@lib/i18n/client"
-import { CategoryTheme } from "@lib/util/category-theme"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon, IconName } from "@modules/common/icons/kc-icons"
-import { SITE, daysLabel, hoursLabel } from "@lib/site"
+import { SITE, hoursLabel } from "@lib/site"
 import QuickAdd from "@modules/products/components/quick-add"
 import Image from "next/image"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -290,7 +289,7 @@ function DealTile({ deal, className = "" }: { deal: DealTileData; className?: st
         <span className="relative aspect-square w-[44%] max-w-[180px] shrink-0 rounded-full border-2 border-blk-ink bg-white">
           <Image src={deal.thumbnail} alt={deal.title} fill sizes="180px" className="rounded-full object-contain p-[15%] mix-blend-multiply transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110" />
           <span className="absolute -right-2 -top-1 flex h-14 w-14 rotate-12 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-green text-white text-[16px] font-black leading-none">
-            −{deal.percent}%
+            {t(`${deal.percent}% Off`, `${deal.percent}% ছাড়`)}
           </span>
         </span>
         <span className="min-w-0">

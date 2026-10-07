@@ -11,7 +11,7 @@ import { addCustomerAddress } from "@lib/data/customer"
 import { useT } from "@lib/i18n/client"
 
 const AddAddress = ({
-  region,
+  region: _region,
   addresses,
 }: {
   region: HttpTypes.StoreRegion

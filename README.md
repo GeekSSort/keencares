@@ -232,6 +232,7 @@ Built to feel like an app: a bottom tab bar, bottom sheets, a sticky buy bar, an
   - sign in with an SMS code, "forgot password" by SMS, and email sign-in for older accounts
   - order history with status and Buy again
   - addresses and profile
+- **Loyalty points:** earned when an order is delivered, and turned into a taka-off voucher code from the Loyalty page once the balance reaches the milestone. The counter takes them too.
 - **Help & policy pages:** About, Contact, FAQ, Delivery, Return & refund, Terms and Privacy. Each has a Bangla summary, a side menu and numbered sections. All the business details (phones, hours, address, delivery days, return windows) come from one file: `storefront/src/lib/site.ts`.
 - **Contact form:** creates a support ticket (`KC-T…`) and texts the customer the ticket number with a 72-hour reply promise.
 - **Footer:** contact cards (call, WhatsApp, e-mail, map), category links, help links and payment badges.
@@ -261,6 +262,7 @@ Built to feel like an app: a bottom tab bar, bottom sheets, a sticky buy bar, an
 - **Popups:** headline, text, picture, discount code, colour, trigger, pages and schedule, with a live preview.
 - **Reviews:** approve, hide or reply. Verified buyers are published automatically.
 - **Bundles:** pick products and set % off or a fixed price, with optional start and end dates.
+- **Loyalty:** the rules (points per taka spent, the point's worth, the redeem milestone), every customer's balance, and adding or taking points by hand.
 - **Blog:** Markdown editor with preview, cover image, tags, SEO fields, scheduled publishing.
 - **Product page details (on every product):**
   - origin, importer, net quantity, MRP, batch, expiry, refill days
@@ -821,7 +823,7 @@ Restore into an **empty** database, i.e. on a fresh server or after `docker comp
 - **Bangla / English switch** for the whole site.
 - **Tracking:** Meta Pixel + Conversions API, and Google Analytics 4.
 - **Abandoned-bag SMS** and refill reminders (consent is already collected at checkout).
-- **In the native app:** bKash / SSLCommerz payments, reviews, bundles, promo codes and dark mode.
+- **In the native app:** bKash / SSLCommerz payments, reviews, bundles, promo codes, loyalty points and dark mode.
 
 ---
 

@@ -1,0 +1,199 @@
+import { defineRouteConfig } from "@medusajs/admin-sdk"
+import { Gift } from "@medusajs/icons"
+import { Button, Container, Heading, Input, Label, Switch, Text, toast } from "@medusajs/ui"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Fragment, useState } from "react"
+import { Empty, LoadError, PageHead, RowsSkeleton } from "../../components/kc"
+import { taka } from "../../lib/kc"
+import { T, useT } from "../../lib/lang"
+import { sdk } from "../../lib/sdk"
+
+/*
+ * Loyalty points (Admin > Loyalty): the rules of the programme, every customer's balance, and a
+ * way to add or take points by hand. Points are earned automatically when an order is delivered;
+ * customers redeem them on the website or at the till for a single-use voucher code.
+ */
+
+type Settings = { on: boolean; earn_per_taka: number; point_taka: number; min_redeem: number; since: string }
+type Customer = { phone: string; name: string | null; points: number; value: number | null; last_at: string | null }
+type Entry = { id: string; kind: string; phone: string; points: number; taka: number | null; code: string | null; name: string | null; note: string | null; actor: string | null; created_at: string }
+type Data = { settings: Settings; summary: { customers: number; points: number; taka: number }; customers: Customer[]; recent: Entry[] }
+
+const KIND_LABEL: Record<string, { en: string; bn: string }> = {
+  earn: { en: "Earned", bn: "অর্জিত" },
+  redeem: { en: "Redeemed", bn: "খরচ" },
+  adjust: { en: "Adjusted", bn: "সমন্বয়" },
+}
+
+function SettingsForm({ initial }: { initial: Settings }) {
+  const tt = useT()
+  const qc = useQueryClient()
+  const [s, setS] = useState(initial)
+  const save = useMutation({
+    mutationFn: () => sdk.client.fetch("/admin/kc/loyalty", { method: "POST", body: s }),
+    onSuccess: () => {
+      toast.success(tt("Loyalty settings saved", "লয়ালটির নিয়ম সেভ হয়েছে"))
+      qc.invalidateQueries({ queryKey: ["kc-loyalty"] })
+    },
+    onError: (e: any) => toast.error(tt("Settings not saved", "নিয়ম সেভ হয়নি"), { description: e.message }),
+  })
+  const num = (v: string) => (v === "" ? NaN : Math.floor(Number(v)))
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-3">
+        <Switch checked={s.on} onCheckedChange={(on) => setS({ ...s, on })} />
+        <Label size="small" className="text-ui-fg-subtle"><T en="Give points for delivered orders" bn="ডেলিভারি হওয়া অর্ডারে পয়েন্ট দিন" /></Label>
+      </div>
+      <div className="grid grid-cols-2 gap-4 small:grid-cols-4">
+        <div className="space-y-1">
+          <Label size="small"><T en="Spend per point (৳)" bn="১ পয়েন্টে কত টাকা" /></Label>
+          <Input type="number" min={1} value={s.earn_per_taka} onChange={(e) => setS({ ...s, earn_per_taka: num(e.target.value) })} />
+          <Text size="xsmall" className="text-ui-fg-subtle"><T en="One point for every ৳100 of products" bn="প্রতি ৳১০০ কেনাকাটায় ১ পয়েন্ট" /></Text>
+        </div>
+        <div className="space-y-1">
+          <Label size="small"><T en="Point worth (৳)" bn="পয়েন্টের মূল্য (৳)" /></Label>
+          <Input type="number" min={1} value={s.point_taka} onChange={(e) => setS({ ...s, point_taka: num(e.target.value) })} />
+          <Text size="xsmall" className="text-ui-fg-subtle"><T en="When redeemed: 500 points = ৳500 at 1" bn="খরচের সময়: ১ হলে ৫০০ পয়েন্ট = ৳৫০০" /></Text>
+        </div>
+        <div className="space-y-1">
+          <Label size="small"><T en="Minimum to redeem" bn="খরচের সর্বনিম্ন পয়েন্ট" /></Label>
+          <Input type="number" min={0} value={s.min_redeem} onChange={(e) => setS({ ...s, min_redeem: num(e.target.value) })} />
+          <Text size="xsmall" className="text-ui-fg-subtle"><T en="The milestone a balance must reach" bn="এই পয়েন্ট হলেই ভাউচার নেওয়া যাবে" /></Text>
+        </div>
+        <div className="space-y-1">
+          <Label size="small"><T en="Points start from" bn="পয়েন্ট শুরু হবে" /></Label>
+          <Input type="date" value={s.since} onChange={(e) => setS({ ...s, since: e.target.value })} />
+          <Text size="xsmall" className="text-ui-fg-subtle"><T en="Orders delivered before this earn nothing" bn="এর আগে ডেলিভারি হওয়া অর্ডারে পয়েন্ট নয়" /></Text>
+        </div>
+      </div>
+      <Button size="small" disabled={save.isPending || !Number.isFinite(s.earn_per_taka) || !Number.isFinite(s.point_taka) || !Number.isFinite(s.min_redeem)} onClick={() => save.mutate()}>
+        {save.isPending ? tt("Saving", "সেভ হচ্ছে") : <T en="Save" bn="সেভ" />}
+      </Button>
+    </div>
+  )
+}
+
+function AdjustForm({ customer, onDone }: { customer: Customer; onDone: () => void }) {
+  const tt = useT()
+  const qc = useQueryClient()
+  const [points, setPoints] = useState("")
+  const [note, setNote] = useState("")
+  const adjust = useMutation({
+    mutationFn: () => sdk.client.fetch("/admin/kc/loyalty/adjust", { method: "POST", body: { phone: customer.phone, points: Math.floor(Number(points)), note: note.trim() } }),
+    onSuccess: () => {
+      toast.success(tt("Points adjusted", "পয়েন্ট সমন্বয় হয়েছে"))
+      qc.invalidateQueries({ queryKey: ["kc-loyalty"] })
+      onDone()
+    },
+    onError: (e: any) => toast.error(tt("Not adjusted", "সমন্বয় হয়নি"), { description: e.message }),
+  })
+  const n = Math.floor(Number(points))
+  const ok = Number.isFinite(n) && n !== 0 && Number.isInteger(n)
+  return (
+    <div className="flex flex-wrap items-end gap-2 rounded-xl bg-ui-bg-subtle p-3">
+      <div className="space-y-1">
+        <Label size="small"><T en="Points (+ to give, − to take)" bn="পয়েন্ট (+ দিন, − নিন)" /></Label>
+        <Input type="number" autoFocus value={points} onChange={(e) => setPoints(e.target.value)} placeholder="+50" className="w-28 tabular-nums" />
+      </div>
+      <div className="min-w-48 flex-1 space-y-1">
+        <Label size="small"><T en="Why" bn="কারণ" /></Label>
+        <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder={tt("Points for a purchase made offline", "অফলাইন কেনাকাটার পয়েন্ট")} />
+      </div>
+      <Button size="small" disabled={!ok || adjust.isPending} onClick={() => adjust.mutate()}>{adjust.isPending ? tt("Saving", "সেভ হচ্ছে") : <T en="Adjust" bn="সমন্বয়" />}</Button>
+      <Button size="small" variant="secondary" onClick={onDone}><T en="Cancel" bn="বাদ" /></Button>
+    </div>
+  )
+}
+
+export default function LoyaltyPage() {
+  const tt = useT()
+  const [q, setQ] = useState("")
+  const [adjusting, setAdjusting] = useState<string | null>(null)
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["kc-loyalty"], queryFn: () => sdk.client.fetch<Data>("/admin/kc/loyalty") })
+  const word = q.trim().toLowerCase()
+  const shown = (data?.customers || []).filter((c) => !word || c.phone.includes(word) || (c.name || "").toLowerCase().includes(word))
+  return (
+    <div className="space-y-4">
+      <PageHead
+        title={tt("Loyalty points", "লয়ালটি পয়েন্ট")}
+        hint={<T en="Customers earn points when an order is delivered, and redeem them for a voucher code worth taka off — on the website, or at the till." bn="অর্ডার ডেলিভারি হলে ক্রেতা পয়েন্ট পান, আর ওয়েবসাইট বা কাউন্টারে ভাউচার কোডে খরচ করতে পারেন।" />}
+      />
+      {isLoading ? <RowsSkeleton rows={6} /> : isError ? <LoadError what={tt("the loyalty points", "লয়ালটি পয়েন্ট")} onRetry={refetch} /> : !data ? null : (
+        <>
+          <Container className="p-6">
+            <Heading level="h2"><T en="Rules" bn="নিয়ম" /></Heading>
+            <div className="mt-4"><SettingsForm initial={data.settings} /></div>
+          </Container>
+          <Container className="p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <Heading level="h2"><T en="Balances" bn="ব্যালেন্স" /></Heading>
+              <Text size="small" className="tabular-nums text-ui-fg-subtle">
+                {data.summary.customers} <T en="customers hold" bn="জন ক্রেতার কাছে" /> {data.summary.points.toLocaleString("en-IN")} <T en="points worth" bn="পয়েন্ট, মূল্য" /> {taka(data.summary.taka)}
+              </Text>
+              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tt("Search phone or name", "নম্বর বা নাম খুঁজুন")} className="w-56" />
+            </div>
+            <div className="mt-4">
+              {!shown.length ? (
+                <Empty title={tt("No balances yet", "এখনো কোনো ব্যালেন্স নেই")} hint={tt("Points appear here when the first delivered order earns them.", "প্রথম ডেলিভারি হওয়া অর্ডারের পয়েন্ট এখানে আসবে।")} />
+              ) : (
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b text-left text-ui-fg-subtle">
+                      <th className="py-2 pr-3 font-normal"><T en="Customer" bn="ক্রেতা" /></th>
+                      <th className="py-2 pr-3 font-normal"><T en="Phone" bn="নম্বর" /></th>
+                      <th className="py-2 pr-3 text-right font-normal"><T en="Points" bn="পয়েন্ট" /></th>
+                      <th className="py-2 pr-3 text-right font-normal"><T en="Worth" bn="মূল্য" /></th>
+                      <th className="py-2" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shown.slice(0, 200).map((c) => (
+                      <Fragment key={c.phone}>
+                        <tr className="border-b border-ui-border-base/60">
+                          <td className="py-2 pr-3">{c.name || "—"}</td>
+                          <td className="py-2 pr-3 tabular-nums">{c.phone}</td>
+                          <td className="py-2 pr-3 text-right font-medium tabular-nums">{c.points.toLocaleString("en-IN")}</td>
+                          <td className="py-2 pr-3 text-right tabular-nums text-ui-fg-subtle">{c.value !== null ? taka(c.value) : <T en="under the milestone" bn="মাইলফলকের নিচে" />}</td>
+                          <td className="py-2 text-right">
+                            <Button size="small" variant="secondary" onClick={() => setAdjusting(adjusting === c.phone ? null : c.phone)}>
+                              {adjusting === c.phone ? <T en="Close" bn="বন্ধ" /> : <T en="Adjust" bn="সমন্বয়" />}
+                            </Button>
+                          </td>
+                        </tr>
+                        {adjusting === c.phone && (
+                          <tr>
+                            <td colSpan={5} className="py-2"><AdjustForm customer={c} onDone={() => setAdjusting(null)} /></td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </Container>
+          <Container className="p-6">
+            <Heading level="h2"><T en="Latest movements" bn="সাম্প্রতিক" /></Heading>
+            <div className="mt-4 space-y-2">
+              {!data.recent.length ? <Text size="small" className="text-ui-fg-subtle"><T en="Nothing yet." bn="এখনো কিছু নেই।" /></Text> : data.recent.map((e) => (
+                <div key={e.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-ui-border-base/40 pb-2 text-sm last:border-0">
+                  <span className={`txt-compact-small-plus w-20 shrink-0 ${e.points >= 0 ? "text-ui-fg-interactive" : "text-ui-fg-error"}`}>
+                    {e.points >= 0 ? "+" : "−"}{Math.abs(e.points)}
+                  </span>
+                  <span className="text-ui-fg-subtle">{tt(KIND_LABEL[e.kind]?.en || e.kind, KIND_LABEL[e.kind]?.bn || e.kind)}</span>
+                  <span className="tabular-nums">{e.phone}</span>
+                  {e.name && <span className="text-ui-fg-subtle">{e.name}</span>}
+                  {e.code && <span className="font-mono text-ui-fg-interactive">{e.code}</span>}
+                  {e.note && <span className="text-ui-fg-subtle">— {e.note}</span>}
+                  <span className="ml-auto text-xs tabular-nums text-ui-fg-subtle">{new Date(e.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
+                </div>
+              ))}
+            </div>
+          </Container>
+        </>
+      )}
+    </div>
+  )
+}
+
+export const config = defineRouteConfig({ label: "Loyalty", icon: Gift })

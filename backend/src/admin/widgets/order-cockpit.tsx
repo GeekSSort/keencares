@@ -4,7 +4,7 @@ import { ArrowUpRightMini, Check, Phone, TruckFast } from "@medusajs/icons"
 import { Badge, Button, Container, Input, Skeleton, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
-import { bookCourier, decide, getOrderKc, openPrint, RISK_COLOR, RISK_LABEL, syncCouriers, taka } from "../lib/kc"
+import { bookCourier, decide, getOrderKc, markDeliveredByHand, openPrint, RISK_COLOR, RISK_LABEL, syncCouriers, taka } from "../lib/kc"
 
 const STEPS = [
   { key: "placed", label: "Placed" },
@@ -81,9 +81,24 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
     onSuccess: (r) => { toast.success(r.changed ? "Status updated" : "No change from the courier yet"); refresh() },
     onError: (e: any) => toast.error("Could not reach the courier", { description: e?.message }),
   })
+  // marking delivered by hand: which courier it really was, and the tracking number from their panel
+  const [handOpen, setHandOpen] = useState(false)
+  const [handCourier, setHandCourier] = useState<"steadfast" | "pathao" | "other">("steadfast")
+  const [handOther, setHandOther] = useState("")
+  const [handTracking, setHandTracking] = useState("")
+  const deliverM = useMutation({
+    mutationFn: (v: { courier?: string; tracking?: string }) => markDeliveredByHand(order.id, v),
+    onSuccess: () => {
+      toast.success("Marked delivered. The customer got the thank-you SMS.")
+      setHandOpen(false); setHandOther(""); setHandTracking("")
+      refresh()
+    },
+    onError: (e: any) => toast.error("Could not mark it delivered", { description: e?.message }),
+  })
   const cancel = async () => {
     if (await prompt({ title: "Cancel this order?", description: "The customer gets an SMS saying it was cancelled.", confirmText: "Cancel order", cancelText: "Keep order" })) decideM.mutate("cancelled")
   }
+
 
   if (isError) {
     return (
@@ -126,9 +141,10 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
           <Text size="xsmall" className="text-ui-fg-subtle">{d.risk.reasons.join(" · ")}</Text>
           <Text size="xsmall" className="max-w-[65ch] text-ui-fg-subtle">The customer also got an SMS link. If they tap it, this step completes by itself.</Text>
           <Input size="small" placeholder="Note from the call (optional)" aria-label="Note from the call" value={note} onChange={(e) => setNote(e.target.value)} />
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button size="small" isLoading={decideM.isPending && decideM.variables === "confirmed"} onClick={() => decideM.mutate("confirmed")}><Check /> Customer confirmed</Button>
             <Button size="small" variant="secondary" isLoading={decideM.isPending && decideM.variables === "cancelled"} onClick={cancel}>Cancel order</Button>
+            <Button size="small" variant="secondary" isLoading={deliverM.isPending} onClick={() => setHandOpen(true)}>Delivered by hand</Button>
           </div>
         </div>
       ),
@@ -147,6 +163,7 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
                 <TruckFast /> Book {c === "steadfast" ? "Steadfast" : "Pathao"}
               </Button>
             ))}
+            <Button size="small" variant="secondary" isLoading={deliverM.isPending} onClick={() => setHandOpen(true)}>Delivered by hand</Button>
           </div>
           {none && <Text size="xsmall" className="text-ui-fg-muted">Add Steadfast or Pathao keys on the server to book from here.</Text>}
         </div>
@@ -165,6 +182,7 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
             <Button size="small" variant="secondary" onClick={() => openPrint("label", [order.id])}>Print label</Button>
             {d.courier?.tracking_url && <a href={d.courier.tracking_url} target="_blank" rel="noreferrer" className={`${linkButton} bg-ui-bg-base text-ui-fg-base shadow-buttons-neutral hover:bg-ui-bg-base-hover`}>Courier tracking <ArrowUpRightMini /></a>}
             <Button size="small" variant="secondary" isLoading={syncM.isPending} onClick={() => syncM.mutate()}>Check status now</Button>
+            <Button size="small" variant="secondary" isLoading={deliverM.isPending} onClick={() => setHandOpen(true)}>Delivered by hand</Button>
           </div>
           <Text size="xsmall" className="max-w-[65ch] text-ui-fg-muted">Checked automatically every 30 minutes. When it's delivered, the cash is recorded and {first} gets a thank-you SMS.</Text>
         </div>
@@ -209,6 +227,39 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
           <p className="mb-2 text-[16px] font-semibold tracking-tight text-ui-fg-base">{next.title}</p>
           {next.body}
         </div>
+        {handOpen && !["cancelled", "delivered"].includes(d.stage) && (
+          <div className="mx-4 mb-4 rounded-xl border border-ui-border-base bg-ui-bg-subtle p-4" data-testid="hand-delivery-form">
+            <p className="mb-3 text-[16px] font-semibold tracking-tight text-ui-fg-base">Delivered by hand</p>
+            <div className="flex flex-wrap items-end gap-3">
+              <div className="space-y-1">
+                <Text size="xsmall" className="text-ui-fg-subtle">Which courier?</Text>
+                <div className="flex gap-1.5">
+                  {(["steadfast", "pathao", "other"] as const).map((c) => (
+                    <button key={c} type="button" onClick={() => setHandCourier(c)}
+                      className={`txt-compact-small-plus h-8 rounded-full px-3 ${handCourier === c ? "bg-ui-bg-highlight text-ui-fg-interactive shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-base text-ui-fg-subtle hover:bg-ui-bg-subtle-hover"}`}>
+                      {c === "other" ? "Other" : c === "steadfast" ? "Steadfast" : "Pathao"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {handCourier === "other" && (
+                <div className="space-y-1">
+                  <Text size="xsmall" className="text-ui-fg-subtle">Courier name</Text>
+                  <Input size="small" value={handOther} onChange={(e) => setHandOther(e.target.value)} placeholder="e.g. RedX" className="w-40" />
+                </div>
+              )}
+              <div className="space-y-1">
+                <Text size="xsmall" className="text-ui-fg-subtle">Tracking ID (from the courier's panel, optional)</Text>
+                <Input size="small" value={handTracking} onChange={(e) => setHandTracking(e.target.value)} placeholder="e.g. 8345H291" className="w-56 font-mono" />
+              </div>
+              <div className="flex gap-2">
+                <Button size="small" isLoading={deliverM.isPending} onClick={() => deliverM.mutate({ courier: handCourier === "other" ? handOther.trim() : handCourier, tracking: handTracking.trim() })}>Mark delivered</Button>
+                <Button size="small" variant="secondary" onClick={() => setHandOpen(false)}>Cancel</Button>
+              </div>
+            </div>
+            <Text size="xsmall" className="mt-3 max-w-[65ch] text-ui-fg-muted">The cash is recorded as collected and the customer gets the thank-you SMS. With a tracking ID the parcel is also marked shipped, so the order's history stays true.</Text>
+          </div>
+        )}
       </Container>
 
       <div className="grid gap-3 md:grid-cols-2">

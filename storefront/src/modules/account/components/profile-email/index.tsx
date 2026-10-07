@@ -20,14 +20,10 @@ const ProfileEmail: React.FC<MyInformationProps> = ({ customer }) => {
   // TODO: It seems we don't support updating emails now?
   const updateCustomerEmail = (
     _currentState: Record<string, unknown>,
-    formData: FormData
+    _formData: FormData
   ) => {
-    const customer = {
-      email: formData.get("email") as string,
-    }
-
     try {
-      // await updateCustomer(customer)
+      // await updateCustomer({ email: formData.get("email") as string })
       return { success: true, error: null }
     } catch (error: any) {
       return { success: false, error: error.toString() }

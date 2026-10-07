@@ -2,7 +2,7 @@
 
 import { onlinePaymentsLabel } from "@lib/util/payment-label"
 import { chooseDelivery, placeKcOrder } from "@lib/data/checkout"
-import { DIVISIONS, INSIDE_DHAKA, isInsideDhaka, normalizeBdPhone, placeLabel } from "@lib/util/bd-districts"
+import { DIVISIONS, INSIDE_DHAKA, detectDistricts, isInsideDhaka, normalizeBdPhone, placeLabel } from "@lib/util/bd-districts"
 import { convertToLocale } from "@lib/util/money"
 import { daysLabel, daysRange, SITE } from "@lib/site"
 import type { T } from "@lib/i18n"
@@ -60,6 +60,7 @@ export default function CheckoutForm({
   const [provider, setProvider] = useState<string>(current && known.includes(current) ? current : known[0] || "pp_system_default")
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(payError)
+  const [dismissedDetect, setDismissedDetect] = useState<string | null>(null)
   const [noteOpen, setNoteOpen] = useState(!!f.note)
   const [pending, start] = useTransition()
   const [leaving, setLeaving] = useState(false)
@@ -74,6 +75,21 @@ export default function CheckoutForm({
     } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Location detect: read every zilla the area and address mention. Bangladesh reuses names
+  // (Sherpur is a district and a Bogura thana, Gazipur a district and a Tangail thana), so:
+  //   - the picked zilla appearing anywhere in the text counts as agreement — no prompt
+  //   - otherwise the first other zilla is offered as a Yes/No question, never forced
+  const mentioned = detectDistricts(`${f.area} ${f.address}`)
+  const other = mentioned.filter((d) => d !== f.district)
+  const suggest = f.district && other.length && !mentioned.includes(f.district) && dismissedDetect !== other[0] ? other[0] : null
+
+  // the shopper typed exactly one zilla before picking one — use it, the delivery charge follows
+  const mentionKey = mentioned.join("|")
+  useEffect(() => {
+    if (!f.district && mentioned.length === 1) setF((x) => ({ ...x, district: mentioned[0] }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mentionKey, f.district])
 
   const option = useMemo(() => {
     if (!f.district) return null
@@ -114,6 +130,11 @@ export default function CheckoutForm({
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     setFormError(null)
+    // an unanswered location question comes first — the delivery charge depends on it
+    if (suggest) {
+      noticeRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })
+      return
+    }
     if (!validate() || !option) return
     try {
       localStorage.setItem(SAVED, JSON.stringify({ name: f.name, phone: f.phone, email: f.email, district: f.district, area: f.area, address: f.address }))
@@ -141,6 +162,7 @@ export default function CheckoutForm({
     setDistrictQuery("")
   }
   const alertRef = useRef<HTMLDivElement>(null)
+  const noticeRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (formError) alertRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })
   }, [formError])
@@ -232,6 +254,28 @@ export default function CheckoutForm({
           <div className="mt-4 motion-safe:animate-kc-fade-up">
             <label htmlFor="co-note" className={label}>{t("Note for the rider", "রাইডারের জন্য নোট")}</label>
             <input id="co-note" maxLength={300} autoComplete="off" enterKeyHint="done" placeholder={t("e.g. Call before coming, 3rd floor", "যেমন আসার আগে ফোন দিন, 3 তলা")} value={f.note} onChange={set("note")} className={input()} />
+          </div>
+        )}
+
+        {suggest && (
+          <div ref={noticeRef} className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border-2 border-amber-500 bg-amber-50 p-3 text-[14px] font-semibold text-amber-900 small:mt-5 small:rounded-2xl small:p-4 motion-safe:animate-kc-fade-up">
+            <Icon name="pin" size={20} className="shrink-0" aria-hidden />
+            <span className="min-w-[180px] flex-1">
+              {isInsideDhaka(f.district) !== isInsideDhaka(suggest)
+                ? t(
+                    `Your address mentions ${placeLabel(suggest, lang)}, where the delivery charge is different. Is the parcel going there?`,
+                    `আপনার ঠিকানায় ${placeLabel(suggest, "bn")} লেখা আছে — ওখানে ডেলিভারি চার্জ আলাদা। পার্সেল কি ওখানে যাবে?`,
+                  )
+                : t(`Your address mentions ${placeLabel(suggest, lang)}. Is the parcel going there?`, `আপনার ঠিকানায় ${placeLabel(suggest, "bn")} লেখা আছে। পার্সেল কি ওখানে যাবে?`)}
+            </span>
+            <span className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => setF((x) => ({ ...x, district: suggest }))} className="min-h-[44px] rounded-full bg-blk-ink px-4 text-[14px] font-bold text-white active:opacity-70">
+                {t(`Yes — deliver to ${placeLabel(suggest, lang)}`, `হ্যাঁ — ${placeLabel(suggest, "bn")} এ পাঠান`)}
+              </button>
+              <button type="button" onClick={() => setDismissedDetect(suggest)} className="min-h-[44px] rounded-full border-2 border-amber-700 px-4 text-[14px] font-bold text-amber-900 active:opacity-70">
+                {t("No", "না")}
+              </button>
+            </span>
           </div>
         )}
 

@@ -115,11 +115,12 @@ aside nav .gap-y-1 > div:has(> div > a[href$="/reviews"]) { order: 24; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/customers"]) { order: 30; }             /* Customers and marketing */
 /* the short Discount codes page stands in for Medusa's Promotions screens (still reachable from it as "More options") */
 aside nav .gap-y-1 > div:has(> div > a[href$="/promotions"]) { display: none; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/discounts"]) { order: 31; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/banners"]) { order: 32; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/popups"]) { order: 33; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/blog"]) { order: 34; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/emails"]) { order: 35; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/loyalty"]) { order: 31; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/discounts"]) { order: 32; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/banners"]) { order: 33; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/popups"]) { order: 34; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/blog"]) { order: 35; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/emails"]) { order: 36; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/dashboard"])::before,
 aside nav .gap-y-1 > div:has(> div > a[href$="/app/products"])::before,
 aside nav .gap-y-1 > div:has(> div > a[href$="/customers"])::before {

@@ -6,6 +6,12 @@ A customer is a mobile number. The same person is recognised whether they order 
 
 A customer signs in with their mobile number and a code sent by SMS. There is no password to forget. An order placed without signing in is attached to the account the first time that number signs in.
 
+## Loyalty points
+
+Every delivered order earns points: one for every taka amount the owner chooses (a hundred by default). When the balance reaches the milestone, the whole balance becomes a voucher worth taka off — one code, one order. The customer finds it on the Loyalty page of their account and types it into the bag like any discount code, or gives their number at the counter and lets the till use the points.
+
+Because the customer is the number, purchases on the website and at the counter fill the same balance. Points are only earned when an order is really delivered, so a fake order earns nothing. The owner sets the rules on the admin's Loyalty page and can add or take points by hand; every correction is recorded in the History.
+
 ## The customer's shelf
 
 The shelf is the idea the shop is built around. Each product a customer buys stands on their shelf and counts down the days it should last. When it is nearly finished, one tap orders it again.

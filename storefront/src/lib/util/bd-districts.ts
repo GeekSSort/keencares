@@ -33,6 +33,71 @@ export const divisionOf = (district: string) =>
 
 export const isInsideDhaka = (district: string) => district === INSIDE_DHAKA
 
+/** Spellings people type instead of the official name, and places just outside the city that still belong to Dhaka district.
+ * Deliberately NOT matched, because the same word names places in several districts:
+ *   bare "Dhaka" (city or district?), "Nawabganj" (Chapai district or Dhaka thana), "Mirpur",
+ *   "Kaliganj" (4 districts), "Sadar", "Kotwali" (every district has one), "Uttara", "Dhanmondi". */
+const MENTIONS: Record<string, string[]> = {
+  [INSIDE_DHAKA]: ["dhaka city", "ঢাকা সিটি"],
+  "Dhaka (outside the city)": ["savar", "ashulia", "dhamrai", "dohar", "keraniganj"],
+  Cumilla: ["comilla"],
+  Chattogram: ["chittagong"],
+  Jashore: ["jessore"],
+  Bogura: ["bogra"],
+  Barishal: ["barisal"],
+  "Cox's Bazar": ["coxs bazar", "cox bazar", "coxbazar", "coxsbazar"],
+  Gazipur: ["tongi"],
+  Narayanganj: ["narayangonj"],
+  Sirajganj: ["sirajgonj"],
+  Narsingdi: ["narsindi"],
+}
+
+/** Every spelling we search for. When several match, the earliest one in the text wins; a longer spelling beats a shorter one at the same spot. */
+const MENTION_MATCHERS: ((text: string) => [number, number, string] | null)[] = (() => {
+  const pairs: [string, string][] = []
+  for (const d of DIVISIONS.flatMap((x) => x.districts)) {
+    pairs.push([d.toLowerCase(), d])
+    pairs.push([BN[d], d])
+  }
+  for (const [district, spellings] of Object.entries(MENTIONS)) for (const s of spellings) pairs.push([s.toLowerCase(), district])
+  return pairs.map(([spelling, district]) => {
+    const re = /^[\w\s'-]+$/.test(spelling) ? new RegExp(`\\b${spelling.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`) : null
+    return (text: string): [number, number, string] | null => {
+      const at = re ? (text.match(re)?.index ?? -1) : text.indexOf(spelling)
+      return at < 0 ? null : [at, spelling.length, district]
+    }
+  })
+})()
+
+/**
+ * Location detect: reads the area and address the shopper typed and returns every district it
+ * mentions, in order of appearance — English or Bangla spelling, common variants included.
+ * Bangladesh reuses names (Sherpur is a district and a Bogura thana), so callers get the whole
+ * list and decide: a mention that matches the picked district counts as agreement.
+ */
+export function detectDistricts(text?: string): string[] {
+  if (!text) return []
+  const t = text.toLowerCase().replace(/[’‘]/g, "'")
+  const hits: [number, number, string][] = []
+  for (const match of MENTION_MATCHERS) {
+    const m = match(t)
+    if (m) hits.push(m)
+  }
+  hits.sort((a, b) => a[0] - b[0] || b[1] - a[1])
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const h of hits) {
+    if (!seen.has(h[2])) {
+      seen.add(h[2])
+      out.push(h[2])
+    }
+  }
+  return out
+}
+
+/** The first district the text mentions, or null. */
+export const detectDistrict = (text?: string): string | null => detectDistricts(text)[0] ?? null
+
 export function normalizeBdPhone(input?: string | null): string | null {
   if (!input) return null
   let d = String(input).replace(/[০-৯]/g, (c) => String("০১২৩৪৫৬৭৮৯".indexOf(c))).replace(/\D/g, "")

@@ -47,6 +47,7 @@ function PhoneOverview({ customer, orders, active, completion, t }: { customer: 
       <ListGroup title={t("Orders", "অর্ডার")}>
         <ListRow title={t("Your shelf", "আপনার শেলফ")} icon="pill" tint="bg-blk-green text-white" href="/account/shelf" subtitle={t("Days left on what you bought", "যা কিনেছেন তার কত দিন বাকি")} />
         <ListRow title={t("My orders", "আমার অর্ডার")} icon="box" tint="bg-blk-green text-white" href="/account/orders" value={orders.length || undefined} subtitle={active ? t(`${active} on the way`, `${active}টি পথে আছে`) : undefined} />
+        <ListRow title={t("Loyalty points", "লয়ালটি পয়েন্ট")} icon="gift" tint="bg-blk-lime text-blk-ink" href="/account/loyalty" subtitle={t("Earned on delivered orders", "ডেলিভারি হওয়া অর্ডারে অর্জিত")} />
         <ListRow title={t("Track an order", "অর্ডার ট্র্যাক করুন")} icon="pin" tint="bg-blk-green text-white" href="/track" />
         <ListRow title={t("Bundle offers", "বান্ডেল অফার")} icon="gift" tint="bg-blk-lime text-blk-ink" href="/bundles" />
       </ListGroup>
@@ -105,7 +106,8 @@ function DesktopOverview({ customer, list, tiles, completion, t }: { customer: H
         </ul>
       </section>
 
-      <section className="grid grid-cols-2 gap-3 medium:grid-cols-3">
+      <section className="grid grid-cols-2 gap-3 medium:grid-cols-4">
+        <LocalizedClientLink href="/account/loyalty" className="rounded-[24px] border-2 border-blk-ink bg-blk-lime p-4 font-black transition-transform hover:-translate-y-0.5"><Icon name="gift" size={20} className="mb-1.5 block" />{t("Loyalty points", "লয়ালটি পয়েন্ট")}</LocalizedClientLink>
         <LocalizedClientLink href="/track" className="rounded-[24px] border-2 border-blk-ink bg-white p-4 font-black transition-transform hover:-translate-y-0.5"><Icon name="pin" size={20} className="mb-1.5 block" />{t("Track an order", "অর্ডার ট্র্যাক করুন")}</LocalizedClientLink>
         <LocalizedClientLink href="/bundles" className="rounded-[24px] border-2 border-blk-ink bg-blk-lime p-4 font-black transition-transform hover:-translate-y-0.5"><Icon name="gift" size={20} className="mb-1.5 block" />{t("Bundle offers", "বান্ডেল অফার")}</LocalizedClientLink>
         <LocalizedClientLink href="/store" className="col-span-2 rounded-[24px] border-2 border-blk-ink bg-white p-4 font-black transition-transform hover:-translate-y-0.5 medium:col-span-1"><Icon name="bag" size={20} className="mb-1.5 block" />{t("Shop all products", "সব পণ্য দেখুন")}</LocalizedClientLink>

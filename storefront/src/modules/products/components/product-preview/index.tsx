@@ -62,7 +62,7 @@ export default async function ProductPreview({
           )}
           {discount > 0 && !soldOut && (
             <span className="absolute left-2.5 top-2.5 small:left-3 small:top-3 -rotate-6 rounded-full border-2 border-blk-ink bg-blk-lime px-2 small:px-2.5 py-0.5 text-[12px] small:text-[14px] font-extrabold text-blk-ink transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110">
-              −{discount}%
+              {t(`${discount}% Off`, `${discount}% ছাড়`)}
             </span>
           )}
           {soldOut && (

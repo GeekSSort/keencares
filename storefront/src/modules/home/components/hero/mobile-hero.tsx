@@ -106,7 +106,7 @@ export default function MobileHero({
             visual={
               <LocalizedClientLink href={`/products/${deal.handle}`} aria-label={deal.title} className={`${circle} h-[120px] w-[120px] rotate-[4deg] active:scale-95`}>
                 <Image src={deal.thumbnail} alt="" fill sizes="130px" className="rounded-full object-contain p-[14%] mix-blend-multiply" />
-                <span className="absolute -left-2 -top-1 rounded-full border-2 border-blk-ink bg-blk-green px-2 text-[14px] font-black text-white">−{deal.percent}%</span>
+                <span className="absolute -left-2 -top-1 rounded-full border-2 border-blk-ink bg-blk-green px-2 text-[14px] font-black text-white">{t(`${deal.percent}% Off`, `${deal.percent}% ছাড়`)}</span>
               </LocalizedClientLink>
             }
           >

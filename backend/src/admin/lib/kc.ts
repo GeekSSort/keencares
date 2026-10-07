@@ -62,6 +62,8 @@ export const bookCourier = (id: string, courier: "steadfast" | "pathao", note?: 
 export const getQueue = () =>
   sdk.client.fetch<{ couriers?: { steadfast: boolean; pathao: boolean }; to_confirm: QueueRow[]; to_ship: QueueRow[]; in_transit: QueueRow[] }>(`/admin/kc/cod-queue`)
 export const syncCouriers = () => sdk.client.fetch<{ changed: number }>(`/admin/kc/courier-sync`, { method: "POST" })
+/** Marks an order delivered by hand, when the courier's own status never arrives (same path, same bookkeeping). */
+export const markDeliveredByHand = (id: string, body: { courier?: string; tracking?: string } = {}) => sdk.client.fetch(`/admin/kc/orders/${id}/delivered`, { method: "POST", body })
 
 export const RISK_COLOR = { low: "green", medium: "orange", high: "red", new: "blue" } as const
 export const RISK_LABEL = { low: "Low risk", medium: "Medium risk", high: "High risk", new: "New customer" } as const

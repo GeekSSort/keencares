@@ -21,6 +21,7 @@ import { batchesLeft, validExpiry } from "./expiry"
 import { batchesSince, purchaseBatches } from "./batches"
 import { getTax, listProductTax } from "./tax"
 import { dueLeft, lineRefund, maxDiscount, refundTotal, splitPayment, spreadDiscount } from "./finance"
+import { loyaltyForPhone } from "./loyalty"
 import { COD_PROVIDER, getOrder, markDelivered, setOrderMeta, shipWholeOrder } from "./orders"
 
 /**
@@ -347,6 +348,8 @@ export async function counterCustomer(container: MedusaContainer, rawPhone: stri
     orders: orders.length,
     // what this number still owes the shop from sales on credit
     due: (await listDues(container)).customers.find((c) => c.phone === phone)?.owed || 0,
+    // their loyalty points, null while the programme is off
+    loyalty: await loyaltyForPhone(container, phone),
   }
 }
 

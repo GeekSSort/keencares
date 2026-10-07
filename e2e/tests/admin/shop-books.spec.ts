@@ -183,6 +183,27 @@ test.describe("Shop books @upgrade", () => {
     for (const row of ["Gross profit", "Net profit", "Counter: cash taken", "Customers still owe"]) expect(csv).toContain(row)
   })
 
+  test("an order the courier never reports can be marked delivered by hand", async ({ placedOrder, request }) => {
+    // booked with the courier, but its status never arrives
+    await post(request, `/admin/kc/orders/${placedOrder.id}/courier`, { courier: "steadfast" })
+    expect((await get(request, `/admin/kc/orders/${placedOrder.id}/risk`)).stage).toBe("shipped")
+
+    // staff say which courier it really was and the tracking number from the courier's own panel
+    await post(request, `/admin/kc/orders/${placedOrder.id}/delivered`, { courier: "steadfast", tracking: "E2EHAND001" })
+
+    // the same bookkeeping as a courier-reported delivery: delivered, completed, cash captured
+    const risk = await get(request, `/admin/kc/orders/${placedOrder.id}/risk`)
+    expect(risk.stage).toBe("delivered")
+    expect(risk.courier.status).toBe("delivered")
+    expect(risk.courier.tracking_code).toBe("E2EHAND001")
+    const order = (await get(request, `/admin/orders/${placedOrder.id}`)).order
+    // the shop keeps order.status "pending" for delivered orders: the lifecycle lives in metadata
+    expect(order.status).not.toBe("canceled")
+    expect(order.fulfillments[0].delivered_at).toBeTruthy()
+    const kinds = (await get(request, "/admin/kc/activity?limit=50")).items.map((i: any) => i.kind)
+    expect(kinds).toContain("sale.delivered")
+  })
+
   test("clean up: the test product is removed", async ({ request }) => {
     test.skip(!product, "no product was made")
     await ok(await request.delete(`/admin/products/${product}`))

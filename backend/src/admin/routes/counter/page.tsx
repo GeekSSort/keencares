@@ -27,7 +27,7 @@ const PAYMENTS = [{ key: "cash", label: "Cash", bn: "নগদ" }, { key: "bkash
 // ...plus selling on credit: the customer takes the goods and pays later (collected under "Dues")
 const SALE_PAYMENTS = [...PAYMENTS, { key: "due", label: "Credit", bn: "বাকি" }] as const
 type Payment = (typeof SALE_PAYMENTS)[number]["key"]
-type Held = { at: number; lines: Line[]; phone: string; discount: string }
+type Held = { at: number; lines: Line[]; phone: string; discount: string; promo?: { code: string; taka: number } | null }
 const HELD_KEY = "kc-held-sales"
 const readHeld = (): Held[] => { try { return JSON.parse(localStorage.getItem(HELD_KEY) || "[]") } catch { return [] } }
 /**
@@ -98,6 +98,9 @@ const CounterPage = () => {
   const [received, setReceived] = useState("")
   const [trx, setTrx] = useState("") // bKash transaction ID
   const [discount, setDiscount] = useState("") // taka taken off at the till
+  // a loyalty voucher issued for this sale (points turned into a code). The points are spent when
+  // it is issued, so there is no undo here; a mistake is corrected on the Loyalty page.
+  const [promo, setPromo] = useState<{ code: string; taka: number } | null>(null)
   const [phone, setPhone] = useState("")
   const [done, setDone] = useState<Done | null>(null)
   const [returning, setReturning] = useState("") // the receipt code of a return in progress
@@ -183,6 +186,9 @@ const CounterPage = () => {
   const cash = payment === "cash"
   // a discount is whole taka and never more than the sale; `payable` is what the customer hands over
   const off = Math.min(total, Math.max(0, Math.floor(Number(discount) || 0)))
+  // the loyalty voucher comes off like a discount, from the customer's own points
+  const voucher = Math.min(total - off, Math.max(0, promo?.taka || 0))
+  const offAll = off + voucher
   // the owner can limit what a cashier login may take off (Settings > Store > Shop rules); the server checks it again
   const limit = summary.data?.discount_max ?? null
   const maxOff = limit === null ? total : Math.floor((total * limit) / 100)
@@ -192,11 +198,11 @@ const CounterPage = () => {
   const taxInfo = summary.data?.tax
   const tax = !taxInfo?.on ? 0 : Math.round(lines.reduce((s, l) => {
     const line = l.price * l.quantity
-    const net = total > 0 ? line - (off * line) / total : line
+    const net = total > 0 ? line - (offAll * line) / total : line
     const rate = l.tax_rate || 0
     return s + (taxInfo.included ? (net * rate) / (100 + rate) : (net * rate) / 100)
   }, 0) * 100) / 100
-  const payable = Math.round((total - off + (taxInfo?.on && !taxInfo.included ? tax : 0)) * 100) / 100
+  const payable = Math.round((total - offAll + (taxInfo?.on && !taxInfo.included ? tax : 0)) * 100) / 100
   const change = Math.round((Number(received) - payable) * 100) / 100
   // Cash that does not cover the sale: the rest goes by bKash, card or on credit (a sale paid in two parts)
   const short = cash && received !== "" && change < 0 ? -change : 0
@@ -208,8 +214,17 @@ const CounterPage = () => {
   const phoneOk = /^01[3-9]\d{8}$/.test(phone)
   const customer = useQuery({
     queryKey: ["kc-counter-customer", phone],
-    queryFn: () => sdk.client.fetch<{ customer: { name: string | null; orders: number; customer_id: string | null; due?: number } }>("/admin/kc/counter/customer", { query: { phone } }).then((r) => r.customer),
+    queryFn: () => sdk.client.fetch<{ customer: { name: string | null; orders: number; customer_id: string | null; due?: number; loyalty?: { points: number; value: number | null; min_redeem: number } | null } }>("/admin/kc/counter/customer", { query: { phone } }).then((r) => r.customer),
     enabled: phoneOk,
+  })
+  // turns the customer's whole point balance into a voucher code for this sale
+  const redeem = useMutation({
+    mutationFn: () => sdk.client.fetch<{ code: string; points: number; taka: number }>("/admin/kc/counter/loyalty", { method: "POST", body: { phone } }),
+    onSuccess: (v) => {
+      setPromo({ code: v.code, taka: v.taka })
+      toast.success(tt(`${v.points} points used: ৳${v.taka} off`, `${v.points} পয়েন্ট ব্যবহার হলো: ৳${v.taka} ছাড়`), { description: tt(`Code ${v.code}. The points are spent now.`, `কোড ${v.code}। পয়েন্ট এখনই খরচ হয়ে গেল।`) })
+    },
+    onError: (e: any) => toast.error(tt("Could not redeem points", "পয়েন্ট ব্যবহার হয়নি"), { description: e.message }),
   })
   // round amounts a customer is likely to hand over: the exact total, then the next 100, 500 and 1,000
   const quick = [...new Set([payable, ...[100, 500, 1000].map((n) => Math.ceil(payable / n) * n)])].filter((n) => n > 0).slice(0, 4)
@@ -217,7 +232,7 @@ const CounterPage = () => {
   const sell = useMutation({
     mutationFn: () => sdk.client.fetch<{ order_id: string; display_id?: number; total: number; parts?: Record<string, number>; warning?: string }>("/admin/kc/counter/sales", {
       method: "POST",
-      body: { items: lines.map((l) => ({ variant_id: l.variant_id, quantity: l.quantity })), payment, also, phone: phone || null, transaction_id: usesBkash ? trx : null, discount: off || null },
+      body: { items: lines.map((l) => ({ variant_id: l.variant_id, quantity: l.quantity })), payment, also, phone: phone || null, transaction_id: usesBkash ? trx : null, discount: off || null, promo_code: promo?.code || null },
     }),
     onSuccess: (r) => {
       setDone({ ...r, total: r.total ?? payable, payment, trx: usesBkash ? trx : "", discount: off, change: cash && received && !also ? Math.round((Number(received) - (r.total ?? payable)) * 100) / 100 : null })
@@ -231,13 +246,13 @@ const CounterPage = () => {
     onError: (e: any) => toast.error(tt("Sale not completed", "বিক্রি হয়নি"), { description: e.message }),
   })
   const nextCustomer = () => {
-    setLines([]); setReceived(""); setTrx(""); setDiscount(""); setPhone(""); setPayment("cash"); setRest(null); setDone(null); setStep(0); backToGrid()
+    setLines([]); setReceived(""); setTrx(""); setDiscount(""); setPromo(null); setPhone(""); setPayment("cash"); setRest(null); setDone(null); setStep(0); backToGrid()
   }
   // put this sale aside and start an empty one; taking a held sale back swaps it with whatever is on the till now
-  const hold = () => { if (!lines.length) return; saveHeld([...held, { at: Date.now(), lines, phone, discount }]); setLines([]); setPhone(""); setDiscount(""); backToGrid() }
+  const hold = () => { if (!lines.length) return; saveHeld([...held, { at: Date.now(), lines, phone, discount, promo }]); setLines([]); setPhone(""); setDiscount(""); setPromo(null); backToGrid() }
   const resume = (h: Held) => {
-    saveHeld([...held.filter((x) => x.at !== h.at), ...(lines.length ? [{ at: Date.now(), lines, phone, discount }] : [])])
-    setLines(h.lines); setPhone(h.phone); setDiscount(h.discount); backToGrid()
+    saveHeld([...held.filter((x) => x.at !== h.at), ...(lines.length ? [{ at: Date.now(), lines, phone, discount, promo }] : [])])
+    setLines(h.lines); setPhone(h.phone); setDiscount(h.discount); setPromo(h.promo || null); backToGrid()
   }
   const setQty = (id: string, quantity: number) =>
     setLines((ls) => ls.flatMap((l) => (l.variant_id !== id ? [l] : quantity < 1 ? [] : [{ ...l, quantity: Math.min(quantity, l.available ?? 999) }])))
@@ -491,6 +506,16 @@ const CounterPage = () => {
                 </div>
                 {!discountOk && <Text size="xsmall" className="text-ui-fg-error">{limit !== null && Number(discount) > maxOff && Number(discount) <= total ? tt(`This login can give up to ${limit}% (${taka(maxOff)}). Ask the owner for more.`, `এই লগইন ${limit}% (${taka(maxOff)}) পর্যন্ত ছাড় দিতে পারে। বেশি লাগলে মালিককে বলুন।`) : tt(`Whole taka, and not more than ${taka(total)}.`, `পুরো টাকায় লিখুন, ${taka(total)}-এর বেশি নয়।`)}</Text>}
               </div>
+              {promo ? (
+                <Text size="xsmall" className="txt-compact-xsmall-plus tabular-nums text-ui-fg-subtle">
+                  <T en="Points" bn="পয়েন্ট" /> −{taka(promo.taka)} · {promo.code} · <T en="spent, cannot be undone here" bn="খরচ হয়ে গেছে, এখানে ফেরানো যাবে না" />
+                </Text>
+              ) : phoneOk && !!customer.data?.loyalty && customer.data.loyalty.value ? (
+                <button type="button" disabled={redeem.isPending} onClick={() => redeem.mutate()}
+                  className={`txt-compact-small-plus h-8 rounded-full bg-[#BDEB3B] px-3 tabular-nums text-[#10201A] hover:bg-[#A8D62F] disabled:opacity-50 ${tap}`}>
+                  {redeem.isPending ? tt("Using points", "পয়েন্ট ব্যবহার হচ্ছে") : tt(`Use ${customer.data.loyalty.points} points: ৳${customer.data.loyalty.value} off`, `${customer.data.loyalty.points} পয়েন্ট ব্যবহার করুন: ৳${customer.data.loyalty.value} ছাড়`)}
+                </button>
+              ) : null}
               <div role="radiogroup" aria-label={tt("How are they paying?", "কীভাবে টাকা দেবে?")} className="grid grid-cols-4 gap-2">
                 {SALE_PAYMENTS.map((p) => {
                   const on = payment === p.key
@@ -561,6 +586,7 @@ const CounterPage = () => {
                     : tt("New customer. This sale will be saved under this number.", "নতুন ক্রেতা। এই বিক্রি এই নম্বরে সেভ হবে।")}
                 </Text>
                 {phoneOk && !!customer.data?.due && <Text size="xsmall" className="txt-compact-xsmall-plus tabular-nums text-ui-tag-orange-text"><T en="Already owes" bn="আগের বাকি" /> {taka(customer.data.due)}</Text>}
+                {phoneOk && !!customer.data?.loyalty?.points && !promo && <Text size="xsmall" className="txt-compact-xsmall-plus tabular-nums text-ui-fg-subtle"><T en="Loyalty points" bn="লয়ালটি পয়েন্ট" /> {customer.data.loyalty.points}{customer.data.loyalty.value ? ` ≈ ৳${customer.data.loyalty.value}` : ""}{!customer.data.loyalty.value ? tt(` (a voucher starts at ${customer.data.loyalty.min_redeem} points)`, ` (${customer.data.loyalty.min_redeem} পয়েন্টে ভাউচার)`) : ""}</Text>}
               </div>
               <div className="flex gap-2">
                 <button type="button" disabled={sell.isPending} onClick={() => setStep(0)} className={`txt-compact-medium-plus h-14 rounded-xl bg-ui-bg-subtle px-5 text-ui-fg-base hover:bg-ui-bg-subtle-hover ${tap}`}><T en="Back" bn="পেছনে" /> <Key>Esc</Key></button>

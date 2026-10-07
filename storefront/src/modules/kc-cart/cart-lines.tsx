@@ -59,7 +59,7 @@ export default function CartLines({ cart, compact = false }: { cart: HttpTypes.S
   )
 }
 
-function BundleGroup({ group, currency, compact }: { group: Extract<ReturnType<typeof groupCartItems>[number], { kind: "bundle" }>; currency: string; compact: boolean }) {
+function BundleGroup({ group, currency, compact: _compact }: { group: Extract<ReturnType<typeof groupCartItems>[number], { kind: "bundle" }>; currency: string; compact: boolean }) {
   const [pending, start] = useTransition()
   const [gone, setGone] = useState(false)
   const t = useT()

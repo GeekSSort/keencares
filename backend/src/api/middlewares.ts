@@ -1,4 +1,4 @@
-import { defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http"
+import { defineMiddlewares, authenticate, validateAndTransformBody } from "@medusajs/framework/http"
 import multer from "multer"
 import { rateLimit } from "../lib/rate-limit"
 import { blockRestricted } from "../lib/restricted"
@@ -20,6 +20,7 @@ import { auditNative } from "../lib/activity"
 import { cashierGuard } from "../lib/roles"
 import { ReviewBody, StockAlertBody } from "./store/reviews/validators"
 import { TicketBody, TicketUpdateBody } from "./store/support-tickets/validators"
+import { CounterLoyaltyBody, LoyaltyAdjustBody, LoyaltyBody } from "./admin/kc/loyalty/validators"
 
 const photos = multer({
   storage: multer.memoryStorage(),
@@ -87,5 +88,13 @@ export default defineMiddlewares({
     // Contact form
     { matcher: "/store/support-tickets", method: "POST", middlewares: [rateLimit(5, 30 * 60_000), validateAndTransformBody(TicketBody)] },
     { matcher: "/admin/kc/support-tickets/:id", method: "POST", middlewares: [validateAndTransformBody(TicketUpdateBody)] },
+
+    // Loyalty points: the programme's rules and manual corrections (owner), the till's lookup and redeem (cashiers too)
+    { matcher: "/admin/kc/loyalty", method: "POST", middlewares: [validateAndTransformBody(LoyaltyBody)] },
+    { matcher: "/admin/kc/loyalty/adjust", method: "POST", middlewares: [validateAndTransformBody(LoyaltyAdjustBody)] },
+    { matcher: "/admin/kc/counter/loyalty", method: "POST", middlewares: [validateAndTransformBody(CounterLoyaltyBody)] },
+    // the customer's own points: only reachable signed in
+    { matcher: "/store/kc/loyalty", middlewares: [authenticate("customer", ["session", "bearer"])] },
+    { matcher: "/store/kc/loyalty/redeem", method: "POST", middlewares: [authenticate("customer", ["session", "bearer"]), rateLimit(3, 10 * 60_000)] },
   ],
 })

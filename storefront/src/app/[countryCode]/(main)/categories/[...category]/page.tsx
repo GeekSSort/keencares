@@ -66,7 +66,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       },
       openGraph: { title, description },
     }
-  } catch (error) {
+  } catch {
     notFound()
   }
 }

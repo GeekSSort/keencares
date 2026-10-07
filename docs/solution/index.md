@@ -13,7 +13,7 @@ This page lists everything in these docs. Start with the part you care about.
 | [The counter](./counter) | Selling to walk-in customers: scanning, payment, receipts, returns, closing the day |
 | [Stock and purchases](./stock) | What is on the shelf, what it cost, what arrived, what expires, what to buy |
 | [Money](./money) | Sales, profit, expenses, cash, credit, VAT and the monthly report |
-| [Customers](./customers) | Accounts, the customer's shelf, refill reminders, reviews and support |
+| [Customers](./customers) | Accounts, the customer's shelf, loyalty points, refill reminders, reviews and support |
 | [Marketing](./marketing) | Banners, popups, discount codes, bundles, the blog and tracking |
 | [The apps](./apps) | The shopping app for Android and iPhone, and the desktop app for the counter PC |
 | [Staff and control](./staff) | Who can do what, who changed what, and correcting mistakes |
@@ -37,6 +37,7 @@ This page lists everything in these docs. Start with the part you care about.
 | Page | What you will find |
 |---|---|
 | [The pitch](/) | The whole idea in ten slides |
+| [Case study](/case-study) | The old Shopify store beside the new system, and what changed |
 | [Screenshots](/screenshots) | Every screen of the website, the admin, the desktop app and the mobile app |
 
 ## For developers
