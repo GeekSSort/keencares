@@ -40,8 +40,20 @@ echo "==> Applying payment methods and free-delivery settings from .env"
 docker compose exec -T backend npx medusa exec ./src/scripts/sync-settings.js || true
 
 if [ -n "${ADMIN_EMAIL:-}" ] && [ -n "${ADMIN_PASSWORD:-}" ]; then
-  echo "==> Creating admin user $ADMIN_EMAIL"
-  docker compose exec -T backend npx medusa user -e "$ADMIN_EMAIL" -p "$ADMIN_PASSWORD" || true
+  # `medusa user` can only ADD a login. Run against an e-mail that already exists it fails and
+  # changes nothing, so never print "created" unless it really was. A staff account problem must
+  # not stop the shop from deploying either, so nothing here exits non-zero.
+  echo "==> Admin user $ADMIN_EMAIL"
+  if user_out=$(docker compose exec -T backend npx medusa user -e "$ADMIN_EMAIL" -p "$ADMIN_PASSWORD" 2>&1); then
+    echo "    created — sign in to the admin with that password"
+  else
+    echo "    NOT created, and any existing password was NOT changed"
+    echo "    (medusa user can only add a login; it cannot change one that is already there)"
+    echo "    To set a new password instead, run on the server:"
+    echo "      docker compose exec -e ADMIN_EMAIL=$ADMIN_EMAIL -e NEW_PASSWORD='<at least 8 characters>' \\"
+    echo "        backend npx medusa exec ./src/scripts/reset-password.js"
+    printf '%s\n' "$user_out" | tail -3 | sed 's/^/    /'
+  fi
 fi
 
 if [ -z "${MEDUSA_PUBLISHABLE_KEY:-}" ]; then

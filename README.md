@@ -457,6 +457,7 @@ Shortcut: `y` = `node .yarn/releases/yarn-4.12.0.cjs`
 | `y setup-store` | Re-run the store setup (safe to repeat) |
 | `y sync-settings` | Apply delivery fees, free delivery and the available payment methods from `.env` |
 | `npx medusa user -e you@example.com -p 'Password123'` | Add another admin user |
+| `y reset-password` | List the admin logins, then set a new password for one of them |
 | `npx medusa db:migrate --execute-safe-links --execute-safe-search` | Apply database changes |
 
 ---
@@ -774,6 +775,7 @@ Restore into an **empty** database, i.e. on a fresh server or after `docker comp
 | HTTPS certificate error | DNS must point to the VPS *before* the first deploy. Check with `docker compose logs caddy` |
 | VPS build runs out of memory | `setup-vps.sh` adds 2 GB swap; on a very small VPS run `docker compose build storefront` on its own |
 | Admin looks unstyled after an update | Hard refresh (Ctrl/Cmd + Shift + R) |
+| Admin says the password is wrong | `medusa user` can only *create* a login, so it cannot change an existing password. On the server run `docker compose exec backend npx medusa exec ./src/scripts/reset-password.js` (note `.js` — the container holds the compiled scripts): it lists the logins, then set one with `ADMIN_EMAIL=… NEW_PASSWORD=…` |
 
 ---
 
