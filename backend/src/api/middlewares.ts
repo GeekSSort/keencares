@@ -1,4 +1,5 @@
-import { defineMiddlewares, authenticate, validateAndTransformBody } from "@medusajs/framework/http"
+import { authenticate, defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http"
+import { requireOrderAccess } from "../lib/order-access"
 import multer from "multer"
 import { rateLimit } from "../lib/rate-limit"
 import { blockRestricted } from "../lib/restricted"
@@ -29,6 +30,11 @@ const photos = multer({
 
 export default defineMiddlewares({
   routes: [
+    ...["/store/orders/:id", "/store/kc/orders/:id/invoice"].map((matcher) => ({
+      matcher,
+      method: "GET" as const,
+      middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }), requireOrderAccess],
+    })),
     // staff roles: a cashier login is refused everything outside the till
     { matcher: "/admin/*", middlewares: [cashierGuard] },
     // changes made on Medusa's own screens go into the History too

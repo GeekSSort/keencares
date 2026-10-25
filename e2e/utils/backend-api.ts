@@ -75,7 +75,7 @@ export class BackendApi {
     return this.post(`/store/order-confirmations/${orderId}`, { t: token, decision })
   }
 
-  /** Medusa's own order endpoint (no ownership check: the id is the secret). */
+  /** Order retrieval must verify ownership, including for this direct API client. */
   order(orderId: string, token?: string) {
     return this.get(`/store/orders/${orderId}`, undefined, token ? { authorization: `Bearer ${token}` } : undefined)
   }

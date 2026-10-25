@@ -4,7 +4,7 @@ import { sdk } from "@lib/config"
 import { getT } from "@lib/i18n/server"
 import { divisionOf, normalizeBdPhone } from "@lib/util/bd-districts"
 import { revalidateTag } from "next/cache"
-import { getAuthHeaders, getCacheTag, getCartId, removeCartId } from "./cookies"
+import { getAuthHeaders, getCacheTag, getCartId, removeCartId, setOrderAccess } from "./cookies"
 
 export type CheckoutInput = {
   name: string
@@ -102,6 +102,7 @@ export async function placeKcOrder(input: CheckoutInput): Promise<CheckoutResult
     const res = await sdk.store.cart.complete(cartId, {}, headers)
     await refresh()
     if (res.type === "order") {
+      await setOrderAccess(res.order.id, cartId)
       revalidateTag(await getCacheTag("orders"), { expire: 0 })
       await removeCartId()
       return { ok: true, redirect: `/${input.countryCode}/order/${res.order.id}/confirmed` }

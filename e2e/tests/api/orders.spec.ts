@@ -1,4 +1,5 @@
-import { test, expect, requireMocks, knownBug } from "../../fixtures"
+import { test, expect, requireMocks } from "../../fixtures"
+import { ENV } from "../../config/env"
 import { uniquePhone } from "../../config/test-data"
 
 test.describe("API: order tracking and the SMS confirm link", () => {
@@ -103,15 +104,38 @@ test.describe("API: order tracking and the SMS confirm link", () => {
   })
 
   test.describe("order privacy", () => {
+    test("the checkout browser keeps access to its confirmation and invoice after reload", async ({ placedOrder, orderConfirmed }) => {
+      await orderConfirmed.goto(placedOrder.id)
+      await orderConfirmed.expectThankYou(placedOrder.customer.name)
+      const invoice = await orderConfirmed.page.request.get(`${ENV.storefront}/${ENV.country}/order/${placedOrder.id}/invoice`)
+      expect(invoice.status()).toBe(200)
+      expect(await invoice.text()).toContain(placedOrder.customer.address)
+    })
+
+    test("a fresh browser cannot read the guest confirmation or either invoice endpoint", async ({ placedOrder, playwright, api }) => {
+      const outsider = await playwright.request.newContext()
+      try {
+        for (const path of [`/order/${placedOrder.id}/confirmed`, `/order/${placedOrder.id}/invoice`]) {
+          const response = await outsider.get(`${ENV.storefront}/${ENV.country}${path}`)
+          expect(await response.text()).not.toContain(placedOrder.customer.address)
+          if (path.endsWith("/invoice")) expect(response.status()).toBe(404)
+        }
+        const invoice = await api.get(`/store/kc/orders/${placedOrder.id}/invoice`)
+        expect(invoice.status()).toBe(404)
+        expect(await invoice.text()).not.toContain(placedOrder.customer.address)
+      } finally {
+        await outsider.dispose()
+      }
+    })
     test("the Store API does not hand an order's phone and address to someone who only has its id", async ({ api, placedOrder }) => {
-      knownBug("BUG-004", "GET /store/orders/:id returns the full order to anyone with the id")
       const res = await api.order(placedOrder.id)
+      expect(res.status()).toBe(404)
       expect(await res.text()).not.toContain(placedOrder.customer.address)
     })
 
     test("another signed-in customer's token does not unlock the order either", async ({ api, placedOrder, registered }) => {
-      knownBug("BUG-004", "GET /store/orders/:id ignores who is asking")
       const res = await api.order(placedOrder.id, registered.token)
+      expect(res.status()).toBe(404)
       expect(await res.text()).not.toContain(placedOrder.customer.address)
     })
   })

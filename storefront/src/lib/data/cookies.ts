@@ -94,3 +94,21 @@ export const removeCartId = async () => {
     maxAge: -1,
   })
 }
+
+/** Keep guest confirmation and invoice access separate from the next shopping cart. */
+export const setOrderAccess = async (orderId: string, cartId: string) => {
+  const cookies = await nextCookies()
+  cookies.set(`_kc_order_${orderId}`, cartId, {
+    maxAge: 60 * 60 * 24 * 7,
+    path: "/",
+    httpOnly: true,
+    sameSite: "lax",
+    secure: SECURE_COOKIES,
+  })
+}
+
+export const getOrderAccessHeaders = async (orderId: string) => {
+  const cookies = await nextCookies()
+  const cartId = cookies.get(`_kc_order_${orderId}`)?.value
+  return { ...(await getAuthHeaders()), ...(cartId ? { "x-kc-order-cart": cartId } : {}) }
+}

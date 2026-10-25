@@ -1,11 +1,12 @@
 // Thin client for the Medusa store API (the same one the website uses).
+import AsyncStorage from '@react-native-async-storage/async-storage'
 const BASE = (process.env.EXPO_PUBLIC_MEDUSA_URL || 'http://localhost:9000').replace(/\/$/, '')
 const KEY = process.env.EXPO_PUBLIC_MEDUSA_KEY || ''
 
 let token: string | null = null
 export const setToken = (t: string | null) => { token = t }
 
-export async function api<T = any>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+export async function api<T = any>(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}): Promise<T> {
   let res: Response
   try {
     res = await fetch(BASE + path, {
@@ -13,6 +14,7 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
       headers: {
         'content-type': 'application/json',
         'x-publishable-api-key': KEY,
+        ...init.headers,
         ...(token ? { authorization: `Bearer ${token}` } : {}),
       },
       body: init.body ? JSON.stringify(init.body) : undefined,
@@ -23,6 +25,15 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
   const json = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(json.message || `Something went wrong (${res.status})`)
   return json as T
+}
+
+/** Retain guest ownership proof after the completed bag is cleared. */
+export const rememberOrder = (orderId: string, cartId: string) => AsyncStorage.setItem(`kc_order_cart_${orderId}`, cartId)
+export async function retrieveOrder(orderId: string) {
+  const cartId = await AsyncStorage.getItem(`kc_order_cart_${orderId}`)
+  return api<{ order: any }>(`/store/orders/${encodeURIComponent(orderId)}`, {
+    headers: cartId ? { 'x-kc-order-cart': cartId } : undefined,
+  }).then((r) => r.order)
 }
 
 /** Uploaded pictures are stored with the backend's own address; on a phone "localhost" is the phone, so point them at BASE. */

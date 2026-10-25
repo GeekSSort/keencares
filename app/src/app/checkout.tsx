@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, SectionList, Switch, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Block, Btn, Field, Notice, T, useLoad } from '@/components/ui'
-import { api, normalizeBdPhone, shelfSubtotal, taka, taxLine } from '@/lib/api'
+import { api, normalizeBdPhone, rememberOrder, shelfSubtotal, taka, taxLine } from '@/lib/api'
 import { DIVISIONS, INSIDE_DHAKA, divisionOf } from '@/lib/districts'
 import { useShop } from '@/lib/store'
 import { C, M, R, S } from '@/lib/theme'
@@ -66,6 +66,7 @@ export default function Checkout() {
       await api(`/store/payment-collections/${payment_collection.id}/payment-sessions`, { body: { provider_id: COD } })
       const res = await api(`/store/carts/${cart.id}/complete`, { method: 'POST' })
       if (res.type !== 'order') throw new Error(res.error?.message || "We couldn't place the order. Please check the details and try again.")
+      await rememberOrder(res.order.id, cart.id)
       await reset()
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
       router.replace({ pathname: '/order/[id]', params: { id: res.order.id } })

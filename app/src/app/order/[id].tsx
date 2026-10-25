@@ -5,14 +5,14 @@ import { useEffect, useState } from 'react'
 import { Animated, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Btn, Niche, Plank, Skeleton, T, useLoad } from '@/components/ui'
-import { api, taka } from '@/lib/api'
+import { retrieveOrder, taka } from '@/lib/api'
 import { C, M, S } from '@/lib/theme'
 
 /** The moment the customer will remember: a clear "it worked", what happens next, and nothing else. */
 export default function OrderPlaced() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const insets = useSafeAreaInsets()
-  const { data } = useLoad(() => api<{ order: any }>(`/store/orders/${id}`).then((r) => r.order), String(id))
+  const { data } = useLoad(() => retrieveOrder(String(id)), String(id))
   const [pop] = useState(() => new Animated.Value(0))
   useEffect(() => { Animated.spring(pop, { toValue: 1, friction: 6, tension: 80, useNativeDriver: true }).start() }, [pop])
   const row = (label: string, value: string) => (

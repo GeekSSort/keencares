@@ -16,6 +16,10 @@ test.describe("Account - orders", () => {
     await account.expectSignedIn()
     await account.gotoOrders()
     await expect(account.orderNumber(placedOrder.displayId)).toBeVisible()
+    const token = (await (await api.login(phone, TEST_PASSWORD)).json()).token
+    const ownedOrder = await api.order(placedOrder.id, token)
+    expect(ownedOrder.status()).toBe(200)
+    expect((await ownedOrder.json()).order.id).toBe(placedOrder.id)
   })
 
   test("a new account starts with no orders", async ({ registered, account }) => {

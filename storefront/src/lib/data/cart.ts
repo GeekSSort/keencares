@@ -12,6 +12,7 @@ import {
   getCartId,
   removeCartId,
   setCartId,
+  setOrderAccess,
 } from "./cookies"
 import { getRegion } from "./regions"
 import { getLocale } from "@lib/data/locale-actions"
@@ -412,6 +413,7 @@ export async function placeOrder(cartId?: string) {
     .catch(medusaError)
 
   if (cartRes?.type === "order") {
+    await setOrderAccess(cartRes.order.id, id)
     const countryCode =
       cartRes.order.shipping_address?.country_code?.toLowerCase()
 
