@@ -62,15 +62,16 @@
       "title": "An order's name, phone and address are readable by anyone who has the order id",
       "area": "Privacy / orders",
       "severity": "Medium",
-      "status": "Needs decision",
+      "status": "Fixed",
       "found": "2026-10-02",
       "found_by": "E2E test",
       "steps": "1) GET /store/orders/<order id> with only the public publishable key. 2) Or open /bd/order/<id>/confirmed signed out. 3) Or sign in as customer B and open /bd/account/orders/details/<customer A's order id>.",
       "expected": "Only the customer who placed the order (or a signed link) can see its details.",
       "actual": "All three return the full order: name, phone, address, email, items. No ownership check.",
       "evidence": "Medusa's default GET /store/orders/:id; storefront/src/lib/data/orders.ts retrieveOrder",
-      "test": "tests/api/orders.spec.ts (2 tests marked knownBug); tests/account/orders.spec.ts now passes",
-      "notes": "Part 3 fixed 2026-10-03: /account/orders/details/<id> checks the order belongs to the signed-in customer. Still open: GET /store/orders/:id and /order/<id>/confirmed return the order to anyone with the id (Medusa's standard behaviour; the id is long and random but appears in the thank-you URL and the SMS confirm link). Decide whether to require a signed link."
+      "test": "tests/api/orders.spec.ts (API denial, guest reload, both invoice endpoints); tests/account/orders.spec.ts (owner and other customer); backend order-access.unit.spec.ts",
+      "notes": "Order retrieval and invoices now require the authenticated owner or the original checkout cart held in an HttpOnly cookie. The order id alone grants no access. Per-request order reads are not cached. Guest checkout and verified account-owner access passed focused E2E tests.",
+      "fixed": "2026-10-25"
     },
     {
       "id": "BUG-005",
