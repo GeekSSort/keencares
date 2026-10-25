@@ -13,7 +13,7 @@ export class AdminOrderPage {
   }
 
   get confirmButton() {
-    return this.page.getByRole("button", { name: "Customer confirmed" })
+    return this.page.getByRole("button", { name: "Customer confirmed", exact: true })
   }
 
   get cancelButton() {
@@ -21,7 +21,7 @@ export class AdminOrderPage {
   }
 
   bookButton(courier: Courier) {
-    return this.page.getByRole("button", { name: `Book ${courier}` })
+    return this.page.getByRole("button", { name: `Book ${courier}`, exact: true })
   }
 
   get checkStatusButton() {
@@ -43,11 +43,11 @@ export class AdminOrderPage {
     await expect(this.step(new RegExp(`Step 3 · On the way with ${courier}`))).toBeVisible({ timeout: 30_000 })
   }
 
-  /** Cancels the order, accepting the browser's "are you sure" prompt if one appears. */
+  /** Cancels the order through the admin's confirmation dialog. */
   async cancel() {
-    // the cockpit confirms with a Medusa usePrompt modal (a Radix alert dialog), not window.confirm
     await this.cancelButton.click()
-    await this.page.getByRole("alertdialog").getByRole("button", { name: "Cancel order" }).click()
+    // the cockpit confirms with a Medusa usePrompt modal (a Radix alert dialog), not window.confirm
+    await this.page.getByRole("alertdialog").getByRole("button", { name: "Cancel order", exact: true }).click()
   }
 
   async checkCourierStatus() {

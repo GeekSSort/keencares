@@ -19,6 +19,12 @@ export class HomePage extends BasePage {
     return this.visible(this.page.getByRole("button", { name: "Switch to dark mode" }))
   }
 
+  async enableDarkMode() {
+    await this.waitForHydration(this.darkModeToggle)
+    await this.darkModeToggle.click()
+    await expect(this.html).toHaveClass(/dark/)
+  }
+
   get html() {
     return this.page.locator("html")
   }

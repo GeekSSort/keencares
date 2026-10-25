@@ -38,7 +38,7 @@ test.describe("Product, search and site states", () => {
 
   test("dark mode choice survives a reload", async ({ home }) => {
     await home.goto()
-    await home.darkModeToggle.click()
+    await home.enableDarkMode()
     await expect(home.html).toHaveClass(/dark/)
     await home.page.reload()
     await expect(home.html).toHaveClass(/dark/)
