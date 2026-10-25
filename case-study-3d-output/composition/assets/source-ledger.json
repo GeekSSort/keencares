@@ -1,0 +1,202 @@
+[
+  {
+    "asset": "web-home.png",
+    "source": "docs/screenshots/web/home.png",
+    "crop": [
+      0,
+      0,
+      1440,
+      900
+    ]
+  },
+  {
+    "asset": "web-categories.png",
+    "source": "docs/screenshots/web/categories.png",
+    "crop": [
+      0,
+      135,
+      1440,
+      900
+    ]
+  },
+  {
+    "asset": "web-product.png",
+    "source": "docs/screenshots/web/product.png",
+    "crop": [
+      0,
+      105,
+      1440,
+      870
+    ]
+  },
+  {
+    "asset": "web-checkout.png",
+    "source": "docs/screenshots/web/checkout.png",
+    "crop": [
+      0,
+      0,
+      1440,
+      850
+    ]
+  },
+  {
+    "asset": "android-shop.png",
+    "source": "docs/screenshots/app/android-shop.png",
+    "crop": null
+  },
+  {
+    "asset": "android-product.png",
+    "source": "docs/screenshots/app/android-product.png",
+    "crop": null
+  },
+  {
+    "asset": "android-shelf.png",
+    "source": "docs/screenshots/app/android-shelf.png",
+    "crop": null
+  },
+  {
+    "asset": "ios-product.png",
+    "source": "docs/screenshots/app/ios-product.png",
+    "crop": null
+  },
+  {
+    "asset": "ios-checkout.png",
+    "source": "docs/screenshots/app/ios-checkout.png",
+    "crop": null
+  },
+  {
+    "asset": "admin-dashboard.png",
+    "source": "docs/screenshots/admin/dashboard.png",
+    "crop": [
+      0,
+      0,
+      1440,
+      825
+    ]
+  },
+  {
+    "asset": "admin-orders.png",
+    "source": "docs/screenshots/admin/order-desk.png",
+    "crop": [
+      225,
+      52,
+      1435,
+      272
+    ]
+  },
+  {
+    "asset": "admin-inventory.png",
+    "source": "docs/screenshots/admin/inventory.png",
+    "crop": [
+      0,
+      0,
+      1440,
+      820
+    ]
+  },
+  {
+    "asset": "desktop-dashboard.png",
+    "source": "docs/screenshots/desktop/dashboard.png",
+    "crop": [
+      0,
+      0,
+      2720,
+      1520
+    ]
+  },
+  {
+    "asset": "desktop-counter.png",
+    "source": "docs/screenshots/desktop/counter.png",
+    "crop": [
+      0,
+      0,
+      2720,
+      1520
+    ]
+  },
+  {
+    "asset": "desktop-offline.png",
+    "source": "docs/screenshots/desktop/offline-till.png",
+    "crop": null
+  },
+  {
+    "asset": "category-detail.png",
+    "source": "web-categories.png",
+    "crop": [
+      0,
+      0,
+      970,
+      660
+    ]
+  },
+  {
+    "asset": "product-detail.png",
+    "source": "web-product.png",
+    "crop": [
+      645,
+      0,
+      1430,
+      700
+    ]
+  },
+  {
+    "asset": "admin-metrics.png",
+    "source": "admin-dashboard.png",
+    "crop": [
+      230,
+      65,
+      1430,
+      675
+    ]
+  },
+  {
+    "asset": "inventory-detail.png",
+    "source": "admin-inventory.png",
+    "crop": [
+      230,
+      80,
+      1430,
+      720
+    ]
+  },
+  {
+    "asset": "counter-detail.png",
+    "source": "desktop-counter.png",
+    "crop": [
+      1490,
+      160,
+      2700,
+      1420
+    ]
+  },
+  {
+    "asset": "offline-status.png",
+    "source": "desktop-offline.png",
+    "crop": [
+      0,
+      0,
+      2720,
+      390
+    ]
+  },
+  {
+    "asset": "shelf-detail.png",
+    "source": "android-shelf.png",
+    "crop": [
+      0,
+      180,
+      1080,
+      1500
+    ]
+  },
+  {
+    "asset": "offline-payment.png",
+    "source": "desktop-offline.png",
+    "crop": "right payment pane, 68 percent of width onward and below 9 percent of height"
+  },
+  {
+    "asset": "offline-banner.png",
+    "source": "desktop-offline.png",
+    "crop": "top 5.8 percent reconnect status"
+  }
+]
