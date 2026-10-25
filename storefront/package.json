@@ -18,9 +18,9 @@
     "@fontsource-variable/anek-bangla": "^5.3.0",
     "@fontsource/hind-siliguri": "^5.3.0",
     "@headlessui/react": "^2.2.10",
-    "@medusajs/icons": "2.21.2",
-    "@medusajs/js-sdk": "2.21.2",
-    "@medusajs/ui": "4.2.6",
+    "@medusajs/icons": "2.22.1",
+    "@medusajs/js-sdk": "2.22.1",
+    "@medusajs/ui": "4.2.8",
     "@radix-ui/react-accordion": "^1.2.20",
     "@stripe/react-stripe-js": "^6.12.0",
     "@stripe/stripe-js": "^9.17.0",
@@ -34,8 +34,8 @@
     "tailwindcss-radix": "^4.0.2"
   },
   "devDependencies": {
-    "@medusajs/types": "2.21.2",
-    "@medusajs/ui-preset": "2.21.2",
+    "@medusajs/types": "2.22.1",
+    "@medusajs/ui-preset": "2.22.1",
     "@types/lodash": "^4.17.25",
     "@types/node": "^22.0.0",
     "@types/react": "19.3.0",
@@ -56,6 +56,6 @@
   },
   "packageManager": "yarn@4.12.0",
   "engines": {
-    "node": ">=20.9.0"
+    "node": ">=22.22.0"
   }
 }

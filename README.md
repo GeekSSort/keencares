@@ -12,7 +12,7 @@
 <p align="center">
   <img alt="Next.js" src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white">
   <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black">
-  <img alt="Medusa" src="https://img.shields.io/badge/Medusa-2.21-7C3AED?logo=medusa&logoColor=white">
+  <img alt="Medusa" src="https://img.shields.io/badge/Medusa-2.22-7C3AED?logo=medusa&logoColor=white">
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white">
   <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind-3.4-06B6D4?logo=tailwindcss&logoColor=white">
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white">
@@ -408,7 +408,7 @@ keencares/
 ## 💻 5. Run it on your computer
 
 ### 🧰 You need
-- **Node.js 20 or newer**: <https://nodejs.org>
+- **Node.js 22.22.0 or newer**: <https://nodejs.org>
 - **Docker Desktop**, opened and running (it provides PostgreSQL + Redis): <https://www.docker.com/products/docker-desktop/>
 - About 3 GB of free disk space
 
@@ -837,11 +837,11 @@ Restore into an **empty** database, i.e. on a fresh server or after `docker comp
 |---|---|---|
 | Next.js | 16.3 | `proxy.ts` replaces `middleware.ts` |
 | React | 19.3 | |
-| Medusa | 2.21.2 | backend, admin, JS SDK, UI |
+| Medusa | 2.22.1 | backend, admin and JS SDK; UI 4.2.8 |
 | Tailwind CSS | 3.4 | Medusa UI's preset doesn't support Tailwind 4 yet |
 | TypeScript | 5.9 | |
 | ESLint | 9.39 | `eslint-config-next` 16 doesn't support ESLint 10 yet |
-| Node.js | 20+ (22 in Docker) | |
+| Node.js | 22.22.0+ (22 in Docker) | |
 | PostgreSQL / Redis | 16 / 7 | |
 
 ---

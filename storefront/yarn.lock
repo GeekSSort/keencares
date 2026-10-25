@@ -820,28 +820,28 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@medusajs/icons@npm:2.21.2":
-  version: 2.21.2
-  resolution: "@medusajs/icons@npm:2.21.2"
+"@medusajs/icons@npm:2.22.1":
+  version: 2.22.1
+  resolution: "@medusajs/icons@npm:2.22.1"
   peerDependencies:
     react: ^18.3.1 || ^19.0.0
-  checksum: 10/324c9b2c990b286a94046d3dce0a7bc3759b5abe4b7578100abc825dec64499734a267f1176f06cdb77908395a3c07f57d6e41b3e557eb72caebaf5dee0d0d4a
+  checksum: 10/b98a2f7182cba1d74d17234fb57701d38489aac956c616a9c0354dd2dde1ec79fdab819bfa989017760da221ba462e122a3856caecab3353cce3d6d1597721cc
   languageName: node
   linkType: hard
 
-"@medusajs/js-sdk@npm:2.21.2":
-  version: 2.21.2
-  resolution: "@medusajs/js-sdk@npm:2.21.2"
+"@medusajs/js-sdk@npm:2.22.1":
+  version: 2.22.1
+  resolution: "@medusajs/js-sdk@npm:2.22.1"
   dependencies:
     fetch-event-stream: "npm:^0.1.5"
     qs: "npm:^6.15.2"
-  checksum: 10/bbe79c1cf8616de5354712784ed1521dfee9fb75ecf1f01495855f7577fc3f624ac991626448149ffcd80203afdcee81a95e3c9a3a69aece50d0a4429e72ba55
+  checksum: 10/c27696e3ef0f0a044f9e57d7362b285693e21735b50d9d380a8a939f5cc72af869126c8e22ef5a2491d7fb5e7405d51d93ca0c2b3de74121b2109741ad2360f4
   languageName: node
   linkType: hard
 
-"@medusajs/types@npm:2.21.2":
-  version: 2.21.2
-  resolution: "@medusajs/types@npm:2.21.2"
+"@medusajs/types@npm:2.22.1":
+  version: 2.22.1
+  resolution: "@medusajs/types@npm:2.22.1"
   dependencies:
     bignumber.js: "npm:^9.1.2"
   peerDependencies:
@@ -852,30 +852,30 @@ __metadata:
       optional: true
     vite:
       optional: true
-  checksum: 10/76d732d942aff75d4dcec8e0ca889c09511f992c2a8725777bd9153405fcaef169355db90d7655e8786d75268f091010741ad99789c02224986ecb54276fadd9
+  checksum: 10/03fd756373149434840a69efe29909d73bbca5a75a8609fc238eacb246fb6a1142127911c5a3011a0ac157ae17923c02cf95a75b77f7ecf060902658dbee2c76
   languageName: node
   linkType: hard
 
-"@medusajs/ui-preset@npm:2.21.2":
-  version: 2.21.2
-  resolution: "@medusajs/ui-preset@npm:2.21.2"
+"@medusajs/ui-preset@npm:2.22.1":
+  version: 2.22.1
+  resolution: "@medusajs/ui-preset@npm:2.22.1"
   dependencies:
     "@tailwindcss/forms": "npm:^0.5.3"
     tailwindcss-animate: "npm:^1.0.6"
   peerDependencies:
     tailwindcss: ^3.4.3
-  checksum: 10/a4379cf1b594dc1d10f52eb17e5e4c5d712946cc2858100649e50a846a2d605e3c82d57625dcfbb7f327f4c193004e93fa130caf211640616f6d39b9047f8890
+  checksum: 10/ac196676a2486f59059458656b3df16659403ae26d636ba40055b3f59e893d4570c24f7e920c686288a18204adf48a7cb55e38af508ff1f06e277f3e44db6163
   languageName: node
   linkType: hard
 
-"@medusajs/ui@npm:4.2.6":
-  version: 4.2.6
-  resolution: "@medusajs/ui@npm:4.2.6"
+"@medusajs/ui@npm:4.2.8":
+  version: 4.2.8
+  resolution: "@medusajs/ui@npm:4.2.8"
   dependencies:
     "@dnd-kit/core": "npm:^6.1.0"
     "@dnd-kit/sortable": "npm:^8.0.0"
     "@dnd-kit/utilities": "npm:^3.2.2"
-    "@medusajs/icons": "npm:2.21.2"
+    "@medusajs/icons": "npm:2.22.1"
     "@radix-ui/react-dialog": "npm:1.1.4"
     "@radix-ui/react-dismissable-layer": "npm:1.1.4"
     "@tanstack/react-table": "npm:8.20.5"
@@ -894,7 +894,7 @@ __metadata:
   peerDependencies:
     react: ^18.3.1
     react-dom: ^18.3.1
-  checksum: 10/9591c0f7e3e97b754c276e802278e5604d46f0a5b3174600e365ded88112ccb622e539e75f74e1d4a36950cd8bfe0bc2c6b66612600b768b0aaec339b7fed8d9
+  checksum: 10/e618fd4577e3e2b12869eb6e297eb63848e59ddf1aad9b619af8496daa50b6ef995e3e351fc8a5734cf56f2b78e3ff3e69476e987618a2e1285a0fb9f9f97a09
   languageName: node
   linkType: hard
 
@@ -5207,11 +5207,11 @@ __metadata:
     "@fontsource-variable/anek-bangla": "npm:^5.3.0"
     "@fontsource/hind-siliguri": "npm:^5.3.0"
     "@headlessui/react": "npm:^2.2.10"
-    "@medusajs/icons": "npm:2.21.2"
-    "@medusajs/js-sdk": "npm:2.21.2"
-    "@medusajs/types": "npm:2.21.2"
-    "@medusajs/ui": "npm:4.2.6"
-    "@medusajs/ui-preset": "npm:2.21.2"
+    "@medusajs/icons": "npm:2.22.1"
+    "@medusajs/js-sdk": "npm:2.22.1"
+    "@medusajs/types": "npm:2.22.1"
+    "@medusajs/ui": "npm:4.2.8"
+    "@medusajs/ui-preset": "npm:2.22.1"
     "@radix-ui/react-accordion": "npm:^1.2.20"
     "@stripe/react-stripe-js": "npm:^6.12.0"
     "@stripe/stripe-js": "npm:^9.17.0"

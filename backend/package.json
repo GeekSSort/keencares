@@ -28,10 +28,10 @@
     "reset-password": "medusa exec ./src/scripts/reset-password.ts"
   },
   "dependencies": {
-    "@medusajs/admin-sdk": "2.21.2",
-    "@medusajs/cli": "2.21.2",
-    "@medusajs/framework": "2.21.2",
-    "@medusajs/medusa": "2.21.2",
+    "@medusajs/admin-sdk": "2.22.1",
+    "@medusajs/cli": "2.22.1",
+    "@medusajs/framework": "2.22.1",
+    "@medusajs/medusa": "2.22.1",
     "leaflet": "^1.9.4",
     "marked": "^16",
     "multer": "^2.4.0",
@@ -40,7 +40,7 @@
     "react-leaflet": "^4.2.1"
   },
   "devDependencies": {
-    "@medusajs/test-utils": "2.21.2",
+    "@medusajs/test-utils": "2.22.1",
     "@swc/core": "^1.15.0",
     "@swc/jest": "^0.2.39",
     "@types/jest": "^29.5.14",
@@ -60,6 +60,6 @@
     "yalc": "^1.0.0-pre.53"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.22.0"
   }
 }

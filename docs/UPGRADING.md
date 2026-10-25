@@ -11,8 +11,9 @@ weeks; you do not need each one. Never upgrade during a busy week, and never on 
 ## Steps
 1. **Read the release notes** of every version you are skipping (github.com/medusajs/medusa/releases). Look for
    "breaking", and for changes to: cart completion, returns and refunds, tax, pricing, inventory, the admin.
-2. **On a branch**, set every `@medusajs/*` version in `backend/package.json` to the new exact version (the same
-   one for all; no `^`). Do the same for the Medusa packages in `storefront/package.json`. Then install in each:
+2. **On a branch**, pin the Medusa engine, admin SDK, CLI, framework, types, JS SDK and test packages to the same
+   exact release (no `^`). Resolve UI packages to their co-released versions from the registry; they can use a
+   different version series. Do the same in `storefront/package.json`. Then install in each:
    `node .yarn/releases/yarn-4.12.0.cjs install`.
 3. **Migrate a copy of the database**, never the only one:
    `npx medusa db:migrate --execute-safe-links --execute-safe-search` in `backend/` against the local database.
@@ -21,6 +22,14 @@ weeks; you do not need each one. Never upgrade during a busy week, and never on 
    one website order through checkout.
 6. Run the full suite (`bash e2e/run.sh`), then merge and deploy. The deploy keeps the previous images and goes
    back to them if the new one does not start.
+
+## 2.22.1 compatibility and rollback
+- Medusa packages, icons and UI preset are pinned to `2.22.1`; `@medusajs/ui` is `4.2.8`, matching the dashboard.
+- Node.js must be `22.22.0` or newer. Docker and CI use Node 22; ensure existing hosts meet the minimum before upgrading.
+- Keep the original database and a dump. Run migrations and test orders on a separate restored database, selected
+  through the local `DATABASE_URL`. No live database or deployment is part of local verification.
+- To roll back locally, stop the servers, unapply the upgrade branch with GitButler, reinstall from the previous
+  lockfiles, and point `DATABASE_URL` back to the original database. Do not run older code against the migrated copy.
 
 ## What can break, and what catches it
 | What | Why it is fragile | Caught by |

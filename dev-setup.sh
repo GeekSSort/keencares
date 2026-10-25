@@ -9,9 +9,8 @@ ROOT=$(pwd)
 y() { node .yarn/releases/yarn-4.12.0.cjs "$@"; }   # bundled Yarn 4, no global install needed
 
 echo "==> Checking tools"
-command -v node >/dev/null || { echo "Install Node.js 20 or newer: https://nodejs.org"; exit 1; }
-NODE_MAJOR=$(node -p "process.versions.node.split('.')[0]")
-[ "$NODE_MAJOR" -ge 20 ] || { echo "Node $NODE_MAJOR found, need 20+"; exit 1; }
+command -v node >/dev/null || { echo "Install Node.js 22.22.0 or newer: https://nodejs.org"; exit 1; }
+node -e 'const [major, minor] = process.versions.node.split(".").map(Number); if (major < 22 || (major === 22 && minor < 22)) process.exit(1)' || { echo "Need Node.js 22.22.0 or newer"; exit 1; }
 command -v docker >/dev/null || { echo "Install Docker Desktop: https://www.docker.com/products/docker-desktop/ (then open it and run this again)"; exit 1; }
 docker info >/dev/null 2>&1 || { echo "Docker is installed but not running. Open Docker Desktop and run this again."; exit 1; }
 
