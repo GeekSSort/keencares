@@ -47,7 +47,7 @@ function Bar({ state, navigation }: BarProps) {
           const pill = on ? (field ? '#FFFFFF' : C.green) : 'transparent'
           const ink = on ? (field ? C.plank : '#FFFFFF') : fg
           return (
-            <Pressable key={t.name} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.name === 'bag' && count ? `Bag, ${count} item${count === 1 ? '' : 's'}` : t.label} onPress={() => go(t.name)}
+            <Pressable key={t.name} testID={`tab-${t.name}`} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t.name === 'bag' && count ? `Bag, ${count} item${count === 1 ? '' : 's'}` : t.label} onPress={() => go(t.name)}
               style={{ flex: 1, borderRadius: 27, backgroundColor: pill, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name={on ? t.on : t.off} size={22} color={ink} />
               <T size="s" bold color={ink} style={{ fontSize: 11, lineHeight: 14 }}>{t.label}</T>
@@ -60,7 +60,7 @@ function Bar({ state, navigation }: BarProps) {
           )
         })}
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Search" accessibilityState={{ selected: current === 'search' }} onPress={() => go('search')}
+      <Pressable testID="tab-search" accessibilityRole="button" accessibilityLabel="Search" accessibilityState={{ selected: current === 'search' }} onPress={() => go('search')}
         style={[{ width: TAB_BAR, height: TAB_BAR, borderRadius: TAB_BAR / 2, backgroundColor: current === 'search' ? '#FFFFFF' : glass, alignItems: 'center', justifyContent: 'center' }, shadow]}>
         <Ionicons name="search" size={24} color={current === 'search' ? C.plank : fg} />
       </Pressable>

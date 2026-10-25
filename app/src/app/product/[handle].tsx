@@ -162,7 +162,7 @@ export default function ProductScreen() {
           ) : (
             <>
               {available && <Stepper value={qty} onChange={setQty} label={p.title} />}
-              <Btn title={available ? `Add to bag · ${taka(now * qty)}` : 'Out of stock'} kind={available ? 'buy' : 'soft'} disabled={!available} loading={busy} style={{ flex: 1, paddingHorizontal: S.md }} onPress={toBag} />
+              <Btn testID="product-add-to-bag" title={available ? `Add to bag · ${taka(now * qty)}` : 'Out of stock'} kind={available ? 'buy' : 'soft'} disabled={!available} loading={busy} style={{ flex: 1, paddingHorizontal: S.md }} onPress={toBag} />
             </>
           )}
         </View>

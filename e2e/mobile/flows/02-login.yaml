@@ -1,0 +1,38 @@
+appId: com.keencares.shop
+name: Customer password login and session persistence
+---
+- runFlow: ../helpers/launch.yaml
+- extendedWaitUntil:
+    visible:
+      id: tab-account
+    timeout: 60000
+- tapOn:
+    id: tab-account
+- tapOn: "Sign in with a password"
+- tapOn:
+    id: login-phone
+- inputText: ${LOGIN_PHONE}
+- tapOn:
+    id: login-password
+- inputText: ${LOGIN_PASSWORD}
+- tapOn: "Mobile number"
+- scrollUntilVisible:
+    element:
+      id: login-submit
+    direction: DOWN
+- tapOn:
+    id: login-submit
+- extendedWaitUntil:
+    visible: ${LOGIN_NAME}
+    timeout: 30000
+- stopApp
+- launchApp
+- runFlow: ../helpers/connect-metro.yaml
+- extendedWaitUntil:
+    visible:
+      id: tab-account
+    timeout: 60000
+- tapOn:
+    id: tab-account
+- assertVisible: ${LOGIN_NAME}
+- takeScreenshot: customer-signed-in

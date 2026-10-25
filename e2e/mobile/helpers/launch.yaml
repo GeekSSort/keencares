@@ -1,0 +1,5 @@
+appId: com.keencares.shop
+---
+- launchApp:
+    clearState: true
+- runFlow: connect-metro.yaml

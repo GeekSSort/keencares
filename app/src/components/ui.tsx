@@ -38,14 +38,15 @@ export function Block({ children, color = C.paper, radius = R.lg, onPress, label
  * `buy` (amber) is only for the actions that buy: Refill, Add to bag, Checkout, Place order.
  * `primary` is green on the page; `white` and `quiet` are for the green field; `soft` is a quiet panel button.
  */
-type BtnProps = { title: string; onPress?: () => void; kind?: 'buy' | 'primary' | 'white' | 'quiet' | 'soft' | 'ghost'; loading?: boolean; disabled?: boolean; icon?: keyof typeof Ionicons.glyphMap; iconFirst?: boolean; style?: StyleProp<ViewStyle> }
-export function Btn({ title, onPress, kind = 'primary', loading, disabled, icon, iconFirst, style }: BtnProps) {
+type BtnProps = { title: string; testID?: string; onPress?: () => void; kind?: 'buy' | 'primary' | 'white' | 'quiet' | 'soft' | 'ghost'; loading?: boolean; disabled?: boolean; icon?: keyof typeof Ionicons.glyphMap; iconFirst?: boolean; style?: StyleProp<ViewStyle> }
+export function Btn({ title, testID, onPress, kind = 'primary', loading, disabled, icon, iconFirst, style }: BtnProps) {
   const off = disabled || loading
   const bg = { buy: C.accent, primary: C.green, white: '#FFFFFF', quiet: 'rgba(255,255,255,0.18)', soft: C.paper, ghost: 'transparent' }[kind]
   const fg = { buy: C.onAccent, primary: '#FFFFFF', white: C.plank, quiet: '#FFFFFF', soft: C.ink, ghost: C.greenText }[kind]
   const glyph = !loading && icon ? <Ionicons name={icon} size={20} color={fg} /> : null
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!off, busy: !!loading }}
       disabled={off}

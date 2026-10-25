@@ -1,0 +1,55 @@
+appId: com.keencares.shop
+name: Guest COD checkout and retained order access
+---
+- runFlow: ../helpers/launch.yaml
+- extendedWaitUntil:
+    visible:
+      id: tab-shop
+    timeout: 60000
+- openLink: keencares://product/${PRODUCT_HANDLE}
+- extendedWaitUntil:
+    visible:
+      id: product-add-to-bag
+    timeout: 30000
+- tapOn:
+    id: product-add-to-bag
+- tapOn: "View bag.*"
+- tapOn: "Checkout"
+- tapOn:
+    id: checkout-name
+- inputText: "E2E Mobile Tester"
+- tapOn:
+    id: checkout-phone
+- inputText: ${ORDER_PHONE}
+- tapOn: "Mobile number"
+- tapOn:
+    id: checkout-district
+- tapOn: "Dhaka City"
+- scrollUntilVisible:
+    element:
+      id: checkout-address
+    direction: DOWN
+- tapOn:
+    id: checkout-address
+- inputText: "House 12 Road 5 E2E mobile test order do not ship"
+- tapOn: "Full address"
+- runFlow:
+    when:
+      platform: Android
+      visible:
+        id: android:id/input_method_nav_back
+    commands:
+      - tapOn:
+          id: android:id/input_method_nav_back
+- scrollUntilVisible:
+    element:
+      id: checkout-submit
+    direction: DOWN
+- tapOn:
+    id: checkout-submit
+- extendedWaitUntil:
+    visible: "Order number"
+    timeout: 45000
+- assertVisible: "Order placed"
+- assertVisible: ".*Thank you, E2E.*"
+- takeScreenshot: guest-order-confirmation

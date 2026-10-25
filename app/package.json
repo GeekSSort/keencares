@@ -43,7 +43,10 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "test:e2e:android": "node ../e2e/mobile/run.mjs android",
+    "test:e2e:ios": "node ../e2e/mobile/run.mjs ios",
+    "test:e2e:setup": "bash ../e2e/mobile/setup-maestro.sh"
   },
   "private": true
 }

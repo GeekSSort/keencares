@@ -1,0 +1,11 @@
+appId: com.keencares.shop
+---
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      # simctl may time out while the debug client is still loading. Each caller
+      # requires the app UI afterward, so a failed connection still fails the test.
+      - openLink:
+          link: ${DEV_LINK}
+          optional: true

@@ -100,8 +100,8 @@ export default function Checkout() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: M, paddingVertical: S.lg, gap: S.lg }}>
         <View style={card}>
           {step(1, 'Your details')}
-          <Field label="Full name" value={f.name} onChangeText={set('name')} error={errors.name} autoComplete="name" textContentType="name" returnKeyType="next" />
-          <Field label="Mobile number" value={f.phone} onChangeText={set('phone')} error={errors.phone} placeholder="01XXXXXXXXX" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
+          <Field testID="checkout-name" label="Full name" value={f.name} onChangeText={set('name')} error={errors.name} autoComplete="name" textContentType="name" returnKeyType="next" />
+          <Field testID="checkout-phone" label="Mobile number" value={f.phone} onChangeText={set('phone')} error={errors.phone} placeholder="01XXXXXXXXX" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
           <T size="s" dim>We text your order updates to this number.</T>
         </View>
 
@@ -109,7 +109,7 @@ export default function Checkout() {
           {step(2, 'Delivery address')}
           <View style={{ gap: S.xs }}>
             <T bold size="m">District</T>
-            <Pressable accessibilityRole="button" accessibilityLabel={`District, ${f.district || 'not chosen'}`} onPress={() => setPicking(true)}
+            <Pressable testID="checkout-district" accessibilityRole="button" accessibilityLabel={`District, ${f.district || 'not chosen'}`} onPress={() => setPicking(true)}
               style={{ minHeight: 54, borderRadius: R.md, borderWidth: 1, borderColor: errors.district ? C.red : C.line, backgroundColor: '#FFFFFF', paddingHorizontal: S.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <T dim={!f.district}>{f.district || 'Choose district'}</T>
               <Ionicons name="chevron-down" size={20} color={C.ink} />
@@ -117,7 +117,7 @@ export default function Checkout() {
             {!!errors.district && <T size="s" bold color={C.red}>{errors.district}</T>}
           </View>
           <Field label="Area / Thana" value={f.area} onChangeText={set('area')} placeholder={f.district === INSIDE_DHAKA ? 'e.g. Dhanmondi, Mirpur 10' : 'e.g. Sadar, Upazila'} />
-          <Field label="Full address" value={f.address} onChangeText={set('address')} error={errors.address} placeholder="House, road, block, landmark" multiline style={{ minHeight: 88, textAlignVertical: 'top' }} />
+          <Field testID="checkout-address" label="Full address" value={f.address} onChangeText={set('address')} error={errors.address} placeholder="House, road, block, landmark" multiline style={{ minHeight: 88, textAlignVertical: 'top' }} />
           <Field label="Note for the rider (optional)" value={f.note} onChangeText={set('note')} />
         </View>
 
@@ -150,7 +150,7 @@ export default function Checkout() {
 
       <View style={{ backgroundColor: C.bg, paddingHorizontal: M, paddingTop: S.md, paddingBottom: insets.bottom + S.md, gap: S.sm }}>
         {!!problem && <T size="s" bold color={C.red}>{problem}</T>}
-        <Btn title={`Place order · ${taka(cart.total)}`} kind="buy" style={{ minHeight: 56 }} loading={busy} onPress={place} />
+        <Btn testID="checkout-submit" title={`Place order · ${taka(cart.total)}`} kind="buy" style={{ minHeight: 56 }} loading={busy} onPress={place} />
       </View>
 
       {/* a list to tap, not 64 names to type */}

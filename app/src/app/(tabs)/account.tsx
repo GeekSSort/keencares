@@ -85,10 +85,10 @@ function SignIn() {
         <T size="t" heavy>Sign in</T>
         <T dim>Use your mobile number and the password you set on keencares.com.</T>
       </View>
-      <Field label="Mobile number" value={phone} onChangeText={setPhone} placeholder="01XXXXXXXXX" keyboardType="phone-pad" autoComplete="tel" />
-      <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" autoCapitalize="none" onSubmitEditing={withPassword} />
+      <Field testID="login-phone" label="Mobile number" value={phone} onChangeText={setPhone} placeholder="01XXXXXXXXX" keyboardType="phone-pad" autoComplete="tel" />
+      <Field testID="login-password" label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" autoCapitalize="none" onSubmitEditing={withPassword} />
       {!!problem && <T size="s" bold color={C.red}>{problem}</T>}
-      <Btn title="Sign in" loading={busy} disabled={!phone || !password} onPress={withPassword} />
+      <Btn testID="login-submit" title="Sign in" loading={busy} disabled={!phone || !password} onPress={withPassword} />
       <Btn title="Use an SMS code instead" kind="ghost" onPress={() => { setUsePassword(false); setProblem('') }} />
     </View>
   )

@@ -1,0 +1,27 @@
+appId: com.keencares.shop
+name: Shop navigation and empty bag
+---
+- runFlow: ../helpers/launch.yaml
+- extendedWaitUntil:
+    visible:
+      id: tab-shop
+    timeout: 60000
+- tapOn:
+    id: tab-shop
+- assertVisible: "Shop"
+- tapOn:
+    id: tab-search
+- assertVisible: "Search products"
+- tapOn: "Search products"
+- inputText: "zzzz-no-matching-product"
+- extendedWaitUntil:
+    visible: ".*0 results.*"
+    timeout: 30000
+- tapOn: ".*0 results.*"
+- tapOn:
+    id: tab-bag
+- assertVisible: "Your bag is empty"
+- tapOn:
+    id: tab-account
+- assertVisible: "Sign in with a password"
+- takeScreenshot: smoke-navigation
