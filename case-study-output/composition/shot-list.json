@@ -1,0 +1,82 @@
+[
+  {
+    "name": "ecosystem",
+    "start": 0,
+    "duration": 3.35
+  },
+  {
+    "name": "website",
+    "start": 3,
+    "duration": 3.35
+  },
+  {
+    "name": "browse",
+    "start": 6,
+    "duration": 2.85
+  },
+  {
+    "name": "product",
+    "start": 8.5,
+    "duration": 2.85
+  },
+  {
+    "name": "android",
+    "start": 11,
+    "duration": 3.35
+  },
+  {
+    "name": "shelf",
+    "start": 14,
+    "duration": 3.35
+  },
+  {
+    "name": "ios",
+    "start": 17,
+    "duration": 3.35
+  },
+  {
+    "name": "checkout",
+    "start": 20,
+    "duration": 2.85
+  },
+  {
+    "name": "admin",
+    "start": 22.5,
+    "duration": 2.85
+  },
+  {
+    "name": "orders",
+    "start": 25,
+    "duration": 3.35
+  },
+  {
+    "name": "inventory",
+    "start": 28,
+    "duration": 3.35
+  },
+  {
+    "name": "desktop",
+    "start": 31,
+    "duration": 3.35
+  },
+  {
+    "name": "counter",
+    "start": 34,
+    "duration": 3.35
+  },
+  {
+    "name": "offline",
+    "start": 37,
+    "duration": 3.35
+  },
+  {
+    "name": "together",
+    "start": 40,
+    "duration": 2.85
+  },
+  {
+    "name": "end",
+    "start": 42.5,
+    "duration": 2.5
+  }
+]
