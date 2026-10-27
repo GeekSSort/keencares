@@ -23,7 +23,7 @@ const CodQueuePage = () => {
   const tt = useT()
   // the dashboard links here with ?tab=cancelled
   const [params] = useSearchParams()
-  const [tab, setTab] = useState<Tab>(() => TABS.find((t) => t.key === params.get("tab"))?.key ?? "to_confirm")
+  const [chosen, setTab] = useState<Tab>(() => TABS.find((t) => t.key === params.get("tab"))?.key ?? "to_confirm")
   const [picked, setPicked] = useState<string[]>([])
   const [q, setQ] = useState("")
   const [page, setPage] = useState(0)
@@ -53,11 +53,16 @@ const CodQueuePage = () => {
   })
   const couriers = data?.couriers
   const anyCourier = !!couriers && (couriers.steadfast || couriers.pathao)
-  const all: QueueRow[] = (data?.[tab] as QueueRow[] | undefined) ?? []
   // find one customer without scrolling: order number, name, phone or city
   const word = q.trim().toLowerCase()
+  // "581", "#581" or "KC-581" (the receipt barcode) is an order number: matched exactly, never against phone digits,
+  // and looked up on every tab so staff land on the order wherever it is. Phone numbers are 11 digits, so no clash.
+  const num = /^(#|kc-?)?\d{1,6}$/.test(word) ? Number(word.replace(/\D/g, "")) : null
+  const numTab = num ? TABS.find((t) => data?.[t.key]?.some((r) => r.display_id === num))?.key : undefined
+  const tab = numTab ?? chosen
+  const all: QueueRow[] = (data?.[tab] as QueueRow[] | undefined) ?? []
   // "Dhaka City" is the inside-Dhaka delivery area (storefront lib/util/bd-districts.ts); every other district is outside
-  const found = all.filter((r) => (!word || [`#${r.display_id}`, r.name, r.phone, r.city, ...(r.items || [])].some((t) => String(t || "").toLowerCase().includes(word)))
+  const found = all.filter((r) => (!word || (num ? r.display_id === num : [`#${r.display_id}`, r.name, r.phone, r.city, ...(r.items || [])].some((t) => String(t || "").toLowerCase().includes(word))))
     && (!area || (r.city === "Dhaka City") === (area === "inside")) && (!pay || (r.payment === "cod") === (pay === "cod")))
   const rows = found.slice(page * PAGE, page * PAGE + PAGE)
   const current = TABS.find((t) => t.key === tab)!
