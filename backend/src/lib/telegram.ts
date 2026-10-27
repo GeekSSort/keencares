@@ -63,6 +63,14 @@ export const TG = {
       `Bag ${esc(p.cart)}  ·  ${esc(p.refs.join(", "))}`,
     ].join("\n"),
 
+  // the day's SMS cap was reached: no more texts go out today, so order/refill messages are silently dropped until midnight
+  smsCapHit: (cap: number): string =>
+    [
+      `⚠️ ${b("SMS limit reached")}`,
+      `${b(String(cap))} messages have gone out today — no more SMS will be sent until midnight (Dhaka).`,
+      `If this is unexpected, something may be sending in a loop. Raise SMS_DAILY_CAP only if the number is genuine.`,
+    ].join("\n"),
+
   order: (o: { no: number | string; total: number; cod: boolean; name: string; place: string; items: number }): string =>
     [
       `🛒 ${b(`New order #${o.no}`)}`,
