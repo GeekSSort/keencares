@@ -14,15 +14,46 @@
     "dist:win": "electron-builder --win --publish never"
   },
   "devDependencies": {
-    "electron": "^39.0.0",
-    "electron-builder": "^26.0.0"
+    "electron": "^45.0.0",
+    "electron-builder": "^26.18.0"
   },
   "build": {
     "appId": "com.keencares.desk",
-    "files": ["main.js", "preload.js", "till-math.js", "setup.html", "offline.html", "till.html", "assets/**"],
-    "directories": { "output": "dist", "buildResources": "assets" },
-    "mac": { "target": ["dmg"], "icon": "assets/icon.png", "category": "public.app-category.business" },
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "assets/icon.png" },
-    "nsis": { "oneClick": true, "perMachine": false, "shortcutName": "KeenCares" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "till-math.js",
+      "setup.html",
+      "offline.html",
+      "till.html",
+      "assets/**"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "icon": "assets/icon.png",
+      "category": "public.app-category.business"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "KeenCares"
+    }
   }
 }
