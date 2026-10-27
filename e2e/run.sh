@@ -22,6 +22,8 @@ MOCK_ENV=(
   STEADFAST_API_KEY=sf_test STEADFAST_SECRET_KEY=sf_secret STEADFAST_BASE_URL=http://localhost:4010/steadfast
   PATHAO_CLIENT_ID=pt_id PATHAO_CLIENT_SECRET=pt_secret PATHAO_USERNAME=test@keencares.com PATHAO_PASSWORD=test
   PATHAO_STORE_ID=1234 PATHAO_BASE_URL=http://localhost:4010/pathao
+  SSLCOMMERZ_STORE_ID=teststore SSLCOMMERZ_STORE_PASSWORD=testpass SSLCOMMERZ_BASE_URL=http://localhost:4010/ssl
+  BKASH_APP_KEY=k BKASH_APP_SECRET=s BKASH_USERNAME=u BKASH_PASSWORD=p BKASH_BASE_URL=http://localhost:4010/bkash
   # empty on purpose: test orders must never reach the owner's real Telegram
   TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID=
 )
@@ -36,13 +38,22 @@ start_stack() {
   ( cd "$ROOT" && env "${MOCK_ENV[@]}" nohup perl -e 'setpgrp(0,0); open(F,">",shift) && print(F $$) && close(F); exec @ARGV' "$STATE/dev.pid" bash dev.sh >"$STATE/dev.log" 2>&1 </dev/null & )
   echo "Starting backend + storefront with the mock env (log: e2e/.stack/dev.log)..."
   for _ in $(seq 1 120); do
-    up http://localhost:9000/health && curl -s -o /dev/null -m 5 http://localhost:8000/bd && return 0
+    if up http://localhost:9000/health && curl -s -o /dev/null -m 5 http://localhost:8000/bd; then
+      # put bKash and SSLCommerz (pointed at the mocks) on the checkout; stop_stack takes them off again
+      settings "${MOCK_ENV[@]}"
+      return 0
+    fi
     sleep 3
   done
   echo "The stack did not come up in 6 minutes. See e2e/.stack/dev.log"; return 1
 }
 
+# payment methods on the region follow the keys sync-settings runs with: the mock keys while testing, the
+# developer's own .env afterwards (usually cash on delivery only)
+settings() { ( cd "$ROOT/backend" && env "$@" npx medusa exec ./src/scripts/sync-settings.ts >"$STATE/settings.log" 2>&1 ) || echo "sync-settings failed, see e2e/.stack/settings.log"; }
+
 stop_stack() {
+  [ -f "$STATE/dev.pid" ] && settings TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID=
   [ -f "$STATE/dev.pid" ] && kill -TERM -- "-$(cat "$STATE/dev.pid")" 2>/dev/null
   [ -f "$STATE/mocks.pid" ] && kill -TERM -- "-$(cat "$STATE/mocks.pid")" 2>/dev/null
   rm -f "$STATE/dev.pid" "$STATE/mocks.pid"
