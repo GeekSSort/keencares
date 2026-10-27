@@ -40,6 +40,14 @@ const PAGE = 50
 const step = "flex h-8 w-8 items-center justify-center text-ui-fg-subtle outline-none transition-colors hover:bg-ui-bg-base-hover hover:text-ui-fg-base focus-visible:shadow-borders-focus disabled:opacity-40"
 
 /** One product. The quantity saves by itself: on Enter, on leaving the box, or on − / +. There is no Save button to find. */
+/** A tick beside a box once it saved. Icon-sized, so the columns stay narrow enough for a laptop screen. */
+const SaveMark = ({ pending, saved }: { pending: boolean; saved: boolean }) => (
+  <span className="flex w-4 shrink-0 items-center justify-center" aria-live="polite">
+    {pending ? <><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-ui-fg-muted motion-safe:animate-pulse" /><span className="sr-only"><T en="Saving" bn="সেভ হচ্ছে" /></span></>
+      : saved ? <><Check aria-hidden className="text-ui-fg-interactive" /><span className="sr-only"><T en="Saved" bn="সেভ" /></span></> : null}
+  </span>
+)
+
 function StockRow({ row, onSaved, onEdit }: { row: Row; onSaved: () => void; onEdit: () => void }) {
   const t = useT()
   const [value, setValue] = useState(row.stocked === null ? "" : String(row.stocked))
@@ -106,6 +114,7 @@ function StockRow({ row, onSaved, onEdit }: { row: Row; onSaved: () => void; onE
   // the expiry month printed on the pack; the dashboard warns from it
   const [expiry, setExpiry] = useState(row.expiry || "")
   useEffect(() => setExpiry(row.expiry || ""), [row.expiry])
+  const [addingExpiry, setAddingExpiry] = useState(false)
   const saveExpiry = useMutation({
     mutationFn: (value: string | null) => sdk.client.fetch("/admin/kc/counter/expiry", { method: "POST", body: { product_id: row.product_id, expiry: value } }),
     onSuccess: () => { toast.success(expiry ? t("Expiry date saved", "মেয়াদ সেভ হয়েছে") : t("Expiry date removed", "মেয়াদ মুছে দেওয়া হয়েছে"), { description: row.title }); onSaved() },
@@ -145,7 +154,7 @@ function StockRow({ row, onSaved, onEdit }: { row: Row; onSaved: () => void; onE
   return (
     <Table.Row>
       <Table.Cell>
-        <div className="flex min-w-[220px] items-center gap-3 py-2">
+        <div className="flex min-w-[200px] items-center gap-3 py-2">
           {row.thumbnail ? <img src={row.thumbnail} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-md border border-ui-border-base bg-white object-contain" /> : <div className="h-10 w-10 shrink-0 rounded-md bg-ui-bg-subtle" />}
           <div className="min-w-0">
             {/* the name opens the short edit panel (name, photo, category, barcode), not Medusa's product screen */}
@@ -153,12 +162,20 @@ function StockRow({ row, onSaved, onEdit }: { row: Row; onSaved: () => void; onE
               <span className="txt-compact-small-plus line-clamp-2 text-ui-fg-base group-hover:text-ui-fg-interactive">{row.title}{row.variant_title ? ` · ${row.variant_title}` : ""}</span>
               <PencilSquare className="mt-0.5 shrink-0 text-ui-fg-muted group-hover:text-ui-fg-interactive" />
             </button>
-            {/* expiry month from the pack: red once passed, orange inside 90 days */}
+            {/* expiry month from the pack: red once passed, orange inside 90 days. With none yet, a short link
+                instead of an empty month box (which the browser draws as "--------- ----") */}
+            {!expiry && !addingExpiry ? (
+              <button type="button" onClick={() => setAddingExpiry(true)} className="txt-compact-xsmall mt-0.5 text-ui-fg-muted outline-none hover:text-ui-fg-interactive focus-visible:shadow-borders-focus">
+                + <T en="Add expiry" bn="মেয়াদ দিন" />
+              </button>
+            ) : (
             <label className={`txt-compact-xsmall mt-0.5 flex items-center gap-1.5 ${daysLeft === null ? "text-ui-fg-muted" : daysLeft < 0 ? "text-ui-fg-error" : daysLeft <= 90 ? "text-ui-tag-orange-text" : "text-ui-fg-muted"}`}>
               {daysLeft === null || row.batches.length > 1 ? t("Expiry", "মেয়াদ") : daysLeft < 0 ? t("Expired", "মেয়াদ শেষ") : daysLeft <= 90 ? t(`Expires in ${daysLeft} days`, `মেয়াদ আর ${daysLeft} দিন`) : t("Expiry", "মেয়াদ")}
-              <input type="month" aria-label={t(`Expiry month: ${row.title}`, `মেয়াদের মাস: ${row.title}`)} value={expiry} onChange={(e) => { setExpiry(e.target.value); if (e.target.value !== (row.expiry || "")) saveExpiry.mutate(e.target.value || null) }}
+              <input type="month" autoFocus={addingExpiry} aria-label={t(`Expiry month: ${row.title}`, `মেয়াদের মাস: ${row.title}`)} value={expiry} onChange={(e) => { setExpiry(e.target.value); if (e.target.value !== (row.expiry || "")) saveExpiry.mutate(e.target.value || null) }}
+                onBlur={() => setAddingExpiry(false)}
                 className="h-6 rounded-md bg-ui-bg-field px-1.5 text-ui-fg-base shadow-borders-base outline-none focus:shadow-borders-interactive-with-active" />
             </label>
+            )}
             {/* more than one date on the shelf: an older delivery sits behind the newer one */}
             {(row.batches.length > 1 || (row.batches[0] && row.batches[0].expiry !== row.expiry)) && (
               <p className="txt-compact-xsmall mt-0.5 flex flex-wrap gap-x-2 tabular-nums">
@@ -177,44 +194,40 @@ function StockRow({ row, onSaved, onEdit }: { row: Row; onSaved: () => void; onE
               onChange={(e) => setValue(e.target.value)} onBlur={() => commit(value)} />
             <button type="button" className={`${step} rounded-r-md`} aria-label={t(`One more: ${row.title}`, `আরও একটি: ${row.title}`)} disabled={save.isPending} onClick={() => bump(1)}><Plus /></button>
           </form>
-          <span className="flex w-14 items-center gap-1 text-ui-fg-subtle" aria-live="polite">
-            {save.isPending ? <Text size="xsmall"><T en="Saving" bn="সেভ হচ্ছে" /></Text> : justSaved ? <><Check /><Text size="xsmall"><T en="Saved" bn="সেভ" /></Text></> : null}
-          </span>
+          <SaveMark pending={save.isPending} saved={justSaved} />
         </div>
       </Table.Cell>
       <Table.Cell>
         <form noValidate className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); commitCost(cost); down(e, "cost") }}>
           <Input data-col="cost" type="number" min={0} step="any" size="small" placeholder="–" aria-label={t(`Cost price in taka: ${row.title}`, `কেনা দাম (টাকা): ${row.title}`)} value={cost}
-            className="w-24 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+            className="w-20 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
             onChange={(e) => setCost(e.target.value)} onBlur={() => commitCost(cost)} />
-          <span className="flex w-14 items-center gap-1 text-ui-fg-subtle" aria-live="polite">
-            {saveCost.isPending ? <Text size="xsmall"><T en="Saving" bn="সেভ হচ্ছে" /></Text> : costSaved ? <><Check /><Text size="xsmall"><T en="Saved" bn="সেভ" /></Text></> : null}
-          </span>
+          <SaveMark pending={saveCost.isPending} saved={costSaved} />
         </form>
+        {/* profit on one piece sits under the cost it comes from, instead of a column of its own (the table has to fit a laptop) */}
+        <div className="mt-1 whitespace-nowrap tabular-nums">
+          {gain === null ? null
+            : gain < 0 ? <Badge size="2xsmall" color="red">{t("Loss", "লোকসান")} ৳{Math.abs(gain).toLocaleString("en-IN")}</Badge>
+            : <Text size="xsmall" className="text-ui-fg-subtle">{t("Profit", "লাভ")} ৳{gain.toLocaleString("en-IN")}{Number(price) > 0 ? ` · ${Math.round((gain / Number(price)) * 100)}%` : ""}</Text>}
+        </div>
       </Table.Cell>
-      <Table.Cell>
+      <Table.Cell className="py-2">
         <form noValidate className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); commitPrice(price); down(e, "price") }}>
           <Input data-col="price" type="number" min={1} step={1} size="small" placeholder="–" aria-label={t(`Selling price in taka: ${row.title}`, `বিক্রি দাম (টাকা): ${row.title}`)} value={price}
-            className="w-24 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+            className="w-20 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
             onChange={(e) => setPrice(e.target.value)} onBlur={() => commitPrice(price)} />
-          <span className="flex w-14 items-center gap-1 text-ui-fg-subtle" aria-live="polite">
-            {savePrice.isPending ? <Text size="xsmall"><T en="Saving" bn="সেভ হচ্ছে" /></Text> : priceSaved ? <><Check /><Text size="xsmall"><T en="Saved" bn="সেভ" /></Text></> : null}
-          </span>
+          <SaveMark pending={savePrice.isPending} saved={priceSaved} />
         </form>
         {/* shown crossed out on the website next to the selling price; only products that have one */}
         {row.was !== null && row.price !== null && row.was > row.price && (
+          // the box sits right under the selling price box, the same width, so the two numbers line up
           <form noValidate className="mt-1 flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); commitWas(was); down(e, "was") }}>
-            <label htmlFor={`was-${row.variant_id}`} className="txt-compact-xsmall text-ui-fg-muted" title={t("The higher price shown crossed out on the website", "ওয়েবসাইটে কাটা দাগ দিয়ে দেখানো বেশি দাম")}><T en="Old price" bn="আগের দাম" /></label>
             <Input id={`was-${row.variant_id}`} data-col="was" type="number" min={1} step={1} size="small" aria-label={t(`Old price, shown crossed out on the website: ${row.title}`, `আগের দাম, ওয়েবসাইটে কাটা দাগ দিয়ে দেখায়: ${row.title}`)} value={was}
-              className="h-6 w-20 px-1.5 text-ui-fg-muted line-through tabular-nums [appearance:textfield] focus:no-underline [&::-webkit-inner-spin-button]:appearance-none"
+              className="h-7 w-20 text-ui-fg-subtle tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
               onChange={(e) => setWas(e.target.value)} onBlur={() => commitWas(was)} />
+            <label htmlFor={`was-${row.variant_id}`} className="txt-compact-xsmall whitespace-nowrap text-ui-fg-muted" title={t("The higher price shown crossed out on the website", "ওয়েবসাইটে কাটা দাগ দিয়ে দেখানো বেশি দাম")}><T en="Old price" bn="আগের দাম" /></label>
           </form>
         )}
-      </Table.Cell>
-      <Table.Cell className="tabular-nums">
-        {gain === null ? <Text size="xsmall" className="text-ui-fg-muted">–</Text>
-          : gain < 0 ? <Badge size="2xsmall" color="red">{t("Loss", "লোকসান")} ৳{Math.abs(gain).toLocaleString("en-IN")}</Badge>
-          : <Text size="small">৳{gain.toLocaleString("en-IN")}{Number(price) > 0 ? <span className="text-ui-fg-muted"> · {Math.round((gain / Number(price)) * 100)}%</span> : null}</Text>}
       </Table.Cell>
       <Table.Cell>
         {mode === "off" ? (
@@ -241,9 +254,9 @@ function StockRow({ row, onSaved, onEdit }: { row: Row; onSaved: () => void; onE
           </form>
         ) : (
           <>
-            <Badge size="2xsmall" color={s.color}>{t(s.label, s.bn)}</Badge>
+            <Badge size="2xsmall" color={s.color} className="whitespace-nowrap">{t(s.label, s.bn)}</Badge>
             {row.reserved > 0 && <Text size="xsmall" className="mt-0.5 tabular-nums text-ui-fg-muted">{t(`${row.reserved} of these already ordered`, `এর ${row.reserved}টি অর্ডার হয়ে আছে`)}</Text>}
-            <div className="mt-1 flex gap-3">
+            <div className="mt-1 flex gap-3 whitespace-nowrap">
               <button type="button" className={small} disabled={!row.stocked} title={t("Damaged, expired or missing pieces: take them off the shelf and count the loss", "নষ্ট, মেয়াদ শেষ বা হারানো মাল: স্টক থেকে বাদ দিন, লোকসান হিসাবে ধরা হবে")} onClick={() => setMode("off")}><T en="Write off" bn="বাদ দিন" /></button>
               <button type="button" className={small} title={t("Print barcode labels to stick on this product", "এই পণ্যে লাগানোর বারকোড লেবেল প্রিন্ট করুন")} onClick={() => setMode("labels")}><T en="Labels" bn="লেবেল" /></button>
             </div>
@@ -308,6 +321,9 @@ const StockPage = () => {
     <Container className="divide-y p-0">
       <AddProduct open={adding !== null || editing !== null} barcode={adding || ""} editId={editing} onClose={() => { setAdding(null); setEditing(null) }} onAdded={refresh} />
       <PageHead title={t("Inventory", "স্টক")} hint={t("Stock, cost and selling price of every product. Type a number and press Enter: it saves and moves to the next product.", "সব পণ্যের স্টক, কেনা দাম ও বিক্রি দাম। সংখ্যা লিখে Enter চাপুন: সেভ হয়ে পরের পণ্যে যাবে।")}>
+        {/* up here, not in the filter row, where it wrapped onto a line of its own */}
+        <div className="w-full sm:w-[280px]"><Input autoFocus size="small" type="search" placeholder={t("Scan a barcode, or type a name", "বারকোড স্ক্যান করুন, অথবা নাম লিখুন")} aria-label={t("Search products", "পণ্য খুঁজুন")} value={q}
+          onKeyDown={(e) => { if (e.key === "Enter" && looksScanned) setScanned(q.trim()) }} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
         <Link to="/inventory" className="txt-compact-small text-ui-fg-subtle outline-none hover:text-ui-fg-base focus-visible:shadow-borders-focus"><T en="Advanced settings" bn="আরও সেটিংস" /></Link>
         {scanner.supported && !scanner.on && <Button size="small" variant="secondary" onClick={scanner.connect}><T en="Connect scanner" bn="স্ক্যানার যুক্ত করুন" /></Button>}
         {!!offs.data?.items.length && <Button size="small" variant="secondary" aria-expanded={showOff} onClick={() => setShowOff(!showOff)}><T en="Written off" bn="বাদ দেওয়া মাল" /> · {taka(offs.data.loss)}</Button>}
@@ -335,8 +351,6 @@ const StockPage = () => {
         <Pick label={t("Any category", "সব ক্যাটাগরি")} value={category} onChange={(v) => { setCategory(v); setPage(0) }} options={(categories.data?.product_categories || []).map((c) => ({ value: c.id, label: c.name }))} />
         <Pick label={t("Missing something?", "কিছু বাদ আছে?")} value={missing} onChange={(v) => { setMissing(v); setPage(0) }} options={[{ value: "cost", label: t("No cost price", "কেনা দাম নেই") }, { value: "barcode", label: t("No barcode", "বারকোড নেই") }, { value: "expiry", label: t("No expiry date", "মেয়াদ দেওয়া নেই") }]} />
         <ClearFilters on={!!(category || missing)} onClear={() => { setCategory(""); setMissing(""); setPage(0) }} />
-        <div className="ml-auto w-full max-w-[280px]"><Input autoFocus size="small" type="search" placeholder={t("Scan a barcode, or type a name", "বারকোড স্ক্যান করুন, অথবা নাম লিখুন")} aria-label={t("Search products", "পণ্য খুঁজুন")} value={q}
-          onKeyDown={(e) => { if (e.key === "Enter" && looksScanned) setScanned(q.trim()) }} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
       </div>
 
       {isError ? (
@@ -356,11 +370,10 @@ const StockPage = () => {
           <Table.Header>
             <Table.Row>
               <Table.HeaderCell><T en="Product" bn="পণ্য" /></Table.HeaderCell>
-              <Table.HeaderCell className="w-48"><T en="Quantity in stock" bn="স্টকে কয়টি" /></Table.HeaderCell>
-              <Table.HeaderCell className="w-36"><T en="Cost price (৳)" bn="কেনা দাম (৳)" /></Table.HeaderCell>
-              <Table.HeaderCell className="w-36"><T en="Selling price (৳)" bn="বিক্রি দাম (৳)" /></Table.HeaderCell>
-              <Table.HeaderCell className="w-32"><T en="Profit each" bn="পিসে লাভ" /></Table.HeaderCell>
-              <Table.HeaderCell className="w-44"><T en="Status" bn="অবস্থা" /></Table.HeaderCell>
+              <Table.HeaderCell className="w-40"><T en="Quantity in stock" bn="স্টকে কয়টি" /></Table.HeaderCell>
+              <Table.HeaderCell className="w-32"><T en="Cost price (৳)" bn="কেনা দাম (৳)" /></Table.HeaderCell>
+              <Table.HeaderCell className="w-44"><T en="Selling price (৳)" bn="বিক্রি দাম (৳)" /></Table.HeaderCell>
+              <Table.HeaderCell className="w-32"><T en="Status" bn="অবস্থা" /></Table.HeaderCell>
             </Table.Row>
           </Table.Header>
           <Table.Body>{items.map((row) => <StockRow key={row.variant_id} row={row} onSaved={refresh} onEdit={() => setEditing(row.product_id)} />)}</Table.Body>
