@@ -26,7 +26,7 @@ Dokploy একটা self-hosted PaaS — নিজের সার্ভার�
 
 ## ফ্রেশ VPS-এ সেটআপের ধাপ
 
-1. **ঠিক সাইজের VPS নেওয়া** — Medusa + Next-এর build RAM খায়। **কমপক্ষে 4 GB RAM (8 GB আরামদায়ক)**, সাথে swap। ছোট হলে `next build` OOM করে মরে। (রানটাইম হালকা — backend heap 768 MB-এ সীমিত।)
+1. **ঠিক সাইজের VPS নেওয়া** — Medusa + Next-এর build RAM খায়। **প্ল্যান: 12 GB RAM** — যথেষ্ট আরামদায়ক, `next build`-এ OOM-এর চিন্তা নেই, Postgres/Redis টিউন করার আর ভবিষ্যতে worker আলাদা করার হেডরুমও থাকে। (রানটাইম হালকা — backend heap এখন 768 MB-এ সীমিত; ১২ GB-তে চাইলে `NODE_OPTIONS` বাড়ানো যায়, তবে দরকার নেই।)
 2. **Dokploy ইনস্টল** ফ্রেশ VPS-এ (`curl … | sh`)। নিজের Traefik + Let's Encrypt নিয়ে আসে।
 3. **DNS পয়েন্ট করা** — shop + api ডোমেইনের A record → নতুন VPS-এর IP। Traefik নিজেই সার্টিফিকেট নেবে।
 4. **Dokploy-তে একটা "Docker Compose" app** বানানো, `GeekSSort/keencares` রিপো কানেক্ট করা। push-এ auto-deploy।
