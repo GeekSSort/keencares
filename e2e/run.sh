@@ -18,7 +18,8 @@ mkdir -p "$STATE"
 up() { curl -fs -m 3 "$1" >/dev/null 2>&1; }
 
 MOCK_ENV=(
-  SMS_API_KEY=smskey SMS_SENDER_ID=8809600000000 SMS_BASE_URL=http://localhost:4010/sms
+  # the mock speaks the BulkSMSBD format, so pin the gateway here even if backend/.env uses Alpha for real dev
+  SMS_PROVIDER=bulksmsbd SMS_API_KEY=smskey SMS_SENDER_ID=8809600000000 SMS_BASE_URL=http://localhost:4010/sms
   STEADFAST_API_KEY=sf_test STEADFAST_SECRET_KEY=sf_secret STEADFAST_BASE_URL=http://localhost:4010/steadfast
   PATHAO_CLIENT_ID=pt_id PATHAO_CLIENT_SECRET=pt_secret PATHAO_USERNAME=test@keencares.com PATHAO_PASSWORD=test
   PATHAO_STORE_ID=1234 PATHAO_BASE_URL=http://localhost:4010/pathao

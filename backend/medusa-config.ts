@@ -138,12 +138,13 @@ module.exports = defineConfig({
       resolve: "@medusajs/medusa/notification",
       options: {
         providers: [
-          // SMS via BulkSMSBD (logs only until SMS_API_KEY is set)
+          // SMS gateway: "bulksmsbd" (default) or "alpha" (Alpha SMS, sms.net.bd). Logs only until SMS_API_KEY is set.
           {
             resolve: "./src/modules/sms",
             id: "sms",
             options: {
               channels: ["sms"],
+              provider: env("SMS_PROVIDER") || undefined,
               api_key: env("SMS_API_KEY"),
               sender_id: env("SMS_SENDER_ID"),
               base_url: env("SMS_BASE_URL") || undefined,
