@@ -18,6 +18,7 @@ test.describe("Admin frame @upgrade", () => {
   for (const [path, heading] of [
     ["/counter", "Counter sale"], ["/stock", "Inventory"], ["/purchases", "Purchases"], ["/expenses", "Expenses"],
     ["/tax", "Tax"], ["/history", "History"], ["/cod-queue", "Order desk"], ["/discounts", "Discount codes"], ["/reminders", "Reminders"], ["/loyalty", "Loyalty"],
+    ["/couriers", "Courier settings"],
   ] as const) {
     test(`${heading} opens`, async ({ adminShell }) => {
       await adminShell.open(path, heading)

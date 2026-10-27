@@ -60,7 +60,7 @@ export async function syncCourierStatuses(container: MedusaContainer) {
     const c = row.metadata?.kc_courier
     if (!c || ["delivered", "cancelled"].includes(c.status)) continue
     try {
-      const { status, raw } = await parcelStatus(c.name, c.consignment_id)
+      const { status, raw } = await parcelStatus(container, c.name, c.consignment_id)
       const order = await getOrder(container, row.id)
       if (order && (await applyCourierStatus(container, order, status, raw))) changed++
     } catch (e: any) {

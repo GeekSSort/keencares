@@ -1,15 +1,16 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { env } from "../../../lib/bd"
 import { applyCourierStatus, recentOrders } from "../../../lib/courier-sync"
+import { courierConfig } from "../../../lib/courier-settings"
 import { mapSteadfast } from "../../../lib/couriers"
 import { getOrder } from "../../../lib/orders"
 
 /**
  * Steadfast "delivery status" webhook. In the Steadfast portal set the callback URL to
- *   https://api.YOURDOMAIN/hooks/steadfast   and the auth token to STEADFAST_WEBHOOK_TOKEN.
+ *   https://api.YOURDOMAIN/hooks/steadfast   and the auth token to the webhook token on
+ *   admin Courier settings (or STEADFAST_WEBHOOK_TOKEN in .env).
  */
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
-  const token = env("STEADFAST_WEBHOOK_TOKEN")
+  const token = (await courierConfig(req.scope)).steadfast.values.webhook_token
   const auth = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "")
   if (!token || auth !== token) return res.status(401).json({ status: "error", message: "unauthorized" })
 

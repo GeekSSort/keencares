@@ -153,7 +153,7 @@ const CodQueuePage = () => {
                           {couriers!.steadfast && <Button size="small" disabled={book.isPending} onClick={() => book.mutate({ id: r.id, courier: "steadfast", display_id: r.display_id })}>Steadfast</Button>}
                           {couriers!.pathao && <Button size="small" variant={couriers!.steadfast ? "secondary" : "primary"} disabled={book.isPending} onClick={() => book.mutate({ id: r.id, courier: "pathao", display_id: r.display_id })}>Pathao</Button>}
                         </div>
-                      ) : <Text size="xsmall" className="text-ui-fg-muted"><T en="No courier is connected yet" bn="এখনো কোনো কুরিয়ার যুক্ত হয়নি" /></Text>}
+                      ) : <Link to="/couriers" className="txt-compact-xsmall text-ui-fg-interactive hover:text-ui-fg-interactive-hover"><T en="No courier is connected yet: set one up" bn="এখনো কোনো কুরিয়ার যুক্ত হয়নি: সেট করুন" /></Link>}
                     </Table.Cell>
                   )}
                   {tab === "to_confirm" && (
