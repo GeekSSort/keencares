@@ -68,6 +68,13 @@ export async function setPassword(container: MedusaContainer, phone: string, pas
   const pi = await phoneIdentity(container, phone)
   if (!pi) throw new Error("No account for this number")
   await auth.updateProviderIdentities({ id: pi.id, provider_metadata: { ...(pi.provider_metadata || {}), password_hash: hashPassword(password) } } as any)
+  // mark when credentials changed so tokens issued earlier stop working (lib/session-guard.ts)
+  const customerId = (await auth.retrieveAuthIdentity(pi.auth_identity_id).catch(() => null))?.app_metadata?.customer_id as string | undefined
+  if (customerId) {
+    const customers = container.resolve(Modules.CUSTOMER)
+    const current = await customers.retrieveCustomer(customerId).catch(() => null)
+    await customers.updateCustomers(customerId, { metadata: { ...(current?.metadata || {}), kc_pw_changed_at: Math.floor(Date.now() / 1000) } }).catch(() => {})
+  }
 }
 
 /** Checks a 6-digit SMS code (max 5 tries, 5-minute life). Returns an error message or null. */

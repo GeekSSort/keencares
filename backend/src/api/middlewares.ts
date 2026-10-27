@@ -4,6 +4,7 @@ import multer from "multer"
 import { rateLimit } from "../lib/rate-limit"
 import { blockRestricted } from "../lib/restricted"
 import { blockIdentityEdits } from "../lib/customer-guard"
+import { freshSession } from "../lib/session-guard"
 import { lockBundleQuantity, removeWholeBundle } from "../lib/bundle-guards"
 import { BannerBody, BannerUpdateBody } from "./admin/kc/banners/validators"
 import { ExpenseBody } from "./admin/kc/expenses/validators"
@@ -36,9 +37,11 @@ export default defineMiddlewares({
     ...["/store/orders/:id", "/store/kc/orders/:id/invoice"].map((matcher) => ({
       matcher,
       method: "GET" as const,
-      middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }), requireOrderAccess],
+      middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }), freshSession, requireOrderAccess],
     })),
     // a customer may not change their phone or e-mail here: both are identity keys (loyalty, account lookup)
+    // freshSession: a token from before the last password change can't touch the profile or addresses
+    { matcher: "/store/customers/me", middlewares: [authenticate("customer", ["session", "bearer"]), freshSession] },
     { matcher: "/store/customers/me", method: "POST", middlewares: [blockIdentityEdits] },
     // staff roles: a cashier login is refused everything outside the till
     { matcher: "/admin/*", middlewares: [cashierGuard] },
@@ -71,9 +74,13 @@ export default defineMiddlewares({
 
     // Reviews: photo upload, posting, helpful votes (rate-limited per IP)
     { matcher: "/store/reviews/uploads", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), photos.array("files", 4)] },
-    { matcher: "/store/reviews", method: "POST", middlewares: [rateLimit(5, 10 * 60_000), validateAndTransformBody(ReviewBody)] },
+    // verified + auto-publish is granted only to a signed-in buyer (checked against their own account phone), so allow (but don't require) a customer session
+    { matcher: "/store/reviews", method: "POST", middlewares: [rateLimit(5, 10 * 60_000), authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }), validateAndTransformBody(ReviewBody)] },
     { matcher: "/store/reviews/:id/helpful", method: "POST", middlewares: [rateLimit(30, 10 * 60_000)] },
     { matcher: "/store/stock-alerts", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), validateAndTransformBody(StockAlertBody)] },
+    // analytics: the storefront posts visitor events (public, capped against flooding); the live stream is for the admin map only
+    { matcher: "/store/analytics", method: "POST", middlewares: [rateLimit(120, 60_000)] },
+    { matcher: "/store/analytics", method: "GET", middlewares: [authenticate("admin", ["session", "bearer"])] },
     { matcher: "/store/carts/:id/line-items", method: "POST", middlewares: [blockRestricted] },
     { matcher: "/store/carts", method: "POST", middlewares: [blockRestricted] },
     { matcher: "/store/carts/:id/line-items/:line_id", method: "POST", middlewares: [lockBundleQuantity] },
@@ -110,7 +117,7 @@ export default defineMiddlewares({
     { matcher: "/admin/kc/loyalty/adjust", method: "POST", middlewares: [validateAndTransformBody(LoyaltyAdjustBody)] },
     { matcher: "/admin/kc/counter/loyalty", method: "POST", middlewares: [validateAndTransformBody(CounterLoyaltyBody)] },
     // the customer's own points: only reachable signed in
-    { matcher: "/store/kc/loyalty", middlewares: [authenticate("customer", ["session", "bearer"])] },
-    { matcher: "/store/kc/loyalty/redeem", method: "POST", middlewares: [authenticate("customer", ["session", "bearer"]), rateLimit(3, 10 * 60_000)] },
+    { matcher: "/store/kc/loyalty", middlewares: [authenticate("customer", ["session", "bearer"]), freshSession] },
+    { matcher: "/store/kc/loyalty/redeem", method: "POST", middlewares: [authenticate("customer", ["session", "bearer"]), freshSession, rateLimit(3, 10 * 60_000)] },
   ],
 })
