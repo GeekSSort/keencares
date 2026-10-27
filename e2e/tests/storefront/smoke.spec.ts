@@ -22,6 +22,8 @@ test.describe("Storefront smoke @smoke", () => {
   test("category page lists products", async ({ store }) => {
     await store.gotoCategory("supplements")
     await expect(store.categoryContainer).toBeVisible()
+    // the grid streams in after the heading; count() does not wait, so wait for the first product first
+    await expect(store.productLinks.first()).toBeVisible()
     expect(await store.productLinks.count()).toBeGreaterThan(0)
   })
 
