@@ -1,0 +1,7 @@
+.hf-*
+.*.hf-transaction-*/
+composition/.hyperframes/
+composition/.waveform-cache/
+composition/renders/
+composition/node_modules/
+composition/.thumbnails/

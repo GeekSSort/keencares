@@ -1,4 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { Modules } from "@medusajs/framework/utils"
 import { backendUrl, normalizeBdPhone } from "../../../lib/bd"
 import { kc, publicReview, purchaseByPhone, summaries } from "../../../lib/reviews"
 import { ReviewBodyType } from "./validators"
@@ -38,7 +39,12 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
 /** POST /store/reviews — verified buyers go live immediately, everyone else is moderated. */
 export async function POST(req: MedusaRequest<ReviewBodyType>, res: MedusaResponse) {
   const b = req.validatedBody
-  const phone = normalizeBdPhone(b.phone)
+  // a signed-in customer's own account phone wins over whatever was typed: it's the only phone we trust for a verified badge
+  const actor = (req as any).auth_context
+  const signedIn = actor?.actor_type === "customer" && actor.actor_id
+    ? await req.scope.resolve(Modules.CUSTOMER).retrieveCustomer(actor.actor_id).catch(() => null)
+    : null
+  const phone = normalizeBdPhone(signedIn?.phone || b.phone)
   if (!phone) return res.status(400).json({ message: "Please enter a valid Bangladeshi mobile number" })
   const service = kc(req.scope)
   const already = await service.listReviews({ product_id: b.product_id, phone }, { take: 5 })
@@ -47,7 +53,8 @@ export async function POST(req: MedusaRequest<ReviewBodyType>, res: MedusaRespon
   // only accept photos that were uploaded to this store's own /static (not "…/static/" on any host)
   const prefix = backendUrl() + "/static/"
   const images = (b.images || []).filter((u) => typeof u === "string" && u.startsWith(prefix))
-  const purchase = await purchaseByPhone(req.scope, phone, b.product_id)
+  // verified + auto-publish only when the signed-in customer themselves bought it; guests/anonymous are always moderated (no purchase-oracle leak)
+  const purchase = signedIn ? await purchaseByPhone(req.scope, phone, b.product_id) : null
   const review = await service.createReviews({
     product_id: b.product_id,
     name: b.name,
