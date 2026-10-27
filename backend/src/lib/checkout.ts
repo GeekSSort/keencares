@@ -53,6 +53,30 @@ export async function cartForPayment(container: MedusaContainer, cartId: string,
   return { cart, session }
 }
 
+/** The order a cart became, or null while it is still a cart. */
+export async function orderForCart(container: MedusaContainer, cartId: string): Promise<string | null> {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data } = await query.graph({ entity: "cart", fields: ["completed_at", "order.id"], filters: { id: cartId } })
+  return ((data[0] as any)?.order?.id as string) || null
+}
+
+/**
+ * One payment step per cart at a time, so two gateway returns for the same bag (two tabs, a double click, a
+ * reload) cannot both take the money before either has placed the order.
+ */
+// ponytail: an in-memory lock, right for the single server this runs on; move it to Redis if it ever scales out
+const cartLocks = new Map<string, Promise<unknown>>()
+export async function withCartLock<T>(cartId: string, run: () => Promise<T>): Promise<T> {
+  const before = cartLocks.get(cartId) || Promise.resolve()
+  const mine = before.catch(() => undefined).then(run)
+  cartLocks.set(cartId, mine)
+  try {
+    return await mine
+  } finally {
+    if (cartLocks.get(cartId) === mine) cartLocks.delete(cartId)
+  }
+}
+
 /** Place the order for a paid cart. Returns the order id (also when it was already placed). */
 export async function placeOrder(container: MedusaContainer, cartId: string): Promise<string> {
   try {

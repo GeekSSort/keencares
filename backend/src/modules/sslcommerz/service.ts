@@ -7,6 +7,8 @@ import {
 } from "@medusajs/framework/types"
 import { AbstractPaymentProvider, MedusaError, PaymentActions, PaymentSessionStatus } from "@medusajs/framework/utils"
 import crypto from "crypto"
+import { extraPaid } from "../../lib/double-payment"
+import { tellOwner, TG } from "../../lib/telegram"
 
 export type SslcommerzOptions = {
   store_id: string
@@ -71,6 +73,26 @@ export default class SslcommerzProviderService extends AbstractPaymentProvider<S
     const res = await fetch(`${this.baseUrl}/validator/api/merchantTransIDvalidationAPI.php?tran_id=${encodeURIComponent(tranId)}&${this.auth()}`)
     const json: any = await res.json().catch(() => ({}))
     return (Array.isArray(json.element) ? json.element : []) as Record<string, any>[]
+  }
+
+  /**
+   * Two payment pages for one bag can both be paid before either reaches us; SSLCommerz takes the money on its own
+   * page, so this cannot be stopped, only caught. Each paid IPN counts the paid attempts and tells the owner about
+   * the extra ones, once per attempt, so they can be refunded.
+   */
+  private reported = new Set<string>()
+  private async reportPaidTwice(tranId: string, cartId: string) {
+    const extra = extraPaid(await this.queryByTranId(tranId)).filter((a) => !this.reported.has(String(a.val_id)))
+    if (!extra.length) return
+    extra.forEach((a) => this.reported.add(String(a.val_id)))
+    const paid = await this.paidAttempts(tranId)
+    this.logger_.warn(`[sslcommerz] ${tranId} paid ${paid.length} times for cart ${cartId}`)
+    await tellOwner(TG.doublePayment({ gateway: "SSLCommerz", cart: cartId || tranId, amount: Number(paid[0]?.amount || 0), times: paid.length, refs: paid.map((a) => String(a.bank_tran_id || a.val_id)) }))
+  }
+
+  /** Every attempt for this transaction that SSLCommerz says was paid. */
+  async paidAttempts(tranId: string) {
+    return tranId ? (await this.queryByTranId(tranId)).filter((a) => PAID.includes(String(a.status))) : []
   }
 
   private async paidAttempt(data: Record<string, unknown>) {
@@ -151,6 +173,7 @@ export default class SslcommerzProviderService extends AbstractPaymentProvider<S
     if (!body.val_id || !sessionId) return { action: PaymentActions.NOT_SUPPORTED }
     const v = await this.validate(String(body.val_id))
     if (PAID.includes(String(v.status)) && v.tran_id === body.tran_id) {
+      await this.reportPaidTwice(String(v.tran_id), String(body.value_b || ""))
       return { action: PaymentActions.SUCCESSFUL, data: { session_id: sessionId, amount: Number(v.amount) } }
     }
     if (["FAILED", "CANCELLED"].includes(String(body.status))) {
