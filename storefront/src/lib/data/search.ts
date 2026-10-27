@@ -1,6 +1,7 @@
 "use server"
 
 import { getProductPrice } from "@lib/util/get-product-price"
+import { rankBySearch } from "@lib/util/search-rank"
 import { listProducts } from "./products"
 
 export type SearchHit = {
@@ -20,12 +21,13 @@ export async function searchProducts(q: string, countryCode: string): Promise<Se
     countryCode,
     queryParams: {
       q: query,
-      limit: 6,
+      // Medusa returns matches unranked, so take a wider pool and keep the 6 whose name fits best
+      limit: 40,
       fields: "id,handle,title,thumbnail,*collection,*variants.calculated_price",
     },
   }).catch(() => ({ response: { products: [] } }))
 
-  return response.products.map((p) => ({
+  return rankBySearch(response.products, query).slice(0, 6).map((p) => ({
     id: p.id,
     handle: p.handle,
     title: p.title,

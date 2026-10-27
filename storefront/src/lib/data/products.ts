@@ -1,6 +1,7 @@
 "use server"
 
 import { sdk } from "@lib/config"
+import { rankBySearch } from "@lib/util/search-rank"
 import { sortProducts } from "@lib/util/sort-products"
 import { HttpTypes } from "@medusajs/types"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
@@ -120,7 +121,10 @@ export const listProductsWithSort = async ({
     countryCode,
   })
 
-  const sortedProducts = sortProducts(products, sortBy)
+  // a search keeps the shopper's price sort, but "Latest" (the default) gives way to the best match
+  const sorted = sortProducts(products, sortBy)
+  const q = (queryParams as { q?: string } | undefined)?.q
+  const sortedProducts = q && sortBy === "created_at" ? rankBySearch(sorted, q) : sorted
 
   const pageParam = (page - 1) * limit
 
