@@ -7,7 +7,7 @@ import { costOf, isCounterOrder, listDues, refundsSince } from "./counter"
 import { costLookup, profitLine } from "./profit"
 import { listWriteOffs } from "./writeoffs"
 import { batchesLeft, daysToExpiry, EXPIRY_SOON_DAYS, validExpiry } from "./expiry"
-import { countsAsSale, grossProfit, netProfit, ProfitLine } from "./finance"
+import { countsAsSale, grossProfit, netProfit, netSales, orderRates, ProfitLine } from "./finance"
 import { kc } from "./reviews"
 import { taxReport } from "./tax-report"
 
@@ -166,6 +166,9 @@ export async function dashboard(container: MedusaContainer) {
   const monthStart = `${dhakaDay(new Date()).slice(0, 7)}-01`
   const monthSpend = await service.listExpenses({ spent_on: { $gte: monthStart } } as any, { take: 5000, select: ["amount"] })
   const refundsToday = Object.values(await refundsSince(container, dhakaMidnight())).reduce((a, b) => a + b, 0)
+  const refundsMonth = Object.values(await refundsSince(container, dhakaMidnight(DAYS - 1))).reduce((a, b) => a + b, 0)
+  // what the products sold for, delivery charges left out (order.total carries them on website orders)
+  const productSales = (list: any[]) => list.reduce((s, o) => s + ((o.items || []) as any[]).reduce((t, i) => t + Number(i.total || 0), 0), 0)
   const todayRow = days[days.length - 1]
 
   const month = since(DAYS - 1)
@@ -192,6 +195,13 @@ export async function dashboard(container: MedusaContainer) {
     },
     // orders of the last 30 days that did not become sales: cancelled, refused on the call, or returned by the courier
     lost: { orders: lost, all: (data as any[]).length },
+    kpis: {
+      net_today: netSales(productSales(onDay(0)), refundsToday),
+      net_month: netSales(productSales(month), refundsMonth),
+      orders_today: { all: onDay(0).length, counter: onDay(0).filter(isCounterOrder).length },
+      // how website / app orders of the last 30 days turned out, cancelled ones included
+      rates: orderRates((data as any[]).filter((o) => !isCounterOrder(o))),
+    },
     // products still without a cost price: profit cannot be worked out for them
     setup: { products: costNow.size, without_cost: [...costNow.values()].filter((c) => c === null).length },
     profit: {

@@ -147,3 +147,46 @@ export function taxDue(collected: number, paidOnPurchases: number) {
   const net = round2(collected - paidOnPurchases)
   return { to_pay: Math.max(0, net), credit: Math.max(0, -net) }
 }
+
+/** Net sales: what the products sold for (delivery charges not counted) less the money given back. */
+export const netSales = (productSales: number, refunds: number) => round2(productSales - refunds)
+
+type DeskOrder = { status?: string | null; metadata?: Record<string, any> | null }
+const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : null)
+/**
+ * How website / app orders turn out (counter sales are finished at the till and are left out by the caller):
+ *  - confirmation: of the orders answered on the call, the share confirmed (still waiting is not counted)
+ *  - delivery: of the parcels whose trip is over, the share delivered rather than brought back
+ *  - cancellation: of all orders placed, the share cancelled (on the call, on Medusa's order page, or by the courier)
+ * A rate is null when there is nothing to divide by yet, so the page can say "no orders yet" instead of 0%.
+ */
+export function orderRates(orders: DeskOrder[]) {
+  let confirmed = 0, refused = 0, delivered = 0, returned = 0, cancelled = 0
+  for (const o of orders) {
+    const m = o.metadata || {}
+    const courier = m.kc_courier?.status
+    const answer = o.status === "canceled" && m.kc_confirmation !== "confirmed" ? "cancelled" : m.kc_confirmation
+    if (answer === "confirmed") confirmed++
+    else if (answer === "cancelled") refused++
+    if (courier === "delivered") delivered++
+    else if (courier === "cancelled") returned++
+    if (!countsAsSale(o)) cancelled++
+  }
+  return {
+    placed: orders.length, confirmed, refused, delivered, returned, cancelled,
+    confirmation_rate: pct(confirmed, confirmed + refused),
+    delivery_rate: pct(delivered, delivered + returned),
+    cancellation_rate: pct(cancelled, orders.length),
+  }
+}
+
+/**
+ * An automatic sale's price for one product: the regular selling price less a percent or a taka amount, rounded to
+ * whole taka (the shop's prices are whole taka), never below ৳1 and never above the regular price. null when the
+ * sale would not lower the price at all, so the product is left out of the sale.
+ */
+export function salePrice(regular: number, kind: "percentage" | "fixed", amount: number) {
+  const raw = kind === "percentage" ? regular * (1 - amount / 100) : regular - amount
+  const price = Math.min(Math.max(Math.round(raw), 1), regular)
+  return price < regular ? price : null
+}

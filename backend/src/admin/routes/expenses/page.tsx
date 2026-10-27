@@ -1,8 +1,9 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { CurrencyDollar, PencilSquare, Trash } from "@medusajs/icons"
+import { CurrencyDollar, PencilSquare, PlusMini, Trash } from "@medusajs/icons"
 import { Button, Container, IconButton, Input, Label, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import { Key, LoadError, PageHead, RowsSkeleton } from "../../components/kc"
 import { taka } from "../../lib/kc"
 import { T, useLang, useT } from "../../lib/lang"
@@ -77,6 +78,13 @@ const ExpensesPage = () => {
     onError: (e: any) => toast.error(t("Not saved", "সেভ হয়নি"), { description: e.message }),
   })
   const editOk = !!editing && Number.isInteger(Number(editing.amount)) && Number(editing.amount) > 0 && !!editing.spent_on
+  // "Add expense" (here, or the Dashboard's shortcut with ?add=1) goes to the choices and puts the keys on the first one
+  const startAdding = () => {
+    document.getElementById("add-expense")?.scrollIntoView({ behavior: "smooth", block: "start" })
+    setTimeout(() => document.querySelector<HTMLButtonElement>("#add-expense [role=radio]")?.focus(), 30)
+  }
+  const [params] = useSearchParams()
+  useEffect(() => { if (params.get("add")) startAdding() }, [])
   const pick = (key: string) => { setKind(key); setAmount(""); setTimeout(() => document.getElementById("x-amount")?.focus(), 30) }
   // keys 1-9 pick what it was for (when the cursor is not in a box), then the amount and Enter: no mouse needed
   const pickRef = useRef(pick)
@@ -97,10 +105,12 @@ const ExpensesPage = () => {
   return (
     <div className="flex flex-col gap-3">
       <Container className="divide-y p-0">
-        <PageHead title={t("Expenses", "খরচ")} hint={t("Money the shop spends to run. Not what you pay for products: that is a purchase.", "দোকান চালাতে যে টাকা খরচ হয়। মাল কেনার টাকা এখানে নয়: সেটা “মাল কেনা”।")} />
+        <PageHead title={t("Expenses", "খরচ")} hint={t("Money the shop spends to run. Not what you pay for products: that is a purchase.", "দোকান চালাতে যে টাকা খরচ হয়। মাল কেনার টাকা এখানে নয়: সেটা “মাল কেনা”।")}>
+          <Button size="small" onClick={startAdding}><PlusMini /><T en="Add expense" bn="খরচ যোগ করুন" /></Button>
+        </PageHead>
 
         {/* ---------- 1. add one ---------- */}
-        <div className="space-y-4 px-6 py-5">
+        <div id="add-expense" className="scroll-mt-4 space-y-4 px-6 py-5">
           <Text weight="plus"><T en="1. What did you pay for?" bn="১. কীসের খরচ?" /></Text>
           <div role="radiogroup" aria-label={t("What the expense was for", "কীসের খরচ")} className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
             {KINDS.map((k, i) => (

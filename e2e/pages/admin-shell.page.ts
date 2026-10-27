@@ -15,6 +15,38 @@ export class AdminShellPage {
     await expect(this.page.getByRole("main").getByText(heading).first()).toBeVisible({ timeout: 45_000 })
   }
 
+  /** A dashboard figure: the tile holding this label (a link when it opens a page). */
+  tile(label: string) {
+    // the label is itself a <p>; the tile is the nearest box that also holds the big figure, the next <p>
+    return this.page.getByRole("main").getByText(label, { exact: true }).first().locator("xpath=ancestor::*[count(.//p) >= 2][1]")
+  }
+
+  /** The value printed big on a dashboard tile: the <p> after the label. */
+  async tileValue(label: string) {
+    return (await this.tile(label).locator("p").nth(1).innerText()).trim()
+  }
+
+  /** The "Add expense" shortcut on the dashboard, and the same button on the Expenses page. */
+  get addExpense() {
+    return this.page.getByRole("main").getByRole("link", { name: "Add expense" }).or(this.page.getByRole("main").getByRole("button", { name: "Add expense" })).first()
+  }
+
+  /** Expenses: the kind of expense (Rent, Salaries, ...), the amount box, and one saved line. */
+  expenseKind(name: string) {
+    return this.page.getByRole("radio", { name: new RegExp(`^${name}\\b`) })
+  }
+  get expenseAmount() {
+    return this.page.getByLabel("Amount in taka").first()
+  }
+  /** A saved expense's delete button, named after the line ("Delete Other ৳1,237"). */
+  deleteExpenseButton(line: string) {
+    return this.page.getByRole("button", { name: `Delete ${line}` })
+  }
+  async deleteExpense(line: string) {
+    await this.deleteExpenseButton(line).click()
+    await this.page.getByRole("alertdialog").getByRole("button", { name: /Delete/ }).click()
+  }
+
   /** The menu links a person can see, top to bottom as shown on screen (CSS reorders them, so by position). */
   async menu(): Promise<string[]> {
     await expect(this.page.locator("aside nav a[href$='/dashboard']")).toBeVisible({ timeout: 45_000 })

@@ -1,4 +1,4 @@
-import { averageCost, changeDue, countsAsSale, drawer, grossProfit, lineRefund, netProfit, purchaseTotal, refundTotal, spreadDiscount, taxDue, taxPart, dueLeft, maxDiscount, splitPayment, writeOffLoss } from "../finance"
+import { averageCost, changeDue, countsAsSale, drawer, grossProfit, lineRefund, netProfit, purchaseTotal, refundTotal, spreadDiscount, taxDue, taxPart, dueLeft, maxDiscount, splitPayment, writeOffLoss, netSales, orderRates } from "../finance"
 
 describe("which orders count as sales", () => {
   it("leaves out cancelled orders, refused calls and parcels that came back", () => {
@@ -180,5 +180,45 @@ describe("split payment, credit, write-offs, discount limit", () => {
     expect(maxDiscount(585, 10)).toBe(58)
     expect(maxDiscount(585, null)).toBe(585)
     expect(maxDiscount(585, 0)).toBe(0)
+  })
+})
+
+describe("order KPIs", () => {
+  const o = (confirmation?: string, courier?: string, status = "pending") => ({ status, metadata: { ...(confirmation ? { kc_confirmation: confirmation } : {}), ...(courier ? { kc_courier: { status: courier } } : {}) } })
+  it("net sales is products sold less refunds, to the paisa", () => {
+    expect(netSales(5100.4, 309.69)).toBe(4790.71)
+    expect(netSales(0, 0)).toBe(0)
+  })
+  it("rates count only what has an answer", () => {
+    const r = orderRates([
+      o("confirmed", "delivered"), o("confirmed", "delivered"), o("confirmed", "delivered"), // delivered
+      o("confirmed", "cancelled"), // the courier brought it back
+      o("confirmed", "in_transit"), o("confirmed"), // still on the way / not booked: not in the delivery rate
+      o("cancelled"), // refused on the call
+      o(), o(), // still waiting for the call: not in the confirmation rate
+      o(undefined, undefined, "canceled"), // cancelled on Medusa's order page
+    ])
+    expect(r).toMatchObject({ placed: 10, confirmed: 6, refused: 2, delivered: 3, returned: 1, cancelled: 3 })
+    expect(r.confirmation_rate).toBe(75) // 6 of 8 answered
+    expect(r.delivery_rate).toBe(75) // 3 of 4 finished trips
+    expect(r.cancellation_rate).toBe(30) // refused, Medusa-cancelled and brought back, of 10
+  })
+  it("is null, not 0%, when there is nothing yet", () => {
+    expect(orderRates([])).toMatchObject({ confirmation_rate: null, delivery_rate: null, cancellation_rate: null })
+    expect(orderRates([o()]).confirmation_rate).toBeNull()
+  })
+})
+
+describe("automatic sale price", () => {
+  const { salePrice } = require("../finance") as typeof import("../finance")
+  it("takes a percent or taka off and rounds to whole taka", () => {
+    expect(salePrice(295, "percentage", 10)).toBe(266) // 265.5
+    expect(salePrice(300, "percentage", 15)).toBe(255)
+    expect(salePrice(300, "fixed", 50)).toBe(250)
+  })
+  it("never goes below ৳1, and leaves out a product the sale would not lower", () => {
+    expect(salePrice(40, "fixed", 100)).toBe(1)
+    expect(salePrice(1, "percentage", 10)).toBeNull()
+    expect(salePrice(4, "percentage", 10)).toBeNull() // 3.6 rounds back to 4
   })
 })
