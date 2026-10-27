@@ -28,7 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [products, categories, blog, brands] = await Promise.all([
     allProducts(),
     listCategories({ fields: "handle,updated_at" }).catch(() => []),
-    listBlogPosts({ limit: 200 }),
+    listBlogPosts({ limit: 200 }).catch(() => ({ posts: [] as any[] })),
     listCollections({ limit: "200", fields: "handle" }).then((r) => r.collections, () => []),
   ])
   const info = ["about", "contact", "faq", "delivery", "returns", "terms", "privacy", "blog", "bundles", "store", "categories"]
