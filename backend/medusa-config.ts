@@ -2,6 +2,16 @@ import { loadEnv, defineConfig, Modules } from "@medusajs/framework/utils"
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd())
 
+// In production, refuse to start on a missing or placeholder secret. COOKIE_SECRET also encrypts the
+// saved courier keys, so a deploy that copied .env.template verbatim ("supersecret") would be trivially
+// forgeable. Dev keeps Medusa's own permissive defaults.
+if (process.env.NODE_ENV === "production") {
+  for (const key of ["JWT_SECRET", "COOKIE_SECRET"]) {
+    const v = process.env[key]
+    if (!v || v === "supersecret") throw new Error(`${key} must be set to a strong, unique value in production (not the .env.template placeholder).`)
+  }
+}
+
 const REDIS_URL = process.env.REDIS_URL
 const BACKEND_URL = process.env.MEDUSA_BACKEND_URL || "http://localhost:9000"
 
