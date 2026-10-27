@@ -3,7 +3,10 @@ import { SECURE_COOKIES } from "@lib/data/cookies"
 
 /** bKash / SSLCommerz send paid customers here: forget the finished cart, show the order. */
 export async function GET(req: NextRequest, ctx: { params: Promise<{ countryCode: string }> }) {
-  const { countryCode } = await ctx.params
+  const raw = await ctx.params
+  // the country code becomes part of the redirect path; "%2Fevil.example" would make it an off-site redirect
+  // (a fake bKash / SSLCommerz page), so only a real two-letter code is allowed
+  const countryCode = /^[a-z]{2}$/.test(raw.countryCode) ? raw.countryCode : "bd"
   const order = req.nextUrl.searchParams.get("order")
   const target = new URL(order && /^order_[\w]+$/.test(order) ? `/${countryCode}/order/${order}/confirmed?paid=1` : `/${countryCode}/account/orders`, req.url)
   const res = NextResponse.redirect(target, 303)
