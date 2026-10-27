@@ -1,6 +1,7 @@
 "use client"
 
 import { addToCart } from "@lib/data/cart"
+import { must } from "@lib/util/must"
 import { useT } from "@lib/i18n/client"
 import { flyToCart } from "@lib/util/fly-to-cart"
 import { useParams } from "next/navigation"
@@ -22,7 +23,7 @@ export default function QuickAdd({ variantId, title }: { variantId: string; titl
     e.stopPropagation()
     fly(e.currentTarget)
     startTransition(async () => {
-      await addToCart({ variantId, quantity: 1, countryCode })
+      await must(addToCart({ variantId, quantity: 1, countryCode }))
       setDone(true)
       setTimeout(() => setDone(false), 1600)
     })

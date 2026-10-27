@@ -1,6 +1,7 @@
 "use client"
 
 import { addToCart } from "@lib/data/cart"
+import { must } from "@lib/util/must"
 import { useT } from "@lib/i18n/client"
 import { friendlyError } from "@lib/util/friendly-error"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -18,7 +19,7 @@ export default function RefillButton({ variantId, label }: { variantId: string; 
     start(async () => {
       setProblem("")
       try {
-        await addToCart({ variantId, quantity: 1, countryCode })
+        await must(addToCart({ variantId, quantity: 1, countryCode }))
         setDone(true)
         navigator.vibrate?.(12)
         window.dispatchEvent(new Event("kc:cart-bump"))

@@ -1,4 +1,5 @@
 import { deleteLineItem } from "@lib/data/cart"
+import { must } from "@lib/util/must"
 import { Spinner, Trash } from "@medusajs/icons"
 import { clx } from "@medusajs/ui"
 import { useState } from "react"
@@ -16,7 +17,7 @@ const DeleteButton = ({
 
   const handleDelete = async (id: string) => {
     setIsDeleting(true)
-    await deleteLineItem(id).catch(() => {
+    await must(deleteLineItem(id)).catch(() => {
       setIsDeleting(false)
     })
   }

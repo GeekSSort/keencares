@@ -4,6 +4,7 @@ import { useLang, useT } from "@lib/i18n/client"
 import { shelfSubtotal } from "@lib/util/tax"
 
 import { addToCart } from "@lib/data/cart"
+import { must } from "@lib/util/must"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import { orderStage } from "@modules/account/components/order-row"
@@ -34,7 +35,7 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
 
   const buyAgain = async () => {
     setAgain("busy")
-    for (const i of order.items || []) if (i.variant_id) await addToCart({ variantId: i.variant_id, quantity: Number(i.quantity), countryCode }).catch(() => null)
+    for (const i of order.items || []) if (i.variant_id) await must(addToCart({ variantId: i.variant_id, quantity: Number(i.quantity), countryCode })).catch(() => null)
     setAgain("done")
     window.dispatchEvent(new Event("kc:cart-bump"))
   }
