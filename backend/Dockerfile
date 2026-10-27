@@ -19,5 +19,8 @@ RUN npm install --omit=dev --no-audit --no-fund && npm cache clean --force
 # uploaded product images live here (mounted as a volume)
 RUN mkdir -p static
 EXPOSE 9000
+# used by Dokploy/compose for zero-downtime deploys; start-period covers the migrations below
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:9000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 # run pending DB migrations on every start, then start the server (+ admin at /app)
 CMD ["sh", "-c", "npx medusa db:migrate --execute-safe-links --execute-safe-search && npx medusa start"]
