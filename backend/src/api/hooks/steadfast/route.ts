@@ -1,7 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { env } from "../../../lib/bd"
-import { applyCourierStatus } from "../../../lib/courier-sync"
+import { applyCourierStatus, recentOrders } from "../../../lib/courier-sync"
 import { mapSteadfast } from "../../../lib/couriers"
 import { getOrder } from "../../../lib/orders"
 
@@ -20,14 +19,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const raw = String(b.status || b.delivery_status || "")
   if (!cid || !raw) return res.status(400).json({ status: "error", message: "missing consignment_id/status" })
 
-  const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
-  const { data } = await query.graph({
-    entity: "order",
-    fields: ["id", "metadata"],
-    filters: { created_at: { $gte: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60) } } as any,
-    pagination: { take: 2000 },
-  })
-  const hit = (data as any[]).find((o) => o.metadata?.kc_courier?.name === "steadfast" && String(o.metadata.kc_courier.consignment_id) === cid)
+  const hit = (await recentOrders(req.scope, 60)).find((o) => o.metadata?.kc_courier?.name === "steadfast" && String(o.metadata.kc_courier.consignment_id) === cid)
   if (hit) {
     const order = await getOrder(req.scope, hit.id)
     if (order) await applyCourierStatus(req.scope, order, mapSteadfast(raw), raw)
