@@ -81,7 +81,8 @@ http.createServer(async (req, res) => {
   if (pset) { pt[pset[1]] = { status: pset[2] }; return json(res, { ok: true }) }
 
   // ---------- SMS / Meta / GA ----------
-  if (p === "/sms/api/smsapi") return json(res, { response_code: 202, success_message: "SMS Submitted Successfully", message_id: n++ })
+  if (p === "/sms/api/smsapi") return json(res, { response_code: 202, success_message: "SMS Submitted Successfully", message_id: n++ }) // BulkSMSBD
+  if (p === "/sms/sendsms") return json(res, { error: 0, msg: "Request successfully submitted", data: { request_id: n++ } }) // Alpha SMS
   if (/^\/graph\/v[\d.]+\/\w+\/events/.test(p)) return json(res, { events_received: (body.data || []).length, fbtrace_id: "x" })
   if (p === "/ga/mp/collect") { res.writeHead(204); return res.end() }
 
