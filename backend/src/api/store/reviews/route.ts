@@ -44,9 +44,9 @@ export async function POST(req: MedusaRequest<ReviewBodyType>, res: MedusaRespon
   const already = await service.listReviews({ product_id: b.product_id, phone }, { take: 5 })
   if (already.length >= 2) return res.status(400).json({ message: "You've already reviewed this product" })
 
-  // only accept photos that were uploaded to this store
-  const base = backendUrl()
-  const images = (b.images || []).filter((u) => u.startsWith(base) || u.startsWith("/static/") || u.includes("/static/"))
+  // only accept photos that were uploaded to this store's own /static (not "…/static/" on any host)
+  const prefix = backendUrl() + "/static/"
+  const images = (b.images || []).filter((u) => typeof u === "string" && u.startsWith(prefix))
   const purchase = await purchaseByPhone(req.scope, phone, b.product_id)
   const review = await service.createReviews({
     product_id: b.product_id,
