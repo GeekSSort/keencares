@@ -33,9 +33,13 @@ export abstract class BasePage {
     return (this.page.viewportSize()?.width ?? 1280) < 1024
   }
 
-  /** The header bag control. Its accessible name is "Bag, N items" on every layout. */
+  /**
+   * The header bag control. Its accessible name is "Bag N items" on every layout: a button built from its visible
+   * text on desktop, an icon link on phones.
+   */
   get bagLink(): Locator {
-    return this.visible(this.page.getByLabel(/^Bag, \d+ items?$/))
+    const name = /^Bag \d+ items?$/
+    return this.visible(this.page.getByRole("button", { name }).or(this.page.getByRole("link", { name })))
   }
 
   get mainHeading(): Locator {

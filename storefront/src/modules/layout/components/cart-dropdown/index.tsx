@@ -74,16 +74,17 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
         className="relative flex h-11 items-center gap-x-2 rounded-full bg-blk-ink pl-3.5 pr-4 text-[16px] font-semibold text-white transition-colors hover:bg-blk-green"
         data-testid="nav-cart-link"
         data-cart-target
-        aria-label={t(`Bag, ${total} items`, `ব্যাগ, ${total}টি পণ্য`)}
         aria-haspopup="dialog"
       >
-        <span key={`bump-${bump}`} className={bump ? "motion-safe:animate-kc-bump" : undefined}>
+        {/* the name is the visible text ("Bag 2") plus a hidden "items", so voice control can say what it sees */}
+        <span key={`bump-${bump}`} aria-hidden className={bump ? "motion-safe:animate-kc-bump" : undefined}>
           <BagIcon size={20} />
         </span>
-        <span className="hidden small:inline">{t("Bag", "ব্যাগ")}</span>
+        <span className="sr-only small:not-sr-only">{t("Bag", "ব্যাগ")}</span>{" "}
         <span key={`count-${total}`} className="min-w-[22px] h-[22px] rounded-full bg-blk-lime px-1.5 text-center text-[12px] leading-[22px] font-bold text-blk-ink motion-safe:animate-kc-pop">
           {total}
         </span>
+        <span className="sr-only">{" "}{t(total === 1 ? "item" : "items", "টি পণ্য")}</span>
       </button>
 
       {mounted && open && !isPhone() &&

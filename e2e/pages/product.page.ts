@@ -43,6 +43,6 @@ export class ProductPage extends BasePage {
     await expect(this.addButton).toBeEnabled()
     await this.addButton.click()
     const count = typeof expectedCount === "number" ? String(expectedCount) : "[1-9]\\d*"
-    await expect(this.bagLink, "bag count did not update after adding").toHaveAccessibleName(new RegExp(`^Bag, ${count} items?$`), { timeout: 60_000 }) // the dev server can take this long to finish the add when several tests run at once
+    await expect(this.bagLink, "bag count did not update after adding").toHaveAccessibleName(new RegExp(`^Bag ${count} items?$`), { timeout: 60_000 }) // the dev server can take this long to finish the add when several tests run at once
   }
 }

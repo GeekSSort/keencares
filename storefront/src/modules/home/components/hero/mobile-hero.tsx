@@ -104,7 +104,8 @@ export default function MobileHero({
             blob="#FFFFFF"
             label={t("Top deal today", "আজকের সেরা অফার")}
             visual={
-              <LocalizedClientLink href={`/products/${deal.handle}`} aria-label={deal.title} className={`${circle} h-[120px] w-[120px] rotate-[4deg] active:scale-95`}>
+              // the label carries the badge's own words, so voice control can say what it sees
+              <LocalizedClientLink href={`/products/${deal.handle}`} aria-label={`${t(`${deal.percent}% Off`, `${deal.percent}% ছাড়`)}, ${deal.title}`} className={`${circle} h-[120px] w-[120px] rotate-[4deg] active:scale-95`}>
                 <Image src={deal.thumbnail} alt="" fill sizes="130px" className="rounded-full object-contain p-[14%] mix-blend-multiply" />
                 <span className="absolute -left-2 -top-1 rounded-full border-2 border-blk-ink bg-blk-green px-2 text-[14px] font-black text-white">{t(`${deal.percent}% Off`, `${deal.percent}% ছাড়`)}</span>
               </LocalizedClientLink>

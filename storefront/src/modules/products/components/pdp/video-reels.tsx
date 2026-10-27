@@ -71,8 +71,9 @@ export default function VideoReels({ videos, poster, extras = [], autoplay = fal
                 onClick={() => setOpen(i)}
                 className={`group relative block aspect-[9/16] ${extras.length ? "w-[190px]" : "w-[150px]"} small:w-[230px] overflow-hidden rounded-[18px] small:rounded-[28px] border-2 border-blk-ink ${colours[i % colours.length]} text-left shadow-[5px_5px_0_rgb(var(--kc-shadow))] transition-all duration-500 hover:-translate-y-1.5 hover:-rotate-1 motion-safe:animate-kc-fade-up`}
                 style={{ animationDelay: `${i * 90}ms` }}
-                aria-label={t(`Play video: ${vid.title || `video ${i + 1}`}`, `ভিডিও চালান: ${vid.title || `ভিডিও ${i + 1}`}`)}
               >
+                {/* named by its visible title and badge, after a hidden "Play video:", so voice control can say what it sees */}
+                <span className="sr-only">{t("Play video:", "ভিডিও চালান:")} </span>
                 {vid.thumb ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={vid.thumb} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-110" onError={(e) => ((e.currentTarget.style.display = "none"))} />
@@ -84,7 +85,7 @@ export default function VideoReels({ videos, poster, extras = [], autoplay = fal
                 <span className="absolute left-1/2 top-1/2 flex h-12 w-12 small:h-16 small:w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime transition-transform duration-300 group-hover:scale-110">
                   <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden><path d="M8 5v14l11-7z" fill="#10201A" /></svg>
                 </span>
-                <span className="absolute inset-x-3 bottom-3 text-[14px] font-bold leading-snug text-white small:inset-x-4 small:bottom-4 small:text-[16px] small:font-black">{vid.title || t("Watch", "দেখুন")}</span>
+                <span className="absolute inset-x-3 bottom-3 text-[14px] font-bold leading-snug text-white small:inset-x-4 small:bottom-4 small:text-[16px] small:font-black">{vid.title || t("Watch", "দেখুন")}</span>{" "}
                 <span className="absolute left-4 top-4 rounded-full bg-white/90 px-2.5 py-0.5 text-[12px] font-black uppercase tracking-wide text-blk-ink">
                   {vid.kind === "youtube" ? (vid.vertical ? "Short" : "YouTube") : vid.kind === "facebook" ? "Facebook" : t("Video", "ভিডিও")}
                 </span>
