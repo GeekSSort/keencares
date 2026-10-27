@@ -169,8 +169,8 @@ export function ShelfGrid({ products, header, empty, bottom = S.xxl, onRefresh, 
       style={{ backgroundColor: C.field }}
       contentContainerStyle={{ paddingHorizontal: M, gap: S.xl, paddingBottom: bottom }}
       keyboardShouldPersistTaps="handled"
-      ListHeaderComponent={header}
-      ListEmptyComponent={empty}
+      ListHeaderComponent={header ?? undefined}
+      ListEmptyComponent={empty ?? undefined}
       renderItem={({ item }) => <ShelfRow products={item} />}
       onRefresh={onRefresh}
       refreshing={!!refreshing}

@@ -25,7 +25,7 @@ type BarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0
  * On the green it is a deep green glass with white glyphs (products scroll beneath it, so it must stay readable over
  * a white niche); on the page, white with ink glyphs. The selected tab is a pill.
  */
-function Bar({ state, navigation }: BarProps) {
+function Bar({ state, emitter, navigateToTab }: BarProps) {
   const { count } = useShop()
   const insets = useSafeAreaInsets()
   const current = state.routes[state.index].name
@@ -35,8 +35,8 @@ function Bar({ state, navigation }: BarProps) {
   const go = (name: string) => {
     const route = state.routes.find((r) => r.name === name)
     if (!route) return
-    const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true })
-    if (!event.defaultPrevented) navigation.navigate(route.name)
+    const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true })
+    if (!event.defaultPrevented) navigateToTab(route.key)
   }
   const shadow = field ? {} : { shadowColor: '#12261B', shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6 }
   return (
