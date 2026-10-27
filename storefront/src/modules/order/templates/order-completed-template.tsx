@@ -27,7 +27,7 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
   const orderNo = t(`Order #${order.display_id}`, `অর্ডার #${order.display_id}`)
   const paidWith = PAY_LABEL[provider] || t("online payment", "অনলাইন পেমেন্ট")
   const lead = cod
-    ? t("Your order is in. We've sent you an SMS - tap the link in it to confirm, or we'll give you a quick call.", "আপনার অর্ডার পেয়েছি। একটি SMS পাঠানো হয়েছে - লিংকে চাপ দিয়ে অর্ডার নিশ্চিত করুন, নয়তো আমরা ফোন করব।")
+    ? t("Your order is in. We'll confirm it with you shortly - keep your order number to track it any time.", "আপনার অর্ডার পেয়েছি। শীঘ্রই আমরা নিশ্চিত করব - অর্ডার নম্বরটি রাখুন, যেকোনো সময় ট্র্যাক করতে পারবেন।")
     : t(`Payment received with ${paidWith}. We're packing your order now.`, `${paidWith} এ পেমেন্ট পেয়েছি। আপনার অর্ডার এখন প্যাক হচ্ছে।`)
   const count = (order.items || []).length
   const free = t("Free", "ফ্রি")
@@ -74,7 +74,7 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
           </ol>
           <p className="mt-4 flex gap-2 text-[14px] leading-snug text-blk-ink/70">
             <Icon name="mobile" size={18} className="mt-px shrink-0 text-blk-leaf" />
-            <span>{t(<>We&apos;ll text every update to <b className="text-blk-ink">{a?.phone}</b>.</>, <>প্রতিটি খবর <b className="text-blk-ink">{a?.phone}</b> নম্বরে SMS করা হবে।</>)}</span>
+            <span>{t(<>Track any time with <b className="text-blk-ink">{orderNo}</b> and your number <b className="text-blk-ink">{a?.phone}</b>.</>, <><b className="text-blk-ink">{orderNo}</b> ও আপনার নম্বর <b className="text-blk-ink">{a?.phone}</b> দিয়ে যেকোনো সময় ট্র্যাক করুন।</>)}</span>
           </p>
         </div>
 
@@ -153,7 +153,7 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
             </ol>
             <p className="mt-5 flex gap-2 rounded-2xl bg-blk-paper px-4 py-3 text-[14px]">
               <Icon name="mobile" size={18} className="mt-px shrink-0" />
-              <span>{t(<>We&apos;ll text every update to <b>{a?.phone}</b>. You can also track it any time with your phone number and order number.</>, <>প্রতিটি খবর <b>{a?.phone}</b> নম্বরে SMS করা হবে। মোবাইল নম্বর ও অর্ডার নম্বর দিয়ে যেকোনো সময় ট্র্যাক করতে পারবেন।</>)}</span>
+              <span>{t(<>You can track this order any time with <b>{orderNo}</b> and your phone number <b>{a?.phone}</b> - keep the order number handy.</>, <><b>{orderNo}</b> ও আপনার ফোন নম্বর <b>{a?.phone}</b> দিয়ে যেকোনো সময় এই অর্ডার ট্র্যাক করতে পারবেন - অর্ডার নম্বরটি রাখুন।</>)}</span>
             </p>
           </div>
 
