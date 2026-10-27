@@ -2,6 +2,7 @@
  * Keeps store settings in line with the environment. Safe to run on every deploy.
  *  - Payment methods on the Bangladesh region: cash on delivery + SSLCommerz / bKash when their keys are set
  *  - Free delivery above FREE_DELIVERY_OVER Taka (0 turns it off)
+ *  - ৳-off discount codes and loyalty vouchers are tax-inclusive (take off exactly what they say)
  */
 import { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
@@ -45,4 +46,13 @@ export default async function syncSettings({ container }: ExecArgs) {
     await updateShippingOptionsWorkflow(container).run({ input: [{ id: o.id, prices }] })
   }
   logger.info(threshold > 0 ? `Free delivery on orders from ৳${threshold}` : "Free delivery threshold off")
+
+  // ----- ৳-off codes take off what they say -----
+  // Codes and loyalty vouchers made before Oct 2026 were not tax-inclusive, so with VAT inside the prices a ৳100 code
+  // took ৳115. Percentage codes come out the same either way and are left alone.
+  const promotions = container.resolve(Modules.PROMOTION)
+  const fixed = (await promotions.listPromotions({ is_tax_inclusive: false } as any, { relations: ["application_method"], take: 1000 }))
+    .filter((p: any) => p.application_method?.type === "fixed")
+  if (fixed.length) await promotions.updatePromotions(fixed.map((p) => ({ id: p.id, is_tax_inclusive: true })) as any)
+  logger.info(`৳-off codes made tax-inclusive: ${fixed.length}`)
 }

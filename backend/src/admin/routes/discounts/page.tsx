@@ -40,7 +40,8 @@ const DiscountsPage = () => {
     : ""
   const add = useMutation({
     mutationFn: () => sdk.client.fetch("/admin/promotions", { method: "POST", body: {
-      code: clean, type: "standard", status: "active", is_automatic: false,
+      // tax-inclusive: "৳100 off" takes ৳100 off the price the customer sees, not ৳100 plus VAT (it took ৳115 at 15%)
+      code: clean, type: "standard", status: "active", is_automatic: false, is_tax_inclusive: true,
       application_method: { type: kind, target_type: "items", allocation: "across", value: n, currency_code: "bdt" },
     } }),
     onSuccess: () => { toast.success(t(`Code ${clean} is live`, `${clean} কোড চালু হয়েছে`), { description: t(`${kind === "fixed" ? taka(n) : `${n}%`} off the products in the bag.`, `ব্যাগের পণ্যে ${kind === "fixed" ? taka(n) : `${n}%`} ছাড়।`) }); setCode(""); setValue(""); refresh() },
@@ -61,7 +62,7 @@ const DiscountsPage = () => {
   const editN = Number(editing?.value)
   const editOk = !!editing && Number.isInteger(editN) && editN >= 1 && !(editing.kind === "percentage" && editN > 90)
   const edit = useMutation({
-    mutationFn: () => sdk.client.fetch(`/admin/promotions/${editing!.id}`, { method: "POST", body: { application_method: { type: editing!.kind, value: editN, currency_code: "bdt" } } }),
+    mutationFn: () => sdk.client.fetch(`/admin/promotions/${editing!.id}`, { method: "POST", body: { is_tax_inclusive: true, application_method: { type: editing!.kind, value: editN, currency_code: "bdt" } } }),
     onSuccess: () => { toast.success(t("Code changed", "কোড বদলানো হয়েছে"), { description: t("New orders use the new amount. Orders already placed keep theirs.", "নতুন অর্ডারে নতুন ছাড় বসবে। আগের অর্ডারের ছাড় যেমন ছিল তেমনই থাকবে।") }); setEditing(null); refresh() },
     onError: (e: any) => toast.error(t("Not saved", "সেভ হয়নি"), { description: e.message }),
   })

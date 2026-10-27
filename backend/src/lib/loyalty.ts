@@ -166,6 +166,8 @@ export async function redeemBalance(
     type: "standard",
     status: "active",
     is_automatic: false,
+    // the voucher's taka come off the price the customer sees; without this Medusa adds VAT on top (৳544 took ৳625.60)
+    is_tax_inclusive: true,
     limit: 1,
     application_method: { type: "fixed", target_type: "items", allocation: "across", value: taka, currency_code: "bdt" },
   } as any)
