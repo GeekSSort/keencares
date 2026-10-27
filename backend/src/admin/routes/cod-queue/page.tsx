@@ -4,7 +4,7 @@ import { Phone } from "@medusajs/icons"
 import { Badge, Button, Checkbox, Container, Input, Table, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { Link } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import { ClearFilters, Empty, LoadError, PageHead, Pager, Pick, Pills, RowsSkeleton } from "../../components/kc"
 import { bookCourier, decide, getQueue, openPrint, QueueRow, syncCouriers, taka } from "../../lib/kc"
 
@@ -12,14 +12,18 @@ const TABS = [
   { key: "to_confirm", label: "To confirm", bn: "নিশ্চিত করতে হবে", hint: "Call these customers, or wait for them to tap the SMS link.", hintBn: "এই ক্রেতাদের কল করুন, অথবা তারা SMS-এর লিংকে চাপা পর্যন্ত অপেক্ষা করুন।", empty: "No orders are waiting for a call.", emptyBn: "কল করার মতো কোনো অর্ডার নেই।" },
   { key: "to_ship", label: "To ship", bn: "পাঠাতে হবে", hint: "Confirmed and ready to pack. Book the courier from the row.", hintBn: "নিশ্চিত হয়েছে, প্যাক করার জন্য তৈরি। সারি থেকেই কুরিয়ার বুক করুন।", empty: "Every confirmed order has a courier.", emptyBn: "নিশ্চিত হওয়া সব অর্ডার কুরিয়ারে দেওয়া হয়েছে।" },
   { key: "in_transit", label: "With courier", bn: "কুরিয়ারে", hint: "Status is checked every 30 minutes.", hintBn: "প্রতি 30 মিনিটে অবস্থা দেখা হয়।", empty: "No parcels are on the way.", emptyBn: "পথে কোনো পার্সেল নেই।" },
+  { key: "cancelled", label: "Cancelled", bn: "বাতিল", hint: "Cancelled in the last 30 days, on this desk or on the order page.", hintBn: "গত 30 দিনে বাতিল হওয়া অর্ডার, এই ডেস্কে বা অর্ডারের পাতায়।", empty: "No order was cancelled in the last 30 days.", emptyBn: "গত 30 দিনে কোনো অর্ডার বাতিল হয়নি।" },
 ] as const
+const SOURCE = { web: { label: "Website", bn: "ওয়েবসাইট" }, app: { label: "App", bn: "অ্যাপ" } } as const
 type Tab = (typeof TABS)[number]["key"]
 const PAGE = 25
 
 const CodQueuePage = () => {
   const qc = useQueryClient()
   const tt = useT()
-  const [tab, setTab] = useState<Tab>("to_confirm")
+  // the dashboard links here with ?tab=cancelled
+  const [params] = useSearchParams()
+  const [tab, setTab] = useState<Tab>(() => TABS.find((t) => t.key === params.get("tab"))?.key ?? "to_confirm")
   const [picked, setPicked] = useState<string[]>([])
   const [q, setQ] = useState("")
   const [page, setPage] = useState(0)
@@ -105,6 +109,7 @@ const CodQueuePage = () => {
                 <Table.HeaderCell><T en="Phone" bn="ফোন" /></Table.HeaderCell>
                 <Table.HeaderCell className="text-right"><T en="Total" bn="মোট" /></Table.HeaderCell>
                 <Table.HeaderCell><T en="Payment" bn="পেমেন্ট" /></Table.HeaderCell>
+                <Table.HeaderCell><T en="Source" bn="কোথা থেকে" /></Table.HeaderCell>
                 <Table.HeaderCell>{tab === "in_transit" ? tt("Courier", "কুরিয়ার") : tt("Placed", "অর্ডারের সময়")}</Table.HeaderCell>
                 {tab === "to_confirm" && <Table.HeaderCell className="w-64"><T en="After the call" bn="কলের পরে" /></Table.HeaderCell>}
                 {tab === "to_ship" && <Table.HeaderCell className="w-64"><T en="Hand to courier" bn="কুরিয়ারে দিন" /></Table.HeaderCell>}
@@ -130,6 +135,7 @@ const CodQueuePage = () => {
                   <Table.Cell><a href={`tel:${r.phone}`} className="tabular-nums text-ui-fg-interactive hover:text-ui-fg-interactive-hover">{r.phone}</a></Table.Cell>
                   <Table.Cell className="text-right tabular-nums">{taka(r.total)}</Table.Cell>
                   <Table.Cell><Badge size="2xsmall" color={r.payment === "cod" ? "orange" : "green"}>{r.payment === "cod" ? "COD" : tt("Paid", "পেইড")}</Badge></Table.Cell>
+                  <Table.Cell>{r.source ? tt(SOURCE[r.source].label, SOURCE[r.source].bn) : <span className="text-ui-fg-muted" title={tt("Placed before the source was recorded", "উৎস রাখা শুরুর আগের অর্ডার")}>–</span>}</Table.Cell>
                   <Table.Cell className="tabular-nums">
                     {tab === "in_transit" && r.courier
                       ? <><span className="capitalize">{r.courier.name}</span> · {r.courier.courier_status || r.courier.status}</>

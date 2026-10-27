@@ -3,7 +3,7 @@ import { ArchiveBox, Check, Minus, PencilSquare, Plus } from "@medusajs/icons"
 import { Badge, Button, Container, Input, Table, Text, toast, usePrompt } from "@medusajs/ui"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
-import { Link } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import { AddProduct } from "../../components/add-product"
 import { ClearFilters, Empty, LoadError, PageHead, Pager, Pick, Pills, RowsSkeleton } from "../../components/kc"
 import { taka } from "../../lib/kc"
@@ -261,7 +261,9 @@ function StockRow({ row, onSaved, onEdit }: { row: Row; onSaved: () => void; onE
 const StockPage = () => {
   const qc = useQueryClient()
   const t = useT()
-  const [filter, setFilter] = useState<Filter>("all")
+  // the dashboard links here with ?filter=out, so "See all" lands on the list it promised
+  const [params] = useSearchParams()
+  const [filter, setFilter] = useState<Filter>(() => FILTERS.find((f) => f.key === params.get("filter"))?.key ?? "all")
   const [q, setQ] = useState("")
   const [page, setPage] = useState(0)
   const [adding, setAdding] = useState<string | null>(null) // null = closed; otherwise the barcode to start with

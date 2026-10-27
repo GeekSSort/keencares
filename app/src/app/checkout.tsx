@@ -60,7 +60,7 @@ export default function Checkout() {
       const [first, ...rest] = f.name.trim().split(/\s+/)
       const address = { first_name: first, last_name: rest.join(' '), phone, address_1: f.address.trim().slice(0, 250), address_2: f.area.trim().slice(0, 120), city: f.district, province: divisionOf(f.district), postal_code: '', country_code: 'bd' }
       // guests have no e-mail: the placeholder keeps orders grouped by phone and is never mailed
-      await api(`/store/carts/${cart.id}`, { body: { email: `${phone}@phone.invalid`, shipping_address: address, billing_address: address, metadata: { kc_note: f.note.slice(0, 300), kc_sms_ok: smsOk, kc_phone: phone } } })
+      await api(`/store/carts/${cart.id}`, { body: { email: `${phone}@phone.invalid`, shipping_address: address, billing_address: address, metadata: { kc_note: f.note.slice(0, 300), kc_sms_ok: smsOk, kc_phone: phone, kc_source: "app" } } })
       await api(`/store/carts/${cart.id}/shipping-methods`, { body: { option_id: option.id } })
       const { payment_collection } = await api('/store/payment-collections', { body: { cart_id: cart.id } })
       await api(`/store/payment-collections/${payment_collection.id}/payment-sessions`, { body: { provider_id: COD } })

@@ -74,7 +74,7 @@ export async function placeKcOrder(input: CheckoutInput): Promise<CheckoutResult
         email: email || `${phone}@phone.invalid`,
         shipping_address: address,
         billing_address: address,
-        metadata: { kc_note: (input.note || "").slice(0, 300), kc_sms_ok: !!input.sms_ok, kc_phone: phone },
+        metadata: { kc_note: (input.note || "").slice(0, 300), kc_sms_ok: !!input.sms_ok, kc_phone: phone, kc_source: "web" },
       },
       {},
       headers

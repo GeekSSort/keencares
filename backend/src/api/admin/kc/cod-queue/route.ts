@@ -11,7 +11,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const { data } = await query.graph({
     entity: "order",
     fields: ORDER_FIELDS,
-    filters: { created_at: { $gte: since }, status: { $ne: "canceled" } } as any,
+    filters: { created_at: { $gte: since } } as any,
     pagination: { take: 300, order: { created_at: "DESC" } },
   })
   // counter sales are finished at the till; they never need a call or a courier
@@ -26,7 +26,10 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     // what to read back to the customer on the call
     items: ((o.items || []) as any[]).map((i) => `${i.quantity} × ${i.product_title || i.title}`),
     address: [o.shipping_address?.address_1, o.shipping_address?.address_2].filter(Boolean).join(", "),
-    confirmation: o.metadata?.kc_confirmation || "pending",
+    // cancelled on the desk (metadata) or on Medusa's own order screen (status)
+    confirmation: o.status === "canceled" ? "cancelled" : o.metadata?.kc_confirmation || "pending",
+    // set at checkout by the website or the phone app; orders from before that have none
+    source: o.metadata?.kc_source || null,
     payment: o.metadata?.kc_payment || "cod",
     courier: o.metadata?.kc_courier || null,
   }))
@@ -35,6 +38,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     couriers: { steadfast: courierEnabled("steadfast"), pathao: courierEnabled("pathao") },
     to_confirm: rows.filter((r) => r.confirmation === "pending"),
     to_ship: rows.filter((r) => r.confirmation === "confirmed" && !r.courier),
-    in_transit: rows.filter((r) => r.courier && !["delivered", "cancelled"].includes(r.courier.status)),
+    in_transit: rows.filter((r) => r.confirmation !== "cancelled" && r.courier && !["delivered", "cancelled"].includes(r.courier.status)),
+    cancelled: rows.filter((r) => r.confirmation === "cancelled"),
   })
 }

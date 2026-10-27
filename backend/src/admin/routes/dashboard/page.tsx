@@ -1,5 +1,5 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { ChartBar } from "@medusajs/icons"
+import { ArchiveBox, ArrowRightMini, ArrowUturnLeft, Buildings, Cash, ChartBar, CurrencyDollar, Receipt, ReceiptPercent, ShoppingBag, Users, XCircle } from "@medusajs/icons"
 import { Button, Badge, Container, Skeleton, Text } from "@medusajs/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
@@ -121,17 +121,24 @@ const roundTop = (x: number, y: number, w: number, h: number, r: number) => {
   return `M${x},${y + h}V${y + k}Q${x},${y} ${x + k},${y}H${x + w - k}Q${x + w},${y} ${x + w},${y + k}V${y + h}Z`
 }
 
-/** One figure. `to` makes the whole tile a link to the page where it is dealt with; `alert` / `bad` colour it. */
-const Stat = ({ label, value, note, to, alert, bad }: { label: string; value: string; note?: string; to?: string; alert?: boolean; bad?: boolean }) => {
+/**
+ * One figure. `to` makes the whole tile a link to the page where it is dealt with, shown by an arrow so the owner
+ * can tell which tiles open something; `icon` says at a glance what the figure is about; `alert` / `bad` colour it.
+ */
+const Stat = ({ label, value, note, to, alert, bad, icon: Icon }: { label: string; value: string; note?: string; to?: string; alert?: boolean; bad?: boolean; icon?: React.ComponentType<{ className?: string }> }) => {
   const body = (
     <>
-      <Text size="small" className="text-ui-fg-subtle">{label}</Text>
+      <div className="flex items-start gap-2">
+        {Icon && <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-ui-bg-subtle text-ui-fg-subtle"><Icon /></span>}
+        <Text size="small" className="min-w-0 flex-1 self-center text-ui-fg-subtle">{label}</Text>
+        {to && <ArrowRightMini aria-hidden className="mt-1 shrink-0 text-ui-fg-muted transition-transform group-hover:translate-x-0.5 group-hover:text-ui-fg-interactive" />}
+      </div>
       <p className={`mt-1 text-[28px] font-semibold leading-none tracking-tight tabular-nums ${bad ? "text-ui-fg-error" : alert ? "text-ui-tag-orange-text" : "text-ui-fg-base"}`}>{value}</p>
       {note && <Text size="xsmall" className="mt-2 tabular-nums text-ui-fg-muted">{note}</Text>}
     </>
   )
   return to
-    ? <Link to={to} className="block rounded-lg bg-ui-bg-base p-5 shadow-elevation-card-rest outline-none transition-shadow hover:shadow-elevation-card-hover focus-visible:shadow-borders-focus">{body}</Link>
+    ? <Link to={to} className="group block rounded-lg bg-ui-bg-base p-5 shadow-elevation-card-rest outline-none transition-shadow hover:shadow-elevation-card-hover focus-visible:shadow-borders-focus">{body}</Link>
     : <Container className="p-5">{body}</Container>
 }
 const month = (ym: string) => new Date(ym + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" })
@@ -162,7 +169,13 @@ function Watch({ title, bn, count, tone, empty, rows, right, to }: { title: stri
           </div>
         </Link>
       )))}
-      {open && count > rows.length && <Link to={to} className="txt-compact-small block px-5 py-2.5 text-ui-fg-interactive hover:text-ui-fg-interactive-hover">{tt(`See all ${count}`, `সব ${count}টি দেখুন`)}</Link>}
+      {/* the card shows the first few; the button opens the page with the whole list */}
+      {open && count > 0 && (
+        <div className="flex items-center justify-between gap-3 px-5 py-3">
+          <Text size="xsmall" className="tabular-nums text-ui-fg-muted">{tt(`Showing ${rows.length} of ${count}`, `${count}টির মধ্যে ${rows.length}টি দেখানো হচ্ছে`)}</Text>
+          <Button size="small" variant="secondary" asChild><Link to={to}>{tt(`See all ${count}`, `সব ${count}টি দেখুন`)} <ArrowRightMini /></Link></Button>
+        </div>
+      )}
     </Container>
   )
 }
@@ -188,7 +201,10 @@ const ProfitStat = ({ label, loss, p }: { label: string; loss: string; p: Profit
   const tt = useT()
   return (
   <Container className="p-5">
-    <Text size="small" className="text-ui-fg-subtle">{p.profit < 0 ? loss : label}</Text>
+    <div className="flex items-center gap-2">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-ui-bg-subtle text-ui-fg-subtle"><CurrencyDollar /></span>
+      <Text size="small" className="text-ui-fg-subtle">{p.profit < 0 ? loss : label}</Text>
+    </div>
     <p className={`mt-1 text-[28px] font-semibold leading-none tracking-tight tabular-nums ${p.profit < 0 ? "text-ui-fg-error" : "text-ui-fg-base"}`}>{taka(Math.abs(p.profit))}</p>
     <Text size="xsmall" className="mt-2 tabular-nums text-ui-fg-muted">
       {p.units ? tt(`${taka(p.sales)} sales − ${taka(p.cost)} cost · ${p.margin}% margin`, `বিক্রি ${taka(p.sales)} − কেনা দাম ${taka(p.cost)} · লাভ ${p.margin}%`) : tt("No sales of products with a cost price", "কেনা দাম দেওয়া কোনো পণ্য বিক্রি হয়নি")}
@@ -228,10 +244,10 @@ const DashboardPage = () => {
       </form>
       {/* ---------- today ---------- */}
       <Group title="Today" bn="আজ">
-        <Stat label={tt("Sales today", "আজকের বিক্রি")} value={taka(d.today.total)} note={tt(`Website ${taka(d.today_split.online)} · counter ${taka(d.today_split.counter)} · ${d.today.orders} order${d.today.orders === 1 ? "" : "s"}`, `ওয়েবসাইট ${taka(d.today_split.online)} · কাউন্টার ${taka(d.today_split.counter)} · ${d.today.orders}টি অর্ডার`)} />
-        {d.profit.costed ? <ProfitStat label={tt("Profit today", "আজকের লাভ")} loss={tt("Loss today", "আজকের লোকসান")} p={d.profit.today} /> : <Stat label={tt("Profit today", "আজকের লাভ")} value="–" note={tt("Enter cost prices to see profit", "লাভ দেখতে কেনা দাম দিন")} to="/stock" />}
-        <Stat label={tt("Cash in the drawer now", "এখন ড্রয়ারে নগদ")} value={taka(d.money.drawer)} note={tt("Count it with Close the day", "“দিন শেষ” দিয়ে গুনে নিন")} to="/counter" />
-        <Stat label={tt("Money given back today", "আজ ফেরত দেওয়া টাকা")} value={taka(d.today_split.refunds)} note={tt(`Returns at the counter · ${diff === 0 ? "sales same as yesterday" : `sales ${taka(Math.abs(diff))} ${diff > 0 ? "up" : "down"} on yesterday`}`, `কাউন্টারে ফেরত · ${diff === 0 ? "বিক্রি গতকালের সমান" : `বিক্রি গতকালের চেয়ে ${taka(Math.abs(diff))} ${diff > 0 ? "বেশি" : "কম"}`}`)} />
+        <Stat icon={ShoppingBag} label={tt("Sales today", "আজকের বিক্রি")} value={taka(d.today.total)} note={tt(`Website ${taka(d.today_split.online)} · counter ${taka(d.today_split.counter)} · ${d.today.orders} order${d.today.orders === 1 ? "" : "s"}`, `ওয়েবসাইট ${taka(d.today_split.online)} · কাউন্টার ${taka(d.today_split.counter)} · ${d.today.orders}টি অর্ডার`)} />
+        {d.profit.costed ? <ProfitStat label={tt("Profit today", "আজকের লাভ")} loss={tt("Loss today", "আজকের লোকসান")} p={d.profit.today} /> : <Stat icon={CurrencyDollar} label={tt("Profit today", "আজকের লাভ")} value="–" note={tt("Enter cost prices to see profit", "লাভ দেখতে কেনা দাম দিন")} to="/stock" />}
+        <Stat icon={Cash} label={tt("Cash in the shop now", "এখন দোকানে নগদ টাকা")} value={taka(d.money.drawer)} note={tt("Count it with Close the day", "“দিন শেষ” দিয়ে গুনে নিন")} to="/counter" />
+        <Stat icon={ArrowUturnLeft} label={tt("Refunds today", "আজ ফেরত দেওয়া টাকা")} value={taka(d.today_split.refunds)} note={tt(`Returns at the counter · ${diff === 0 ? "sales same as yesterday" : `sales ${taka(Math.abs(diff))} ${diff > 0 ? "up" : "down"} on yesterday`}`, `কাউন্টারে ফেরত · ${diff === 0 ? "বিক্রি গতকালের সমান" : `বিক্রি গতকালের চেয়ে ${taka(Math.abs(diff))} ${diff > 0 ? "বেশি" : "কম"}`}`)} />
       </Group>
 
       {/* ---------- look at these first: stock that is expiring, gone, or not moving ---------- */}
@@ -244,7 +260,7 @@ const DashboardPage = () => {
           <Watch title="Expiring in 90 days" bn="মেয়াদ শেষ হচ্ছে" tone="orange" count={d.attention.expiring_count} rows={d.attention.expiring} to="/stock"
             empty={tt("Nothing expires in the next 90 days.", "আগামী 90 দিনে কোনো মালের মেয়াদ শেষ হচ্ছে না।")}
             right={(p) => tt(`${p.days} days${p.pieces != null ? ` · ${p.pieces} pcs` : ""}`, `${p.days} দিন${p.pieces != null ? ` · ${p.pieces} পিস` : ""}`)} />
-          <Watch title="Out of stock" bn="স্টক শেষ" tone="red" count={d.attention.out_count} rows={d.attention.out} to="/purchases"
+          <Watch title="Out of stock" bn="স্টক শেষ" tone="red" count={d.attention.out_count} rows={d.attention.out} to="/stock?filter=out"
             empty={tt("Nothing counted is out of stock.", "গোনা কোনো পণ্যের স্টক শেষ হয়নি।")}
             right={(p) => (p.sold ? tt(`${p.sold} sold this month`, `এ মাসে ${p.sold}টি বিক্রি`) : tt("none sold", "বিক্রি হয়নি"))} />
           <Watch title="Not selling" bn="বিক্রি হচ্ছে না" tone="grey" count={d.attention.not_selling_count} rows={d.attention.not_selling} to="/stock"
@@ -255,33 +271,33 @@ const DashboardPage = () => {
 
       {/* ---------- money that is not in the drawer yet, or is already spoken for ---------- */}
       <Group title="Money" bn="টাকা">
-        <Stat label={tt("Cash on delivery still to come", "ক্যাশ অন ডেলিভারির টাকা আসা বাকি")} value={taka(d.money.cod_due.total)} note={tt(`${d.money.cod_due.orders} order${d.money.cod_due.orders === 1 ? "" : "s"} not paid yet`, `${d.money.cod_due.orders}টি অর্ডারের টাকা এখনো আসেনি`)} to="/cod-queue" />
-        <Stat label={tt("You owe suppliers", "সাপ্লায়ারের বাকি")} value={taka(d.money.supplier_due)} note={d.money.supplier_due ? tt("Pay them on the Purchases page", "“মাল কেনা” পাতায় টাকা দিন") : tt("Nothing owed", "বাকি নেই")} to="/purchases" alert={d.money.supplier_due > 0} />
-        <Stat label={tt("Customers owe you", "ক্রেতাদের কাছে বাকি")} value={taka(d.money.customer_due?.total || 0)} note={d.money.customer_due?.customers ? tt(`${d.money.customer_due.customers} customer${d.money.customer_due.customers === 1 ? "" : "s"} bought on credit · collect at the till (Dues)`, `${d.money.customer_due.customers} জন ক্রেতা বাকিতে নিয়েছে · কাউন্টারে “বাকি” থেকে নিন`) : tt("Nobody bought on credit", "কেউ বাকিতে নেয়নি")} to="/counter" alert={(d.money.customer_due?.total || 0) > 0} />
-        <Stat label={tt("Expenses this month", "এই মাসের খরচ")} value={taka(d.money.expenses_month)} note={tt("Rent, salaries, ads and the rest", "ভাড়া, বেতন, বিজ্ঞাপন ও অন্যান্য")} to="/expenses" />
-        <Stat label={tt("Stock on the shelf is worth", "স্টকে যত টাকার মাল")} value={taka(d.money.stock_value)} note={tt(`${d.money.stock_units} pieces at cost price`, `${d.money.stock_units} পিস, কেনা দামে`)} to="/stock" />
+        <Stat icon={Receipt} label={tt("COD money not received yet", "ক্যাশ অন ডেলিভারির টাকা আসা বাকি")} value={taka(d.money.cod_due.total)} note={tt(`${d.money.cod_due.orders} order${d.money.cod_due.orders === 1 ? "" : "s"} not paid yet`, `${d.money.cod_due.orders}টি অর্ডারের টাকা এখনো আসেনি`)} to="/cod-queue" />
+        <Stat icon={Buildings} label={tt("You owe suppliers", "সাপ্লায়ারের বাকি")} value={taka(d.money.supplier_due)} note={d.money.supplier_due ? tt("Pay them on the Purchases page", "“মাল কেনা” পাতায় টাকা দিন") : tt("Nothing owed", "বাকি নেই")} to="/purchases" alert={d.money.supplier_due > 0} />
+        <Stat icon={Users} label={tt("Customers owe you", "ক্রেতাদের কাছে বাকি")} value={taka(d.money.customer_due?.total || 0)} note={d.money.customer_due?.customers ? tt(`${d.money.customer_due.customers} customer${d.money.customer_due.customers === 1 ? "" : "s"} bought on credit · collect at the till (Dues)`, `${d.money.customer_due.customers} জন ক্রেতা বাকিতে নিয়েছে · কাউন্টারে “বাকি” থেকে নিন`) : tt("Nobody bought on credit", "কেউ বাকিতে নেয়নি")} to="/counter" alert={(d.money.customer_due?.total || 0) > 0} />
+        <Stat icon={ReceiptPercent} label={tt("Expenses this month", "এই মাসের খরচ")} value={taka(d.money.expenses_month)} note={tt("Rent, salaries, ads and the rest", "ভাড়া, বেতন, বিজ্ঞাপন ও অন্যান্য")} to="/expenses" />
+        <Stat icon={ArchiveBox} label={tt("Stock value", "স্টকে যত টাকার মাল")} value={taka(d.money.stock_value)} note={tt(`${d.money.stock_units} pieces at cost price`, `${d.money.stock_units} পিস, কেনা দামে`)} to="/stock" />
       </Group>
 
       {/* ---------- tax: what the shop holds for the government ---------- */}
       {d.tax.settings.on && (
         <Group title={`${d.tax.settings.name} ${d.tax.settings.rate}%`} bn={`${d.tax.settings.name} ${d.tax.settings.rate}%`}>
-          <Stat label={tt(`${d.tax.settings.name} to pay, this month so far`, `এই মাসে এ পর্যন্ত ${d.tax.settings.name} দিতে হবে`)} value={taka(d.tax.this_month.to_pay)} to="/tax" alert={d.tax.this_month.to_pay > 0}
+          <Stat icon={ReceiptPercent} label={tt(`${d.tax.settings.name} to pay, this month so far`, `এই মাসে এ পর্যন্ত ${d.tax.settings.name} দিতে হবে`)} value={taka(d.tax.this_month.to_pay)} to="/tax" alert={d.tax.this_month.to_pay > 0}
             note={d.tax.this_month.credit ? tt(`You have ${taka(d.tax.this_month.credit)} credit`, `আপনার ${taka(d.tax.this_month.credit)} জমা আছে`) : tt(`${taka(d.tax.this_month.collected)} collected − ${taka(d.tax.this_month.paid)} paid on purchases`, `আদায় ${taka(d.tax.this_month.collected)} − মাল কেনায় দেওয়া ${taka(d.tax.this_month.paid)}`)} />
-          <Stat label={tt(`${d.tax.settings.name} collected this month`, `এই মাসে আদায় করা ${d.tax.settings.name}`)} value={taka(d.tax.this_month.collected)} note={tt(`On ${taka(d.tax.this_month.sales)} of sales · ${d.tax.settings.included ? "inside the prices" : "added on top"}`, `${taka(d.tax.this_month.sales)} বিক্রির উপর · ${d.tax.settings.included ? "দামের ভেতরে" : "দামের উপরে"}`)} to="/tax" />
-          <Stat label={tt(`${d.tax.settings.name} paid on purchases`, `মাল কেনায় দেওয়া ${d.tax.settings.name}`)} value={taka(d.tax.this_month.paid)} note={tt("Comes off what you owe", "যা দিতে হবে তা থেকে বাদ যায়")} to="/purchases" />
-          <Stat label={tt(`${d.tax.settings.name} to pay for last month`, `গত মাসের ${d.tax.settings.name} দিতে হবে`)} value={taka(d.tax.last_month.to_pay)} note={tt(`${taka(d.tax.last_month.collected)} collected − ${taka(d.tax.last_month.paid)} paid`, `আদায় ${taka(d.tax.last_month.collected)} − দেওয়া ${taka(d.tax.last_month.paid)}`)} to="/tax" />
+          <Stat icon={ReceiptPercent} label={tt(`${d.tax.settings.name} collected this month`, `এই মাসে আদায় করা ${d.tax.settings.name}`)} value={taka(d.tax.this_month.collected)} note={tt(`On ${taka(d.tax.this_month.sales)} of sales · ${d.tax.settings.included ? "inside the prices" : "added on top"}`, `${taka(d.tax.this_month.sales)} বিক্রির উপর · ${d.tax.settings.included ? "দামের ভেতরে" : "দামের উপরে"}`)} to="/tax" />
+          <Stat icon={ReceiptPercent} label={tt(`${d.tax.settings.name} paid on purchases`, `মাল কেনায় দেওয়া ${d.tax.settings.name}`)} value={taka(d.tax.this_month.paid)} note={tt("Comes off what you owe", "যা দিতে হবে তা থেকে বাদ যায়")} to="/purchases" />
+          <Stat icon={ReceiptPercent} label={tt(`${d.tax.settings.name} to pay for last month`, `গত মাসের ${d.tax.settings.name} দিতে হবে`)} value={taka(d.tax.last_month.to_pay)} note={tt(`${taka(d.tax.last_month.collected)} collected − ${taka(d.tax.last_month.paid)} paid`, `আদায় ${taka(d.tax.last_month.collected)} − দেওয়া ${taka(d.tax.last_month.paid)}`)} to="/tax" />
         </Group>
       )}
 
       {/* ---------- the last 30 days ---------- */}
       <Group title="Last 30 days" bn="গত ৩০ দিন">
-        <Stat label={tt("Sales", "বিক্রি")} value={taka(d.month.total)} note={tt(`${d.month.orders} orders · ${share}% at the counter · last 7 days ${taka(d.week.total)}`, `${d.month.orders}টি অর্ডার · ${share}% কাউন্টারে · গত 7 দিনে ${taka(d.week.total)}`)} />
-        {d.profit.costed ? <ProfitStat label={tt("Profit", "লাভ")} loss={tt("Loss", "লোকসান")} p={d.profit.month} /> : <Stat label={tt("Profit", "লাভ")} value="–" note={tt("Enter cost prices to see profit", "লাভ দেখতে কেনা দাম দিন")} to="/stock" />}
+        <Stat icon={ShoppingBag} label={tt("Sales", "বিক্রি")} value={taka(d.month.total)} note={tt(`${d.month.orders} orders · ${share}% at the counter · last 7 days ${taka(d.week.total)}`, `${d.month.orders}টি অর্ডার · ${share}% কাউন্টারে · গত 7 দিনে ${taka(d.week.total)}`)} />
+        {d.profit.costed ? <ProfitStat label={tt("Profit", "লাভ")} loss={tt("Loss", "লোকসান")} p={d.profit.month} /> : <Stat icon={CurrencyDollar} label={tt("Profit", "লাভ")} value="–" note={tt("Enter cost prices to see profit", "লাভ দেখতে কেনা দাম দিন")} to="/stock" />}
         {d.profit.costed ? (
-          <Stat label={d.profit.net < 0 ? tt("Net loss", "খরচ বাদে লোকসান") : tt("Net profit", "খরচ বাদে লাভ")} value={taka(Math.abs(d.profit.net))} bad={d.profit.net < 0}
+          <Stat icon={CurrencyDollar} label={d.profit.net < 0 ? tt("Net loss", "খরচ বাদে লোকসান") : tt("Net profit", "খরচ বাদে লাভ")} value={taka(Math.abs(d.profit.net))} bad={d.profit.net < 0}
             note={d.profit.expenses || d.profit.written_off ? tt(`${taka(d.profit.month.profit)} profit − ${taka(d.profit.expenses)} expenses${d.profit.written_off ? ` − ${taka(d.profit.written_off)} written off` : ""}`, `লাভ ${taka(d.profit.month.profit)} − খরচ ${taka(d.profit.expenses)}${d.profit.written_off ? ` − বাদ দেওয়া মাল ${taka(d.profit.written_off)}` : ""}`) : tt("No expenses entered yet", "এখনো কোনো খরচ তোলা হয়নি")} to="/expenses" />
-        ) : <Stat label={tt("Average order", "গড় অর্ডার")} value={taka(average)} note={tt("What one customer spends", "একজন ক্রেতা গড়ে যত টাকার কেনে")} />}
-        <Stat label={tt("Orders that did not become sales", "যে অর্ডার বিক্রি হয়নি")} value={String(d.lost.orders)} note={tt(`of ${d.lost.all} orders (${d.lost.all ? Math.round((d.lost.orders / d.lost.all) * 100) : 0}%): cancelled, refused or returned`, `${d.lost.all}টি অর্ডারের মধ্যে (${d.lost.all ? Math.round((d.lost.orders / d.lost.all) * 100) : 0}%): বাতিল, নেয়নি বা ফেরত`)} alert={d.lost.all > 0 && d.lost.orders / d.lost.all > 0.2} />
+        ) : <Stat icon={ShoppingBag} label={tt("Average order", "গড় অর্ডার")} value={taka(average)} note={tt("What one customer spends", "একজন ক্রেতা গড়ে যত টাকার কেনে")} />}
+        <Stat icon={XCircle} label={tt("Cancelled or returned orders", "বাতিল বা ফেরত অর্ডার")} value={String(d.lost.orders)} to="/cod-queue?tab=cancelled" note={tt(`of ${d.lost.all} orders (${d.lost.all ? Math.round((d.lost.orders / d.lost.all) * 100) : 0}%): cancelled, refused or returned`, `${d.lost.all}টি অর্ডারের মধ্যে (${d.lost.all ? Math.round((d.lost.orders / d.lost.all) * 100) : 0}%): বাতিল, নেয়নি বা ফেরত`)} alert={d.lost.all > 0 && d.lost.orders / d.lost.all > 0.2} />
       </Group>
 
       {/* what stops the profit figures being complete */}
@@ -350,7 +366,7 @@ const DashboardPage = () => {
           <Todo count={d.support.overdue} label={tt("Support tickets overdue", "দেরি হওয়া সাপোর্ট টিকিট")} to="/support" alert />
           <Todo count={d.support.open} label={tt("Support tickets open", "খোলা সাপোর্ট টিকিট")} to="/support" />
           <Todo count={d.reviews_pending} label={tt("Reviews to approve", "অনুমোদনের অপেক্ষায় রিভিউ")} to="/reviews" />
-          <Todo count={d.stock.out} label={tt("Products out of stock", "স্টক শেষ পণ্য")} to="/stock" alert />
+          <Todo count={d.stock.out} label={tt("Products out of stock", "স্টক শেষ পণ্য")} to="/stock?filter=out" alert />
         </Container>
       </div>
 
