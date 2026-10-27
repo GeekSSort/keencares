@@ -3,6 +3,7 @@ import { requireOrderAccess } from "../lib/order-access"
 import multer from "multer"
 import { rateLimit } from "../lib/rate-limit"
 import { blockRestricted } from "../lib/restricted"
+import { blockIdentityEdits } from "../lib/customer-guard"
 import { lockBundleQuantity, removeWholeBundle } from "../lib/bundle-guards"
 import { BannerBody, BannerUpdateBody } from "./admin/kc/banners/validators"
 import { ExpenseBody } from "./admin/kc/expenses/validators"
@@ -35,6 +36,8 @@ export default defineMiddlewares({
       method: "GET" as const,
       middlewares: [authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }), requireOrderAccess],
     })),
+    // a customer may not change their phone or e-mail here: both are identity keys (loyalty, account lookup)
+    { matcher: "/store/customers/me", method: "POST", middlewares: [blockIdentityEdits] },
     // staff roles: a cashier login is refused everything outside the till
     { matcher: "/admin/*", middlewares: [cashierGuard] },
     // changes made on Medusa's own screens go into the History too
