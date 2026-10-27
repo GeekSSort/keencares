@@ -56,9 +56,13 @@ export async function saveLoyalty(container: MedusaContainer, patch: Partial<Loy
   return settings
 }
 
-/** What the order's products sold for, discounts taken off, delivery not counted. */
-export function spendBase(o: { subtotal?: number | null; discount_total?: number | null }) {
-  return Math.max(0, (Number(o.subtotal) || 0) - (Number(o.discount_total) || 0))
+/**
+ * What the order's products sold for: Medusa's item_total, which has discounts taken off and VAT left in (what the
+ * customer paid for them) and no delivery. Not `subtotal`: in Medusa 2 that adds delivery and, with tax-inclusive
+ * prices, takes the VAT out, so a ৳5,100 order earned 44 points instead of 51.
+ */
+export function spendBase(o: { item_total?: number | null }) {
+  return Math.max(0, Number(o.item_total) || 0)
 }
 
 /** Points earned for a spend: one point per `earn_per_taka` taka, rounded down. */
@@ -99,7 +103,7 @@ export async function awardForOrder(container: MedusaContainer, o: KcOrder) {
   if (!countsAsSale(o)) return null
   const phone = loyaltyPhone(o)
   if (!phone) return null
-  if (o.subtotal == null) return null
+  if (o.item_total == null) return null
   if (new Date(o.created_at) < new Date(`${s.since}T00:00:00+06:00`)) return null
   const points = pointsFor(spendBase(o), s)
   if (points <= 0) return null
@@ -128,7 +132,7 @@ export async function backfillLoyalty(container: MedusaContainer) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
     entity: "order",
-    fields: ["id", "created_at", "status", "subtotal", "discount_total", "metadata", "customer_id", "shipping_address.first_name", "shipping_address.last_name", "shipping_address.phone"],
+    fields: ["id", "created_at", "status", "item_total", "metadata", "customer_id", "shipping_address.first_name", "shipping_address.last_name", "shipping_address.phone"],
     filters: { status: "completed" } as any,
     pagination: { take: 10000, order: { created_at: "DESC" } },
   })
