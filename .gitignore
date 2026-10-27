@@ -38,3 +38,6 @@ dump.rdb
 
 # docs site
 docs/.vitepress/cache/
+
+# understand-anything knowledge graph (regenerated)
+.ua/
