@@ -1,0 +1,122 @@
+# KeenCares for Dokploy on a fresh VPS. See deploy/DOKPLOY.md.
+# No Caddy and no 80/443 host bindings — Dokploy's Traefik does TLS + routing. The storefront build is
+# decoupled from a live backend (generateStaticParams + sitemap tolerate a down API), so Dokploy can build
+# the whole stack in one pass.
+#
+# Set in the Dokploy app's environment (UI): POSTGRES_PASSWORD, JWT_SECRET, COOKIE_SECRET, SHOP_DOMAIN,
+# API_DOMAIN, MEDUSA_PUBLISHABLE_KEY, REVALIDATE_SECRET, the NEXT_PUBLIC_* business details, and the
+# payment / SMS / courier keys (backend reads them from the container env).
+#
+# Traefik labels use standard Traefik v2 conventions. Adjust `entrypoints` / `certresolver` to match your
+# Dokploy Traefik (commonly `websecure` + the resolver Dokploy sets up), OR remove the labels and add the
+# domain from the Dokploy UI instead.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: medusa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: medusa
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medusa"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+
+  backend:
+    build:
+      context: ./backend
+      args:
+        MEDUSA_BACKEND_URL: https://${API_DOMAIN}
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+    environment:
+      NODE_ENV: production
+      STOREFRONT_URL: https://${SHOP_DOMAIN}
+      STORE_COUNTRY: ${DEFAULT_REGION:-bd}
+      DATABASE_URL: postgres://medusa:${POSTGRES_PASSWORD}@postgres:5432/medusa?sslmode=disable
+      REDIS_URL: redis://redis:6379
+      MEDUSA_BACKEND_URL: https://${API_DOMAIN}
+      STORE_CORS: https://${SHOP_DOMAIN}
+      ADMIN_CORS: https://${API_DOMAIN}
+      AUTH_CORS: https://${API_DOMAIN},https://${SHOP_DOMAIN}
+      JWT_SECRET: ${JWT_SECRET}
+      COOKIE_SECRET: ${COOKIE_SECRET}
+      NODE_OPTIONS: --max-old-space-size=768
+      # payment / SMS / courier / Telegram keys: add them in the Dokploy UI env (read from process.env)
+    volumes:
+      - uploads:/server/static
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.kc-api.rule=Host(`${API_DOMAIN}`)
+      - traefik.http.routers.kc-api.entrypoints=websecure
+      - traefik.http.routers.kc-api.tls.certresolver=letsencrypt
+      - traefik.http.services.kc-api.loadbalancer.server.port=9000
+
+  storefront:
+    build:
+      context: ./storefront
+      args:
+        # build no longer needs a reachable backend; this is the runtime URL, baked for completeness
+        MEDUSA_BACKEND_URL: http://backend:9000
+        NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${MEDUSA_PUBLISHABLE_KEY}
+        NEXT_PUBLIC_BASE_URL: https://${SHOP_DOMAIN}
+        NEXT_PUBLIC_DEFAULT_REGION: ${DEFAULT_REGION:-bd}
+        NEXT_PUBLIC_STRIPE_KEY: ${STRIPE_PUBLIC_KEY:-}
+        MEDUSA_IMAGE_HOSTNAME: ${API_DOMAIN}
+        NEXT_PUBLIC_WHATSAPP_NUMBER: ${WHATSAPP_NUMBER:-}
+        NEXT_PUBLIC_SUPPORT_PHONE: ${SUPPORT_PHONE:-}
+        NEXT_PUBLIC_FREE_DELIVERY_OVER: ${FREE_DELIVERY_OVER:-0}
+        NEXT_PUBLIC_INSIDE_DHAKA_FEE: ${INSIDE_DHAKA_FEE:-70}
+        NEXT_PUBLIC_OUTSIDE_DHAKA_FEE: ${OUTSIDE_DHAKA_FEE:-130}
+        NEXT_PUBLIC_STORE_PHONE: ${STORE_PHONE:-}
+        NEXT_PUBLIC_STORE_PHONE_DISPLAY: ${STORE_PHONE_DISPLAY:-}
+        NEXT_PUBLIC_STORE_ALT_PHONE: ${STORE_ALT_PHONE:-}
+        NEXT_PUBLIC_STORE_ALT_PHONE_DISPLAY: ${STORE_ALT_PHONE_DISPLAY:-}
+        NEXT_PUBLIC_STORE_EMAIL: ${STORE_EMAIL:-}
+        NEXT_PUBLIC_STORE_ADDRESS: ${STORE_ADDRESS:-}
+        NEXT_PUBLIC_STORE_HOURS: ${STORE_HOURS:-}
+        NEXT_PUBLIC_STORE_MAP_URL: ${STORE_MAP_URL:-}
+        NEXT_PUBLIC_FACEBOOK_URL: ${FACEBOOK_URL:-}
+        NEXT_PUBLIC_INSTAGRAM_URL: ${INSTAGRAM_URL:-}
+        NEXT_PUBLIC_TRADE_LICENSE: ${STORE_TRADE_LICENSE:-}
+        NEXT_PUBLIC_BIN: ${STORE_BIN:-}
+        NEXT_PUBLIC_DBID: ${STORE_DBID:-}
+    restart: unless-stopped
+    depends_on: [backend]
+    environment:
+      MEDUSA_BACKEND_URL: http://backend:9000
+      NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${MEDUSA_PUBLISHABLE_KEY}
+      NEXT_PUBLIC_BASE_URL: https://${SHOP_DOMAIN}
+      NEXT_PUBLIC_DEFAULT_REGION: ${DEFAULT_REGION:-bd}
+      REVALIDATE_SECRET: ${REVALIDATE_SECRET}
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.kc-shop.rule=Host(`${SHOP_DOMAIN}`)
+      - traefik.http.routers.kc-shop.entrypoints=websecure
+      - traefik.http.routers.kc-shop.tls.certresolver=letsencrypt
+      - traefik.http.services.kc-shop.loadbalancer.server.port=8000
+
+volumes:
+  pgdata:
+  redisdata:
+  uploads:
+
+# Dokploy's Traefik needs the services on its shared network to route to them.
+# Dokploy usually attaches this automatically; if not, this makes it explicit.
+networks:
+  default:
+    name: dokploy-network
+    external: true
