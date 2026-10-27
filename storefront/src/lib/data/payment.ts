@@ -9,8 +9,11 @@ export const listCartPaymentMethods = async (regionId: string) => {
     ...(await getAuthHeaders()),
   }
 
+  // refreshed every 5 minutes: payment methods are switched on by sync-settings on the server, and without an
+  // expiry a list cached before bKash / SSLCommerz were added stayed "cash on delivery only" until a rebuild
   const next = {
     ...(await getCacheOptions("payment_providers")),
+    revalidate: 300,
   }
 
   return sdk.client
