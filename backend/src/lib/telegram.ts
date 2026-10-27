@@ -55,6 +55,14 @@ const list = (title: string, lines: (string | false | 0)[]) => {
  * kind, so the owner can tell them apart in the chat list, and puts the figure that matters in bold.
  */
 export const TG = {
+  // the gateway took money twice for one bag (two tabs paid at once): the extra one needs a refund
+  doublePayment: (p: { gateway: string; cart: string; amount: number; times: number; refs: string[] }): string =>
+    [
+      `⚠️ ${b("Paid twice")}  ·  ${esc(p.gateway)}`,
+      `${b(taka(p.amount))} was paid ${p.times} times for one order. Refund the extra ${p.times === 2 ? "payment" : "payments"}.`,
+      `Bag ${esc(p.cart)}  ·  ${esc(p.refs.join(", "))}`,
+    ].join("\n"),
+
   order: (o: { no: number | string; total: number; cod: boolean; name: string; place: string; items: number }): string =>
     [
       `🛒 ${b(`New order #${o.no}`)}`,

@@ -1,23 +1,39 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Modules } from "@medusajs/framework/utils"
 import { backendUrl, normalizeBdPhone } from "../../../../lib/bd"
-import { BKASH_PROVIDER, bkashClient, cartForPayment } from "../../../../lib/checkout"
+import { BKASH_PROVIDER, bkashClient, cartForPayment, placeOrder, successRedirect, withCartLock } from "../../../../lib/checkout"
 
-// POST /store/payments/bkash { cart_id } -> { url } (the bKash approval page)
+// POST /store/payments/bkash { cart_id } -> { url } (the bKash approval page, or the order when it is already paid)
 export async function POST(req: MedusaRequest<{ cart_id: string }>, res: MedusaResponse) {
-  const { cart, session } = await cartForPayment(req.scope, req.body.cart_id, BKASH_PROVIDER)
-  const { url, paymentID } = await bkashClient(req.scope).createGatewaySession({
-    amount: Number(cart.total),
-    payerReference: normalizeBdPhone(cart.shipping_address?.phone) || "customer",
-    invoice: cart.id,
-    callbackURL: `${backendUrl()}/payments/bkash/return?cart_id=${cart.id}&session_id=${session.id}`,
-  })
-  // Remember the bKash payment on the session so it can be verified later
-  await req.scope.resolve(Modules.PAYMENT).updatePaymentSession({
-    id: session.id,
-    amount: session.amount,
-    currency_code: session.currency_code,
-    data: { ...(session.data || {}), paymentID },
+  const url = await withCartLock(req.body.cart_id, async () => {
+    const { cart, session } = await cartForPayment(req.scope, req.body.cart_id, BKASH_PROVIDER)
+    const payment = req.scope.resolve(Modules.PAYMENT)
+    // an earlier bKash payment for this bag that went through (the customer came back before the order was
+    // placed): finish the order with it instead of asking for the money a second time
+    if (session.data?.paymentID) {
+      const was = await bkashClient(req.scope).queryPayment(String(session.data.paymentID))
+      if (was.transactionStatus === "Completed") {
+        await payment.updatePaymentSession({
+          id: session.id, amount: session.amount, currency_code: session.currency_code,
+          data: { ...(session.data || {}), trxID: was.trxID, transactionStatus: "Completed" },
+        })
+        return successRedirect(await placeOrder(req.scope, cart.id))
+      }
+    }
+    const { url: page, paymentID } = await bkashClient(req.scope).createGatewaySession({
+      amount: Number(cart.total),
+      payerReference: normalizeBdPhone(cart.shipping_address?.phone) || "customer",
+      invoice: cart.id,
+      callbackURL: `${backendUrl()}/payments/bkash/return?cart_id=${cart.id}&session_id=${session.id}`,
+    })
+    // remember the newest bKash payment: only this one may be executed on return (see the return route)
+    await payment.updatePaymentSession({
+      id: session.id,
+      amount: session.amount,
+      currency_code: session.currency_code,
+      data: { ...(session.data || {}), paymentID },
+    })
+    return page
   })
   res.json({ url })
 }
