@@ -14,6 +14,9 @@ export async function POST(req: MedusaRequest<LoyaltyAdjustBodyType>, res: Medus
   if (!phone) return res.status(400).json({ message: "Enter a valid mobile number (01XXXXXXXXX)" })
   const { points, note } = req.validatedBody
   const before = await kc(req.scope).listLoyaltyEntries({ phone }, {})
+  // taking points off can empty a balance but never push it below zero (a -10 on 0 left -10 before)
+  const had = balanceOf(before as any[])
+  if (had + points < 0) return res.status(400).json({ message: `This number has ${had} points, so at most ${had} can be taken off` })
   await kc(req.scope).createLoyaltyEntries({
     phone,
     kind: "adjust",
