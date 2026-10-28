@@ -2,6 +2,7 @@
 
 import { useT } from "@lib/i18n/client"
 import { addToCart, deleteLineItem } from "@lib/data/cart"
+import { must } from "@lib/util/must"
 import { groupCartItems } from "@lib/util/cart-groups"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
@@ -44,7 +45,7 @@ export default function CartLines({ cart, compact = false }: { cart: HttpTypes.S
               disabled={restoring}
               onClick={() =>
                 restore(async () => {
-                  await addToCart({ variantId: removed.variantId, quantity: removed.quantity, countryCode }).catch(() => null)
+                  await must(addToCart({ variantId: removed.variantId, quantity: removed.quantity, countryCode })).catch(() => null)
                   setRemoved(null)
                 })
               }
@@ -73,7 +74,7 @@ function BundleGroup({ group, currency, compact: _compact }: { group: Extract<Re
             <span className="truncate small:overflow-visible small:whitespace-normal">{group.title}</span>
           </p>
           <button
-            onClick={() => { setGone(true); start(async () => { await deleteLineItem(group.items[0].id).catch(() => setGone(false)) }) }}
+            onClick={() => { setGone(true); start(async () => { await must(deleteLineItem(group.items[0].id)).catch(() => setGone(false)) }) }}
             disabled={pending}
             className="-mr-2 shrink-0 rounded-lg px-2 py-1.5 text-[16px] font-semibold text-red-600 active:bg-red-600/10 small:mr-0 small:rounded-none small:p-0 small:text-[14px] small:font-bold small:text-blk-ink/70 small:hover:text-red-700 small:hover:underline"
           >

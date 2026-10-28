@@ -90,6 +90,7 @@ http.createServer(async (req, res) => {
     const id = n++; sf[id] = { status: "in_review", polls: 0 }
     return json(res, { status: 200, message: "Consignment has been created successfully.", consignment: { consignment_id: id, invoice: body.invoice, tracking_code: "SF" + id, status: "in_review", cod_amount: body.cod_amount } })
   }
+  if (p === "/steadfast/get_balance") return req.headers["api-key"] ? json(res, { status: 200, current_balance: 0 }) : json(res, { status: 401, message: "Unauthorized" }, 401)
   const m = p.match(/^\/steadfast\/status_by_cid\/(\d+)/)
   if (m) { const t = sf[m[1]] || { status: "unknown" }; t.polls = (t.polls || 0) + 1; return json(res, { status: 200, delivery_status: t.status }) }
   const set = p.match(/^\/_set\/steadfast\/(\d+)\/(\w+)/)

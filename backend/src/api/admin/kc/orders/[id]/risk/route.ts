@@ -35,7 +35,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     staff_note: m.kc_staff_note || "",
     rider_note: m.kc_note || "",
     courier: m.kc_courier || null,
-    couriers: { steadfast: courierEnabled("steadfast"), pathao: courierEnabled("pathao") },
+    couriers: { steadfast: await courierEnabled(req.scope, "steadfast"), pathao: await courierEnabled(req.scope, "pathao") },
     risk,
     phone: a.phone || null,
     customer: {

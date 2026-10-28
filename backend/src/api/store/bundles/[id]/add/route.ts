@@ -2,6 +2,7 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { addToCartWorkflow } from "@medusajs/medusa/core-flows"
 import { liveBundles, priceBundles } from "../../../../../lib/bundles"
+import { anyRestricted, RESTRICTED_MESSAGE } from "../../../../../lib/restricted"
 
 /** POST /store/bundles/:id/add { cart_id } — adds every item at its bundle price, grouped by kc_bundle_group. */
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
@@ -18,6 +19,8 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   })
   if (!bundle || bundle.saving <= 0) return res.status(404).json({ message: "This bundle is no longer available" })
   if (!bundle.available) return res.status(400).json({ message: "Sorry, an item in this bundle is out of stock" })
+  // a bundle goes straight to addToCartWorkflow, past the line-item middleware, so it checks restricted items itself
+  if (await anyRestricted(req.scope, bundle.lines.map((l) => l.variant_id))) return res.status(400).json({ type: "not_allowed", message: RESTRICTED_MESSAGE })
 
   const group = `${bundle.id}:${Date.now().toString(36)}`
   await addToCartWorkflow(req.scope).run({

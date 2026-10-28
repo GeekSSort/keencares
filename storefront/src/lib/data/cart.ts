@@ -115,7 +115,35 @@ export async function updateCart(data: HttpTypes.StoreUpdateCart) {
     .catch(medusaError)
 }
 
-export async function addToCart({
+/**
+ * A server action's thrown error reaches the browser as Next's generic "An error occurred..." in a production build,
+ * so "That code isn't valid" or "not that many left in stock" never showed in the live shop. The bag actions below
+ * return the message instead; the browser turns it back into an error with `must()` (lib/util/must.ts).
+ */
+export type ActionResult = { error?: string }
+async function asResult(run: () => Promise<unknown>): Promise<ActionResult> {
+  try {
+    await run()
+    return {}
+  } catch (e: any) {
+    return { error: e?.message || "Something went wrong. Please try again." }
+  }
+}
+
+export async function addToCart(input: { variantId: string; quantity: number; countryCode: string }) {
+  return asResult(() => addToCartOrThrow(input))
+}
+export async function updateLineItem(input: { lineId: string; quantity: number }) {
+  return asResult(() => updateLineItemOrThrow(input))
+}
+export async function deleteLineItem(lineId: string) {
+  return asResult(() => deleteLineItemOrThrow(lineId))
+}
+export async function applyPromotions(codes: string[]) {
+  return asResult(() => applyPromotionsOrThrow(codes))
+}
+
+async function addToCartOrThrow({
   variantId,
   quantity,
   countryCode,
@@ -158,7 +186,7 @@ export async function addToCart({
     .catch(medusaError)
 }
 
-export async function updateLineItem({
+async function updateLineItemOrThrow({
   lineId,
   quantity,
 }: {
@@ -191,7 +219,7 @@ export async function updateLineItem({
     .catch(medusaError)
 }
 
-export async function deleteLineItem(lineId: string) {
+async function deleteLineItemOrThrow(lineId: string) {
   if (!lineId) {
     throw new Error("Missing lineItem ID when deleting line item")
   }
@@ -256,7 +284,7 @@ export async function initiatePaymentSession(
     .catch(medusaError)
 }
 
-export async function applyPromotions(codes: string[]) {
+async function applyPromotionsOrThrow(codes: string[]) {
   const cartId = await getCartId()
 
   if (!cartId) {
@@ -327,11 +355,7 @@ export async function submitPromotionForm(
   formData: FormData
 ) {
   const code = formData.get("code") as string
-  try {
-    await applyPromotions([code])
-  } catch (e: any) {
-    return e.message
-  }
+  return (await applyPromotions([code])).error
 }
 
 // TODO: Pass a POJO instead of a form entity here

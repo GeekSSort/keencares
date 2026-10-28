@@ -18,7 +18,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
 
   try {
     const items = order.items || []
-    const booking = await bookParcel(courier, {
+    const booking = await bookParcel(req.scope, courier, {
       invoice: `KC${order.display_id}`,
       name: customerName(order),
       phone: order.shipping_address?.phone || "",

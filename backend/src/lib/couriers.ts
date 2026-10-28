@@ -1,7 +1,9 @@
+import { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError } from "@medusajs/framework/utils"
-import { env, normalizeBdPhone } from "./bd"
+import { normalizeBdPhone } from "./bd"
+import { Config, courierConfig, CourierName } from "./courier-settings"
 
-export type CourierName = "steadfast" | "pathao"
+export type { CourierName }
 export type Booking = { consignment_id: string; tracking_code: string; tracking_url?: string; raw_status?: string }
 export type Unified = "booked" | "in_transit" | "delivered" | "cancelled"
 export type Parcel = {
@@ -15,17 +17,17 @@ export type Parcel = {
   description?: string
 }
 
-export const courierEnabled = (c: CourierName) =>
-  c === "steadfast" ? !!env("STEADFAST_API_KEY") : !!env("PATHAO_CLIENT_ID")
+/** Keys come from admin Courier settings, else the server's .env (lib/courier-settings.ts). */
+export const courierEnabled = async (container: MedusaContainer, c: CourierName) => (await courierConfig(container))[c].on
+const cfgOf = async (container: MedusaContainer, c: CourierName) => (await courierConfig(container))[c].values
 
 // ---------------- Steadfast (portal.packzy.com/api/v1) ----------------
-const sfBase = () => (env("STEADFAST_BASE_URL") || "https://portal.packzy.com/api/v1").replace(/\/$/, "")
-async function sf(path: string, init: RequestInit = {}) {
-  const res = await fetch(`${sfBase()}${path}`, {
+async function sf(k: Config["values"], path: string, init: RequestInit = {}) {
+  const res = await fetch(`${(k.base_url || "https://portal.packzy.com/api/v1").replace(/\/$/, "")}${path}`, {
     ...init,
     headers: {
-      "Api-Key": env("STEADFAST_API_KEY"),
-      "Secret-Key": env("STEADFAST_SECRET_KEY"),
+      "Api-Key": k.api_key,
+      "Secret-Key": k.secret_key,
       "Content-Type": "application/json",
       ...(init.headers || {}),
     },
@@ -34,42 +36,60 @@ async function sf(path: string, init: RequestInit = {}) {
 }
 
 // ---------------- Pathao (aladdin API) ----------------
-const ptBase = () =>
-  (env("PATHAO_BASE_URL") || (env("PATHAO_SANDBOX") === "true" ? "https://courier-api-sandbox.pathao.com" : "https://api-hermes.pathao.com")).replace(/\/$/, "")
-let ptToken: { value: string; expires: number } | null = null
-async function pathaoToken() {
-  if (ptToken && ptToken.expires > Date.now() + 60_000) return ptToken.value
-  const res = await fetch(`${ptBase()}/aladdin/api/v1/issue-token`, {
+const ptBase = (k: Config["values"]) =>
+  (k.base_url || (process.env.PATHAO_SANDBOX === "true" ? "https://courier-api-sandbox.pathao.com" : "https://api-hermes.pathao.com")).replace(/\/$/, "")
+// one token per set of keys, so new keys saved in the admin log in afresh
+let ptToken: { who: string; value: string; expires: number } | null = null
+async function pathaoToken(k: Config["values"]) {
+  const who = [ptBase(k), k.client_id, k.username, k.password].join("|")
+  if (ptToken && ptToken.who === who && ptToken.expires > Date.now() + 60_000) return ptToken.value
+  const res = await fetch(`${ptBase(k)}/aladdin/api/v1/issue-token`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
-      client_id: env("PATHAO_CLIENT_ID"),
-      client_secret: env("PATHAO_CLIENT_SECRET"),
-      username: env("PATHAO_USERNAME"),
-      password: env("PATHAO_PASSWORD"),
+      client_id: k.client_id,
+      client_secret: k.client_secret,
+      username: k.username,
+      password: k.password,
       grant_type: "password",
     }),
   })
   const json: any = await res.json().catch(() => ({}))
   if (!json.access_token) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `Pathao login failed: ${json.message || res.status}`)
-  ptToken = { value: json.access_token, expires: Date.now() + (Number(json.expires_in) || 3600) * 1000 }
+  ptToken = { who, value: json.access_token, expires: Date.now() + (Number(json.expires_in) || 3600) * 1000 }
   return ptToken.value
 }
-async function pt(path: string, init: RequestInit = {}) {
-  const res = await fetch(`${ptBase()}/aladdin/api/v1${path}`, {
+async function pt(k: Config["values"], path: string, init: RequestInit = {}) {
+  const res = await fetch(`${ptBase(k)}/aladdin/api/v1${path}`, {
     ...init,
-    headers: { Authorization: `Bearer ${await pathaoToken()}`, "Content-Type": "application/json", Accept: "application/json", ...(init.headers || {}) },
+    headers: { Authorization: `Bearer ${await pathaoToken(k)}`, "Content-Type": "application/json", Accept: "application/json", ...(init.headers || {}) },
   })
   return (await res.json().catch(() => ({}))) as Record<string, any>
 }
 
-export async function bookParcel(courier: CourierName, p: Parcel): Promise<Booking> {
-  if (!courierEnabled(courier)) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `${courier} is not set up (add its API keys)`)
+/** One harmless signed-in call (Steadfast balance, Pathao login), for "Test connection". Throws with the courier's message. */
+export async function testCourier(container: MedusaContainer, courier: CourierName) {
+  const k = await cfgOf(container, courier)
+  if (courier === "steadfast") {
+    if (!k.api_key || !k.secret_key) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Enter the API key and the secret key first")
+    const json = await sf(k, "/get_balance")
+    if (Number(json.status) !== 200) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `Steadfast: ${json.message || json.error || "the keys were not accepted"}`)
+    return { balance: Number(json.current_balance) || 0 }
+  }
+  if (!k.client_id || !k.client_secret || !k.username || !k.password) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Enter the client id, client secret, username and password first")
+  ptToken = null // log in afresh, so the test checks the keys and not a saved token
+  await pathaoToken(k)
+  return { no_store_id: !k.store_id }
+}
+
+export async function bookParcel(container: MedusaContainer, courier: CourierName, p: Parcel): Promise<Booking> {
+  const k = await cfgOf(container, courier)
+  if (!(await courierEnabled(container, courier))) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `${courier} is switched off or has no keys (admin Courier settings)`)
   const phone = normalizeBdPhone(p.phone)
   if (!phone) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Customer phone number is missing or invalid")
 
   if (courier === "steadfast") {
-    const json = await sf("/create_order", {
+    const json = await sf(k, "/create_order", {
       method: "POST",
       body: JSON.stringify({
         invoice: p.invoice,
@@ -91,10 +111,10 @@ export async function bookParcel(courier: CourierName, p: Parcel): Promise<Booki
     }
   }
 
-  const json = await pt("/orders", {
+  const json = await pt(k, "/orders", {
     method: "POST",
     body: JSON.stringify({
-      store_id: Number(env("PATHAO_STORE_ID")),
+      store_id: Number(k.store_id),
       merchant_order_id: p.invoice,
       recipient_name: p.name.slice(0, 100),
       recipient_phone: phone,
@@ -118,13 +138,14 @@ export async function bookParcel(courier: CourierName, p: Parcel): Promise<Booki
   }
 }
 
-export async function parcelStatus(courier: CourierName, consignmentId: string): Promise<{ status: Unified; raw: string }> {
+export async function parcelStatus(container: MedusaContainer, courier: CourierName, consignmentId: string): Promise<{ status: Unified; raw: string }> {
+  const k = await cfgOf(container, courier)
   if (courier === "steadfast") {
-    const json = await sf(`/status_by_cid/${encodeURIComponent(consignmentId)}`)
+    const json = await sf(k, `/status_by_cid/${encodeURIComponent(consignmentId)}`)
     const raw = String(json.delivery_status || "unknown")
     return { raw, status: mapSteadfast(raw) }
   }
-  const json = await pt(`/orders/${encodeURIComponent(consignmentId)}`)
+  const json = await pt(k, `/orders/${encodeURIComponent(consignmentId)}`)
   const raw = String(json.data?.order_status || "unknown")
   return { raw, status: mapPathao(raw) }
 }
@@ -139,10 +160,10 @@ export const mapPathao = (s: string): Unified => {
 }
 
 /** Pathao's record of how often this phone number accepts deliveries (null when unavailable). */
-export async function pathaoSuccessRate(phone: string) {
-  if (!courierEnabled("pathao")) return null
+export async function pathaoSuccessRate(container: MedusaContainer, phone: string) {
+  if (!(await courierEnabled(container, "pathao"))) return null
   try {
-    const json = await pt("/user/success", { method: "POST", body: JSON.stringify({ phone }) })
+    const json = await pt(await cfgOf(container, "pathao"), "/user/success", { method: "POST", body: JSON.stringify({ phone }) })
     const c = json.data?.customer
     if (!c) return null
     return { total: Number(c.total_delivery) || 0, successful: Number(c.successful_delivery) || 0 }

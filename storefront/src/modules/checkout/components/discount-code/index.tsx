@@ -4,6 +4,7 @@ import { Badge, Heading, Input, Label, Text } from "@medusajs/ui"
 import React from "react"
 
 import { applyPromotions } from "@lib/data/cart"
+import { must } from "@lib/util/must"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import Trash from "@modules/common/icons/trash"
@@ -26,9 +27,9 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
       (promotion) => promotion.code !== code
     )
 
-    await applyPromotions(
+    await must(applyPromotions(
       validPromotions.filter((p) => p.code !== undefined).map((p) => p.code!)
-    )
+    ))
   }
 
   const addPromotionCode = async (formData: FormData) => {
@@ -45,7 +46,7 @@ const DiscountCode: React.FC<DiscountCodeProps> = ({ cart }) => {
     codes.push(code.toString())
 
     try {
-      await applyPromotions(codes)
+      await must(applyPromotions(codes))
     } catch (e: any) {
       setErrorMessage(e.message)
     }

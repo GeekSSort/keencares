@@ -96,6 +96,7 @@ aside nav .gap-y-1 > div { order: 39; }
 aside nav .gap-y-1 > div:has(> button) { order: 0; }                                   /* Search */
 aside nav .gap-y-1 > div:has(> div > a[href$="/dashboard"]) { order: 9; }              /* Today */
 aside nav .gap-y-1 > div:has(> div > a[href$="/cod-queue"]) { order: 10; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/couriers"]) { order: 11; }             /* just under the Order desk */
 aside nav .gap-y-1 > div:has(> div > a[href$="/counter"]) { order: 11; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/app/orders"]) { order: 12; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/support"]) { order: 13; }

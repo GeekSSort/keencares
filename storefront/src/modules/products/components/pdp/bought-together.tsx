@@ -1,6 +1,7 @@
 "use client"
 
 import { addToCart } from "@lib/data/cart"
+import { must } from "@lib/util/must"
 import { useT } from "@lib/i18n/client"
 import { flyToCart } from "@lib/util/fly-to-cart"
 import { getProductPrice } from "@lib/util/get-product-price"
@@ -53,7 +54,7 @@ export default function BoughtTogether({
     root?.querySelectorAll<HTMLImageElement>("[data-fbt-img] img").forEach((img, i) => {
       if (picked[lines[i]?.variantId]) setTimeout(() => flyToCart(img), i * 120)
     })
-    for (const l of chosen) await addToCart({ variantId: l.variantId, quantity: 1, countryCode })
+    for (const l of chosen) await must(addToCart({ variantId: l.variantId, quantity: 1, countryCode }))
     setState("done")
     setTimeout(() => setState("idle"), 2200)
   }

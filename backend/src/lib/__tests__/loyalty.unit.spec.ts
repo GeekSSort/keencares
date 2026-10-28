@@ -7,19 +7,24 @@ const order = (extra: any = {}) => ({
   created_at: "2026-10-07T06:00:00Z",
   status: "completed",
   customer_id: "cus_1",
-  subtotal: 1000,
-  discount_total: 0,
+  item_total: 1000,
   metadata: {},
   shipping_address: { first_name: "Nusrat", last_name: "", phone: "01700000111" },
   ...extra,
 })
 
 describe("spendBase", () => {
-  it("is what the products sold for, discounts off and delivery out", () => {
-    expect(spendBase({ subtotal: 1500, discount_total: 120 })).toBe(1380)
+  it("is what the products sold for (item_total: discounts off, VAT in, delivery out)", () => {
+    expect(spendBase({ item_total: 1380 })).toBe(1380)
+  })
+  it("ignores subtotal, which in Medusa 2 adds delivery and takes tax-inclusive VAT out", () => {
+    // order KC-709: 2 pieces for ৳5,100, delivery ৳70, 15% VAT inside the prices -> 51 points, not 44
+    const o = { item_total: 5100, subtotal: 4495.65, shipping_total: 70 }
+    expect(spendBase(o)).toBe(5100)
+    expect(pointsFor(spendBase(o), S)).toBe(51)
   })
   it("never goes below zero", () => {
-    expect(spendBase({ subtotal: 100, discount_total: 500 })).toBe(0)
+    expect(spendBase({ item_total: -5 })).toBe(0)
     expect(spendBase({})).toBe(0)
   })
 })

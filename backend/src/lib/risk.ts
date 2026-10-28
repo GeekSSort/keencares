@@ -34,7 +34,7 @@ export async function phoneRisk(container: MedusaContainer, rawPhone: string | n
 
   const delivered = past.filter((o: any) => (o.fulfillments || []).some((f: any) => f.delivered_at)).length
   const cancelled = past.filter((o: any) => o.status === "canceled").length
-  const courier = await pathaoSuccessRate(phone)
+  const courier = await pathaoSuccessRate(container, phone)
 
   let score = 60
   if (delivered) { score += Math.min(30, delivered * 10); reasons.push(`${delivered} delivered order(s) with us`) }

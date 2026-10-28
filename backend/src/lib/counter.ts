@@ -17,6 +17,7 @@ import {
 } from "@medusajs/medusa/core-flows"
 import { dhakaMidnight, normalizeBdPhone } from "./bd"
 import { regionFor } from "./bundles"
+import { refreshSalesFor, regularPrices, saleListIds } from "./sales"
 import { batchesLeft, validExpiry } from "./expiry"
 import { batchesSince, purchaseBatches } from "./batches"
 import { getTax, listProductTax } from "./tax"
@@ -256,10 +257,20 @@ export async function setPrice(container: MedusaContainer, variantId: string, am
   const base = (id: string | undefined, value: number) =>
     updateProductVariantsWorkflow(container).run({ input: { product_variants: [{ id: variantId, prices: [{ ...(id ? { id } : {}), amount: value, currency_code }] }] } as any })
 
-  const sale = cp?.calculated_price?.price_list_id ? cp.calculated_price : null
-  if (!sale) return void (await base(cp?.calculated_price?.id || cp?.original_price?.id, amount))
-  await container.resolve(Modules.PRICING).updatePriceListPrices([{ price_list_id: sale.price_list_id, prices: [{ id: sale.id, amount, currency_code }] }] as any)
-  if (amount > Number(cp.original_amount ?? 0)) await base(cp.original_price?.id, amount)
+  let sale = cp?.calculated_price?.price_list_id ? cp.calculated_price : null
+  // An automatic sale (lib/sales.ts) is not the product's own price: change the regular price under it, then work
+  // the sale out again from the new price, so the shelf shows the new price less the sale.
+  const autoSale = !!sale && (await saleListIds(container)).has(sale.price_list_id)
+  if (autoSale) {
+    const regular = (await regularPrices(container, [variantId])).get(variantId)
+    sale = regular?.price_list_id ? regular : null
+  }
+  if (!sale) await base(autoSale ? cp?.original_price?.id : cp?.calculated_price?.id || cp?.original_price?.id, amount)
+  else {
+    await container.resolve(Modules.PRICING).updatePriceListPrices([{ price_list_id: sale.price_list_id, prices: [{ id: sale.id, amount, currency_code }] }] as any)
+    if (amount > Number(cp.original_amount ?? 0)) await base(cp.original_price?.id, amount)
+  }
+  if (autoSale) await refreshSalesFor(container, variantId)
 }
 
 /**
@@ -277,6 +288,9 @@ export async function setOldPrice(container: MedusaContainer, variantId: string,
   })
   const cp = (data[0] as any)?.calculated_price
   if (!cp?.calculated_price?.price_list_id || !cp.original_price?.id) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "This product has no old price to change")
+  // during an automatic sale a product with no sale price of its own shows its regular price crossed out: that is the selling price, not an old price
+  if ((await saleListIds(container)).has(cp.calculated_price.price_list_id) && !(await regularPrices(container, [variantId])).get(variantId)?.price_list_id)
+    throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "This product is in an automatic sale and has no old price of its own; change its selling price instead")
   if (amount <= Number(cp.calculated_amount)) throw new MedusaError(MedusaError.Types.INVALID_DATA, `The old price must be higher than the selling price (৳${Number(cp.calculated_amount)})`)
   await updateProductVariantsWorkflow(container).run({ input: { product_variants: [{ id: variantId, prices: [{ id: cp.original_price.id, amount, currency_code: region.currency_code }] }] } as any })
 }

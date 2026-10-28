@@ -13,11 +13,13 @@ import { PostBody, PostUpdateBody } from "./admin/blog-posts/validators"
 import { BarcodeBody, CashClosingBody, CashClosingEditBody, CostBody, CounterPaymentEditBody, CounterReturnBody, CounterSaleBody, DueCollectBody, ExpiryBody, OfflineSalesBody, PriceBody, StockBody } from "./admin/kc/counter/validators"
 import { PurchaseBody, PurchaseEditBody, PurchasePayBody, SupplierPayBody } from "./admin/kc/purchases/validators"
 import { RulesBody } from "./admin/kc/rules/validators"
+import { CourierBody, CourierTestBody } from "./admin/kc/couriers/validators"
 import { ContactBody, CrmSettingsBody, LastsBody } from "./admin/kc/crm/validators"
 import { StaffRoleBody } from "./admin/kc/staff/validators"
 import { CategoryTaxBody, ProductTaxBody, TaxBody } from "./admin/kc/tax/validators"
 import { QuickProductBody, QuickProductEditBody } from "./admin/kc/products/validators"
 import { WriteOffBody } from "./admin/kc/writeoffs/validators"
+import { SaleBody, SaleUpdateBody } from "./admin/kc/sales/validators"
 import { auditNative } from "../lib/activity"
 import { cashierGuard } from "../lib/roles"
 import { ReviewBody, StockAlertBody } from "./store/reviews/validators"
@@ -45,6 +47,8 @@ export default defineMiddlewares({
     { matcher: "/admin/kc/staff/:id", method: "POST", middlewares: [validateAndTransformBody(StaffRoleBody)] },
     { matcher: "/admin/kc/writeoffs", method: "POST", middlewares: [validateAndTransformBody(WriteOffBody)] },
     { matcher: "/admin/kc/rules", method: "POST", middlewares: [validateAndTransformBody(RulesBody)] },
+    { matcher: "/admin/kc/couriers", method: "POST", middlewares: [validateAndTransformBody(CourierBody)] },
+    { matcher: "/admin/kc/couriers/test", method: "POST", middlewares: [validateAndTransformBody(CourierTestBody)] },
     { matcher: "/admin/kc/crm", method: "POST", middlewares: [validateAndTransformBody(ContactBody)] },
     { matcher: "/admin/kc/crm/settings", method: "POST", middlewares: [validateAndTransformBody(CrmSettingsBody)] },
     { matcher: "/admin/kc/crm/lasts", method: "POST", middlewares: [validateAndTransformBody(LastsBody)] },
@@ -71,6 +75,7 @@ export default defineMiddlewares({
     { matcher: "/store/reviews/:id/helpful", method: "POST", middlewares: [rateLimit(30, 10 * 60_000)] },
     { matcher: "/store/stock-alerts", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), validateAndTransformBody(StockAlertBody)] },
     { matcher: "/store/carts/:id/line-items", method: "POST", middlewares: [blockRestricted] },
+    { matcher: "/store/carts", method: "POST", middlewares: [blockRestricted] },
     { matcher: "/store/carts/:id/line-items/:line_id", method: "POST", middlewares: [lockBundleQuantity] },
     { matcher: "/store/carts/:id/line-items/:line_id", method: "DELETE", middlewares: [removeWholeBundle] },
     { matcher: "/store/bundles/:id/add", method: "POST", middlewares: [rateLimit(30, 60_000)] },
@@ -79,6 +84,8 @@ export default defineMiddlewares({
     { matcher: "/admin/kc/expenses/:id", method: "POST", middlewares: [validateAndTransformBody(ExpenseBody)] },
     { matcher: "/admin/kc/banners", method: "POST", middlewares: [validateAndTransformBody(BannerBody)] },
     { matcher: "/admin/kc/banners/:id", method: "POST", middlewares: [validateAndTransformBody(BannerUpdateBody)] },
+    { matcher: "/admin/kc/sales", method: "POST", middlewares: [validateAndTransformBody(SaleBody)] },
+    { matcher: "/admin/kc/sales/:id", method: "POST", middlewares: [validateAndTransformBody(SaleUpdateBody)] },
     { matcher: "/admin/kc/popups", method: "POST", middlewares: [validateAndTransformBody(PopupBody)] },
     { matcher: "/admin/kc/popups/:id", method: "POST", middlewares: [validateAndTransformBody(PopupUpdateBody)] },
     { matcher: "/admin/kc/counter/sales", method: "POST", middlewares: [validateAndTransformBody(CounterSaleBody)] },

@@ -1,6 +1,7 @@
 "use client"
 
 import { addToCart } from "@lib/data/cart"
+import { must } from "@lib/util/must"
 import { createStockAlert } from "@lib/data/pdp"
 import { useT } from "@lib/i18n/client"
 import { SITE } from "@lib/site"
@@ -88,7 +89,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
     try {
       const key = `${selectedVariant.id}:${qty}`
       if (!(mode === "buy" && inBag.current === key)) {
-        await addToCart({ variantId: selectedVariant.id, quantity: qty, countryCode })
+        await must(addToCart({ variantId: selectedVariant.id, quantity: qty, countryCode }))
         inBag.current = key
       }
       if (mode === "buy") {

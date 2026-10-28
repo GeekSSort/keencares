@@ -12,7 +12,7 @@ import { awardForOrder } from "./loyalty"
 export const COD_PROVIDER = "pp_system_default"
 
 export const ORDER_FIELDS = [
-  "id", "display_id", "email", "status", "created_at", "total", "subtotal", "item_subtotal", "shipping_total", "discount_total", "currency_code", "metadata", "customer_id",
+  "id", "display_id", "email", "status", "created_at", "total", "subtotal", "item_subtotal", "item_total", "shipping_total", "discount_total", "currency_code", "metadata", "customer_id",
   "shipping_address.first_name", "shipping_address.last_name", "shipping_address.phone",
   "shipping_address.address_1", "shipping_address.address_2", "shipping_address.city",
   "shipping_address.province", "shipping_address.postal_code",

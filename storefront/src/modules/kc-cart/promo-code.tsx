@@ -2,6 +2,7 @@
 
 import { useT } from "@lib/i18n/client"
 import { applyPromotions } from "@lib/data/cart"
+import { must } from "@lib/util/must"
 import { HttpTypes } from "@medusajs/types"
 import { Icon } from "@modules/common/icons/kc-icons"
 import { useState, useTransition } from "react"
@@ -18,7 +19,7 @@ export default function PromoCode({ cart, startOpen = false }: { cart: HttpTypes
     start(async () => {
       setError(null)
       try {
-        await applyPromotions(next)
+        await must(applyPromotions(next))
         setCode("")
       } catch (e: any) {
         setError(e?.message?.includes("not found") || e?.message?.includes("invalid") ? t("That code isn't valid", "কোডটি সঠিক নয়") : e?.message || t("Couldn't apply the code", "কোডটি ব্যবহার করা যায়নি"))

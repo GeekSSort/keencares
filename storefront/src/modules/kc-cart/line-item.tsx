@@ -2,6 +2,7 @@
 
 import { useT } from "@lib/i18n/client"
 import { deleteLineItem, updateLineItem } from "@lib/data/cart"
+import { must } from "@lib/util/must"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -43,7 +44,7 @@ export default function LineItem({
     start(async () => {
       setError(null)
       try {
-        await updateLineItem({ lineId: item.id, quantity: q })
+        await must(updateLineItem({ lineId: item.id, quantity: q }))
       } catch (e: any) {
         setError(e?.message || t("Couldn't update", "বদলানো যায়নি"))
       }
@@ -52,7 +53,7 @@ export default function LineItem({
     setRemoving(true)
     start(async () => {
       try {
-        await deleteLineItem(item.id)
+        await must(deleteLineItem(item.id))
         if (item.variant_id) onRemoved?.({ variantId: item.variant_id, quantity: Number(item.quantity), title: item.product_title || item.title || t("Item", "পণ্য") })
       } catch (e: any) {
         setRemoving(false)

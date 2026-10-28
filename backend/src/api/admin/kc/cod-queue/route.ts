@@ -34,8 +34,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     courier: o.metadata?.kc_courier || null,
   }))
   res.json({
-    // which couriers have keys on the server; the list offers a Book button only for those
-    couriers: { steadfast: courierEnabled("steadfast"), pathao: courierEnabled("pathao") },
+    // which couriers are switched on with keys (admin Courier settings or .env); the list offers a Book button only for those
+    couriers: { steadfast: await courierEnabled(req.scope, "steadfast"), pathao: await courierEnabled(req.scope, "pathao") },
     to_confirm: rows.filter((r) => r.confirmation === "pending"),
     to_ship: rows.filter((r) => r.confirmation === "confirmed" && !r.courier),
     in_transit: rows.filter((r) => r.confirmation !== "cancelled" && r.courier && !["delivered", "cancelled"].includes(r.courier.status)),
