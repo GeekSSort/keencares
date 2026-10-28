@@ -11,9 +11,11 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
   if (!body?.events?.length) {
     return res.status(400).json({ error: "events array required" })
   }
+  // one request can't dump an unbounded batch into the table (rate limit is per request, not per event)
+  const events = body.events.slice(0, 50)
 
-  await analytics.trackEvents(body.events, req.headers as unknown as Headers)
-  res.json({ success: true, count: body.events.length })
+  await analytics.trackEvents(events, req.headers as unknown as Headers)
+  res.json({ success: true, count: events.length })
 }
 
 export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
