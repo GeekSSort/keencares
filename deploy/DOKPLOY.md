@@ -30,18 +30,14 @@ Dokploy একটা self-hosted PaaS — নিজের সার্ভার�
 2. **Dokploy ইনস্টল** ফ্রেশ VPS-এ (`curl … | sh`)। নিজের Traefik + Let's Encrypt নিয়ে আসে।
 3. **DNS পয়েন্ট করা** — shop + api ডোমেইনের A record → নতুন VPS-এর IP। Traefik নিজেই সার্টিফিকেট নেবে।
 4. **Dokploy-তে একটা "Docker Compose" app** বানানো, `GeekSSort/keencares` রিপো কানেক্ট করা। push-এ auto-deploy।
-5. **compose adapt করা** (`docker-compose.dokploy.yml` — পরে বানাতে হবে): `caddy` বাদ, 80/443 host binding বাদ, Postgres/Redis ভেতরে, দুই ডোমেইন Traefik label/Dokploy domain দিয়ে রুট করা।
+5. **compose adapt করা** (`docker-compose.dokploy.yml` — বানানো আছে): `caddy` বাদ, 80/443 host binding বাদ, Postgres/Redis ভেতরে, দুই ডোমেইন Traefik label/Dokploy domain দিয়ে রুট করা।
 6. **env vars** Dokploy UI-তে (`.env`-এর জিনিসগুলো)। **DB backup** Dokploy শিডিউলারে S3/R2-তে (অফ-সাইট)।
 7. প্রথম deploy-এ migration backend start-এ চলে (CMD-তে আছে)। তারপর একবার **seed/import** (`setup-store`, `import-shopify`) Dokploy terminal থেকে।
 8. **অফ-বক্স uptime pinger** (`deploy/healthcheck.sh`) চালু রাখা — Dokploy dashboard পুরো VPS ডাউন হলে জানাতে পারে না।
 
-## যে একটা জিনিস এমনিই কাজ করবে না ⚠️
+## storefront build (সমাধান হয়ে গেছে)
 
-আমাদের **storefront-এর build-এ backend চালু থাকা লাগে** (build-এর সময় regions/products fetch করে — `network: host` + `extra_hosts` দিয়ে)। Dokploy-র সাধারণ `docker compose up --build` সব আগে build করে, তারপর চালু করে — তাই backend ওঠার আগেই storefront build ফেল করবে।
-
-দুই রাস্তা:
-- **(A) build decouple করা (আসল সমাধান):** catalog পেজগুলো ISR/dynamic করা, যাতে `next build`-এ live backend না লাগে। তখন যেকোনো PaaS-এ সহজে চলে, horizontal scaling-এও সাহায্য করে। **এটাই পরামর্শ।**
-- **(B) phased bring-up (সাময়িক):** এখনকার `deploy.sh`-এর মতো — আগে backend build+start, তারপর storefront — Dokploy custom deploy command দিয়ে। চলে, কিন্তু ভঙ্গুর প্যাটার্নটা রয়ে যায়।
+আগে storefront-এর `next build`-এ backend চালু থাকা লাগত। এখন build live backend ছাড়াই চলে (`generateStaticParams` ও sitemap ডাউন API সহ্য করে), তাই Dokploy-র এক ধাপের `docker compose up --build` কাজ করে — `network: host`, `extra_hosts` বা phased bring-up লাগে না।
 
 ## খেয়াল রাখার বিষয়
 
