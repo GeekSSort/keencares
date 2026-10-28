@@ -1,0 +1,72 @@
+[
+  {
+    "name": "opening",
+    "start": 0,
+    "duration": 4.05
+  },
+  {
+    "name": "shop",
+    "start": 4,
+    "duration": 4.05
+  },
+  {
+    "name": "details",
+    "start": 8,
+    "duration": 3.05
+  },
+  {
+    "name": "android",
+    "start": 11,
+    "duration": 3.05
+  },
+  {
+    "name": "refill",
+    "start": 14,
+    "duration": 3.05
+  },
+  {
+    "name": "native",
+    "start": 17,
+    "duration": 3.05
+  },
+  {
+    "name": "checkout",
+    "start": 20,
+    "duration": 4.05
+  },
+  {
+    "name": "manage",
+    "start": 24,
+    "duration": 3.05
+  },
+  {
+    "name": "inventory",
+    "start": 27,
+    "duration": 3.05
+  },
+  {
+    "name": "desktop",
+    "start": 30,
+    "duration": 3.05
+  },
+  {
+    "name": "scan",
+    "start": 33,
+    "duration": 3.05
+  },
+  {
+    "name": "sync",
+    "start": 36,
+    "duration": 3.05
+  },
+  {
+    "name": "connected",
+    "start": 39,
+    "duration": 3.05
+  },
+  {
+    "name": "end",
+    "start": 42,
+    "duration": 3
+  }
+]
