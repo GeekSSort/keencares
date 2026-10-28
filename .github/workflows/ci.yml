@@ -5,39 +5,27 @@ on:
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
 
 jobs:
+  # the steps live in ci-local.sh so GitHub and a laptop run exactly the same checks
   backend:
     runs-on: ubuntu-latest
-    defaults: { run: { working-directory: backend } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node .yarn/releases/yarn-4.12.0.cjs install --immutable
-      # src/admin is vite-built ESM: TS1479/TS1470 there are expected (see CLAUDE.md)
-      - run: |
-          npx tsc --noEmit | grep "error TS" | grep -vE "TS1479|TS1470" && exit 1 || exit 0
-      - run: node .yarn/releases/yarn-4.12.0.cjs test:unit
+      - run: bash ci-local.sh backend
 
   storefront:
     runs-on: ubuntu-latest
-    defaults: { run: { working-directory: storefront } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node .yarn/releases/yarn-4.12.0.cjs install --immutable
-      - run: npx tsc --noEmit
-      - run: npx eslint src --quiet
       # ponytail: no `next build` here, it needs a live backend; deploy.sh builds it on the VPS
+      - run: bash ci-local.sh storefront
 
   deploy-files:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       # a typo here would only show up on the server, halfway through a deploy
-      - run: for f in deploy/*.sh dev.sh dev-setup.sh; do bash -n "$f"; done
-      - run: |
-          cp .env.example .env
-          docker compose config --quiet
-          SERVER_IP=203.0.113.10 SHOP_PORT=3040 API_PORT=4040 SHOP_URL=http://203.0.113.10:3040 API_URL=http://203.0.113.10:4040 \
-            docker compose -f docker-compose.yml -f docker-compose.ip.yml config --quiet
+      - run: bash ci-local.sh deploy-files
