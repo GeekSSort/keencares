@@ -205,3 +205,87 @@ div:has(> div > .kc-login) > :nth-child(2) { display: none !important; }
 .kc-cashier aside nav .gap-y-1 > div:not(:has(a[href$="/counter"])),
 .kc-cashier aside a[href$="/settings"],
 .kc-cashier aside nav .gap-y-1 > div::before { display: none !important; }
+
+/* ---------- phones and tablets: the admin as an app (bottom tab bar from theme/mobile-shell.js) ---------- */
+#kc-tabbar, #kc-sheet { display: none; }
+@media (max-width: 1023px) {
+  html { overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; }
+  html.kc-shell body { -webkit-tap-highlight-color: transparent; }
+  /* iOS zooms into any box under 16px: stop that */
+  html.kc-shell input, html.kc-shell select, html.kc-shell textarea { font-size: 16px !important; }
+  /* 100vh is taller than the visible screen under a phone browser's address bar */
+  html.kc-shell #medusa .h-screen { height: 100dvh; }
+  /* room under the page for the bar */
+  html.kc-shell:not(.kc-cashier) #medusa main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  /* the top bar stays put, like an app's header */
+  html.kc-shell #medusa .grid.w-full.grid-cols-2.border-b { position: sticky; top: 0; z-index: 30; background: var(--bg-base, #fff); }
+  /* a touch answers at once */
+  html.kc-shell button, html.kc-shell a, html.kc-shell [role="button"] { touch-action: manipulation; }
+  html.kc-shell main button:active, html.kc-shell main a:active { opacity: .78; }
+  html.kc-shell main.kc-enter { animation: kc-enter .22s ease-out; }
+  @keyframes kc-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  html.kc-shell:not(.kc-cashier) #kc-tabbar {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, .94); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(16, 32, 26, .1);
+    transition: transform .2s ease;
+  }
+  html.kc-typing #kc-tabbar { transform: translateY(110%); }
+  #kc-tabbar .kc-tab {
+    flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 2px 0; border: 0; background: none; color: #5b6b63; font-size: 11px; font-weight: 600; line-height: 1.2; font-family: inherit;
+    text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: transform .12s ease, color .15s ease;
+  }
+  #kc-tabbar .kc-tab:active { transform: scale(.92); }
+  #kc-tabbar .kc-ico { display: flex; align-items: center; justify-content: center; width: 56px; height: 30px; border-radius: 15px; transition: background-color .18s ease; }
+  #kc-tabbar .kc-ico svg { width: 22px; height: 22px; }
+  #kc-tabbar .kc-tab.on { color: #00873F; }
+  #kc-tabbar .kc-tab.on .kc-ico { background: #BDEB3B; color: #10201A; }
+  #kc-tabbar .kc-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+
+  /* the More sheet slides up from the bar */
+  html.kc-shell:not(.kc-cashier) #kc-sheet { display: block; position: fixed; inset: 0; z-index: 39; pointer-events: none; }
+  #kc-sheet .kc-scrim { position: absolute; inset: 0; background: rgba(10, 17, 13, .5); opacity: 0; transition: opacity .2s ease; }
+  #kc-sheet .kc-panel {
+    position: absolute; left: 0; right: 0; bottom: 0; max-height: 82dvh; overflow-y: auto; overscroll-behavior: contain;
+    padding: 8px 16px calc(88px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: #fff;
+    transform: translateY(100%); transition: transform .26s cubic-bezier(.2, .8, .2, 1);
+  }
+  #kc-sheet.open { pointer-events: auto; }
+  /* while the sheet is open, More is the tab that is on */
+  html.kc-sheet-open #kc-tabbar .kc-tab.on:not([data-tab="more"]) { color: #5b6b63; }
+  html.kc-sheet-open #kc-tabbar .kc-tab.on:not([data-tab="more"]) .kc-ico { background: none; color: inherit; }
+  html.kc-sheet-open #kc-tabbar [data-tab="more"] { color: #00873F; }
+  html.kc-sheet-open #kc-tabbar [data-tab="more"] .kc-ico { background: #BDEB3B; color: #10201A; }
+  #kc-sheet.open .kc-scrim { opacity: 1; }
+  #kc-sheet.open .kc-panel { transform: none; }
+  #kc-sheet .kc-grab { width: 40px; height: 4px; border-radius: 2px; background: rgba(16, 32, 26, .18); margin: 0 auto 12px; }
+  #kc-sheet .kc-gh { margin: 14px 4px 8px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5b6b63; }
+  #kc-sheet .kc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #kc-sheet .kc-item {
+    display: flex; align-items: center; min-height: 48px; padding: 10px 14px; border-radius: 14px; background: #F3F6F1; color: #10201A;
+    font-size: 15px; font-weight: 600; text-decoration: none; transition: transform .12s ease, background-color .15s ease;
+  }
+  #kc-sheet .kc-item:active { transform: scale(.97); }
+  #kc-sheet .kc-item.on { background: #BDEB3B; }
+  html.kc-sheet-open #medusa main { overflow: hidden; }
+
+  /* the till's "Go to payment" bar sits above the tab bar */
+  html.kc-shell:not(.kc-cashier) .kc-pay-bar { bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
+}
+@media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+  html.kc-shell main.kc-enter { animation: none; }
+  #kc-sheet .kc-panel, #kc-sheet .kc-scrim, #kc-tabbar, #kc-tabbar .kc-tab { transition: none; }
+}
+@media (max-width: 1023px) {
+  html.dark #kc-tabbar { background: rgba(28, 28, 28, .94); border-top-color: rgba(255, 255, 255, .1); }
+  html.dark #kc-tabbar .kc-tab { color: #a1a1aa; }
+  html.dark #kc-tabbar .kc-tab.on { color: #BDEB3B; }
+  html.dark #kc-sheet .kc-panel { background: #1c1c1c; }
+  html.dark #kc-sheet .kc-item { background: #2a2a2a; color: #f4f4f5; }
+  html.dark #kc-sheet .kc-item.on { background: #BDEB3B; color: #10201A; }
+  html.dark #kc-sheet .kc-gh { color: #a1a1aa; }
+}

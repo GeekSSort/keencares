@@ -625,7 +625,7 @@ const CounterPage = () => {
       {/* On a phone the sale sits below the whole product grid. This bar keeps the total in reach and jumps to it. */}
       {picking && !!lines.length && (
         <button type="button" onClick={() => document.getElementById("kc-sale")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-          className={`fixed inset-x-3 bottom-3 z-20 flex h-14 items-center justify-between rounded-xl bg-[#00873F] px-5 text-white shadow-elevation-flyout lg:hidden ${tap}`}>
+          className={`kc-pay-bar fixed inset-x-3 bottom-3 z-20 flex h-14 items-center justify-between rounded-xl bg-[#00873F] px-5 text-white shadow-elevation-flyout lg:hidden ${tap}`}>
           <span className="txt-compact-medium-plus tabular-nums">{units} {tt(units === 1 ? "item" : "items", "টি পণ্য")} · {taka(total)}</span>
           <span className="txt-compact-medium-plus flex items-center gap-1.5"><T en="Go to payment" bn="পেমেন্টে যান" /> <ArrowRightMini /></span>
         </button>
