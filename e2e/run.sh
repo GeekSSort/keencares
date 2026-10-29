@@ -18,6 +18,9 @@ mkdir -p "$STATE"
 up() { curl -fs -m 3 "$1" >/dev/null 2>&1; }
 
 MOCK_ENV=(
+  # backend/.env may point at the LAN IP (to test on a phone); the admin then logs in against that host while the
+  # tests browse localhost, so the session cookie never reaches localhost and every admin test sees the login page
+  MEDUSA_BACKEND_URL=http://localhost:9000
   # the mock speaks the BulkSMSBD format, so pin the gateway here even if backend/.env uses Alpha for real dev
   SMS_PROVIDER=bulksmsbd SMS_API_KEY=smskey SMS_SENDER_ID=8809600000000 SMS_BASE_URL=http://localhost:4010/sms
   STEADFAST_API_KEY=sf_test STEADFAST_SECRET_KEY=sf_secret STEADFAST_BASE_URL=http://localhost:4010/steadfast
