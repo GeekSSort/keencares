@@ -177,7 +177,8 @@ const CounterPage = () => {
   const lookup = useMutation({
     mutationFn: (text: string) => sdk.client.fetch<{ exact: boolean; items: Item[] }>("/admin/kc/counter/items", { query: { q: text } }),
     onSuccess: (r, text) => {
-      if (r.exact && r.items.length === 1) { add(r.items[0]); return backToGrid() }
+      // the scanned product alone stays on screen (the barcode is the search) until the next scan, Clear or Esc
+      if (r.exact && r.items.length === 1) { add(r.items[0]); setTyped(""); setUnknown(""); setSearch(text); return focusScan() }
       if (!r.items.length && looksLikeBarcode(text)) { play("error"); setUnknown(text); setTyped(""); setSearch(""); return }
       setSearch(text)
     },
