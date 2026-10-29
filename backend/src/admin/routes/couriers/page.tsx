@@ -3,7 +3,7 @@ import { ChevronDownMini, TruckFast } from "@medusajs/icons"
 import { Badge, Button, Container, Heading, IconButton, Input, Label, Switch, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
-import { enterNext, Key, LoadError, PageHead, RowsSkeleton } from "../../components/kc"
+import { enterNext, Key, LoadError, PageHead, RowsSkeleton, usePhone } from "../../components/kc"
 import { taka } from "../../lib/kc"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
@@ -58,7 +58,7 @@ function Box({ id, spec, f, value, onChange, made }: { id: string; spec: Spec; f
         <Text size="xsmall">{tag}</Text>
       </div>
       {masked ? (
-        <div className="flex h-8 items-center justify-between rounded-md bg-ui-bg-field pl-2 pr-1 shadow-borders-base">
+        <div className="flex h-8 items-center justify-between rounded-md bg-ui-bg-field pl-2 pr-1 shadow-borders-base max-md:h-12">
           <Text size="small" className="tracking-widest text-ui-fg-muted" aria-label={t("Hidden", "লুকানো")}>••••••••••••</Text>
           <Button id={id} size="small" variant="transparent" type="button" onClick={() => setEdit(true)}><T en="Change" bn="বদলান" /></Button>
         </div>
@@ -82,8 +82,9 @@ function Webhook({ v, value, onChange }: { v: View; value: string; onChange: (v:
   const url = webhookUrl()
   const local = /^(localhost|127\.|\[::1\])/.test(window.location.hostname)
   const [made, setMade] = useState(false)
+  const phone = usePhone()
   return (
-    <details className="rounded-xl bg-ui-bg-subtle p-4" open={v.fields.webhook_token?.source === "none" || undefined}>
+    <details className="rounded-xl bg-ui-bg-subtle p-4" open={(!phone && v.fields.webhook_token?.source === "none") || undefined}>
       <summary className="cursor-pointer">
         <Text as="span" size="small" weight="plus"><T en="Automatic delivery updates" bn="ডেলিভারির আপডেট নিজে নিজে" /> <Text as="span" size="xsmall" className="font-normal text-ui-fg-muted"><T en="(optional)" bn="(ঐচ্ছিক)" /></Text></Text>
         <Text size="xsmall" className="mt-0.5 text-ui-fg-subtle"><T en="Steadfast can tell the shop the moment a parcel is delivered. Without this the shop still checks every 30 minutes." bn="পার্সেল ডেলিভারি হলেই স্টেডফাস্ট দোকানকে জানাতে পারে। এটা না দিলেও দোকান প্রতি ৩০ মিনিটে নিজে দেখে নেয়।" /></Text>
@@ -121,8 +122,9 @@ const TONE = {
 } as const
 
 /** One courier: what it does, its status, on/off, its keys, Save (Enter), Test connection. */
-function Card({ courier, v, onSaved }: { courier: Courier; v: View; onSaved: () => void }) {
+function Card({ courier, v, onSaved, openId, setOpenId }: { courier: Courier; v: View; onSaved: () => void; openId: Courier | null; setOpenId: (c: Courier | null) => void }) {
   const t = useT()
+  const phone = usePhone() // on a phone every courier starts as one row and one opens at a time
   const qc = useQueryClient()
   const prompt = usePrompt()
   const form = useRef<HTMLFormElement>(null)
@@ -174,29 +176,30 @@ function Card({ courier, v, onSaved }: { courier: Courier; v: View; onSaved: () 
   const badgeColor = off ? "grey" : status.tone
   // a working or switched-off courier starts folded to one row; one that needs you (or has unsaved edits) is open
   const [manual, setManual] = useState<boolean | null>(null)
-  const open = dirty || (manual ?? (!v.ready || status.tone === "red" || status.tone === "orange"))
+  const open = dirty || (phone ? openId === courier : (manual ?? (!v.ready || status.tone === "red" || status.tone === "orange")))
+  const toggle = () => (phone ? setOpenId(open ? null : courier) : setManual(!open))
 
   return (
     <Container className="divide-y p-0">
-      <div className="flex flex-wrap items-start justify-between gap-3 px-6 py-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 px-6 py-4 max-md:min-h-16 max-md:flex-nowrap max-md:items-center max-md:px-4 max-md:py-3" onClick={phone && !dirty ? toggle : undefined}>
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-2">
             <IconButton size="small" variant="transparent" type="button" disabled={dirty} aria-expanded={open} aria-controls={`${courier}-body`}
-              aria-label={open ? t(`Fold ${name}`, `${name} বন্ধ করুন`) : t(`Open ${name}`, `${name} খুলুন`)} onClick={() => setManual(!open)}>
+              aria-label={open ? t(`Fold ${name}`, `${name} বন্ধ করুন`) : t(`Open ${name}`, `${name} খুলুন`)} onClick={(e) => { e.stopPropagation(); toggle() }}>
               <ChevronDownMini className={`transition-transform duration-150 ${open ? "" : "-rotate-90"}`} />
             </IconButton>
             <Heading level="h2">{name}</Heading>
             <Badge size="2xsmall" color={badgeColor}>{off ? <T en="Switched off" bn="বন্ধ" /> : <T en={status.badge} bn={status.badgeBn} />}</Badge>
           </div>
-          {open ? <Text size="small" className="max-w-[60ch] text-pretty text-ui-fg-subtle"><T en={ABOUT[courier][0]} bn={ABOUT[courier][1]} /></Text>
+          {open ? <Text size="small" className="max-w-[60ch] text-pretty text-ui-fg-subtle max-md:hidden"><T en={ABOUT[courier][0]} bn={ABOUT[courier][1]} /></Text>
             : <Text size="small" role="status" className="text-pretty text-ui-fg-subtle">{status.line}</Text>}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-md:shrink-0" onClick={(e) => e.stopPropagation()}>
           <Switch id={`${courier}-on`} checked={on} onCheckedChange={setOn} />
-          <Label htmlFor={`${courier}-on`} size="small" className="text-ui-fg-subtle">{on ? t("Use it to book parcels", "পার্সেল বুকে ব্যবহার করুন") : t("Switched off", "বন্ধ")}</Label>
+          <Label htmlFor={`${courier}-on`} size="small" className="text-ui-fg-subtle max-md:sr-only">{on ? t("Use it to book parcels", "পার্সেল বুকে ব্যবহার করুন") : t("Switched off", "বন্ধ")}</Label>
         </div>
       </div>
-      <form ref={form} id={`${courier}-body`} hidden={!open} className="space-y-4 px-6 py-4" onKeyDown={(e) => enterNext(e, () => form.current?.requestSubmit())} onSubmit={(e) => { e.preventDefault(); if (dirty) submit() }}>
+      <form ref={form} id={`${courier}-body`} hidden={!open} className="space-y-4 px-6 py-4 max-md:px-4" onKeyDown={(e) => enterNext(e, () => form.current?.requestSubmit())} onSubmit={(e) => { e.preventDefault(); if (dirty) submit() }}>
         <Text size="small" role="status" aria-live="polite" className={`rounded-xl px-4 py-3 ${TONE[status.tone]}`}>{status.line}</Text>
         <div className="grid gap-4 small:grid-cols-2">
           {MAIN[courier].map((s) => <Box key={s.key} id={`${courier}-${s.key}`} spec={s} f={v.fields[s.key]} value={values[s.key] || ""} onChange={(x) => setValues({ ...values, [s.key]: x })} />)}
@@ -206,14 +209,15 @@ function Card({ courier, v, onSaved }: { courier: Courier; v: View; onSaved: () 
           <summary className="cursor-pointer text-ui-fg-subtle txt-compact-small hover:text-ui-fg-base"><T en="Advanced: API address" bn="অ্যাডভান্সড: এপিআই ঠিকানা" /></summary>
           <div className="mt-2 max-w-md"><Box id={`${courier}-base_url`} spec={ADDRESS} f={v.fields.base_url} value={values.base_url || ""} onChange={(x) => setValues({ ...values, base_url: x })} /></div>
         </details>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="small" type="submit" disabled={!dirty} isLoading={save.isPending}><T en="Save" bn="সেভ" /> <Key>Enter</Key></Button>
-          <Button size="small" type="button" variant="secondary" disabled={!v.ready && !dirty} isLoading={check.isFetching || save.isPending} onClick={test}>
+        <div className="kc-sticky-act flex flex-wrap items-center gap-2 max-md:-mx-4 max-md:flex-nowrap max-md:border-t max-md:border-ui-border-base max-md:bg-ui-bg-base max-md:px-4 max-md:py-3">
+          <Button size="small" type="submit" className="max-md:!h-12 max-md:flex-1" disabled={!dirty} isLoading={save.isPending}><T en="Save" bn="সেভ" /> <Key>Enter</Key></Button>
+          <Button size="small" type="button" variant="secondary" className="max-md:!h-12 max-md:flex-1" disabled={!v.ready && !dirty} isLoading={check.isFetching || save.isPending} onClick={test}>
             {dirty ? <T en="Save and test" bn="সেভ ও পরীক্ষা" /> : <T en="Test connection" bn="সংযোগ পরীক্ষা" />}
           </Button>
-          {dirty && <Text size="xsmall" className="text-ui-tag-orange-text"><T en="You have changes that are not saved yet." bn="কিছু বদল এখনো সেভ হয়নি।" /></Text>}
-          {v.saved && <Button size="small" type="button" variant="transparent" className="ml-auto" onClick={clear}><T en="Remove saved keys" bn="সেভ করা কি মুছুন" /></Button>}
+          {dirty && <Text size="xsmall" className="text-ui-tag-orange-text max-md:hidden"><T en="You have changes that are not saved yet." bn="কিছু বদল এখনো সেভ হয়নি।" /></Text>}
+          {v.saved && <Button size="small" type="button" variant="transparent" className="ml-auto max-md:hidden" onClick={clear}><T en="Remove saved keys" bn="সেভ করা কি মুছুন" /></Button>}
         </div>
+        {v.saved && <Button size="small" type="button" variant="transparent" className="md:hidden" onClick={clear}><T en="Remove saved keys" bn="সেভ করা কি মুছুন" /></Button>}
       </form>
     </Container>
   )
@@ -229,14 +233,16 @@ const CouriersPage = () => {
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["kc-couriers"], queryFn: () => sdk.client.fetch<Data>("/admin/kc/couriers") })
   // a card starts afresh (empty secret boxes) after each save
   const [rev, setRev] = useState<Record<string, number>>({})
+  const [openId, setOpenId] = useState<Courier | null>(null)
+  const phone = usePhone()
   if (isError) return <Container className="p-0"><LoadError what={t("the courier settings", "কুরিয়ারের সেটিংস")} onRetry={() => refetch()} /></Container>
   return (
     <div className="flex flex-col gap-3">
       <Container className="p-0">
-        <PageHead title={t("Courier settings", "কুরিয়ার সেটিংস")} hint={t("The delivery partners you book parcels with from the Order desk. For each one: enter its keys, press Save and test, and the status tells you if it works.", "অর্ডার ডেস্ক থেকে যাদের দিয়ে পার্সেল পাঠান। প্রতিটির কি লিখে “সেভ ও পরীক্ষা” চাপুন, ঠিক থাকলে স্ট্যাটাসেই দেখা যাবে।")} />
+        <PageHead title={t("Courier settings", "কুরিয়ার সেটিংস")} hint={phone ? t("Tap a courier to open its keys.", "কুরিয়ার চেপে কি দিন।") : t("The delivery partners you book parcels with from the Order desk. For each one: enter its keys, press Save and test, and the status tells you if it works.", "অর্ডার ডেস্ক থেকে যাদের দিয়ে পার্সেল পাঠান। প্রতিটির কি লিখে “সেভ ও পরীক্ষা” চাপুন, ঠিক থাকলে স্ট্যাটাসেই দেখা যাবে।")} />
       </Container>
       {isLoading || !data ? <Container className="p-0"><RowsSkeleton rows={4} /></Container>
-        : (["steadfast", "pathao"] as const).map((c) => <Card key={`${c}-${rev[c] || 0}`} courier={c} v={data.couriers[c]} onSaved={() => setRev((r) => ({ ...r, [c]: (r[c] || 0) + 1 }))} />)}
+        : (["steadfast", "pathao"] as const).map((c) => <Card key={`${c}-${rev[c] || 0}`} courier={c} v={data.couriers[c]} openId={openId} setOpenId={setOpenId} onSaved={() => setRev((r) => ({ ...r, [c]: (r[c] || 0) + 1 }))} />)}
     </div>
   )
 }

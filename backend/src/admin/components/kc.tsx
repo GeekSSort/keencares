@@ -1,6 +1,20 @@
 import { Button, Heading, Skeleton, Text } from "@medusajs/ui"
+import { useEffect, useState } from "react"
 import type { ReactNode } from "react"
 import { T, useT } from "../lib/lang"
+
+/** True on a phone (under 768px): for the few places a page behaves differently there, not only looks different. */
+export function usePhone() {
+  const q = "(max-width: 767px)"
+  const [on, setOn] = useState(() => typeof window !== "undefined" && window.matchMedia(q).matches)
+  useEffect(() => {
+    const m = window.matchMedia(q)
+    const f = () => setOn(m.matches)
+    m.addEventListener("change", f)
+    return () => m.removeEventListener("change", f)
+  }, [])
+  return on
+}
 
 /** Page title, one line of help (kept to a readable width) and the page's main action. */
 export const PageHead = ({ title, hint, children }: { title: string; hint?: ReactNode; children?: ReactNode }) => (
