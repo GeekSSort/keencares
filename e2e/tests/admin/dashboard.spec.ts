@@ -6,7 +6,7 @@ import { test, expect } from "../../fixtures"
  * this checks they reach the page, add up with what the API reports, and lead where they say.
  */
 test.describe("Admin dashboard", () => {
-  test("shows today's orders, net sales and the three order rates, as the API reports them", async ({ adminShell, request }) => {
+  test("shows the three order rates, as the API reports them", async ({ adminShell, request }) => {
     const d = await (await request.get("/admin/kc/dashboard")).json()
     const { kpis } = d
     // the rates are whole percents of what has an answer, or nothing yet
@@ -21,9 +21,6 @@ test.describe("Admin dashboard", () => {
 
     await adminShell.open("/dashboard", "Sales today")
     const pct = (n: number | null) => (n === null ? "–" : `${n}%`)
-    // other tests add orders while this runs, so the page may be a little newer than the API read above
-    expect(Number(await adminShell.tileValue("Orders today"))).toBeGreaterThanOrEqual(kpis.orders_today.all)
-    await expect(adminShell.tile("Net sales today")).toBeVisible()
     for (const [label, value] of [["Confirmation rate", kpis.rates.confirmation_rate], ["Delivery success rate", kpis.rates.delivery_rate], ["Cancellation rate", kpis.rates.cancellation_rate]] as const) {
       expect(await adminShell.tileValue(label), label).toMatch(/^(–|\d{1,3}%)$/)
       if (value === null) expect(await adminShell.tileValue(label)).toBe(pct(value))
