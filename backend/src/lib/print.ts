@@ -259,7 +259,7 @@ export function renderPrint(doc: DocType, orders: any[]) {
 <link rel="preconnect" href="https://fonts.gstatic.com"><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet"><style>${CSS}${pageSize}</style></head><body>
 <div class="toolbar"><span>${title} · ${orders.length} order${orders.length === 1 ? "" : "s"}</span><button onclick="window.print()">🖨 Print</button></div>
 ${orders.map(render).join("\n")}
-<script>window.addEventListener("load",function(){if(new URLSearchParams(location.search).get("auto")==="1")setTimeout(function(){window.print()},300)})</script>
+<script>if(window.KcPrint)window.print=function(){window.KcPrint.print()};window.addEventListener("load",function(){if(new URLSearchParams(location.search).get("auto")==="1")setTimeout(function(){window.print()},300)})</script>
 </body></html>`
 }
 
@@ -280,6 +280,6 @@ export function renderBarcodeLabels(item: { title: string; price: number; code: 
 @page{size:${w}mm ${h}mm;margin:0}</style></head><body>
 <div class="toolbar"><span>${count} label${count === 1 ? "" : "s"} · ${w} × ${h} mm</span><button onclick="window.print()">🖨 Print</button></div>
 ${Array.from({ length: count }, () => one).join("\n")}
-<script>window.addEventListener("load",function(){if(new URLSearchParams(location.search).get("auto")==="1")setTimeout(function(){window.print()},300)})</script>
+<script>if(window.KcPrint)window.print=function(){window.KcPrint.print()};window.addEventListener("load",function(){if(new URLSearchParams(location.search).get("auto")==="1")setTimeout(function(){window.print()},300)})</script>
 </body></html>`
 }

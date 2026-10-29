@@ -23,6 +23,7 @@ admin's More sheet has **Open the shop** to go back. The admin host must be in `
   shows a **Scan** button on the till, Inventory, Purchases and Add product only inside this app
   (`backend/src/admin/lib/scanner.ts`, `components/scan-button.tsx`). A known barcode goes into the sale; an unknown one opens
   "It is a new product". The first scan on a phone may download Google's scanner module once.
+- **Printing:** the web view cannot print by itself. `MainActivity.java` exposes `KcPrint.print()` and the admin's print pages call it, so **Print** on a receipt or label opens Android's print dialog and sends it to a wifi printer the phone can see. Needs a build with this file (`npm run apk`).
 - Plain http (the shop's server before it has a domain) needs `cleartext`, which `capacitor.config.js` turns on whenever
   `KC_APP_URL` or `KC_ADMIN_URL` starts with `http://`.
 
