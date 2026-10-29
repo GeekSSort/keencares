@@ -5,7 +5,7 @@ import { Badge, Button, Checkbox, Container, Input, Table, Text, toast, usePromp
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
-import { ClearFilters, Empty, LoadError, PageHead, Pager, Pick, Pills, RowsSkeleton } from "../../components/kc"
+import { ClearFilters, Empty, LoadError, PageHead, Pager, Pick, Pills, RowsSkeleton, usePhone } from "../../components/kc"
 import { bookCourier, decide, getQueue, openPrint, QueueRow, syncCouriers, taka } from "../../lib/kc"
 
 const TABS = [
@@ -21,6 +21,7 @@ const PAGE = 25
 const CodQueuePage = () => {
   const qc = useQueryClient()
   const tt = useT()
+  const phone = usePhone() // on a phone the stage tabs scroll in one row, print buttons appear only once something is picked, and the filters share a row
   // the dashboard links here with ?tab=cancelled
   const [params] = useSearchParams()
   const [chosen, setTab] = useState<Tab>(() => TABS.find((t) => t.key === params.get("tab"))?.key ?? "to_confirm")
@@ -69,13 +70,13 @@ const CodQueuePage = () => {
 
   return (
     <Container className="divide-y p-0">
-      <PageHead title={tt("Order desk", "অর্ডার ডেস্ক")} hint={tt("Confirm Cash-on-Delivery orders and hand them to the courier.", "ক্যাশ অন ডেলিভারির অর্ডার নিশ্চিত করুন, তারপর কুরিয়ারে দিন।")}>
+      <PageHead title={tt("Order desk", "অর্ডার ডেস্ক")} hint={phone ? undefined : tt("Confirm Cash-on-Delivery orders and hand them to the courier.", "ক্যাশ অন ডেলিভারির অর্ডার নিশ্চিত করুন, তারপর কুরিয়ারে দিন।")}>
         <Button size="small" variant="secondary" isLoading={sync.isPending} onClick={() => sync.mutate()}><T en="Check courier updates" bn="কুরিয়ারের খবর দেখুন" /></Button>
       </PageHead>
-      <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
-        <Pills label={tt("Order stage", "অর্ডারের ধাপ")} value={tab} onChange={(k) => { setTab(k); setPicked([]); setPage(0) }}
-          tabs={TABS.map((t) => ({ key: t.key, label: tt(t.label, t.bn), count: data?.[t.key]?.length }))} />
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 max-md:px-4 max-md:py-2">
+        <div className="min-w-0 max-md:w-full max-md:overflow-x-auto max-md:[scrollbar-width:none]"><Pills scroll={phone} label={tt("Order stage", "অর্ডারের ধাপ")} value={tab} onChange={(k) => { setTab(k); setPicked([]); setPage(0) }}
+          tabs={TABS.map((t) => ({ key: t.key, label: tt(t.label, t.bn), count: data?.[t.key]?.length }))} /></div>
+        <div className={`flex items-center gap-2 max-md:flex-wrap ${picked.length ? "" : "max-md:hidden"}`}>
           <Text size="xsmall" className="tabular-nums text-ui-fg-subtle">{picked.length ? tt(`${picked.length} selected`, `${picked.length}টি বাছা হয়েছে`) : tt("Select orders to print", "প্রিন্ট করতে অর্ডার বাছুন")}</Text>
           <Button size="small" variant="secondary" disabled={!picked.length} onClick={() => openPrint("label", picked)}><T en="Labels" bn="লেবেল" /></Button>
           <Button size="small" variant="secondary" disabled={!picked.length} onClick={() => openPrint("slip", picked)}><T en="Packing slips" bn="প্যাকিং স্লিপ" /></Button>
@@ -83,12 +84,14 @@ const CodQueuePage = () => {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
-        <div className="w-full max-w-[320px]"><Input size="small" type="search" placeholder={tt("Order number, name, phone or city", "অর্ডার নম্বর, নাম, ফোন বা শহর")} aria-label={tt("Search orders", "অর্ডার খুঁজুন")} value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 max-md:px-4 max-md:py-2">
+        <div className="w-full max-w-[320px] max-md:max-w-none"><Input size="small" type="search" placeholder={tt("Order number, name, phone or city", "অর্ডার নম্বর, নাম, ফোন বা শহর")} aria-label={tt("Search orders", "অর্ডার খুঁজুন")} value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
+        <div className="kc-filters contents max-md:flex max-md:w-full max-md:gap-2">
         <Pick label={tt("Anywhere", "সব জায়গা")} value={area} onChange={(v) => { setArea(v); setPage(0); setPicked([]) }} options={[{ value: "inside", label: tt("Inside Dhaka", "ঢাকার ভিতরে") }, { value: "outside", label: tt("Outside Dhaka", "ঢাকার বাইরে") }]} />
         <Pick label={tt("Any payment", "সব পেমেন্ট")} value={pay} onChange={(v) => { setPay(v); setPage(0); setPicked([]) }} options={[{ value: "cod", label: tt("Cash on delivery", "ক্যাশ অন ডেলিভারি") }, { value: "paid", label: tt("Already paid", "আগেই পরিশোধ") }]} />
         <ClearFilters on={!!(area || pay)} onClear={() => { setArea(""); setPay(""); setPage(0) }} />
-        <Text size="xsmall" className="text-ui-fg-muted">{tt(current.hint, current.hintBn)}</Text>
+        </div>
+        <Text size="xsmall" className="text-ui-fg-muted max-md:hidden">{tt(current.hint, current.hintBn)}</Text>
       </div>
 
       {isError ? (
@@ -139,7 +142,7 @@ const CodQueuePage = () => {
                   </Table.Cell>
                   <Table.Cell><a href={`tel:${r.phone}`} className="tabular-nums text-ui-fg-interactive hover:text-ui-fg-interactive-hover">{r.phone}</a></Table.Cell>
                   <Table.Cell className="text-right tabular-nums">{taka(r.total)}</Table.Cell>
-                  <Table.Cell><Badge size="2xsmall" color={r.payment === "cod" ? "orange" : "green"}>{r.payment === "cod" ? "COD" : tt("Paid", "পেইড")}</Badge></Table.Cell>
+                  <Table.Cell><Badge size="2xsmall" color={r.payment === "cod" ? "orange" : "green"}>{r.payment === "cod" ? "COD" : tt("Paid", "পেইড")}</Badge>{tab === "cancelled" && <Badge size="2xsmall" color="red" className="ml-1 md:hidden">{tt("Cancelled", "বাতিল")}</Badge>}</Table.Cell>
                   <Table.Cell>{r.source ? tt(SOURCE[r.source].label, SOURCE[r.source].bn) : <span className="text-ui-fg-muted" title={tt("Placed before the source was recorded", "উৎস রাখা শুরুর আগের অর্ডার")}>–</span>}</Table.Cell>
                   <Table.Cell className="tabular-nums">
                     {tab === "in_transit" && r.courier

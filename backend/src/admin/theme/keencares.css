@@ -408,6 +408,8 @@ div:has(> div > .kc-login) > :nth-child(2) { display: none !important; }
   html.kc-shell #medusa main .kc-orders td:nth-child(9) { grid-column: 1 / -1; grid-row: 5; margin-top: 4px; }
   html.kc-shell #medusa main .kc-orders td:nth-child(9) > div { display: flex; gap: 8px; }
   html.kc-shell #medusa main .kc-orders td:nth-child(9) > div > button { flex: 1; min-height: 44px; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(9) > a { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 12px; background: #F3F6F1; font-size: 14px; text-align: center; }
+  html.dark.kc-shell #medusa main .kc-orders td:nth-child(9) > a { background: #2a2a2a; }
   html.dark.kc-shell #medusa main .kc-orders td:nth-child(7), html.dark.kc-shell #medusa main .kc-orders td:nth-child(8) { color: #a1a1aa; }
   html.kc-shell #medusa main .kc-rows td form { width: 100%; }
   html.kc-shell #medusa main .kc-rows td:nth-child(2) form { justify-content: space-between; }
