@@ -1,5 +1,5 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { ArrowRightMini, CashSolid, Check, Clock, CreditCard, GridLayout, ListBullet, MagnifyingGlass, Minus, Phone, Plus, ShoppingCart, Trash } from "@medusajs/icons"
+import { ArrowRightMini, BellAlert, BellAlertSolid, CashSolid, Check, Clock, CreditCard, GridLayout, ListBullet, MagnifyingGlass, Minus, Phone, Plus, ShoppingCart, Trash } from "@medusajs/icons"
 import { Badge, Button, Container, Input, Label, Skeleton, Text, toast } from "@medusajs/ui"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
@@ -12,6 +12,7 @@ import { Empty, Key, LoadError, Pager } from "../../components/kc"
 import { ScanButton } from "../../components/scan-button"
 import { openPrint, taka } from "../../lib/kc"
 import { useScanner } from "../../lib/scanner"
+import { play, setSound, soundOn } from "../../lib/sound"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
@@ -131,6 +132,7 @@ const CounterPage = () => {
   const held = heldQ.data || []
   const putAside = (h: { lines: Line[]; phone: string; discount: string; promo?: Held["promo"] }) => sdk.client.fetch("/admin/kc/counter/held", { method: "POST", body: h })
   const [recent, setRecent] = useState<string[]>(readRecent)
+  const [sound, setSoundState] = useState(soundOn)
   const [view, setView] = useState<"grid" | "list">(() => { try { const saved = localStorage.getItem(VIEW_KEY); return saved === "list" || saved === "grid" ? saved : window.innerWidth < 640 ? "list" : "grid" } catch { return "grid" } })
   const [adding, setAdding] = useState<string | null>(null) // a new product being added from an unknown barcode
   const owner = !document.documentElement.classList.contains("kc-cashier")
@@ -156,11 +158,12 @@ const CounterPage = () => {
   const tabs = [{ key: "", label: tt("All", "সব") }, ...(recent.length ? [{ key: "recent", label: tt("Recent", "সাম্প্রতিক") }] : []), ...((cats.data?.product_categories || []) as any[]).filter((c) => !c.parent_category_id).map((c) => ({ key: c.id as string, label: c.name as string }))]
 
   const add = (item: Item) => {
-    if (item.available !== null && item.available <= 0) return toast.error(tt("Out of stock", "স্টক শেষ"), { description: item.title })
+    if (item.available !== null && item.available <= 0) return play("error"), toast.error(tt("Out of stock", "স্টক শেষ"), { description: item.title })
     // never more than what is on the shelf (checked here, not inside the updater, so the message shows once)
     const max = item.available ?? Infinity
-    if ((lines.find((l) => l.variant_id === item.variant_id)?.quantity || 0) >= max) return toast.error(tt(`Only ${max} in stock`, `স্টকে মাত্র ${max}টি আছে`), { description: item.title, id: `max-${item.variant_id}` })
+    if ((lines.find((l) => l.variant_id === item.variant_id)?.quantity || 0) >= max) return play("error"), toast.error(tt(`Only ${max} in stock`, `স্টকে মাত্র ${max}টি আছে`), { description: item.title, id: `max-${item.variant_id}` })
     navigator.vibrate?.(8)
+    play("add")
     setRecent((r) => { const next = [item.variant_id, ...r.filter((x) => x !== item.variant_id)].slice(0, 12); try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)) } catch { /* kept for this visit only */ } return next })
     setLines((ls) => {
       const at = ls.findIndex((l) => l.variant_id === item.variant_id)
@@ -175,7 +178,7 @@ const CounterPage = () => {
     mutationFn: (text: string) => sdk.client.fetch<{ exact: boolean; items: Item[] }>("/admin/kc/counter/items", { query: { q: text } }),
     onSuccess: (r, text) => {
       if (r.exact && r.items.length === 1) { add(r.items[0]); return backToGrid() }
-      if (!r.items.length && looksLikeBarcode(text)) { setUnknown(text); setTyped(""); setSearch(""); return }
+      if (!r.items.length && looksLikeBarcode(text)) { play("error"); setUnknown(text); setTyped(""); setSearch(""); return }
       setSearch(text)
     },
     onError: (e: any) => toast.error(e.message),
@@ -265,6 +268,7 @@ const CounterPage = () => {
     }),
     onSuccess: (r) => {
       navigator.vibrate?.([18, 40, 18])
+      play("sale")
       setDone({ ...r, total: r.total ?? payable, payment, trx: usesBkash ? trx : "", discount: off, change: cash && received && !also ? Math.round((Number(received) - (r.total ?? payable)) * 100) / 100 : null })
       setStep(2)
       qc.invalidateQueries({ queryKey: ["kc-counter"] })
@@ -273,7 +277,7 @@ const CounterPage = () => {
       qc.invalidateQueries({ queryKey: ["kc-counter-customer"] })
       qc.invalidateQueries({ queryKey: ["kc-counter-dues"] })
     },
-    onError: (e: any) => toast.error(tt("Sale not completed", "বিক্রি হয়নি"), { description: e.message }),
+    onError: (e: any) => { play("error"); toast.error(tt("Sale not completed", "বিক্রি হয়নি"), { description: e.message }) },
   })
   const nextCustomer = () => {
     setLines([]); setReceived(""); setTrx(""); setDiscount(""); setPromo(null); setPhone(""); setPayment("cash"); setRest(null); setDone(null); setStep(0); backToGrid()
@@ -389,6 +393,8 @@ const CounterPage = () => {
                 <h1 className="hidden whitespace-nowrap text-[22px] md:block font-semibold leading-none tracking-tight text-ui-fg-base"><T en="Counter sale" bn="কাউন্টার বিক্রি" /></h1>
                 <Button size="small" variant="secondary" onClick={() => setReturning("?")}><T en="Return" bn="ফেরত" /> <span className="hidden md:inline-flex"><Key>F4</Key></span></Button>
                 <Button size="small" variant="secondary" onClick={() => setDues(true)}><T en="Dues" bn="বাকি" /></Button>
+                <Button size="small" variant="secondary" aria-pressed={sound} aria-label={tt("Till sounds", "কাউন্টারের শব্দ")} title={sound ? tt("Sounds on (tap to mute)", "শব্দ চালু (বন্ধ করতে চাপুন)") : tt("Sounds off (tap to turn on)", "শব্দ বন্ধ (চালু করতে চাপুন)")}
+                  onClick={() => { const on = !sound; setSound(on); setSoundState(on); if (on) play("add") }}>{sound ? <BellAlertSolid /> : <BellAlert className="opacity-50" />}</Button>
                 <Button size="small" variant="secondary" onClick={() => setClosing(true)}><T en="Close the day" bn="দিন শেষ" /> <span className="hidden md:inline-flex"><Key>F10</Key></span></Button>
               </div>
               <dl className="flex shrink-0 gap-1.5 tabular-nums md:shrink md:flex-wrap">
