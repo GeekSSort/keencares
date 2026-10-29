@@ -14,6 +14,17 @@ export type QuickProductInput = {
   expiry?: string | null
 }
 
+/** The sales channel and shipping profile every product the shop adds goes into (the first of each, made by the store setup). */
+export async function storeDefaults(container: MedusaContainer) {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const [{ data: channels }, { data: profiles }] = await Promise.all([
+    query.graph({ entity: "sales_channel", fields: ["id"], pagination: { take: 1, order: { created_at: "ASC" } } }),
+    query.graph({ entity: "shipping_profile", fields: ["id"], pagination: { take: 1, order: { created_at: "ASC" } } }),
+  ])
+  if (!channels[0] || !profiles[0]) throw new MedusaError(MedusaError.Types.NOT_FOUND, "The store is not set up yet. Run the store setup first.")
+  return { channel: (channels[0] as any).id as string, profile: (profiles[0] as any).id as string }
+}
+
 /**
  * Adds a product from one short form: name, photo, category, selling price, cost price, quantity and barcode.
  * It fills in everything Medusa's own three-step form asks for (web address, a single default variant, the
@@ -27,12 +38,7 @@ export async function addProduct(container: MedusaContainer, input: QuickProduct
     const [taken] = await products.listProductVariants({ barcode }, { take: 1, select: ["id"] })
     if (taken) throw new MedusaError(MedusaError.Types.DUPLICATE_ERROR, "Another product already uses this barcode")
   }
-  const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const [{ data: channels }, { data: profiles }] = await Promise.all([
-    query.graph({ entity: "sales_channel", fields: ["id"], pagination: { take: 1, order: { created_at: "ASC" } } }),
-    query.graph({ entity: "shipping_profile", fields: ["id"], pagination: { take: 1, order: { created_at: "ASC" } } }),
-  ])
-  if (!channels[0] || !profiles[0]) throw new MedusaError(MedusaError.Types.NOT_FOUND, "The store is not set up yet. Run the store setup first.")
+  const defaults = await storeDefaults(container)
 
   // the web address: the name in lower-case words, plus a short suffix so two products never clash
   const stamp = Date.now().toString(36)
@@ -43,8 +49,8 @@ export async function addProduct(container: MedusaContainer, input: QuickProduct
         title,
         handle: `${slug}-${stamp}`,
         status: ProductStatus.PUBLISHED,
-        shipping_profile_id: (profiles[0] as any).id,
-        sales_channels: [{ id: (channels[0] as any).id }],
+        shipping_profile_id: defaults.profile,
+        sales_channels: [{ id: defaults.channel }],
         category_ids: input.category_id ? [input.category_id] : [],
         thumbnail: input.image || undefined,
         metadata: input.expiry ? { kc_expiry: input.expiry } : undefined,
