@@ -186,7 +186,7 @@ function StockRow({ row, onSaved, onEdit }: { row: Row; onSaved: () => void; onE
           </div>
         </div>
       </Table.Cell>
-      <Table.Cell>
+      <Table.Cell data-label={t("Quantity in stock", "স্টকে কয়টি")}>
         <div className="flex items-center gap-2">
           <form noValidate className="flex items-center rounded-md shadow-borders-base" onSubmit={(e) => { e.preventDefault(); commit(value); down(e, "qty") }}>
             <button type="button" className={`${step} rounded-l-md`} aria-label={t(`One fewer: ${row.title}`, `একটি কম: ${row.title}`)} disabled={save.isPending || !(Number(value) > 0)} onClick={() => bump(-1)}><Minus /></button>
@@ -198,7 +198,7 @@ function StockRow({ row, onSaved, onEdit }: { row: Row; onSaved: () => void; onE
           <SaveMark pending={save.isPending} saved={justSaved} />
         </div>
       </Table.Cell>
-      <Table.Cell>
+      <Table.Cell data-label={t("Cost price (৳)", "কেনা দাম (৳)")}>
         <form noValidate className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); commitCost(cost); down(e, "cost") }}>
           <Input data-col="cost" type="number" min={0} step="any" size="small" placeholder="–" aria-label={t(`Cost price in taka: ${row.title}`, `কেনা দাম (টাকা): ${row.title}`)} value={cost}
             className="w-20 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
@@ -212,7 +212,7 @@ function StockRow({ row, onSaved, onEdit }: { row: Row; onSaved: () => void; onE
             : <Text size="xsmall" className="text-ui-fg-subtle">{t("Profit", "লাভ")} ৳{gain.toLocaleString("en-IN")}{Number(price) > 0 ? ` · ${Math.round((gain / Number(price)) * 100)}%` : ""}</Text>}
         </div>
       </Table.Cell>
-      <Table.Cell className="py-2">
+      <Table.Cell className="py-2" data-label={t("Selling price (৳)", "বিক্রি দাম (৳)")}>
         <form noValidate className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); commitPrice(price); down(e, "price") }}>
           <Input data-col="price" type="number" min={1} step={1} size="small" placeholder="–" aria-label={t(`Selling price in taka: ${row.title}`, `বিক্রি দাম (টাকা): ${row.title}`)} value={price}
             className="w-20 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
@@ -323,7 +323,7 @@ const StockPage = () => {
       <AddProduct open={adding !== null || editing !== null} barcode={adding || ""} editId={editing} onClose={() => { setAdding(null); setEditing(null) }} onAdded={refresh} />
       <PageHead title={t("Inventory", "স্টক")} hint={t("Stock, cost and selling price of every product. Type a number and press Enter: it saves and moves to the next product.", "সব পণ্যের স্টক, কেনা দাম ও বিক্রি দাম। সংখ্যা লিখে Enter চাপুন: সেভ হয়ে পরের পণ্যে যাবে।")}>
         {/* up here, not in the filter row, where it wrapped onto a line of its own */}
-        <div className="w-full sm:w-[280px]"><Input autoFocus size="small" type="search" placeholder={t("Scan a barcode, or type a name", "বারকোড স্ক্যান করুন, অথবা নাম লিখুন")} aria-label={t("Search products", "পণ্য খুঁজুন")} value={q}
+        <div className="w-full sm:w-[280px]"><Input autoFocus={!matchMedia("(pointer: coarse)").matches} size="small" type="search" placeholder={t("Scan a barcode, or type a name", "বারকোড স্ক্যান করুন, অথবা নাম লিখুন")} aria-label={t("Search products", "পণ্য খুঁজুন")} value={q}
           onKeyDown={(e) => { if (e.key === "Enter" && looksScanned) setScanned(q.trim()) }} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
         <Link to="/inventory" className="txt-compact-small text-ui-fg-subtle outline-none hover:text-ui-fg-base focus-visible:shadow-borders-focus"><T en="Advanced settings" bn="আরও সেটিংস" /></Link>
         <ScanButton onCode={(code) => { setQ(code); setPage(0); setScanned(code.trim()) }} />
@@ -347,7 +347,7 @@ const StockPage = () => {
           </ul>
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-3 px-6 py-3">
+      <div className="kc-filters flex flex-wrap items-center gap-3 px-6 py-3">
         <Pills label={t("Show", "দেখান")} value={filter} onChange={(f) => { setFilter(f); setPage(0) }}
           tabs={FILTERS.map((f) => ({ key: f.key, label: t(f.label, f.bn), count: c?.[f.key], alert: f.key === "out" }))} />
         <Pick label={t("Any category", "সব ক্যাটাগরি")} value={category} onChange={(v) => { setCategory(v); setPage(0) }} options={(categories.data?.product_categories || []).map((c) => ({ value: c.id, label: c.name }))} />
@@ -368,7 +368,7 @@ const StockPage = () => {
         <Empty title={q ? t("No product matches that search", "এই নামে কোনো পণ্য পাওয়া যায়নি") : filter === "uncounted" ? t("Every product has a quantity", "সব পণ্য গোনা হয়েছে") : filter === "out" ? t("Nothing is out of stock", "কোনো পণ্যের স্টক শেষ হয়নি") : filter === "low" ? t("Nothing is running low", "কোনো পণ্য কমে যায়নি") : t("No products yet", "এখনো কোনো পণ্য নেই")} />
         )
       ) : (
-        <div className="overflow-x-auto"><Table>
+        <div className="overflow-x-auto"><Table className="kc-rows">
           <Table.Header>
             <Table.Row>
               <Table.HeaderCell><T en="Product" bn="পণ্য" /></Table.HeaderCell>

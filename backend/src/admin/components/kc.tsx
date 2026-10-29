@@ -4,7 +4,7 @@ import { T, useT } from "../lib/lang"
 
 /** Page title, one line of help (kept to a readable width) and the page's main action. */
 export const PageHead = ({ title, hint, children }: { title: string; hint?: ReactNode; children?: ReactNode }) => (
-  <div className="flex flex-wrap items-start justify-between gap-4 px-6 py-4">
+  <div className="kc-head flex flex-wrap items-start justify-between gap-4 px-6 py-4">
     <div className="min-w-0">
       <Heading level="h1" className="kc-page-title">{title}</Heading>
       {hint && <Text size="small" className="mt-0.5 max-w-[65ch] text-pretty text-ui-fg-subtle">{hint}</Text>}
