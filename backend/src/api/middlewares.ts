@@ -19,6 +19,7 @@ import { ContactBody, CrmSettingsBody, LastsBody } from "./admin/kc/crm/validato
 import { StaffRoleBody } from "./admin/kc/staff/validators"
 import { CategoryTaxBody, ProductTaxBody, TaxBody } from "./admin/kc/tax/validators"
 import { QuickProductBody, QuickProductEditBody } from "./admin/kc/products/validators"
+import { ImportStartBody } from "./admin/kc/import/validators"
 import { WriteOffBody } from "./admin/kc/writeoffs/validators"
 import { SaleBody, SaleUpdateBody } from "./admin/kc/sales/validators"
 import { auditNative } from "../lib/activity"
@@ -31,6 +32,9 @@ const photos = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 6 * 1024 * 1024, files: 4 },
 })
+
+// the Shopify products export: ~1.7 MB for 370 products, mostly descriptions
+const spreadsheet = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024, files: 1 } })
 
 export default defineMiddlewares({
   routes: [
@@ -60,6 +64,8 @@ export default defineMiddlewares({
     { matcher: "/admin/kc/tax", method: "POST", middlewares: [validateAndTransformBody(TaxBody)] },
     { matcher: "/admin/kc/tax/products", method: "POST", middlewares: [validateAndTransformBody(ProductTaxBody)] },
     { matcher: "/admin/kc/tax/category", method: "POST", middlewares: [validateAndTransformBody(CategoryTaxBody)] },
+    { matcher: "/admin/kc/import/preview", method: "POST", middlewares: [spreadsheet.single("file")] },
+    { matcher: "/admin/kc/import/start", method: "POST", middlewares: [validateAndTransformBody(ImportStartBody)] },
     { matcher: "/admin/kc/products", method: "POST", middlewares: [validateAndTransformBody(QuickProductBody)] },
     { matcher: "/admin/kc/products/:id", method: "POST", middlewares: [validateAndTransformBody(QuickProductEditBody)] },
     { matcher: "/admin/kc/purchases/:id", method: "POST", middlewares: [validateAndTransformBody(PurchaseEditBody)] },
