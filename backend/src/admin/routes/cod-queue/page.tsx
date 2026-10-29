@@ -99,10 +99,10 @@ const CodQueuePage = () => {
         <Empty title={word || area || pay ? tt("No order matches that search", "এই খোঁজে কোনো অর্ডার পাওয়া যায়নি") : tt("All caught up", "সব কাজ শেষ")} hint={word || area || pay ? tt("Check the number or try part of the name.", "নম্বর ঠিক আছে কি না দেখুন, অথবা নামের কিছু অংশ লিখুন।") : tt(current.empty, current.emptyBn)} />
       ) : (
         <>
-          <div className="overflow-x-auto"><Table>
+          <div className="overflow-x-auto"><Table className="kc-orders">
             <Table.Header>
               <Table.Row>
-                <Table.HeaderCell>
+                <Table.HeaderCell data-label={tt("Select all on this page", "এই পাতার সব বাছুন")}>
                   {/* the label widens the tap area around the small box */}
                   <label className="flex h-9 w-9 cursor-pointer items-center justify-center">
                     <Checkbox checked={rows.every((r) => picked.includes(r.id))} aria-label={tt("Select all on this page", "এই পাতার সব বাছুন")}
@@ -131,7 +131,7 @@ const CodQueuePage = () => {
                   </Table.Cell>
                   <Table.Cell><Link className="txt-compact-small-plus tabular-nums text-ui-fg-interactive hover:text-ui-fg-interactive-hover" to={`/orders/${r.id}`}>#{r.display_id}</Link></Table.Cell>
                   <Table.Cell>
-                    <div className="max-w-[46ch] py-2">
+                    <div className="kc-cust max-w-[46ch] py-2">
                       {r.name}<span className="txt-compact-xsmall text-ui-fg-muted"> · {[r.address, r.city].filter(Boolean).join(", ")}</span>
                       {/* what they ordered, so staff can read it back on the call without opening the order */}
                       <div className="txt-compact-xsmall text-ui-fg-subtle">{(r.items || []).join(", ")}</div>

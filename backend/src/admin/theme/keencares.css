@@ -344,9 +344,33 @@ div:has(> div > .kc-login) > :nth-child(2) { display: none !important; }
   html.kc-shell #medusa main .kc-rows td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: 12px; font-weight: 500; color: #5b6b63; }
   html.kc-shell #medusa main .kc-rows td:last-child button { min-height: 40px; font-size: 14px; }
   html.kc-shell #medusa main .kc-rows td input:not([type="month"]) { width: 100%; }
+
+  /* the Order desk: each order is a card (number and total on top, who and what, phone, when, then the buttons) */
+  html.kc-shell #medusa main table.kc-orders, html.kc-shell #medusa main .kc-orders tbody, html.kc-shell #medusa main .kc-orders thead { display: block; width: 100%; }
+  html.kc-shell #medusa main .kc-orders thead tr { display: block; padding: 6px 16px; border-bottom: 1px solid rgba(16, 32, 26, .1); }
+  html.kc-shell #medusa main .kc-orders thead th { display: none; padding: 0; border: 0; height: auto; }
+  html.kc-shell #medusa main .kc-orders thead th:first-child { display: flex; align-items: center; gap: 8px; }
+  html.kc-shell #medusa main .kc-orders thead th:first-child::after { content: attr(data-label); font-size: 14px; font-weight: 500; color: #5b6b63; }
+  html.kc-shell #medusa main .kc-orders tbody tr { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 6px 10px; height: auto; padding: 14px 16px; border-bottom: 1px solid rgba(16, 32, 26, .1); }
+  html.kc-shell #medusa main .kc-orders tbody td { display: block; min-width: 0; padding: 0; border: 0; height: auto; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(1) { grid-column: 1; grid-row: 1 / span 4; align-self: start; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(2) { grid-column: 2; grid-row: 1; font-size: 16px; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(2) a { font-size: 16px; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(5) { grid-column: 3; grid-row: 1; font-size: 16px; font-weight: 600; text-align: right; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(3) { grid-column: 2 / -1; grid-row: 2; }
+  html.kc-shell #medusa main .kc-orders .kc-cust { max-width: none; padding: 0; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(4) { grid-column: 2; grid-row: 3; font-size: 15px; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(4) a { display: inline-flex; align-items: center; min-height: 40px; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(6) { grid-column: 3; grid-row: 3; align-self: center; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(7) { grid-column: 2; grid-row: 4; font-size: 13px; color: #5b6b63; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(8) { grid-column: 3; grid-row: 4; font-size: 13px; color: #5b6b63; text-align: right; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(9) { grid-column: 1 / -1; grid-row: 5; margin-top: 4px; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(9) > div { display: flex; gap: 8px; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(9) > div > button { flex: 1; min-height: 44px; }
+  html.dark.kc-shell #medusa main .kc-orders td:nth-child(7), html.dark.kc-shell #medusa main .kc-orders td:nth-child(8) { color: #a1a1aa; }
   html.kc-shell #medusa main .kc-rows td form { width: 100%; }
   html.kc-shell #medusa main .kc-rows td:nth-child(2) form { justify-content: space-between; }
   html.kc-shell #medusa main .kc-rows td:nth-child(2) form button { min-width: 52px; }
   html.kc-shell #medusa main .kc-rows td:nth-child(2) form input { flex: 1; width: auto; }
 }
-html.dark.kc-shell #medusa main .kc-rows td[data-label]::before { color: #a1a1aa; }
+html.dark.kc-shell #medusa main .kc-rows td[data-label]::before, html.dark.kc-shell #medusa main .kc-orders thead th:first-child::after { color: #a1a1aa; }
