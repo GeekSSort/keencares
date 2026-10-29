@@ -42,6 +42,9 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_started }
+    # Dokploy writes the UI env vars to .env next to this file; without env_file they only fill ${...} below,
+    # so the payment / SMS / courier / Telegram keys would never reach the backend
+    env_file: [.env]
     environment:
       NODE_ENV: production
       STOREFRONT_URL: https://${SHOP_DOMAIN}
@@ -64,6 +67,7 @@ services:
       - traefik.http.routers.kc-api.entrypoints=websecure
       - traefik.http.routers.kc-api.tls.certresolver=letsencrypt
       - traefik.http.services.kc-api.loadbalancer.server.port=9000
+    networks: [default, dokploy-network]
 
   storefront:
     build:
@@ -108,15 +112,16 @@ services:
       - traefik.http.routers.kc-shop.entrypoints=websecure
       - traefik.http.routers.kc-shop.tls.certresolver=letsencrypt
       - traefik.http.services.kc-shop.loadbalancer.server.port=8000
+    networks: [default, dokploy-network]
 
 volumes:
   pgdata:
   redisdata:
   uploads:
 
-# Dokploy's Traefik needs the services on its shared network to route to them.
-# Dokploy usually attaches this automatically; if not, this makes it explicit.
+# Only backend and storefront join Dokploy's shared network (Traefik needs to reach them). Postgres and Redis stay
+# on this stack's private default network: on the shared one, a service named "postgres" or "redis" would also
+# answer to other apps' containers of the same name.
 networks:
-  default:
-    name: dokploy-network
+  dokploy-network:
     external: true

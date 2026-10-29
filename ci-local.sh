@@ -37,6 +37,7 @@ deploy_files() {
   docker compose config --quiet
   SERVER_IP=203.0.113.10 SHOP_PORT=3040 API_PORT=4040 SHOP_URL=http://203.0.113.10:3040 API_URL=http://203.0.113.10:4040 \
     docker compose -f docker-compose.yml -f docker-compose.ip.yml config --quiet
+  docker compose -f docker-compose.dokploy.yml config --quiet
 }
 
 if [ "${1:-}" = "--linux" ]; then
