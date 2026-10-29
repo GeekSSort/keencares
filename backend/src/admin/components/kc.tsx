@@ -6,7 +6,7 @@ import { T, useT } from "../lib/lang"
 export const PageHead = ({ title, hint, children }: { title: string; hint?: ReactNode; children?: ReactNode }) => (
   <div className="flex flex-wrap items-start justify-between gap-4 px-6 py-4">
     <div className="min-w-0">
-      <Heading level="h1">{title}</Heading>
+      <Heading level="h1" className="kc-page-title">{title}</Heading>
       {hint && <Text size="small" className="mt-0.5 max-w-[65ch] text-pretty text-ui-fg-subtle">{hint}</Text>}
     </div>
     {children && <div className="flex shrink-0 items-center gap-2">{children}</div>}
@@ -104,7 +104,7 @@ export const LoadError = ({ what, onRetry }: { what: string; onRetry: () => void
 
 /** The key that does the same as a button, shown on it for staff who work from the keyboard. */
 export const Key = ({ children }: { children: string }) => (
-  <kbd className="rounded border border-current px-1 font-sans text-[11px] font-medium leading-4 opacity-70">{children}</kbd>
+  <kbd className="rounded border border-current px-1 font-sans text-[11px] max-md:hidden font-medium leading-4 opacity-70">{children}</kbd>
 )
 
 /**

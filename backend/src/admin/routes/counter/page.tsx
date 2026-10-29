@@ -103,6 +103,9 @@ const CounterPage = () => {
   const qc = useQueryClient()
   const tt = useT() // one language at a time: tt("English", "বাংলা")
   const scan = useRef<HTMLInputElement>(null)
+  // on a touch screen focusing the scan box pops the keyboard up over the products: leave that to a tap
+  const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches
+  const focusScan = () => { if (!touch) scan.current?.focus() }
   const [step, setStep] = useState<0 | 1 | 2>(0)
   const [category, setCategory] = useState("")
   const [page, setPage] = useState(0)
@@ -128,7 +131,7 @@ const CounterPage = () => {
   const held = heldQ.data || []
   const putAside = (h: { lines: Line[]; phone: string; discount: string; promo?: Held["promo"] }) => sdk.client.fetch("/admin/kc/counter/held", { method: "POST", body: h })
   const [recent, setRecent] = useState<string[]>(readRecent)
-  const [view, setView] = useState<"grid" | "list">(() => { try { return localStorage.getItem(VIEW_KEY) === "list" ? "list" : "grid" } catch { return "grid" } })
+  const [view, setView] = useState<"grid" | "list">(() => { try { const saved = localStorage.getItem(VIEW_KEY); return saved === "list" || saved === "grid" ? saved : window.innerWidth < 640 ? "list" : "grid" } catch { return "grid" } })
   const [adding, setAdding] = useState<string | null>(null) // a new product being added from an unknown barcode
   const owner = !document.documentElement.classList.contains("kc-cashier")
 
@@ -144,7 +147,7 @@ const CounterPage = () => {
     }),
     placeholderData: keepPreviousData,
   })
-  useEffect(() => { if (step === 0) scan.current?.focus() }, [step])
+  useEffect(() => { if (step === 0) focusScan() }, [step])
   useEffect(() => {
     const old = readHeld()
     if (!old.length) return
@@ -157,6 +160,7 @@ const CounterPage = () => {
     // never more than what is on the shelf (checked here, not inside the updater, so the message shows once)
     const max = item.available ?? Infinity
     if ((lines.find((l) => l.variant_id === item.variant_id)?.quantity || 0) >= max) return toast.error(tt(`Only ${max} in stock`, `স্টকে মাত্র ${max}টি আছে`), { description: item.title, id: `max-${item.variant_id}` })
+    navigator.vibrate?.(8)
     setRecent((r) => { const next = [item.variant_id, ...r.filter((x) => x !== item.variant_id)].slice(0, 12); try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)) } catch { /* kept for this visit only */ } return next })
     setLines((ls) => {
       const at = ls.findIndex((l) => l.variant_id === item.variant_id)
@@ -164,7 +168,7 @@ const CounterPage = () => {
       return ls.map((l, i) => (i === at ? { ...l, quantity: Math.min(max, l.quantity + 1) } : l))
     })
   }
-  const backToGrid = () => { setTyped(""); setSearch(""); setUnknown(""); scan.current?.focus() }
+  const backToGrid = () => { setTyped(""); setSearch(""); setUnknown(""); focusScan() }
 
   // Enter in the scan box: an exact barcode / SKU goes straight into the sale; anything else becomes a name search
   const lookup = useMutation({
@@ -260,6 +264,7 @@ const CounterPage = () => {
       body: { items: lines.map((l) => ({ variant_id: l.variant_id, quantity: l.quantity })), payment, also, phone: phone || null, transaction_id: usesBkash ? trx : null, discount: off || null, promo_code: promo?.code || null },
     }),
     onSuccess: (r) => {
+      navigator.vibrate?.([18, 40, 18])
       setDone({ ...r, total: r.total ?? payable, payment, trx: usesBkash ? trx : "", discount: off, change: cash && received && !also ? Math.round((Number(received) - (r.total ?? payable)) * 100) / 100 : null })
       setStep(2)
       qc.invalidateQueries({ queryKey: ["kc-counter"] })
@@ -272,7 +277,33 @@ const CounterPage = () => {
   })
   const nextCustomer = () => {
     setLines([]); setReceived(""); setTrx(""); setDiscount(""); setPromo(null); setPhone(""); setPayment("cash"); setRest(null); setDone(null); setStep(0); backToGrid()
+    if (flowEntry.current) { flowEntry.current = false; history.back() } // the payment screen's history entry
   }
+  // Payment is a screen of its own: it gets a history entry, so the phone's Back button or swipe (and the top bar's arrow) go back to the
+  // products instead of leaving the till; Back on "Done" is "next customer"
+  const flowEntry = useRef(false)
+  const stepRef = useRef(step)
+  stepRef.current = step
+  const nextCustomerRef = useRef(() => {})
+  nextCustomerRef.current = nextCustomer
+  const openPayment = () => { setStep(1); if (!flowEntry.current) { history.pushState({ kcFlow: 1 }, ""); flowEntry.current = true } }
+  const leavePayment = () => { if (flowEntry.current) history.back(); else setStep(0) }
+  useEffect(() => {
+    const onPop = () => {
+      if (!flowEntry.current) return
+      flowEntry.current = false
+      if (stepRef.current === 1) setStep(0); else if (stepRef.current === 2) nextCustomer()
+    }
+    window.addEventListener("popstate", onPop)
+    return () => window.removeEventListener("popstate", onPop)
+  }, [])
+  // tell the phone shell (theme/mobile-shell.js) what the top bar says and where its arrow goes while a step is open
+  useEffect(() => {
+    const w = window as any
+    w.__KC_BACK__ = step === 0 ? null : () => (stepRef.current === 1 ? leavePayment() : nextCustomerRef.current())
+    w.__KC_TITLE__ = step === 1 ? tt("Payment", "পেমেন্ট") : step === 2 ? tt("Sale complete", "বিক্রি সম্পন্ন") : null
+    return () => { w.__KC_BACK__ = null; w.__KC_TITLE__ = null }
+  }, [step])
   // put this sale aside and start an empty one; taking a held sale back swaps it with whatever is on the till now
   const holdErr = (e: any) => toast.error(tt("Could not hold the sale", "বিক্রি ধরে রাখা যায়নি"), { description: e.message })
   const refreshHeld = () => qc.invalidateQueries({ queryKey: ["kc-counter-held"] })
@@ -307,9 +338,9 @@ const CounterPage = () => {
     const inBox = e.target instanceof HTMLInputElement
     if (e.key === "F2") {
       e.preventDefault()
-      if (step === 0) { if (lines.length) setStep(1) } else if (step === 1) { if (!blocked) sell.mutate() } else nextCustomer()
+      if (step === 0) { if (lines.length) openPayment() } else if (step === 1) { if (!blocked) sell.mutate() } else nextCustomer()
     } else if (e.key === "Escape") {
-      if (step === 1 && !sell.isPending) setStep(0)
+      if (step === 1 && !sell.isPending) leavePayment()
       else if (step === 0 && (typed || search || unknown)) backToGrid()
     } else if (e.key === "F4") { e.preventDefault(); setReturning("?") }
     else if (e.key === "F10") { e.preventDefault(); setClosing(true) }
@@ -319,7 +350,7 @@ const CounterPage = () => {
       const last = lines[lines.length - 1]
       setQty(last.variant_id, last.quantity + (e.key === "-" ? -1 : 1))
     } else if (step === 2 && !inBox && e.key.toLowerCase() === "p" && done) openPrint("receipt", [done.order_id])
-    else if (step === 0 && !inBox && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) scan.current?.focus() // typing anywhere goes to the scan box
+    else if (step === 0 && !inBox && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) focusScan() // typing anywhere goes to the scan box
   }
   useEffect(() => {
     const on = (e: KeyboardEvent) => keys.current(e)
@@ -335,7 +366,7 @@ const CounterPage = () => {
     e.preventDefault()
     const perRow = tiles.filter((t) => t.offsetTop === tiles[0].offsetTop).length || 1
     const to = at + (e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" ? -perRow : perRow)
-    if (to < 0) scan.current?.focus(); else tiles[Math.min(to, tiles.length - 1)]?.focus()
+    if (to < 0) focusScan(); else tiles[Math.min(to, tiles.length - 1)]?.focus()
   }
 
   const s = summary.data
@@ -350,17 +381,17 @@ const CounterPage = () => {
       <CounterReturn code={returning} onClose={() => { setReturning(""); backToGrid() }} />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* ---------- products (step 1) ---------- */}
-        <section className={`overflow-hidden rounded-xl bg-ui-bg-base shadow-elevation-card-rest ${picking ? "" : "pointer-events-none opacity-50"}`} aria-hidden={!picking}>
+        <section className={`overflow-hidden rounded-xl bg-ui-bg-base shadow-elevation-card-rest ${picking ? "" : "pointer-events-none opacity-50 max-lg:hidden"}`} aria-hidden={!picking}>
           {/* scan box and categories stay at the top while the products scroll under them */}
-          <div className="sticky top-0 z-10 space-y-3 bg-ui-bg-base px-5 pb-3 pt-4 shadow-[0_1px_0_var(--border-base)]">
-            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-              <div className="flex flex-wrap items-center gap-3">
-                <h1 className="whitespace-nowrap text-[22px] font-semibold leading-none tracking-tight text-ui-fg-base"><T en="Counter sale" bn="কাউন্টার বিক্রি" /></h1>
+          <div className="sticky top-0 z-10 space-y-2 bg-ui-bg-base px-3 pb-2 pt-3 shadow-[0_1px_0_var(--border-base)] md:space-y-3 md:px-5 md:pb-3 md:pt-4">
+            <div className="flex items-center gap-x-6 gap-y-2 overflow-x-auto p-0.5 [scrollbar-width:none] md:flex-wrap md:justify-between md:overflow-visible md:p-0">
+              <div className="flex shrink-0 items-center gap-2 md:shrink md:flex-wrap md:gap-3">
+                <h1 className="hidden whitespace-nowrap text-[22px] md:block font-semibold leading-none tracking-tight text-ui-fg-base"><T en="Counter sale" bn="কাউন্টার বিক্রি" /></h1>
                 <Button size="small" variant="secondary" onClick={() => setReturning("?")}><T en="Return" bn="ফেরত" /> <span className="hidden md:inline-flex"><Key>F4</Key></span></Button>
                 <Button size="small" variant="secondary" onClick={() => setDues(true)}><T en="Dues" bn="বাকি" /></Button>
                 <Button size="small" variant="secondary" onClick={() => setClosing(true)}><T en="Close the day" bn="দিন শেষ" /> <span className="hidden md:inline-flex"><Key>F10</Key></span></Button>
               </div>
-              <dl className="flex gap-1.5 overflow-x-auto tabular-nums [scrollbar-width:none] sm:flex-wrap">
+              <dl className="flex shrink-0 gap-1.5 tabular-nums md:shrink md:flex-wrap">
                 {[{ label: tt("Today", "আজ"), value: s ? `${taka(s.total)} · ${s.count} ${tt(s.count === 1 ? "sale" : "sales", "টি বিক্রি")}` : "…", strong: true }, ...PAYMENTS.map((p) => ({ label: tt(p.label, p.bn), value: s ? taka(s.by_payment[p.key] || 0) : "…", strong: false })),
                   ...(s?.credit ? [{ label: tt("Sold on credit", "বাকিতে বিক্রি"), value: taka(s.credit), strong: false }] : []),
                   ...(s && Object.values(s.refunds || {}).some(Boolean) ? [{ label: tt("Refunds, already taken off", "ফেরত দেওয়া, বাদ দেওয়া হয়েছে"), value: taka(Object.values(s.refunds).reduce((a, b) => a + b, 0)), strong: false }] : [])].map((x) => (
@@ -371,7 +402,7 @@ const CounterPage = () => {
                 ))}
               </dl>
             </div>
-            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) scanned(typed.trim()); else if (lines.length) setStep(1) }}
+            <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) scanned(typed.trim()); else if (lines.length) openPayment() }}
               onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); document.querySelector<HTMLButtonElement>("#kc-tiles button:not([disabled])")?.focus() } }}>
               <label className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-xl bg-ui-bg-field px-4 shadow-borders-base transition-shadow focus-within:shadow-borders-interactive-with-active">
                 <MagnifyingGlass className="shrink-0 text-ui-fg-muted" />
@@ -379,7 +410,7 @@ const CounterPage = () => {
                   className="txt-medium h-full min-w-0 flex-1 bg-transparent text-ui-fg-base outline-none placeholder:text-ui-fg-muted" />
               </label>
               {(search || typed) && <Button type="button" variant="secondary" className="h-12 rounded-xl px-4" onClick={backToGrid}><T en="Clear" bn="মুছুন" /></Button>}
-              <ScanButton className="h-12 shrink-0 rounded-xl px-4" onCode={scanned} />
+              <ScanButton className="h-12 shrink-0 rounded-xl !border-0 !bg-[#00873F] px-4 !text-white hover:!bg-[#006E33]" onCode={scanned} />
               {scanner.supported && (scanner.on
                 ? <span role="status" className="txt-compact-small-plus flex h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-ui-tag-green-bg px-4 text-ui-tag-green-text"><span className="h-2 w-2 rounded-full bg-ui-tag-green-icon" /><T en="Scanner connected" bn="স্ক্যানার চালু" /></span>
                 : <Button type="button" variant="secondary" className="h-12 shrink-0 whitespace-nowrap rounded-xl px-4" onClick={scanner.connect}><span className="sm:hidden"><T en="Scanner" bn="স্ক্যানার" /></span><span className="hidden sm:inline"><T en="Connect scanner" bn="স্ক্যানার যুক্ত করুন" /></span></Button>)}
@@ -521,7 +552,7 @@ const CounterPage = () => {
                 <Text size="small" className="tabular-nums text-ui-fg-subtle">{units ? `${units} ${tt(units === 1 ? "item" : "items", "টি পণ্য")}` : tt("Total", "মোট")}</Text>
                 <p className="text-[40px] font-semibold leading-none tracking-tight tabular-nums text-ui-fg-base">{taka(total)}</p>
               </div>
-              <button type="button" disabled={!lines.length} onClick={() => setStep(1)}
+              <button type="button" disabled={!lines.length} onClick={openPayment}
                 className={`flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#00873F] text-[17px] font-semibold text-white hover:bg-[#006E33] disabled:bg-ui-bg-disabled disabled:text-ui-fg-disabled ${tap}`}>
                 <T en="Take payment" bn="টাকা নিন" /> <Key>Enter</Key>
               </button>
@@ -584,7 +615,7 @@ const CounterPage = () => {
               {cash ? (
                 <div className="space-y-2">
                   <Label htmlFor="c-received" size="small"><T en="Cash received" bn="নগদ পেলাম" /></Label>
-                  <input id="c-received" type="number" min={0} inputMode="numeric" autoFocus value={received} onChange={(e) => setReceived(e.target.value)} placeholder={String(payable)}
+                  <input id="c-received" type="number" min={0} inputMode="numeric" autoFocus={!touch} value={received} onChange={(e) => setReceived(e.target.value)} placeholder={String(payable)}
                     className="h-14 w-full rounded-xl bg-ui-bg-field px-4 text-[24px] font-semibold tabular-nums text-ui-fg-base shadow-borders-base outline-none transition-shadow [appearance:textfield] placeholder:font-normal placeholder:text-ui-fg-disabled focus:shadow-borders-interactive-with-active [&::-webkit-inner-spin-button]:appearance-none" />
                   <div className="flex flex-wrap gap-1.5">
                     {quick.map((n) => <button key={n} type="button" onClick={() => setReceived(String(n))} className={`txt-compact-small-plus h-9 rounded-full bg-ui-bg-subtle px-3.5 tabular-nums text-ui-fg-base hover:bg-ui-bg-subtle-hover ${tap}`}>{n === payable ? tt("Exact", "ঠিক ঠিক") : taka(n)}</button>)}
@@ -614,7 +645,7 @@ const CounterPage = () => {
                 <div className="space-y-2">
                   <Label htmlFor="c-trx" size="small"><T en="bKash transaction ID" bn="বিকাশ ট্রানজেকশন আইডি" /></Label>
                   {/* typed in capitals with no spaces, the way bKash prints it */}
-                  <input id="c-trx" autoFocus autoComplete="off" spellCheck={false} placeholder="AGK7X2L9QP" maxLength={12}
+                  <input id="c-trx" autoFocus={!touch} autoComplete="off" spellCheck={false} placeholder="AGK7X2L9QP" maxLength={12}
                     value={trx} onChange={(e) => setTrx(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
                     className="h-14 w-full rounded-xl bg-ui-bg-field px-4 font-mono text-[20px] font-semibold uppercase tracking-[0.12em] text-ui-fg-base shadow-borders-base outline-none transition-shadow placeholder:font-normal placeholder:text-ui-fg-disabled focus:shadow-borders-interactive-with-active" />
                   <Text size="xsmall" className="text-ui-fg-muted"><T en="The TrxID in the customer's bKash message for" bn="ক্রেতার বিকাশ মেসেজের TrxID লিখুন, টাকা" /> <span className="txt-compact-xsmall-plus tabular-nums text-ui-fg-base">{taka(payable)}</span><T en=". Each ID can pay for one sale only." bn="। একটি আইডি দিয়ে একটি বিক্রিই হবে।" /></Text>
@@ -640,7 +671,7 @@ const CounterPage = () => {
                 {phoneOk && !!customer.data?.loyalty?.points && !promo && <Text size="xsmall" className="txt-compact-xsmall-plus tabular-nums text-ui-fg-subtle"><T en="Loyalty points" bn="লয়ালটি পয়েন্ট" /> {customer.data.loyalty.points}{customer.data.loyalty.value ? ` ≈ ৳${customer.data.loyalty.value}` : ""}{!customer.data.loyalty.value ? tt(` (a voucher starts at ${customer.data.loyalty.min_redeem} points)`, ` (${customer.data.loyalty.min_redeem} পয়েন্টে ভাউচার)`) : ""}</Text>}
               </div>
               <div className="flex gap-2">
-                <button type="button" disabled={sell.isPending} onClick={() => setStep(0)} className={`txt-compact-medium-plus h-14 rounded-xl bg-ui-bg-subtle px-5 text-ui-fg-base hover:bg-ui-bg-subtle-hover ${tap}`}><T en="Back" bn="পেছনে" /> <Key>Esc</Key></button>
+                <button type="button" disabled={sell.isPending} onClick={leavePayment} className={`txt-compact-medium-plus h-14 rounded-xl bg-ui-bg-subtle px-5 text-ui-fg-base hover:bg-ui-bg-subtle-hover ${tap}`}><T en="Back" bn="পেছনে" /> <Key>Esc</Key></button>
                 <button type="button" disabled={blocked} onClick={() => sell.mutate()}
                   className={`flex h-14 flex-1 items-center justify-center gap-2 rounded-xl bg-[#00873F] text-[17px] font-semibold text-white hover:bg-[#006E33] disabled:bg-ui-bg-disabled disabled:text-ui-fg-disabled ${tap}`}>
                   {sell.isPending ? tt("Saving the sale", "বিক্রি সেভ হচ্ছে") : <><T en="Confirm payment" bn="নিশ্চিত" /> <Key>Enter</Key></>}
@@ -674,13 +705,17 @@ const CounterPage = () => {
         </section>
       </div>
 
-      {/* On a phone the sale sits below the whole product grid. This bar keeps the total in reach and jumps to it. */}
+      {/* On a phone the sale sits below the whole product grid. This bar keeps the total in reach: tap the total to review the sale, or Pay. */}
       {picking && !!lines.length && (
-        <button type="button" onClick={() => document.getElementById("kc-sale")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-          className={`kc-pay-bar fixed inset-x-3 bottom-3 z-20 flex h-14 items-center justify-between rounded-xl bg-[#00873F] px-5 text-white shadow-elevation-flyout lg:hidden ${tap}`}>
-          <span className="txt-compact-medium-plus tabular-nums">{units} {tt(units === 1 ? "item" : "items", "টি পণ্য")} · {taka(total)}</span>
-          <span className="txt-compact-medium-plus flex items-center gap-1.5"><T en="Go to payment" bn="পেমেন্টে যান" /> <ArrowRightMini /></span>
-        </button>
+        <div className="kc-pay-bar fixed inset-x-3 bottom-3 z-20 flex h-14 items-stretch overflow-hidden rounded-xl bg-[#00873F] text-white shadow-elevation-flyout lg:hidden">
+          <button type="button" onClick={() => document.getElementById("kc-sale")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            className={`txt-compact-medium-plus flex flex-1 flex-col items-start justify-center px-5 text-left tabular-nums ${tap}`}>
+            <span className="text-[18px] font-semibold leading-none">{taka(total)}</span>
+            <span className="mt-1 text-[12px] opacity-80">{units} {tt(units === 1 ? "item" : "items", "টি পণ্য")} · <T en="Review" bn="দেখুন" /></span>
+          </button>
+          <button type="button" onClick={() => { openPayment(); window.setTimeout(() => document.getElementById("kc-sale")?.scrollIntoView({ block: "start" }), 0) }}
+            className={`flex items-center gap-1.5 bg-[#10201A] px-6 text-[16px] font-semibold ${tap}`}><T en="Pay" bn="টাকা নিন" /> <ArrowRightMini /></button>
+        </div>
       )}
 
       {!!s?.recent.length && (

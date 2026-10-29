@@ -207,7 +207,7 @@ div:has(> div > .kc-login) > :nth-child(2) { display: none !important; }
 .kc-cashier aside nav .gap-y-1 > div::before { display: none !important; }
 
 /* ---------- phones and tablets: the admin as an app (bottom tab bar from theme/mobile-shell.js) ---------- */
-#kc-tabbar, #kc-sheet { display: none; }
+#kc-tabbar, #kc-sheet, #kc-topbar { display: none; }
 @media (max-width: 1023px) {
   html { overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; }
   html.kc-shell body { -webkit-tap-highlight-color: transparent; }
@@ -218,7 +218,11 @@ div:has(> div > .kc-login) > :nth-child(2) { display: none !important; }
   /* room under the page for the bar */
   html.kc-shell:not(.kc-cashier) #medusa main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   /* the top bar stays put, like an app's header */
-  html.kc-shell #medusa .grid.w-full.grid-cols-2.border-b { position: sticky; top: 0; z-index: 30; background: var(--bg-base, #fff); }
+  /* the tab bar and the More sheet replace the top bar (menu button, preferences, bell) */
+  html.kc-shell:not(.kc-cashier) #medusa .grid.w-full.grid-cols-2.border-b { display: none; }
+  /* the page's own big title is in the top bar now (PageHead in admin/components/kc.tsx) */
+  html.kc-shell:not(.kc-cashier) .kc-page-title { display: none; }
+  html.kc-shell:not(.kc-cashier) #medusa main { padding-top: calc(52px + env(safe-area-inset-top)); }
   /* a touch answers at once */
   html.kc-shell button, html.kc-shell a, html.kc-shell [role="button"] { touch-action: manipulation; }
   html.kc-shell main button:active, html.kc-shell main a:active { opacity: .78; }
@@ -246,6 +250,23 @@ div:has(> div > .kc-login) > :nth-child(2) { display: none !important; }
   #kc-tabbar .kc-tab.on .kc-ico { background: #BDEB3B; color: #10201A; }
   #kc-tabbar .kc-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 
+  /* the app bar: what this screen is, and a way back on screens that are not a tab */
+  #kc-topbar { display: none; }
+  html.kc-shell:not(.kc-cashier) #kc-topbar {
+    display: flex; align-items: center; gap: 4px; position: fixed; top: 0; left: 0; right: 0; z-index: 38;
+    height: calc(52px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 8px 0 12px;
+    background: rgba(255, 255, 255, .96); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(16, 32, 26, .1);
+  }
+  #kc-topbar .kc-back { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: -8px; border: 0; border-radius: 22px; background: none; color: #10201A; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color .15s ease, transform .12s ease; }
+  #kc-topbar .kc-back[hidden] { display: none; }
+  #kc-topbar .kc-back:active { background: rgba(16, 32, 26, .1); transform: scale(.92); }
+  #kc-topbar .kc-back svg { width: 24px; height: 24px; }
+  #kc-topbar .kc-title { margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; font-weight: 600; line-height: 1.2; color: #10201A; letter-spacing: -.01em; }
+  /* a step the page opened (payment): the tab bar steps aside so its buttons are in reach */
+  html.kc-flow:not(.kc-cashier) #kc-tabbar { display: none; }
+  html.kc-flow:not(.kc-cashier) #medusa main { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+
   /* the More sheet slides up from the bar */
   html.kc-shell:not(.kc-cashier) #kc-sheet { display: block; position: fixed; inset: 0; z-index: 39; pointer-events: none; }
   #kc-sheet .kc-scrim { position: absolute; inset: 0; background: rgba(10, 17, 13, .5); opacity: 0; transition: opacity .2s ease; }
@@ -254,7 +275,7 @@ div:has(> div > .kc-login) > :nth-child(2) { display: none !important; }
     padding: 8px 16px calc(88px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: #fff;
     transform: translateY(100%); transition: transform .26s cubic-bezier(.2, .8, .2, 1);
   }
-  #kc-sheet.open { pointer-events: auto; }
+  html.kc-shell:not(.kc-cashier) #kc-sheet.open { pointer-events: auto; }
   /* while the sheet is open, More is the tab that is on */
   html.kc-sheet-open #kc-tabbar .kc-tab.on:not([data-tab="more"]) { color: #5b6b63; }
   html.kc-sheet-open #kc-tabbar .kc-tab.on:not([data-tab="more"]) .kc-ico { background: none; color: inherit; }
@@ -271,6 +292,7 @@ div:has(> div > .kc-login) > :nth-child(2) { display: none !important; }
   }
   #kc-sheet .kc-item:active { transform: scale(.97); }
   #kc-sheet .kc-item.on { background: #BDEB3B; }
+  #kc-sheet .kc-out { width: 100%; margin-top: 16px; border: 0; justify-content: center; background: transparent; color: #A32D2D; cursor: pointer; font-family: inherit; }
   html.kc-sheet-open #medusa main { overflow: hidden; }
 
   /* the till's "Go to payment" bar sits above the tab bar */
@@ -281,6 +303,8 @@ div:has(> div > .kc-login) > :nth-child(2) { display: none !important; }
   #kc-sheet .kc-panel, #kc-sheet .kc-scrim, #kc-tabbar, #kc-tabbar .kc-tab { transition: none; }
 }
 @media (max-width: 1023px) {
+  html.dark #kc-topbar { background: rgba(28, 28, 28, .96); border-bottom-color: rgba(255, 255, 255, .1); }
+  html.dark #kc-topbar .kc-title, html.dark #kc-topbar .kc-back { color: #f4f4f5; }
   html.dark #kc-tabbar { background: rgba(28, 28, 28, .94); border-top-color: rgba(255, 255, 255, .1); }
   html.dark #kc-tabbar .kc-tab { color: #a1a1aa; }
   html.dark #kc-tabbar .kc-tab.on { color: #BDEB3B; }

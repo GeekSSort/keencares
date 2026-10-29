@@ -33,25 +33,67 @@
   var AUTH = /\/(login|invite|reset-password)/;
   var root = document.documentElement;
   var bn = function () { try { return localStorage.getItem("kc-lang") === "bn" } catch (e) { return false } };
-  var tabbar, sheet, last = "";
+  var tabbar, sheet, topbar, last = "";
 
+  // an open More sheet has a history entry of its own, so the phone's Back closes the sheet instead of leaving the page
+  var sheetEntry = false;
   function go(href) {
-    closeSheet();
-    if (location.pathname === href) return;
-    history.pushState({}, "", href);
+    var fromSheet = sheetEntry;
+    sheetEntry = false;
+    hideSheet();
+    if (location.pathname === href) { if (fromSheet) history.back(); return }
+    // from the sheet the new page takes the sheet's place in the history
+    history[fromSheet ? "replaceState" : "pushState"]({}, "", href);
     window.dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
   }
   function link(href, html, cls) {
     var a = document.createElement("a");
     a.href = href; a.className = cls; a.innerHTML = html;
     if (/^https?:/.test(href)) return a; // another address: a normal link
-    a.addEventListener("click", function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); go(href) });
+    a.addEventListener("click", function (e) { if (navigator.vibrate) navigator.vibrate(6); if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); go(href) });
     return a;
   }
-  function openSheet() { sheet.classList.add("open"); root.classList.add("kc-sheet-open") }
-  function closeSheet() { sheet.classList.remove("open"); root.classList.remove("kc-sheet-open") }
+  function hideSheet() { sheet.classList.remove("open"); root.classList.remove("kc-sheet-open") }
+  function openSheet() {
+    sheet.classList.add("open"); root.classList.add("kc-sheet-open");
+    if (!sheetEntry) { history.pushState({ kcSheet: 1 }, ""); sheetEntry = true }
+  }
+  function closeSheet() {
+    hideSheet();
+    if (sheetEntry) { sheetEntry = false; history.back() }
+  }
+
+  function isTabRoute(p) { return TABS.some(function (t) { return p.indexOf(t.href) === 0 }) || p.indexOf("/app/inventory") === 0 }
+  // the title of the screen: a step the page is showing, else the page's name from the lists above, else the tab title
+  function titleFor(p, b) {
+    if (window.__KC_TITLE__) return window.__KC_TITLE__;
+    var best = null;
+    TABS.map(function (t) { return [t.href, t.en, t.bn] }).concat([].concat.apply([], MORE.map(function (g) { return g.items }))).forEach(function (i) {
+      if (/^\//.test(i[0]) && p.indexOf(i[0]) === 0 && (!best || i[0].length > best[0].length)) best = i;
+    });
+    if (best) return b ? best[2] : best[1];
+    return document.title.replace(/ - KeenCares Admin$/, "") || "KeenCares";
+  }
+  // back: a step the page has open closes first; otherwise the browser's Back, or Today when there is nothing to go back to
+  function back() {
+    if (typeof window.__KC_BACK__ === "function") return window.__KC_BACK__();
+    if (history.length > 1) history.back(); else go("/app/dashboard");
+  }
+  function updateBar(p, b) {
+    var deep = !isTabRoute(p) || typeof window.__KC_BACK__ === "function";
+    var btn = topbar.querySelector(".kc-back");
+    if (btn.hidden === deep) btn.hidden = !deep;
+    var t = titleFor(p, b), el = topbar.querySelector(".kc-title");
+    if (el.textContent !== t) el.textContent = t;
+    root.classList.toggle("kc-flow", typeof window.__KC_BACK__ === "function");
+  }
 
   function build() {
+    topbar = document.createElement("header");
+    topbar.id = "kc-topbar";
+    topbar.innerHTML = '<button type="button" class="kc-back" hidden aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1 class="kc-title"></h1>';
+    topbar.querySelector(".kc-back").addEventListener("click", function () { if (navigator.vibrate) navigator.vibrate(6); back() });
+    document.body.appendChild(topbar);
     // inside the KeenCares phone app, a way back to the shop (another address, so a real page load); the address is set after this script runs
     var SHOP = /KeenCaresApp/.test(navigator.userAgent) && window.__KC_SHOP_URL__;
     if (SHOP) MORE[MORE.length - 1].items.push([SHOP, "Open the shop", "দোকান খুলুন"]);
@@ -77,9 +119,14 @@
       g.items.forEach(function (i) { var a = link(i[0], "", "kc-item"); a.dataset.en = i[1]; a.dataset.bn = i[2]; grid.appendChild(a) });
       groups.appendChild(grid);
     });
+    var out = document.createElement("button");
+    out.type = "button"; out.className = "kc-item kc-out"; out.dataset.en = "Sign out"; out.dataset.bn = "সাইন আউট";
+    out.addEventListener("click", function () { fetch("/auth/session", { method: "DELETE", credentials: "include" }).finally(function () { location.href = "/app/login" }) });
+    groups.appendChild(out);
     document.body.appendChild(sheet);
     document.body.appendChild(tabbar);
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheet() });
+    window.addEventListener("popstate", function () { if (sheetEntry) { sheetEntry = false; hideSheet() } });
     // the keyboard is up: the bar would float over it
     document.addEventListener("focusin", function (e) { if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) root.classList.add("kc-typing") });
     document.addEventListener("focusout", function () { root.classList.remove("kc-typing") });
@@ -91,6 +138,7 @@
     root.classList.toggle("kc-shell", show);
     if (!show) return;
     var b = bn();
+    updateBar(p, b);
     var key = p + "|" + b;
     if (key === last) return;
     var routeChanged = last.split("|")[0] !== p;
@@ -111,7 +159,7 @@
       if (el.tagName === "A") el.classList.toggle("on", p.indexOf(el.getAttribute("href")) === 0);
     });
     if (routeChanged) {
-      closeSheet();
+      hideSheet();
       var main = document.querySelector("main");
       if (main) { main.classList.remove("kc-enter"); void main.offsetWidth; main.classList.add("kc-enter") }
     }
