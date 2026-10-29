@@ -7,6 +7,7 @@ import { AddProduct } from "../../components/add-product"
 import { ClearFilters, Empty, enterNext, Key, LoadError, PageHead, Pick, RowsSkeleton } from "../../components/kc"
 import { taka } from "../../lib/kc"
 import { useScanner } from "../../lib/scanner"
+import { ScanButton } from "../../components/scan-button"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
@@ -277,9 +278,12 @@ const PurchasesPage = () => {
               </Step>
 
               <Step n={2} title="What did you buy?" bn="কী কী এসেছে?">
-                <div className="relative max-w-[520px]">
+                <div className="relative flex max-w-[520px] items-center gap-2">
+                  <div className="min-w-0 flex-1">
                   <Input id="p-find" type="search" autoComplete="off" placeholder={t("Scan the barcode, or type the product's name", "বারকোড স্ক্যান করুন, অথবা পণ্যের নাম লিখুন")} aria-label={t("Add a product", "পণ্য যোগ করুন")} value={q} onChange={(e) => setQ(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter" && search.data?.items[0]) { e.preventDefault(); pick(search.data.items[0]) } }} />
+                  </div>
+                  <ScanButton onCode={(code) => setQ(code)} />
                   {q.trim().length >= 2 && (
                     <div className="absolute z-10 mt-1 max-h-72 w-full overflow-y-auto rounded-lg bg-ui-bg-base shadow-elevation-flyout">
                       {search.isLoading ? <Text size="small" className="px-3 py-2 text-ui-fg-muted"><T en="Searching" bn="খোঁজা হচ্ছে" /></Text>

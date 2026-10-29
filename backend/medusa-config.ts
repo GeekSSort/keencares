@@ -37,7 +37,7 @@ function keencaresAdminTheme() {
           "</head>",
           `<style id="kc-theme">${css}</style>
 <script id="kc-mobile-shell">${shell}</script>
-<script>window.__KC_LOGO__=${JSON.stringify(logo)};
+<script>window.__KC_LOGO__=${JSON.stringify(logo)};window.__KC_SHOP_URL__=${JSON.stringify(process.env.STOREFRONT_URL || "")};
 new MutationObserver(function(){var t=document.title;if(t.indexOf("Medusa")>-1)document.title=t.replace(/Welcome to Medusa/g,"Sign in").replace(/Medusa/g,"KeenCares Admin")}).observe(document.querySelector("title")||document.head,{subtree:true,childList:true,characterData:true});
 document.title="KeenCares Admin";
 /* Cashier logins see only the till. This only tidies the screen; the server refuses everything else (lib/roles.ts). */

@@ -44,6 +44,7 @@
   function link(href, html, cls) {
     var a = document.createElement("a");
     a.href = href; a.className = cls; a.innerHTML = html;
+    if (/^https?:/.test(href)) return a; // another address: a normal link
     a.addEventListener("click", function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); go(href) });
     return a;
   }
@@ -51,6 +52,9 @@
   function closeSheet() { sheet.classList.remove("open"); root.classList.remove("kc-sheet-open") }
 
   function build() {
+    // inside the KeenCares phone app, a way back to the shop (another address, so a real page load); the address is set after this script runs
+    var SHOP = /KeenCaresApp/.test(navigator.userAgent) && window.__KC_SHOP_URL__;
+    if (SHOP) MORE[MORE.length - 1].items.push([SHOP, "Open the shop", "দোকান খুলুন"]);
     tabbar = document.createElement("nav");
     tabbar.id = "kc-tabbar";
     TABS.forEach(function (t) {

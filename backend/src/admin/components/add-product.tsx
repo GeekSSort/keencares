@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { uploadImage } from "../lib/blog"
 import { enterNext, Key } from "./kc"
 import { taka } from "../lib/kc"
+import { ScanButton } from "./scan-button"
 import { T, useT } from "../lib/lang"
 import { sdk } from "../lib/sdk"
 
@@ -94,8 +95,11 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
           {/* Barcode first: scan the pack, the scanner's Enter moves on to the name */}
           <div className="space-y-1">
             <Label htmlFor="ap-barcode" size="small"><T en="Barcode: scan the pack" bn="বারকোড: প্যাকেট স্ক্যান করুন" /></Label>
-            <Input id="ap-barcode" autoFocus={!barcode} autoComplete="off" maxLength={64} placeholder={t("Scan now, or leave empty", "এখন স্ক্যান করুন, অথবা খালি রাখুন")} className="tabular-nums" value={f.barcode} onChange={(e) => setF({ ...f, barcode: e.target.value })}
-              />
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1"><Input id="ap-barcode" autoFocus={!barcode} autoComplete="off" maxLength={64} placeholder={t("Scan now, or leave empty", "এখন স্ক্যান করুন, অথবা খালি রাখুন")} className="tabular-nums" value={f.barcode} onChange={(e) => setF({ ...f, barcode: e.target.value })}
+                /></div>
+              <ScanButton onCode={(code) => { setF((x) => ({ ...x, barcode: code })); document.getElementById("ap-title")?.focus() }} />
+            </div>
             {owner && <Text size="xsmall" className="text-ui-fg-error">{t(`Already in the shop: ${owner}. Find it on the Inventory page instead.`, `দোকানে আগে থেকেই আছে: ${owner}। স্টক পাতায় খুঁজে নিন।`)}</Text>}
           </div>
           <div className="space-y-1"><Label htmlFor="ap-title" size="small"><T en="Name" bn="নাম" /></Label><Input id="ap-title" autoFocus={!!barcode} maxLength={200} placeholder="Vitamin C 1000 mg, 100 tablets" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></div>

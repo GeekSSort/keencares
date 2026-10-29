@@ -9,6 +9,7 @@ import { ClearFilters, Empty, LoadError, PageHead, Pager, Pick, Pills, RowsSkele
 import { taka } from "../../lib/kc"
 import { T, useT } from "../../lib/lang"
 import { useScanner } from "../../lib/scanner"
+import { ScanButton } from "../../components/scan-button"
 import { sdk } from "../../lib/sdk"
 
 type Status = "in" | "low" | "out" | "uncounted"
@@ -325,6 +326,7 @@ const StockPage = () => {
         <div className="w-full sm:w-[280px]"><Input autoFocus size="small" type="search" placeholder={t("Scan a barcode, or type a name", "বারকোড স্ক্যান করুন, অথবা নাম লিখুন")} aria-label={t("Search products", "পণ্য খুঁজুন")} value={q}
           onKeyDown={(e) => { if (e.key === "Enter" && looksScanned) setScanned(q.trim()) }} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
         <Link to="/inventory" className="txt-compact-small text-ui-fg-subtle outline-none hover:text-ui-fg-base focus-visible:shadow-borders-focus"><T en="Advanced settings" bn="আরও সেটিংস" /></Link>
+        <ScanButton onCode={(code) => { setQ(code); setPage(0); setScanned(code.trim()) }} />
         {scanner.supported && !scanner.on && <Button size="small" variant="secondary" onClick={scanner.connect}><T en="Connect scanner" bn="স্ক্যানার যুক্ত করুন" /></Button>}
         {!!offs.data?.items.length && <Button size="small" variant="secondary" aria-expanded={showOff} onClick={() => setShowOff(!showOff)}><T en="Written off" bn="বাদ দেওয়া মাল" /> · {taka(offs.data.loss)}</Button>}
         <Button size="small" onClick={() => setAdding("")}><T en="Add product" bn="পণ্য যোগ করুন" /></Button>

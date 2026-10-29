@@ -9,6 +9,7 @@ import { CashClosing } from "../../components/cash-closing"
 import { CounterDues } from "../../components/counter-dues"
 import { CounterReturn } from "../../components/counter-return"
 import { Empty, Key, LoadError, Pager } from "../../components/kc"
+import { ScanButton } from "../../components/scan-button"
 import { openPrint, taka } from "../../lib/kc"
 import { useScanner } from "../../lib/scanner"
 import { T, useT } from "../../lib/lang"
@@ -346,6 +347,7 @@ const CounterPage = () => {
                   className="txt-medium h-full min-w-0 flex-1 bg-transparent text-ui-fg-base outline-none placeholder:text-ui-fg-muted" />
               </label>
               {(search || typed) && <Button type="button" variant="secondary" className="h-12 rounded-xl px-4" onClick={backToGrid}><T en="Clear" bn="মুছুন" /></Button>}
+              <ScanButton className="h-12 shrink-0 rounded-xl px-4" onCode={scanned} />
               {scanner.supported && (scanner.on
                 ? <span role="status" className="txt-compact-small-plus flex h-12 items-center gap-2 rounded-xl bg-ui-tag-green-bg px-4 text-ui-tag-green-text"><span className="h-2 w-2 rounded-full bg-ui-tag-green-icon" /><T en="Scanner connected" bn="স্ক্যানার চালু" /></span>
                 : <Button type="button" variant="secondary" className="h-12 rounded-xl px-4" onClick={scanner.connect}><T en="Connect scanner" bn="স্ক্যানার যুক্ত করুন" /></Button>)}

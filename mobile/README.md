@@ -14,6 +14,18 @@ change to the storefront shows up in the app without a new release. Built with [
 - Haptics: a light tick on every tap and a stronger one when something goes in the bag. The site does this with
   `navigator.vibrate` (`app-shell/pwa.tsx`, `fly-to-cart.ts`); the app only has to hold the `VIBRATE` permission.
 
+## Staff: the admin in the same app
+One app, two logins. The shop's footer shows **Staff login** only inside this app (`storefront/.../app-shell/staff-link.tsx`,
+address `NEXT_PUBLIC_ADMIN_URL`, default `https://api.keencares.com/app`); it opens the admin in the same window, and the
+admin's More sheet has **Open the shop** to go back. The admin host must be in `allowNavigation`
+(`KC_ADMIN_URL`, default `https://api.keencares.com`). What a login may do is decided by the server, as on the website.
+- **Camera scanner:** `@capacitor-mlkit/barcode-scanning` (Google's code scanner; no camera permission prompt). The admin
+  shows a **Scan** button on the till, Inventory, Purchases and Add product only inside this app
+  (`backend/src/admin/lib/scanner.ts`, `components/scan-button.tsx`). A known barcode goes into the sale; an unknown one opens
+  "It is a new product". The first scan on a phone may download Google's scanner module once.
+- Plain http (the shop's server before it has a domain) needs `cleartext`, which `capacitor.config.js` turns on whenever
+  `KC_APP_URL` or `KC_ADMIN_URL` starts with `http://`.
+
 ## Build
 Needs Node 20+, JDK 21 and the Android SDK (`ANDROID_HOME`).
 
