@@ -108,6 +108,8 @@ const CounterPage = () => {
   const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches
   const focusScan = () => { if (!touch) scan.current?.focus() }
   const [step, setStep] = useState<0 | 1 | 2>(0)
+  const [review, setReview] = useState(false) // phones: the bag is a screen of its own, opened from the pay bar
+  const [menu, setMenu] = useState(false) // phones: Return / Dues / Close the day / totals sit behind the "…" button
   const [category, setCategory] = useState("")
   const [page, setPage] = useState(0)
   const [typed, setTyped] = useState("")
@@ -281,7 +283,7 @@ const CounterPage = () => {
     onError: (e: any) => { play("error"); toast.error(tt("Sale not completed", "বিক্রি হয়নি"), { description: e.message }) },
   })
   const nextCustomer = () => {
-    setLines([]); setReceived(""); setTrx(""); setDiscount(""); setPromo(null); setPhone(""); setPayment("cash"); setRest(null); setDone(null); setStep(0); backToGrid()
+    setLines([]); setReceived(""); setTrx(""); setDiscount(""); setPromo(null); setPhone(""); setPayment("cash"); setRest(null); setDone(null); setStep(0); setReview(false); backToGrid()
     if (flowEntry.current) { flowEntry.current = false; history.back() } // the payment screen's history entry
   }
   // Payment is a screen of its own: it gets a history entry, so the phone's Back button or swipe (and the top bar's arrow) go back to the
@@ -293,11 +295,19 @@ const CounterPage = () => {
   nextCustomerRef.current = nextCustomer
   const openPayment = () => { setStep(1); if (!flowEntry.current) { history.pushState({ kcFlow: 1 }, ""); flowEntry.current = true } }
   const leavePayment = () => { if (flowEntry.current) history.back(); else setStep(0) }
+  const reviewRef = useRef(review)
+  reviewRef.current = review
+  const openReview = () => { setReview(true); if (!flowEntry.current) { history.pushState({ kcFlow: 1 }, ""); flowEntry.current = true } }
+  const leaveReview = () => { if (flowEntry.current) history.back(); else setReview(false) }
   useEffect(() => {
     const onPop = () => {
       if (!flowEntry.current) return
       flowEntry.current = false
-      if (stepRef.current === 1) setStep(0); else if (stepRef.current === 2) nextCustomer()
+      if (stepRef.current === 1) {
+        setStep(0)
+        if (reviewRef.current) { history.pushState({ kcFlow: 1 }, ""); flowEntry.current = true } // back to the bag, which still needs its own entry
+      } else if (stepRef.current === 2) nextCustomer()
+      else if (reviewRef.current) setReview(false)
     }
     window.addEventListener("popstate", onPop)
     return () => window.removeEventListener("popstate", onPop)
@@ -305,10 +315,12 @@ const CounterPage = () => {
   // tell the phone shell (theme/mobile-shell.js) what the top bar says and where its arrow goes while a step is open
   useEffect(() => {
     const w = window as any
-    w.__KC_BACK__ = step === 0 ? null : () => (stepRef.current === 1 ? leavePayment() : nextCustomerRef.current())
-    w.__KC_TITLE__ = step === 1 ? tt("Payment", "পেমেন্ট") : step === 2 ? tt("Sale complete", "বিক্রি সম্পন্ন") : null
+    w.__KC_BACK__ = step === 0 && !review ? null : () => (stepRef.current === 1 ? leavePayment() : stepRef.current === 2 ? nextCustomerRef.current() : leaveReview())
+    w.__KC_TITLE__ = step === 1 ? tt("Payment", "পেমেন্ট") : step === 2 ? tt("Sale complete", "বিক্রি সম্পন্ন") : review ? tt("Bag", "ব্যাগ") : null
     return () => { w.__KC_BACK__ = null; w.__KC_TITLE__ = null }
-  }, [step])
+  }, [step, review])
+  // the last item taken out of the bag (or the sale put on hold) closes the bag screen
+  useEffect(() => { if (review && step === 0 && !lines.length) leaveReview() }, [lines.length])
   // put this sale aside and start an empty one; taking a held sale back swaps it with whatever is on the till now
   const holdErr = (e: any) => toast.error(tt("Could not hold the sale", "বিক্রি ধরে রাখা যায়নি"), { description: e.message })
   const refreshHeld = () => qc.invalidateQueries({ queryKey: ["kc-counter-held"] })
@@ -378,7 +390,7 @@ const CounterPage = () => {
   const items = grid.data?.items || []
   const picking = step === 0
   return (
-    <div className="kc-pos isolate flex flex-col gap-4">
+    <div className={`kc-pos isolate flex flex-col gap-4 ${picking && !review && lines.length ? "max-md:pb-24" : ""}`}>
       <AddProduct open={adding !== null} barcode={adding || ""} onClose={() => { setAdding(null); backToGrid() }}
         onAdded={(p) => { qc.invalidateQueries({ queryKey: ["kc-counter-items"] }); add({ variant_id: p.variant_id, product_id: p.product_id, title: p.title, variant_title: null, sku: null, barcode: adding || null, thumbnail: p.thumbnail, price: p.price, was: p.price, available: null }) }} />
       <CashClosing open={closing} onClose={() => setClosing(false)} />
@@ -386,19 +398,24 @@ const CounterPage = () => {
       <CounterReturn code={returning} onClose={() => { setReturning(""); backToGrid() }} />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* ---------- products (step 1) ---------- */}
-        <section className={`overflow-hidden rounded-xl bg-ui-bg-base shadow-elevation-card-rest ${picking ? "" : "pointer-events-none opacity-50 max-lg:hidden"}`} aria-hidden={!picking}>
+        <section className={`overflow-hidden rounded-xl bg-ui-bg-base shadow-elevation-card-rest ${picking ? "" : "pointer-events-none opacity-50 max-lg:hidden"} ${review ? "max-md:hidden" : ""}`} aria-hidden={!picking}>
           {/* scan box and categories stay at the top while the products scroll under them */}
           <div className="sticky top-0 z-10 space-y-2 bg-ui-bg-base px-3 pb-2 pt-3 shadow-[0_1px_0_var(--border-base)] md:space-y-3 md:px-5 md:pb-3 md:pt-4">
             <div className="flex items-center gap-x-6 gap-y-2 overflow-x-auto p-0.5 [scrollbar-width:none] md:flex-wrap md:justify-between md:overflow-visible md:p-0">
               <div className="flex shrink-0 items-center gap-2 md:shrink md:flex-wrap md:gap-3">
                 <h1 className="hidden whitespace-nowrap text-[22px] md:block font-semibold leading-none tracking-tight text-ui-fg-base"><T en="Counter sale" bn="কাউন্টার বিক্রি" /></h1>
+                <div className={menu ? "contents" : "hidden md:contents"}>
                 <Button size="small" variant="secondary" onClick={() => setReturning("?")}><T en="Return" bn="ফেরত" /> <span className="hidden md:inline-flex"><Key>F4</Key></span></Button>
                 <Button size="small" variant="secondary" onClick={() => setDues(true)}><T en="Dues" bn="বাকি" /></Button>
+                </div>
                 <Button size="small" variant="secondary" aria-pressed={sound} aria-label={tt("Till sounds", "কাউন্টারের শব্দ")} title={sound ? tt("Sounds on (tap to mute)", "শব্দ চালু (বন্ধ করতে চাপুন)") : tt("Sounds off (tap to turn on)", "শব্দ বন্ধ (চালু করতে চাপুন)")}
                   onClick={() => { const on = !sound; setSound(on); setSoundState(on); if (on) play("add") }}>{sound ? <BellAlertSolid /> : <BellAlert className="opacity-50" />}</Button>
+                <Button size="small" variant="secondary" className="md:hidden" aria-expanded={menu} aria-label={tt("More", "আরও")} onClick={() => setMenu(!menu)}>⋯</Button>
+                <div className={menu ? "contents" : "hidden md:contents"}>
                 <Button size="small" variant="secondary" onClick={() => setClosing(true)}><T en="Close the day" bn="দিন শেষ" /> <span className="hidden md:inline-flex"><Key>F10</Key></span></Button>
+                </div>
               </div>
-              <dl className="flex shrink-0 gap-1.5 tabular-nums md:shrink md:flex-wrap">
+              <dl className={`flex shrink-0 gap-1.5 tabular-nums md:shrink md:flex-wrap ${menu ? "" : "max-md:hidden"}`}>
                 {[{ label: tt("Today", "আজ"), value: s ? `${taka(s.total)} · ${s.count} ${tt(s.count === 1 ? "sale" : "sales", "টি বিক্রি")}` : "…", strong: true }, ...PAYMENTS.map((p) => ({ label: tt(p.label, p.bn), value: s ? taka(s.by_payment[p.key] || 0) : "…", strong: false })),
                   ...(s?.credit ? [{ label: tt("Sold on credit", "বাকিতে বিক্রি"), value: taka(s.credit), strong: false }] : []),
                   ...(s && Object.values(s.refunds || {}).some(Boolean) ? [{ label: tt("Refunds, already taken off", "ফেরত দেওয়া, বাদ দেওয়া হয়েছে"), value: taka(Object.values(s.refunds).reduce((a, b) => a + b, 0)), strong: false }] : [])].map((x) => (
@@ -510,7 +527,7 @@ const CounterPage = () => {
         </section>
 
         {/* ---------- the sale: one ticket, three steps ---------- */}
-        <section id="kc-sale" className="flex scroll-mt-3 flex-col overflow-hidden rounded-xl bg-ui-bg-base shadow-elevation-card-rest lg:sticky lg:top-3 lg:max-h-[calc(100dvh-88px)]">
+        <section id="kc-sale" className={`flex scroll-mt-3 flex-col overflow-hidden rounded-xl bg-ui-bg-base shadow-elevation-card-rest lg:sticky lg:top-3 lg:max-h-[calc(100dvh-88px)] ${picking && !review && lines.length ? "max-md:hidden" : ""}`}>
           <ol className="flex items-center gap-1 bg-[#10201A] p-2" aria-label={tt("Steps", "ধাপ")}>
             {STEPS.map((label, i) => (
               <li key={label} aria-current={i === step ? "step" : undefined}
@@ -523,7 +540,7 @@ const CounterPage = () => {
 
           {/* the items stay listed through steps 1 and 2, so the cashier can read the sale back to the customer */}
           {step < 2 && (
-            <div className={`divide-y divide-dashed divide-ui-border-base overflow-y-auto px-5 ${picking ? "min-h-28 flex-1" : "max-h-28 flex-none"}`}>
+            <div className={`divide-y divide-dashed divide-ui-border-base overflow-y-auto px-5 ${picking ? "min-h-28 flex-1" : "max-h-28 flex-none"} ${step === 1 ? "max-md:hidden" : ""}`}>
               {!lines.length && (
                 <div className="flex flex-col items-center gap-2 py-10 text-center">
                   <span className="flex h-12 w-12 items-center justify-center rounded-full bg-ui-bg-subtle text-ui-fg-muted"><ShoppingCart /></span>
@@ -621,11 +638,18 @@ const CounterPage = () => {
               </div>
               {cash ? (
                 <div className="space-y-2">
+                  {/* phones: the usual case in one tap. The exact amount is paid and the sale is done */}
+                  {!received && (
+                    <button type="button" disabled={blocked} onClick={() => sell.mutate()}
+                      className={`flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#00873F] text-[17px] font-semibold tabular-nums text-white hover:bg-[#006E33] disabled:bg-ui-bg-disabled disabled:text-ui-fg-disabled max-md:mb-2 md:hidden ${tap}`}>
+                      <T en="Exact" bn="ঠিক টাকা" /> {taka(payable)} · <T en="done" bn="সম্পন্ন" />
+                    </button>
+                  )}
                   <Label htmlFor="c-received" size="small"><T en="Cash received" bn="নগদ পেলাম" /></Label>
                   <input id="c-received" type="number" min={0} inputMode="numeric" autoFocus={!touch} value={received} onChange={(e) => setReceived(e.target.value)} placeholder={String(payable)}
                     className="h-14 w-full rounded-xl bg-ui-bg-field px-4 text-[24px] font-semibold tabular-nums text-ui-fg-base shadow-borders-base outline-none transition-shadow [appearance:textfield] placeholder:font-normal placeholder:text-ui-fg-disabled focus:shadow-borders-interactive-with-active [&::-webkit-inner-spin-button]:appearance-none" />
                   <div className="flex flex-wrap gap-1.5">
-                    {quick.map((n) => <button key={n} type="button" onClick={() => setReceived(String(n))} className={`txt-compact-small-plus h-9 rounded-full bg-ui-bg-subtle px-3.5 tabular-nums text-ui-fg-base hover:bg-ui-bg-subtle-hover ${tap}`}>{n === payable ? tt("Exact", "ঠিক ঠিক") : taka(n)}</button>)}
+                    {quick.map((n) => <button key={n} type="button" onClick={() => setReceived(String(n))} className={`txt-compact-small-plus h-9 rounded-full bg-ui-bg-subtle px-3.5 tabular-nums text-ui-fg-base hover:bg-ui-bg-subtle-hover ${tap} ${n === payable && !received ? "max-md:hidden" : ""}`}>{n === payable ? tt("Exact", "ঠিক ঠিক") : taka(n)}</button>)}
                   </div>
                   {!!received && (
                     <div className={`flex items-center justify-between rounded-xl px-4 py-3 tabular-nums ${change < 0 ? (rest ? "bg-ui-bg-subtle" : "bg-ui-tag-red-bg") : "bg-[#BDEB3B] text-[#10201A]"}`}>
@@ -713,20 +737,22 @@ const CounterPage = () => {
       </div>
 
       {/* On a phone the sale sits below the whole product grid. This bar keeps the total in reach: tap the total to review the sale, or Pay. */}
-      {picking && !!lines.length && (
-        <div className="kc-pay-bar fixed inset-x-3 bottom-3 z-20 flex h-14 items-stretch overflow-hidden rounded-xl bg-[#00873F] text-white shadow-elevation-flyout lg:hidden">
-          <button type="button" onClick={() => document.getElementById("kc-sale")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+      {picking && !review && !!lines.length && (
+        <div className="kc-pay-bar fixed inset-x-0 bottom-0 z-20 border-t border-ui-border-base bg-ui-bg-base px-3 pb-3 pt-2 lg:hidden">
+        <div className="flex h-14 items-stretch overflow-hidden rounded-xl bg-[#00873F] text-white shadow-elevation-flyout">
+          <button type="button" onClick={() => { if (window.matchMedia("(max-width: 767px)").matches) openReview(); else document.getElementById("kc-sale")?.scrollIntoView({ behavior: "smooth", block: "start" }) }}
             className={`txt-compact-medium-plus flex flex-1 flex-col items-start justify-center px-5 text-left tabular-nums ${tap}`}>
             <span className="text-[18px] font-semibold leading-none">{taka(total)}</span>
             <span className="mt-1 text-[12px] opacity-80">{units} {tt(units === 1 ? "item" : "items", "টি পণ্য")} · <T en="Review" bn="দেখুন" /></span>
           </button>
-          <button type="button" onClick={() => { openPayment(); window.setTimeout(() => document.getElementById("kc-sale")?.scrollIntoView({ block: "start" }), 0) }}
+          <button type="button" onClick={() => { openPayment(); if (!window.matchMedia("(max-width: 767px)").matches) window.setTimeout(() => document.getElementById("kc-sale")?.scrollIntoView({ block: "start" }), 0) }}
             className={`flex items-center gap-1.5 bg-[#10201A] px-6 text-[16px] font-semibold ${tap}`}><T en="Pay" bn="টাকা নিন" /> <ArrowRightMini /></button>
+        </div>
         </div>
       )}
 
       {!!s?.recent.length && (
-        <Container className="divide-y p-0">
+        <Container className={`divide-y p-0 ${review ? "max-md:hidden" : ""}`}>
           <div className="px-5 py-3"><Text size="small" weight="plus"><T en="Today's counter sales" bn="আজকের কাউন্টার বিক্রি" /></Text></div>
           {s.recent.map((o) => fixing?.id === o.id ? (
             <form key={o.id} className="flex flex-wrap items-center gap-2 bg-ui-bg-subtle px-5 py-2.5" onSubmit={(e) => { e.preventDefault(); fix.mutate() }} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setFixing(null) } }}>
