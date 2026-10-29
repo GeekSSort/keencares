@@ -270,11 +270,14 @@ div:has(> div > .kc-login) > :nth-child(2) { display: none !important; }
   /* the More sheet slides up from the bar */
   html.kc-shell:not(.kc-cashier) #kc-sheet { display: block; position: fixed; inset: 0; z-index: 39; pointer-events: none; }
   #kc-sheet .kc-scrim { position: absolute; inset: 0; background: rgba(10, 17, 13, .5); opacity: 0; transition: opacity .2s ease; }
+  /* a modal bottom sheet: it sits on the tab bar, has a grab handle, its own header and search, a scrolling list and a footer that stays in view */
   #kc-sheet .kc-panel {
-    position: absolute; left: 0; right: 0; bottom: 0; max-height: 82dvh; overflow-y: auto; overscroll-behavior: contain;
-    padding: 8px 16px calc(88px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: #fff;
-    transform: translateY(100%); transition: transform .26s cubic-bezier(.2, .8, .2, 1);
+    position: absolute; left: 0; right: 0; bottom: calc(61px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; overflow: hidden;
+    max-height: calc(88dvh - 61px - env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: #fff;
+    transform: translateY(calc(100% + 80px)); transition: transform .26s cubic-bezier(.2, .8, .2, 1);
   }
+  html.kc-typing #kc-sheet .kc-panel { bottom: 0; max-height: 72dvh; }
+  #kc-sheet [hidden] { display: none !important; }
   html.kc-shell:not(.kc-cashier) #kc-sheet.open { pointer-events: auto; }
   /* while the sheet is open, More is the tab that is on */
   html.kc-sheet-open #kc-tabbar .kc-tab.on:not([data-tab="more"]) { color: #5b6b63; }
@@ -283,16 +286,36 @@ div:has(> div > .kc-login) > :nth-child(2) { display: none !important; }
   html.kc-sheet-open #kc-tabbar [data-tab="more"] .kc-ico { background: #BDEB3B; color: #10201A; }
   #kc-sheet.open .kc-scrim { opacity: 1; }
   #kc-sheet.open .kc-panel { transform: none; }
-  #kc-sheet .kc-grab { width: 40px; height: 4px; border-radius: 2px; background: rgba(16, 32, 26, .18); margin: 0 auto 12px; }
+  #kc-sheet .kc-top { flex: none; padding: 8px 16px 10px; touch-action: none; }
+  #kc-sheet .kc-grab { width: 40px; height: 4px; border-radius: 2px; background: rgba(16, 32, 26, .2); margin: 0 auto 10px; }
+  #kc-sheet .kc-head { display: flex; align-items: center; gap: 8px; }
+  #kc-sheet .kc-who { flex: 1; min-width: 0; }
+  #kc-sheet .kc-sheet-title { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.2; color: #10201A; }
+  #kc-sheet .kc-email { margin: 2px 0 0; font-size: 13px; color: #5b6b63; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #kc-sheet .kc-x { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #F3F6F1; color: #10201A; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  #kc-sheet .kc-x svg { width: 20px; height: 20px; }
+  #kc-sheet .kc-find { display: flex; align-items: center; gap: 8px; margin-top: 10px; height: 48px; padding: 0 14px; border-radius: 14px; background: #F3F6F1; color: #5b6b63; }
+  #kc-sheet .kc-find svg { width: 20px; height: 20px; flex: none; }
+  #kc-sheet .kc-q { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: 16px; font-family: inherit; color: #10201A; }
+  #kc-sheet .kc-groups { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 8px; }
   #kc-sheet .kc-gh { margin: 14px 4px 8px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5b6b63; }
+  #kc-sheet .kc-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+  #kc-sheet .kc-chip { flex: none; display: flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 99px; background: #F3F6F1; color: #10201A; font-size: 14px; font-weight: 600; text-decoration: none; }
   #kc-sheet .kc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   #kc-sheet .kc-item {
-    display: flex; align-items: center; min-height: 48px; padding: 10px 14px; border-radius: 14px; background: #F3F6F1; color: #10201A;
+    display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 12px; border-radius: 14px; background: #F3F6F1; color: #10201A;
     font-size: 15px; font-weight: 600; text-decoration: none; transition: transform .12s ease, background-color .15s ease;
   }
-  #kc-sheet .kc-item:active { transform: scale(.97); }
+  #kc-sheet .kc-item:active, #kc-sheet .kc-chip:active { transform: scale(.97); }
   #kc-sheet .kc-item.on { background: #BDEB3B; }
-  #kc-sheet .kc-out { width: 100%; margin-top: 16px; border: 0; justify-content: center; background: transparent; color: #A32D2D; cursor: pointer; font-family: inherit; }
+  #kc-sheet .kc-ii { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: #00873F; }
+  #kc-sheet .kc-item.on .kc-ii { color: #10201A; }
+  #kc-sheet .kc-it { min-width: 0; line-height: 1.2; }
+  #kc-sheet .kc-none { margin: 24px 4px; text-align: center; font-size: 15px; color: #5b6b63; }
+  #kc-sheet .kc-foot { flex: none; display: flex; gap: 8px; padding: 10px 16px 12px; border-top: 1px solid rgba(16, 32, 26, .1); }
+  #kc-sheet .kc-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 0; border-radius: 14px; background: #F3F6F1; color: #10201A; font-size: 15px; font-weight: 600; font-family: inherit; text-decoration: none; cursor: pointer; }
+  #kc-sheet .kc-btn .kc-ii { width: 20px; }
+  #kc-sheet .kc-out { background: transparent; color: #A32D2D; box-shadow: inset 0 0 0 1px rgba(163, 45, 45, .35); }
   html.kc-sheet-open #medusa main { overflow: hidden; }
 
   /* the till's "Go to payment" bar sits above the tab bar */
@@ -309,9 +332,16 @@ div:has(> div > .kc-login) > :nth-child(2) { display: none !important; }
   html.dark.kc-shell:not(.kc-cashier) #kc-tabbar .kc-tab { color: #a1a1aa; }
   html.dark.kc-shell:not(.kc-cashier) #kc-tabbar .kc-tab.on { color: #BDEB3B; }
   html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-panel { background: #1c1c1c; }
-  html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-item { background: #2a2a2a; color: #f4f4f5; }
+  html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-item, html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-chip, html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-x,
+  html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-find, html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-btn:not(.kc-out) { background: #2a2a2a; color: #f4f4f5; }
   html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-item.on { background: #BDEB3B; color: #10201A; }
-  html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-gh { color: #a1a1aa; }
+  html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-ii { color: #BDEB3B; }
+  html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-item.on .kc-ii { color: #10201A; }
+  html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-gh, html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-email, html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-none { color: #a1a1aa; }
+  html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-sheet-title, html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-q { color: #f4f4f5; }
+  html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-foot { border-top-color: rgba(255, 255, 255, .1); }
+  html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-grab { background: rgba(255, 255, 255, .25); }
+  html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-out { color: #f09595; box-shadow: inset 0 0 0 1px rgba(240, 149, 149, .4); }
 }
 
 /* ---------- phones only (under 768px): shared rules and list pages. Nothing here applies on a computer. ---------- */
