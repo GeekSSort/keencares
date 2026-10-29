@@ -272,7 +272,9 @@ const DashboardPage = () => {
       <form className="flex flex-wrap items-center justify-end gap-2" onSubmit={(e) => { e.preventDefault(); const m = new FormData(e.currentTarget).get("month"); window.open(`${import.meta.env.VITE_BACKEND_URL || ""}/admin/kc/report?month=${m}`, "_blank", "noopener") }}>
         <label htmlFor="report-month" className="txt-compact-small text-ui-fg-subtle"><T en="Month report" bn="মাসের হিসাব" /></label>
         <input id="report-month" name="month" type="month" defaultValue={thisMonth} max={thisMonth} required className="txt-compact-small h-8 rounded-md bg-ui-bg-field px-2 text-ui-fg-base shadow-borders-base outline-none focus:shadow-borders-interactive-with-active" />
-        <Button size="small" variant="secondary" type="submit"><T en="Download" bn="ডাউনলোড" /></Button>
+        <Button size="small" variant="secondary" type="submit"><T en="Download Excel" bn="এক্সেল ডাউনলোড" /></Button>
+        {/* the same figures as one plain CSV, for people who want raw rows */}
+        <Button size="small" variant="transparent" type="button" onClick={() => window.open(`${import.meta.env.VITE_BACKEND_URL || ""}/admin/kc/report?month=${(document.getElementById("report-month") as HTMLInputElement).value}&format=csv`, "_blank", "noopener")}>CSV</Button>
         {/* a running cost can be written down from here without hunting for the Expenses page */}
         <Button size="small" asChild><Link to="/expenses?add=1"><PlusMini /><T en="Add expense" bn="খরচ যোগ করুন" /></Link></Button>
       </form>

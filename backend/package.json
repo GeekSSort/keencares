@@ -32,6 +32,7 @@
     "@medusajs/cli": "2.22.1",
     "@medusajs/framework": "2.22.1",
     "@medusajs/medusa": "2.22.1",
+    "exceljs": "^4.4.0",
     "leaflet": "^1.9.4",
     "marked": "^18",
     "multer": "^2.5.0",
