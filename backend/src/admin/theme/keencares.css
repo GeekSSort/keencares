@@ -346,6 +346,17 @@ div:has(> div > .kc-login) > :nth-child(2) { display: none !important; }
 
 /* ---------- phones only (under 768px): shared rules and list pages. Nothing here applies on a computer. ---------- */
 @media (max-width: 767px) {
+  /* an action bar that stays in view above the tab bar while a long form scrolls (Courier settings) */
+  .kc-sticky-act { position: sticky; bottom: calc(61px + env(safe-area-inset-bottom)); z-index: 5; }
+  html.kc-typing .kc-sticky-act { bottom: 0; }
+  /* add / change forms on a list page (Discount codes): fields fill the width, the choices share it, and the main button is big */
+  .kc-form { align-items: stretch !important; }
+  .kc-form > div, .kc-form > button { width: 100%; }
+  .kc-form input:not([type="number"]):not([type="checkbox"]):not([type="radio"]) { width: 100% !important; }
+  .kc-form [role="radiogroup"] { display: flex; width: 100%; }
+  .kc-form [role="radio"] { flex: 1; min-height: 40px; }
+  .kc-form > button { min-height: 44px; }
+  .kc-form > button[type="submit"] { height: 48px; }
   /* a little less side padding on the shop's own pages */
   html.kc-shell #medusa main .px-6 { padding-left: 16px; padding-right: 16px; }
   /* thumb-sized targets */
