@@ -82,3 +82,12 @@ export const OfflineSalesBody = z.object({
   })).min(1).max(50),
 })
 export type OfflineSalesBodyType = z.infer<typeof OfflineSalesBody>
+
+// a sale put aside at the till: the lines as they were, so it can be taken back as it was
+export const HeldBody = z.object({
+  lines: z.array(z.object({ variant_id: z.string().min(1), quantity: z.number().int().min(1).max(999) }).passthrough()).min(1).max(100),
+  phone: z.string().max(20).default(""),
+  discount: z.string().max(10).default(""),
+  promo: z.object({ code: z.string().max(40), taka: z.number() }).nullish(),
+})
+export type HeldBodyType = z.infer<typeof HeldBody>

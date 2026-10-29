@@ -1,5 +1,5 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { ArrowRightMini, CashSolid, Check, Clock, CreditCard, MagnifyingGlass, Minus, Phone, Plus, ShoppingCart, Trash } from "@medusajs/icons"
+import { ArrowRightMini, CashSolid, Check, Clock, CreditCard, GridLayout, ListBullet, MagnifyingGlass, Minus, Phone, Plus, ShoppingCart, Trash } from "@medusajs/icons"
 import { Badge, Button, Container, Input, Label, Skeleton, Text, toast } from "@medusajs/ui"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
@@ -28,8 +28,12 @@ const PAYMENTS = [{ key: "cash", label: "Cash", bn: "নগদ" }, { key: "bkash
 // ...plus selling on credit: the customer takes the goods and pays later (collected under "Dues")
 const SALE_PAYMENTS = [...PAYMENTS, { key: "due", label: "Credit", bn: "বাকি" }] as const
 type Payment = (typeof SALE_PAYMENTS)[number]["key"]
-type Held = { at: number; lines: Line[]; phone: string; discount: string; promo?: { code: string; taka: number } | null }
+type Held = { id: string; at: number; lines: Line[]; phone: string; discount: string; promo?: { code: string; taka: number } | null }
+// sales held on this computer before they were kept on the server: sent up once, then forgotten
 const HELD_KEY = "kc-held-sales"
+const RECENT_KEY = "kc-recent-items" // the last products sold on this till, for the "Recent" tab
+const VIEW_KEY = "kc-counter-view"
+const readRecent = (): string[] => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]") } catch { return [] } }
 const readHeld = (): Held[] => { try { return JSON.parse(localStorage.getItem(HELD_KEY) || "[]") } catch { return [] } }
 /**
  * Product photos come with different amounts of white space around the product, so a tube looks tiny next to a box.
@@ -63,6 +67,17 @@ function Photo({ src }: { src: string }) {
     } catch { /* tainted canvas: leave the photo as it is */ }
   }
   return <img src={src} alt="" loading="lazy" crossOrigin="anonymous" onLoad={(e) => measure(e.currentTarget)} style={{ transform }} className="h-full w-full object-contain mix-blend-multiply" />
+}
+
+/** How many are on the shelf, as a solid coloured pill: green is fine, amber is running out, red is gone. Quiet text when not counted yet. */
+function StockPill({ available }: { available: number | null }) {
+  if (available === null) return <span className="txt-compact-xsmall whitespace-nowrap text-ui-fg-muted"><T en="Not counted" bn="গোনা হয়নি" /></span>
+  const tone = available <= 0 ? "bg-[#D92D20] text-white" : available <= LOW ? "bg-[#F5A524] text-[#10201A]" : "bg-[#00873F] text-white"
+  return (
+    <span className={`txt-compact-small-plus inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 tabular-nums shadow-sm ${tone}`}>
+      {available <= 0 ? <T en="Out of stock" bn="স্টক শেষ" /> : available <= LOW ? <T en={`Only ${available} left`} bn={`মাত্র ${available}টি বাকি`} /> : <T en={`${available} in stock`} bn={`${available}টি আছে`} />}
+    </span>
+  )
 }
 
 const STEPS = ["Products", "Payment", "Done"] as const
@@ -108,9 +123,12 @@ const CounterPage = () => {
   const [closing, setClosing] = useState(false) // the "Close the day" drawer
   const [dues, setDues] = useState(false) // the "who owes the shop" drawer
   const [rest, setRest] = useState<Exclude<Payment, "cash"> | null>(null) // cash did not cover it: how the rest is paid
-  // sales put aside while the customer fetches something, so the next one can be served; kept on this computer
-  const [held, setHeld] = useState<Held[]>(readHeld)
-  const saveHeld = (next: Held[]) => { setHeld(next); try { localStorage.setItem(HELD_KEY, JSON.stringify(next)) } catch { /* private mode: held for this visit only */ } }
+  // sales put aside while the customer fetches something, so the next one can be served; kept on the server, so every till sees them
+  const heldQ = useQuery({ queryKey: ["kc-counter-held"], queryFn: () => sdk.client.fetch<{ held: Held[] }>("/admin/kc/counter/held").then((r) => r.held), refetchInterval: 30_000 })
+  const held = heldQ.data || []
+  const putAside = (h: { lines: Line[]; phone: string; discount: string; promo?: Held["promo"] }) => sdk.client.fetch("/admin/kc/counter/held", { method: "POST", body: h })
+  const [recent, setRecent] = useState<string[]>(readRecent)
+  const [view, setView] = useState<"grid" | "list">(() => { try { return localStorage.getItem(VIEW_KEY) === "list" ? "list" : "grid" } catch { return "grid" } })
   const [adding, setAdding] = useState<string | null>(null) // a new product being added from an unknown barcode
   const owner = !document.documentElement.classList.contains("kc-cashier")
 
@@ -120,20 +138,26 @@ const CounterPage = () => {
     queryFn: () => sdk.admin.productCategory.list({ limit: 100, fields: "id,name,rank,parent_category_id" } as any),
   })
   const grid = useQuery({
-    queryKey: ["kc-counter-items", category, page, search],
+    queryKey: ["kc-counter-items", category, page, search, category === "recent" ? recent.join(",") : ""],
     queryFn: () => sdk.client.fetch<{ items: Item[]; count?: number }>("/admin/kc/counter/items", {
-      query: search ? { q: search } : { category_id: category || undefined, offset: page * PAGE, limit: PAGE },
+      query: search ? { q: search } : category === "recent" ? { ids: recent.join(",") } : { category_id: category || undefined, offset: page * PAGE, limit: PAGE },
     }),
     placeholderData: keepPreviousData,
   })
   useEffect(() => { if (step === 0) scan.current?.focus() }, [step])
-  const tabs = [{ key: "", label: tt("All", "সব") }, ...((cats.data?.product_categories || []) as any[]).filter((c) => !c.parent_category_id).map((c) => ({ key: c.id as string, label: c.name as string }))]
+  useEffect(() => {
+    const old = readHeld()
+    if (!old.length) return
+    Promise.all(old.map((h) => putAside(h))).then(() => { try { localStorage.removeItem(HELD_KEY) } catch { /* nothing to clear */ } qc.invalidateQueries({ queryKey: ["kc-counter-held"] }) }, () => { /* offline: tried again on the next visit */ })
+  }, [])
+  const tabs = [{ key: "", label: tt("All", "সব") }, ...(recent.length ? [{ key: "recent", label: tt("Recent", "সাম্প্রতিক") }] : []), ...((cats.data?.product_categories || []) as any[]).filter((c) => !c.parent_category_id).map((c) => ({ key: c.id as string, label: c.name as string }))]
 
   const add = (item: Item) => {
     if (item.available !== null && item.available <= 0) return toast.error(tt("Out of stock", "স্টক শেষ"), { description: item.title })
     // never more than what is on the shelf (checked here, not inside the updater, so the message shows once)
     const max = item.available ?? Infinity
     if ((lines.find((l) => l.variant_id === item.variant_id)?.quantity || 0) >= max) return toast.error(tt(`Only ${max} in stock`, `স্টকে মাত্র ${max}টি আছে`), { description: item.title, id: `max-${item.variant_id}` })
+    setRecent((r) => { const next = [item.variant_id, ...r.filter((x) => x !== item.variant_id)].slice(0, 12); try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)) } catch { /* kept for this visit only */ } return next })
     setLines((ls) => {
       const at = ls.findIndex((l) => l.variant_id === item.variant_id)
       if (at < 0) return [...ls, { ...item, quantity: 1 }]
@@ -250,11 +274,19 @@ const CounterPage = () => {
     setLines([]); setReceived(""); setTrx(""); setDiscount(""); setPromo(null); setPhone(""); setPayment("cash"); setRest(null); setDone(null); setStep(0); backToGrid()
   }
   // put this sale aside and start an empty one; taking a held sale back swaps it with whatever is on the till now
-  const hold = () => { if (!lines.length) return; saveHeld([...held, { at: Date.now(), lines, phone, discount, promo }]); setLines([]); setPhone(""); setDiscount(""); setPromo(null); backToGrid() }
-  const resume = (h: Held) => {
-    saveHeld([...held.filter((x) => x.at !== h.at), ...(lines.length ? [{ at: Date.now(), lines, phone, discount, promo }] : [])])
-    setLines(h.lines); setPhone(h.phone); setDiscount(h.discount); setPromo(h.promo || null); backToGrid()
+  const holdErr = (e: any) => toast.error(tt("Could not hold the sale", "বিক্রি ধরে রাখা যায়নি"), { description: e.message })
+  const refreshHeld = () => qc.invalidateQueries({ queryKey: ["kc-counter-held"] })
+  const hold = () => {
+    if (!lines.length) return
+    putAside({ lines, phone, discount, promo }).then(() => { setLines([]); setPhone(""); setDiscount(""); setPromo(null); refreshHeld(); backToGrid() }, holdErr)
   }
+  const resume = (h: Held) => {
+    // the sale on the till now (if any) takes the place of the one taken back
+    ;(lines.length ? putAside({ lines, phone, discount, promo }) : Promise.resolve()).then(() => sdk.client.fetch(`/admin/kc/counter/held/${h.id}`, { method: "DELETE" })).then(() => {
+      setLines(h.lines); setPhone(h.phone); setDiscount(h.discount); setPromo(h.promo || null); refreshHeld(); backToGrid()
+    }, holdErr)
+  }
+  const dropHeld = (h: Held) => sdk.client.fetch(`/admin/kc/counter/held/${h.id}`, { method: "DELETE" }).then(refreshHeld, holdErr)
   const setQty = (id: string, quantity: number) =>
     setLines((ls) => ls.flatMap((l) => (l.variant_id !== id ? [l] : quantity < 1 ? [] : [{ ...l, quantity: Math.min(quantity, l.available ?? 999) }])))
   // what stops the payment from being confirmed (the same rule for the button, Enter and F2)
@@ -322,17 +354,17 @@ const CounterPage = () => {
           {/* scan box and categories stay at the top while the products scroll under them */}
           <div className="sticky top-0 z-10 space-y-3 bg-ui-bg-base px-5 pb-3 pt-4 shadow-[0_1px_0_var(--border-base)]">
             <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-              <div className="flex items-center gap-3">
-                <h1 className="text-[22px] font-semibold leading-none tracking-tight text-ui-fg-base"><T en="Counter sale" bn="কাউন্টার বিক্রি" /></h1>
-                <Button size="small" variant="secondary" onClick={() => setReturning("?")}><T en="Return" bn="ফেরত" /> <Key>F4</Key></Button>
+              <div className="flex flex-wrap items-center gap-3">
+                <h1 className="whitespace-nowrap text-[22px] font-semibold leading-none tracking-tight text-ui-fg-base"><T en="Counter sale" bn="কাউন্টার বিক্রি" /></h1>
+                <Button size="small" variant="secondary" onClick={() => setReturning("?")}><T en="Return" bn="ফেরত" /> <span className="hidden md:inline-flex"><Key>F4</Key></span></Button>
                 <Button size="small" variant="secondary" onClick={() => setDues(true)}><T en="Dues" bn="বাকি" /></Button>
-                <Button size="small" variant="secondary" onClick={() => setClosing(true)}><T en="Close the day" bn="দিন শেষ" /> <Key>F10</Key></Button>
+                <Button size="small" variant="secondary" onClick={() => setClosing(true)}><T en="Close the day" bn="দিন শেষ" /> <span className="hidden md:inline-flex"><Key>F10</Key></span></Button>
               </div>
-              <dl className="flex flex-wrap gap-1.5 tabular-nums">
+              <dl className="flex gap-1.5 overflow-x-auto tabular-nums [scrollbar-width:none] sm:flex-wrap">
                 {[{ label: tt("Today", "আজ"), value: s ? `${taka(s.total)} · ${s.count} ${tt(s.count === 1 ? "sale" : "sales", "টি বিক্রি")}` : "…", strong: true }, ...PAYMENTS.map((p) => ({ label: tt(p.label, p.bn), value: s ? taka(s.by_payment[p.key] || 0) : "…", strong: false })),
                   ...(s?.credit ? [{ label: tt("Sold on credit", "বাকিতে বিক্রি"), value: taka(s.credit), strong: false }] : []),
                   ...(s && Object.values(s.refunds || {}).some(Boolean) ? [{ label: tt("Refunds, already taken off", "ফেরত দেওয়া, বাদ দেওয়া হয়েছে"), value: taka(Object.values(s.refunds).reduce((a, b) => a + b, 0)), strong: false }] : [])].map((x) => (
-                  <div key={x.label} className={`flex items-baseline gap-1.5 rounded-full px-3 py-1 ${x.strong ? "bg-[#BDEB3B] text-[#10201A]" : "bg-ui-bg-subtle text-ui-fg-base"}`}>
+                  <div key={x.label} className={`flex shrink-0 items-baseline gap-1.5 whitespace-nowrap rounded-full px-3 py-1 ${x.strong ? "bg-[#BDEB3B] text-[#10201A]" : "bg-ui-bg-subtle text-ui-fg-base"}`}>
                     <dt className="txt-compact-xsmall opacity-70">{x.label}</dt>
                     <dd className="txt-compact-small-plus">{x.value}</dd>
                   </div>
@@ -341,7 +373,7 @@ const CounterPage = () => {
             </div>
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) scanned(typed.trim()); else if (lines.length) setStep(1) }}
               onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); document.querySelector<HTMLButtonElement>("#kc-tiles button:not([disabled])")?.focus() } }}>
-              <label className="flex h-12 flex-1 items-center gap-3 rounded-xl bg-ui-bg-field px-4 shadow-borders-base transition-shadow focus-within:shadow-borders-interactive-with-active">
+              <label className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-xl bg-ui-bg-field px-4 shadow-borders-base transition-shadow focus-within:shadow-borders-interactive-with-active">
                 <MagnifyingGlass className="shrink-0 text-ui-fg-muted" />
                 <input ref={scan} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={tt("Scan a product or a receipt, or type a name and press Enter", "পণ্য বা রসিদ স্ক্যান করুন, অথবা নাম লিখে Enter চাপুন")} aria-label={tt("Scan a product or a receipt, or search for a product", "পণ্য বা রসিদ স্ক্যান করুন, অথবা পণ্য খুঁজুন")} autoComplete="off" tabIndex={picking ? 0 : -1}
                   className="txt-medium h-full min-w-0 flex-1 bg-transparent text-ui-fg-base outline-none placeholder:text-ui-fg-muted" />
@@ -349,9 +381,11 @@ const CounterPage = () => {
               {(search || typed) && <Button type="button" variant="secondary" className="h-12 rounded-xl px-4" onClick={backToGrid}><T en="Clear" bn="মুছুন" /></Button>}
               <ScanButton className="h-12 shrink-0 rounded-xl px-4" onCode={scanned} />
               {scanner.supported && (scanner.on
-                ? <span role="status" className="txt-compact-small-plus flex h-12 items-center gap-2 rounded-xl bg-ui-tag-green-bg px-4 text-ui-tag-green-text"><span className="h-2 w-2 rounded-full bg-ui-tag-green-icon" /><T en="Scanner connected" bn="স্ক্যানার চালু" /></span>
-                : <Button type="button" variant="secondary" className="h-12 rounded-xl px-4" onClick={scanner.connect}><T en="Connect scanner" bn="স্ক্যানার যুক্ত করুন" /></Button>)}
+                ? <span role="status" className="txt-compact-small-plus flex h-12 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-ui-tag-green-bg px-4 text-ui-tag-green-text"><span className="h-2 w-2 rounded-full bg-ui-tag-green-icon" /><T en="Scanner connected" bn="স্ক্যানার চালু" /></span>
+                : <Button type="button" variant="secondary" className="h-12 shrink-0 whitespace-nowrap rounded-xl px-4" onClick={scanner.connect}><span className="sm:hidden"><T en="Scanner" bn="স্ক্যানার" /></span><span className="hidden sm:inline"><T en="Connect scanner" bn="স্ক্যানার যুক্ত করুন" /></span></Button>)}
             </form>
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1">
             {unknown ? (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-ui-tag-orange-bg px-4 py-3">
                 <div>
@@ -366,7 +400,7 @@ const CounterPage = () => {
             ) : search ? (
               <Text size="small" className="text-ui-fg-subtle">{tt(`Results for "${search}"`, `“${search}” খুঁজে যা পাওয়া গেছে`)}</Text>
             ) : (
-              <div role="tablist" aria-label={tt("Category", "ক্যাটাগরি")} className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+              <div role="tablist" aria-label={tt("Category", "ক্যাটাগরি")} className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
                 {tabs.map((t) => (
                   <button key={t.key} type="button" role="tab" aria-selected={category === t.key} onClick={() => { setCategory(t.key); setPage(0) }}
                     className={`txt-compact-small-plus h-9 shrink-0 rounded-full px-4 ${tap} ${category === t.key ? "bg-ui-contrast-bg-base text-ui-contrast-fg-primary" : "bg-ui-bg-subtle text-ui-fg-subtle hover:bg-ui-bg-subtle-hover hover:text-ui-fg-base"}`}>
@@ -375,6 +409,15 @@ const CounterPage = () => {
                 ))}
               </div>
             )}
+              </div>
+          <div role="radiogroup" aria-label={tt("How products are shown", "পণ্য কীভাবে দেখাবে")} className="flex h-9 shrink-0 items-center gap-0.5 rounded-full bg-ui-bg-subtle p-0.5">
+            {(["grid", "list"] as const).map((m) => (
+            <button key={m} type="button" role="radio" aria-checked={view === m} onClick={() => { setView(m); try { localStorage.setItem(VIEW_KEY, m) } catch { /* kept for this visit only */ } }}
+              aria-label={m === "grid" ? tt("Photos", "ছবি") : tt("List", "তালিকা")} className={`txt-compact-small-plus flex h-full items-center gap-1.5 rounded-full px-2.5 sm:px-3 ${tap} ${view === m ? "bg-ui-bg-base shadow-borders-base" : "text-ui-fg-subtle hover:text-ui-fg-base"}`}>
+                    {m === "grid" ? <GridLayout /> : <ListBullet />}<span className="hidden sm:inline">{m === "grid" ? tt("Photos", "ছবি") : tt("List", "তালিকা")}</span></button>
+            ))}
+          </div>
+            </div>
           </div>
 
           {grid.isError ? (
@@ -384,42 +427,48 @@ const CounterPage = () => {
           ) : !items.length ? (
             <Empty title={search ? tt("No product found", "কোনো পণ্য পাওয়া যায়নি") : tt("No products in this category", "এই ক্যাটাগরিতে কোনো পণ্য নেই")} hint={search ? tt("Check the spelling, or try a shorter word such as the brand.", "বানান দেখুন, অথবা ছোট শব্দ দিয়ে খুঁজুন, যেমন ব্র্যান্ডের নাম।") : undefined} />
           ) : (
-            <div id="kc-tiles" onKeyDown={tileKeys} className={`grid grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-3 p-5 ${grid.isPlaceholderData ? "opacity-60" : ""}`}>
+            <div id="kc-tiles" onKeyDown={tileKeys} className={`${view === "list" ? "flex flex-col gap-1.5" : "grid grid-cols-[repeat(auto-fill,minmax(128px,1fr))] gap-3"} p-5 ${grid.isPlaceholderData ? "opacity-60" : ""}`}>
               {items.map((item, n) => {
                 const inSale = lines.find((l) => l.variant_id === item.variant_id)?.quantity
                 const out = item.available !== null && item.available <= 0
-                const low = item.available !== null && item.available > 0 && item.available <= LOW
                 return (
                   <button key={item.variant_id} type="button" disabled={(out && !unknown) || link.isPending || !picking}
                     aria-label={tt(`${unknown ? "Use this barcode for" : "Add"} ${item.title}, ${taka(item.price)}${item.available === null ? "" : `, ${item.available} in stock`}`, `${item.title}, ${taka(item.price)}${item.available === null ? "" : `, স্টকে ${item.available}টি`}: ${unknown ? "এই বারকোড দিন" : "যোগ করুন"}`)}
                     onClick={() => { if (unknown) return link.mutate(item); add(item); if (search) backToGrid() }}
-                    className={`group relative flex flex-col overflow-hidden rounded-xl bg-ui-bg-base text-left ${tap} hover:-translate-y-0.5 hover:shadow-elevation-card-hover disabled:translate-y-0 disabled:opacity-55 ${inSale ? "shadow-[0_0_0_2px_#00873F]" : "shadow-borders-base"}`}>
+                    className={view === "list"
+                      ? `flex items-center gap-3 rounded-xl bg-ui-bg-base px-3 py-2 text-left ${tap} hover:bg-ui-bg-subtle-hover ${inSale ? "shadow-[0_0_0_2px_#00873F]" : "shadow-borders-base"}`
+                      : `group relative flex flex-col overflow-hidden rounded-xl bg-ui-bg-base text-left ${tap} hover:-translate-y-0.5 hover:shadow-elevation-card-hover disabled:translate-y-0 ${inSale ? "shadow-[0_0_0_2px_#00873F]" : "shadow-borders-base"}`}>
+                    {view === "list" ? (<>
+                      <div className={`h-10 w-10 shrink-0 overflow-hidden rounded-lg ${out ? "opacity-50" : ""}`} style={{ background: TINTS[n % TINTS.length] }}>{item.thumbnail && <Photo src={item.thumbnail} />}</div>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <p className={`txt-compact-small-plus truncate text-ui-fg-base ${out ? "opacity-50" : ""}`} title={item.title}>{item.title}{item.variant_title ? ` · ${item.variant_title}` : ""}</p>
+                        <StockPill available={item.available} />
+                      </div>
+                      {!!inSale && <span className="txt-compact-small-plus flex h-6 min-w-6 items-center justify-center rounded-full bg-[#00873F] px-1.5 tabular-nums text-white">×{inSale}</span>}
+                      <span className={`w-20 shrink-0 text-right text-[16px] font-semibold tabular-nums text-ui-fg-base ${out ? "opacity-50" : ""}`}>{taka(item.price)}</span>
+                    </>) : (<>
                     {/* the photo sits in a pale well, as on the website; multiply blends its white background into the tint */}
                     <div className="relative aspect-square w-full overflow-hidden" style={{ background: TINTS[n % TINTS.length] }}>
-                      {item.thumbnail && <Photo src={item.thumbnail} />}
+                      {item.thumbnail && <div className={`h-full w-full ${out ? "opacity-50" : ""}`}><Photo src={item.thumbnail} /></div>}
                       {inSale
                         ? <span className="txt-compact-small-plus absolute right-2 top-2 flex h-7 min-w-7 items-center justify-center rounded-full bg-[#00873F] px-2 tabular-nums text-white">×{inSale}</span>
                         : !out && <span className="absolute bottom-2 right-2 flex h-8 w-8 items-center justify-center rounded-full bg-[#10201A] text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"><Plus /></span>}
-                      {out && <span className="txt-compact-xsmall-plus absolute left-2 top-2 rounded-full bg-ui-tag-red-bg px-2 py-0.5 text-ui-tag-red-text"><T en="Out of stock" bn="স্টক শেষ" /></span>}
+                      {item.available !== null && <span className="absolute left-2 top-2"><StockPill available={item.available} /></span>}
                     </div>
                     <div className="flex flex-1 flex-col gap-1.5 p-2.5">
-                      <p className="txt-compact-xsmall-plus line-clamp-3 min-h-[3.6em] text-ui-fg-base" title={item.title}>{item.title}{item.variant_title ? ` · ${item.variant_title}` : ""}</p>
+                      <p className={`txt-compact-xsmall-plus line-clamp-3 min-h-[3.6em] text-ui-fg-base ${out ? "opacity-50" : ""}`} title={item.title}>{item.title}{item.variant_title ? ` · ${item.variant_title}` : ""}</p>
                       <div className="mt-auto flex items-baseline justify-between gap-2 tabular-nums">
-                        <span className="text-[16px] font-semibold leading-none text-ui-fg-base">{taka(item.price)}</span>
-                        {/* stock shows only when it has been entered on the Inventory page */}
-                        {item.available !== null && !out && (
-                          <span className={`txt-compact-xsmall flex items-center gap-1 ${low ? "text-ui-tag-orange-text" : "text-ui-fg-muted"}`}>
-                            <span className={`h-1.5 w-1.5 rounded-full ${low ? "bg-ui-tag-orange-icon" : "bg-ui-tag-green-icon"}`} />{item.available} <T en="left" bn="টি আছে" />
-                          </span>
-                        )}
+                        <span className={`text-[16px] font-semibold leading-none text-ui-fg-base ${out ? "opacity-50" : ""}`}>{taka(item.price)}</span>
+                        {item.available === null && <StockPill available={null} />}
                       </div>
                     </div>
+                    </>)}
                   </button>
                 )
               })}
             </div>
           )}
-          {!search && <Pager page={page} pageSize={PAGE} count={grid.data?.count ?? 0} onPage={setPage} />}
+          {!search && category !== "recent" && <Pager page={page} pageSize={PAGE} count={grid.data?.count ?? 0} onPage={setPage} />}
         </section>
 
         {/* ---------- the sale: one ticket, three steps ---------- */}
@@ -483,10 +532,10 @@ const CounterPage = () => {
                 </div>
               )}
               {held.map((h) => (
-                <div key={h.at} className="flex items-center gap-2 rounded-xl bg-ui-tag-orange-bg px-3 py-2 tabular-nums">
+                <div key={h.id} className="flex items-center gap-2 rounded-xl bg-ui-tag-orange-bg px-3 py-2 tabular-nums">
                   <Text size="small" className="min-w-0 flex-1 truncate"><T en="On hold" bn="ধরে রাখা" /> · {new Date(h.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} · {h.lines.reduce((n, l) => n + l.quantity, 0)} <T en="items" bn="টি পণ্য" /> · {taka(h.lines.reduce((t, l) => t + l.price * l.quantity, 0))}</Text>
                   <Button size="small" onClick={() => resume(h)}><T en="Take back" bn="ফিরিয়ে আনুন" /></Button>
-                  <Button size="small" variant="transparent" aria-label={tt("Delete this held sale", "ধরে রাখা বিক্রি মুছুন")} onClick={() => saveHeld(held.filter((x) => x.at !== h.at))}><Trash /></Button>
+                  <Button size="small" variant="transparent" aria-label={tt("Delete this held sale", "ধরে রাখা বিক্রি মুছুন")} onClick={() => dropHeld(h)}><Trash /></Button>
                 </div>
               ))}
             </div>
@@ -618,6 +667,7 @@ const CounterPage = () => {
               <div className="space-y-2">
                 <button type="button" autoFocus onClick={nextCustomer} className={`flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#00873F] text-[17px] font-semibold text-white hover:bg-[#006E33] ${tap}`}><T en="Next customer" bn="পরের ক্রেতা" /> <Key>Enter</Key></button>
                 <button type="button" onClick={() => openPrint("receipt", [done.order_id])} className={`txt-compact-medium-plus h-12 w-full rounded-xl bg-ui-bg-subtle text-ui-fg-base hover:bg-ui-bg-subtle-hover ${tap}`}><T en="Print receipt" bn="রসিদ ছাপুন" /> <Key>P</Key></button>
+                {!!done.display_id && <button type="button" onClick={() => setReturning(`KC${done.display_id}`)} className={`txt-compact-small w-full rounded-md py-1 text-ui-fg-subtle hover:text-ui-fg-base ${tap}`}><T en="Made a mistake? Undo this sale" bn="ভুল হয়েছে? এই বিক্রি ফেরত নিন" /></button>}
               </div>
             </div>
           )}
