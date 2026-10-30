@@ -92,48 +92,58 @@ aside span.rounded-md { box-shadow: 0 0 0 2px #bdeb3b !important; }
    Medusa lists its own pages first and ours after them in file order, which buried the two screens staff use all
    day (Order desk, Counter sale) at the bottom. The list is one flex column, so `order` regroups it and the first
    item of each group carries the group's name. A new admin page with no rule here lands in the last group. */
-aside nav .gap-y-1 > div { order: 39; }
+aside nav .gap-y-1 > div { order: 59; }
 aside nav .gap-y-1 > div:has(> button) { order: 0; }                                   /* Search */
-aside nav .gap-y-1 > div:has(> div > a[href$="/dashboard"]) { order: 9; }              /* Today */
+/* 1. Today: what is done all day, most used first */
+aside nav .gap-y-1 > div:has(> div > a[href$="/dashboard"]) { order: 9; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/cod-queue"]) { order: 10; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/couriers"]) { order: 11; }             /* just under the Order desk */
 aside nav .gap-y-1 > div:has(> div > a[href$="/counter"]) { order: 11; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/app/orders"]) { order: 12; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/support"]) { order: 13; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/reminders"]) { order: 13; }            /* daily work: who to remind today */
-aside nav .gap-y-1 > div:has(> div > a[href$="/expenses"]) { order: 14; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/app/tax"]) { order: 15; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/history"]) { order: 16; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/app/products"]) { order: 20; }           /* Catalogue */
-aside nav .gap-y-1 > div:has(> div > a[href$="/stock"]) { order: 21; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/reminders"]) { order: 14; }
+/* 2. Stock and products: weekly work */
+aside nav .gap-y-1 > div:has(> div > a[href$="/stock"]) { order: 20; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/purchases"]) { order: 21; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/app/products"]) { order: 22; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/import"]) { order: 23; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/bundles"]) { order: 24; }
 /* Medusa's own Inventory page is replaced in the menu by the simpler Stock page; it is still there at /inventory (Stock > Advanced) */
 aside nav .gap-y-1 > div:has(> div > a[href$="/app/inventory"]) { display: none; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/bundles"]) { order: 22; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/import"]) { order: 20; }                 /* right under Products (same order, later in the list) */
 /* selling and old prices are set on the Inventory page; Medusa's Price Lists screen stays reachable at /app/price-lists */
 aside nav .gap-y-1 > div:has(> div > a[href$="/price-lists"]) { display: none; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/reviews"]) { order: 24; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/customers"]) { order: 30; }             /* Customers and marketing */
+/* 3. Money */
+aside nav .gap-y-1 > div:has(> div > a[href$="/expenses"]) { order: 30; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/app/tax"]) { order: 31; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/history"]) { order: 32; }
+/* 4. Customers and marketing: who buys, and what brings them */
+aside nav .gap-y-1 > div:has(> div > a[href$="/customers"]) { order: 40; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/ads"]) { order: 41; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/loyalty"]) { order: 42; }
 /* the short Discount codes page stands in for Medusa's Promotions screens (still reachable from it as "More options") */
 aside nav .gap-y-1 > div:has(> div > a[href$="/promotions"]) { display: none; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/loyalty"]) { order: 31; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/discounts"]) { order: 32; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/banners"]) { order: 33; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/popups"]) { order: 34; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/blog"]) { order: 35; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/emails"]) { order: 36; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/discounts"]) { order: 43; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/reviews"]) { order: 44; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/banners"]) { order: 45; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/popups"]) { order: 46; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/blog"]) { order: 47; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/emails"]) { order: 48; }
+/* 5. Setup: touched rarely */
+aside nav .gap-y-1 > div:has(> div > a[href$="/couriers"]) { order: 50; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/dashboard"])::before,
-aside nav .gap-y-1 > div:has(> div > a[href$="/app/products"])::before,
-aside nav .gap-y-1 > div:has(> div > a[href$="/customers"])::before {
+aside nav .gap-y-1 > div:has(> div > a[href$="/stock"])::before,
+aside nav .gap-y-1 > div:has(> div > a[href$="/expenses"])::before,
+aside nav .gap-y-1 > div:has(> div > a[href$="/customers"])::before,
+aside nav .gap-y-1 > div:has(> div > a[href$="/couriers"])::before {
   display: block; padding: 8px 8px 2px; font-size: 12px; font-weight: 500; color: rgba(226, 243, 232, 0.6);
 }
 aside nav .gap-y-1 > div:has(> div > a[href$="/dashboard"])::before { content: "Today"; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/app/products"])::before { content: "Catalogue"; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/stock"])::before { content: "Stock and products"; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/expenses"])::before { content: "Money"; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/customers"])::before { content: "Customers and marketing"; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/couriers"])::before { content: "Setup"; }
 /* a little more room to tap, and a visible keyboard focus on the dark background */
 aside nav a { min-height: 30px; }
-/* 16 items and 3 group names have to fit an 800px-high laptop without scrolling */
+/* 24 items and 5 group names; on a short laptop the list scrolls inside the sidebar */
 aside nav .gap-y-1 { row-gap: 1px; }
 aside nav.py-3 { padding-top: 6px; padding-bottom: 6px; }
 aside a:focus-visible, aside button:focus-visible { outline: 2px solid #bdeb3b; outline-offset: 1px; }
