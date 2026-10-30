@@ -1,7 +1,7 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
-import { countryPath, normalizeBdPhone, SMS, storefrontUrl } from "./bd"
-import { cameBack, ContactHow, customerRows, phoneOf, Refill, refillRows, REMINDED, stoppedPhones } from "./refills"
+import { countryPath, dhakaDay, normalizeBdPhone, SMS, storefrontUrl } from "./bd"
+import { cameBack, ContactHow, customerRows, lastContacts, openFollowUps, phoneOf, Refill, refillRows, REMINDED, stoppedPhones } from "./refills"
 import { kc } from "./reviews"
 import { sendSms } from "./sms"
 
@@ -17,6 +17,14 @@ import { sendSms } from "./sms"
  */
 export type CrmSettings = { auto: boolean; days_before: number; counter_sms: boolean }
 const DEFAULTS: CrmSettings = { auto: true, days_before: 5, counter_sms: false }
+/** "Not contacted lately" on All customers: no call, SMS or WhatsApp for this many days. */
+const QUIET = 30
+/** The one word the customer list shows: asked to stop, a call is due, a call is planned, gone quiet, or fine. */
+function customerStatus(c: { stopped: boolean; follow_up: { due_on: string } | null; last_contact: { at: string } | null }, today: string) {
+  if (c.stopped) return "stopped"
+  if (c.follow_up) return c.follow_up.due_on <= today ? "due" : "planned"
+  return !c.last_contact || +new Date(c.last_contact.at) < Date.now() - QUIET * 86_400_000 ? "quiet" : "active"
+}
 /** The job leaves alone a pack that ran out longer ago than this: the job was off, or "lasts about" is new. */
 const LATE = 10
 
@@ -88,11 +96,13 @@ export async function crmList(container: MedusaContainer, opts: { tab?: CrmTab; 
   const all = lines(d)
   const tab = opts.tab || "now", q = (opts.q || "").trim().toLowerCase(), skip = opts.offset || 0, take = Math.min(opts.limit || 50, 200)
   const customers = customerRows(d.orders)
-  const stopped = stoppedPhones(d.contacts)
+  const stopped = stoppedPhones(d.contacts), touched = lastContacts(d.contacts), followUps = openFollowUps(d.contacts), today = dhakaDay(new Date())
   const rows = tab === "customers"
-    ? customers.filter((c) => matches(q, c.phone, c.name) && (opts.where === "counter" ? c.counter > 0 : opts.where === "website" ? c.website > 0 : opts.where === "repeat" ? c.orders > 1 : true))
+    ? customers.map((c) => ({ ...c, stopped: stopped.has(c.phone), last_contact: touched.get(c.phone) || null, follow_up: followUps.get(c.phone) || null }))
+      .map((c) => ({ ...c, status: customerStatus(c, today) }))
+      .filter((c) => matches(q, c.phone, c.name) && (opts.where === "counter" ? c.counter > 0 : opts.where === "website" ? c.website > 0 : opts.where === "repeat" ? c.orders > 1
+        : opts.where === "due" ? !!c.follow_up && c.follow_up.due_on <= today : opts.where === "quiet" ? c.status === "quiet" : true))
       .sort((a, b) => (opts.sort === "spent" ? b.spent - a.spent : opts.sort === "orders" ? b.orders - a.orders : 0)) // already newest buyer first
-      .map((c) => ({ ...c, stopped: stopped.has(c.phone) }))
     : all.filter((l) => TABS[tab](l, d.settings) && matches(q, l.phone, l.name, l.title) && (opts.where === "counter" ? l.counter : opts.where === "website" ? !l.counter : true))
       .sort((a, b) => (tab === "reminded" ? +new Date(b.contacted!.at) - +new Date(a.contacted!.at) : a.days_left - b.days_left))
   const sold = new Set(d.orders.flatMap((o) => (o.items || []).map((i: any) => i.product_id)))
@@ -100,7 +110,7 @@ export async function crmList(container: MedusaContainer, opts: { tab?: CrmTab; 
     tab, rows: rows.slice(skip, skip + take), count: rows.length, offset: skip, limit: take,
     counts: {
       now: all.filter((l) => TABS.now(l, d.settings)).length, reminded: all.filter((l) => TABS.reminded(l)).length, later: all.filter((l) => TABS.later(l, d.settings)).length,
-      customers: customers.length, missing: [...sold].filter((id) => d.byId.has(id) && !d.lasts.has(id)).length,
+      customers: customers.length, due: [...followUps].filter(([, f]) => f.due_on <= today).length, missing: [...sold].filter((id) => d.byId.has(id) && !d.lasts.has(id)).length,
     },
     settings: d.settings,
     came_back: cameBack(d.contacts, d.orders),
@@ -118,6 +128,8 @@ export async function customerCard(container: MedusaContainer, rawPhone: string)
   return {
     ...summary,
     stopped: stoppedPhones(d.contacts).has(phone),
+    last_contact: lastContacts(d.contacts).get(phone) || null,
+    follow_up: openFollowUps(d.contacts).get(phone) || null,
     shelf: lines(d).filter((l) => l.phone === phone),
     recent: mine.slice(0, 10).map((o) => ({ id: o.id, display_id: o.display_id, created_at: o.created_at, total: Number(o.total) || 0, canceled: o.status === "canceled", counter: o.metadata?.kc_channel === "counter", pieces: (o.items || []).reduce((n: number, i: any) => n + Number(i.quantity || 0), 0) })),
     log: d.contacts.filter((c) => c.phone === phone).slice(0, 50).map((c) => ({ id: c.id, how: c.how, note: c.note, actor: c.actor, created_at: c.created_at, product: c.product_id ? d.byId.get(c.product_id)?.title || null : null })),
@@ -128,7 +140,7 @@ export async function customerCard(container: MedusaContainer, rawPhone: string)
  * Records that the shop got in touch (or sends the text itself, for "sms"), keeps a note, or stops / resumes
  * reminders for a number. Returns what the History line should say.
  */
-export async function contact(container: MedusaContainer, input: { phone: string; how: ContactHow; product_id?: string | null; order_id?: string | null; note?: string | null }, actor: string) {
+export async function contact(container: MedusaContainer, input: { phone: string; how: ContactHow; product_id?: string | null; order_id?: string | null; note?: string | null; due_on?: string | null }, actor: string) {
   const phone = normalizeBdPhone(input.phone)
   if (!phone) throw new MedusaError(MedusaError.Types.INVALID_DATA, "That mobile number is not valid (01XXXXXXXXX)")
   let about: string | null = null
@@ -141,7 +153,7 @@ export async function contact(container: MedusaContainer, input: { phone: string
       if (!(await sendSms(container, phone, line.message, "refill"))) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "The SMS could not be sent. Try again, or call.")
     }
   } else if (input.how === "note" && !input.note?.trim()) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Write the note first")
-  const row = await kc(container).createContacts({ phone, product_id: about ? input.product_id : null, order_id: about ? input.order_id : null, how: input.how, note: input.note?.trim() || null, actor } as any)
+  const row = await kc(container).createContacts({ phone, product_id: about ? input.product_id : null, order_id: about ? input.order_id : null, how: input.how, note: input.note?.trim() || null, due_on: input.how === "followup" ? input.due_on || null : null, actor } as any)
   return { row, phone, about }
 }
 

@@ -7,6 +7,7 @@ export const ContactBody = z.object({
   product_id: z.string().nullish(),
   order_id: z.string().nullish(),
   note: z.string().trim().max(500).nullish(),
+  due_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date").nullish(),
 })
 export type ContactBodyType = z.infer<typeof ContactBody>
 

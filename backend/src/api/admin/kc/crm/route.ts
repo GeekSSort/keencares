@@ -14,7 +14,7 @@ export async function POST(req: MedusaRequest<ContactBodyType>, res: MedusaRespo
   const user = (req as any).auth_context?.actor_id as string | undefined
   const email = user ? (await req.scope.resolve("user").retrieveUser(user, { select: ["id", "email"] }).catch(() => null))?.email : null
   const { row, phone, about } = await contact(req.scope, req.validatedBody, email || user || "staff")
-  const said = { sms: "Reminder SMS sent", whatsapp: "Reminded on WhatsApp", call: "Called about a refill", note: "Customer note", stop: "Reminders stopped", resume: "Reminders resumed" }[row.how as string]!
+  const said = { sms: "Reminder SMS sent", whatsapp: "Reminded on WhatsApp", call: "Called about a refill", note: "Customer note", stop: "Reminders stopped", resume: "Reminders resumed", followup: row.due_on ? `Follow-up set for ${row.due_on}` : "Follow-up cleared" }[row.how as string]!
   await record(req, `crm.${row.how}`, `${said}: ${phone}`, about || row.note)
   res.json({ contact: row })
 }

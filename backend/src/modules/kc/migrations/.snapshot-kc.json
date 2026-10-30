@@ -1093,6 +1093,22 @@
           "enumItems": [],
           "mappedType": "text"
         },
+        "due_on": {
+          "name": "due_on",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
         "actor": {
           "name": "actor",
           "type": "text",

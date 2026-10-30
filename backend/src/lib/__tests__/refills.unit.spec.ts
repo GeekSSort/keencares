@@ -1,4 +1,4 @@
-import { cameBack, customerRows, refillRows, stoppedPhones } from "../refills"
+import { cameBack, customerRows, lastContacts, openFollowUps, refillRows, stoppedPhones } from "../refills"
 
 const NOW = +new Date("2026-10-05T06:00:00Z")
 const ago = (days: number) => new Date(NOW - days * 86_400_000).toISOString()
@@ -65,5 +65,27 @@ describe("cameBack", () => {
   it("does not count another product, an earlier order, or a note", () => {
     const orders = [order("o1", 50, "01700000111", [["vitd", 1]]), order("o2", 15, "01700000111", [["calcium", 1]])]
     expect(cameBack([reminder, { ...reminder, how: "note" }], orders, NOW)).toEqual({ reminded: 1, returned: 0 })
+  })
+})
+
+describe("lastContacts and openFollowUps", () => {
+  const row = (how: string, days: number, extra: any = {}) => ({ phone: "01700000111", how, created_at: ago(days), ...extra })
+  it("last contact is the newest call, SMS or WhatsApp; notes do not count", () => {
+    expect(lastContacts([row("call", 9), row("sms", 3), row("note", 1)]).get("01700000111")).toMatchObject({ how: "sms", at: ago(3) })
+  })
+  it("a follow-up stays open until cleared, replaced, or a call after it", () => {
+    expect(openFollowUps([row("followup", 5, { due_on: "2026-10-09" })]).get("01700000111")?.due_on).toBe("2026-10-09")
+    expect(openFollowUps([row("followup", 5, { due_on: "2026-10-09" }), row("followup", 4, { due_on: "2026-10-12" })]).get("01700000111")?.due_on).toBe("2026-10-12")
+    expect(openFollowUps([row("followup", 5, { due_on: "2026-10-09" }), row("followup", 4)]).size).toBe(0)
+    expect(openFollowUps([row("followup", 5, { due_on: "2026-10-09" }), row("call", 2)]).size).toBe(0)
+    expect(openFollowUps([row("followup", 5, { due_on: "2026-10-09" }), row("note", 2)]).size).toBe(1)
+  })
+})
+describe("customerRows pieces", () => {
+  it("adds up the quantity across orders", () => {
+    expect(customerRows([order("o1", 5, "01700000111", [["vitd", 2], ["calcium", 1]]), order("o2", 2, "01700000111", [["vitd", 3]])], NOW)[0].pieces).toBe(6)
+  })
+  it("counts orders per 30 days, oldest period first", () => {
+    expect(customerRows([order("o1", 100, "01700000111", [["vitd", 1]]), order("o2", 5, "01700000111", [["vitd", 1]]), order("o3", 2, "01700000111", [["vitd", 1]])], NOW)[0].trend).toEqual([0, 0, 1, 0, 0, 2])
   })
 })
