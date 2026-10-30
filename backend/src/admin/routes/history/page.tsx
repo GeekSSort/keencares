@@ -3,7 +3,8 @@ import { Clock } from "@medusajs/icons"
 import { Container, Input, Text } from "@medusajs/ui"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useState } from "react"
-import { ClearFilters, Empty, LoadError, PageHead, Pager, Pick, RowsSkeleton } from "../../components/kc"
+import { ClearFilters, Empty, LoadError, Pager, Pick, RowsSkeleton } from "../../components/kc"
+import { Avatar, Hero } from "../../components/visual"
 import { useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
@@ -29,9 +30,9 @@ const HistoryPage = () => {
   })
   return (
     <Container className="p-0">
-      <PageHead title={t("History", "ইতিহাস")} hint={t("Who changed what, and when. This list cannot be edited.", "কে কী বদলেছে, কখন। এই তালিকা বদলানো যায় না।")}>
-        <Input autoFocus type="search" className="w-full sm:w-64" placeholder={t("Search a product or a person", "পণ্য বা নাম খুঁজুন")} aria-label={t("Search history", "ইতিহাস খুঁজুন")} value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} />
-      </PageHead>
+      <Hero icon={<Clock />} title={t("History", "ইতিহাস")} hint={t("Who changed what, and when. This list cannot be edited.", "কে কী বদলেছে, কখন। এই তালিকা বদলানো যায় না।")}>
+        <Input autoFocus type="search" className="w-full !bg-white !text-[#10201A] placeholder:!text-[#5b6b64] sm:w-64" placeholder={t("Search a product or a person", "পণ্য বা নাম খুঁজুন")} aria-label={t("Search history", "ইতিহাস খুঁজুন")} value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} />
+      </Hero>
       <div className="flex flex-wrap items-center gap-2 px-6 pb-3">
         <Pick label={t("Any kind of change", "সব ধরনের পরিবর্তন")} value={f.group} onChange={(group) => set({ group })} options={[
           { value: "sales", label: t("Sales and cash", "বিক্রি ও ক্যাশ") }, { value: "stock", label: t("Products, stock and prices", "পণ্য, স্টক ও দাম") },
@@ -49,13 +50,14 @@ const HistoryPage = () => {
         : (
           <ul className="divide-y">
             {data.items.map((l) => (
-              <li key={l.id} className="flex flex-col gap-x-4 gap-y-1 px-6 py-3 sm:flex-row sm:items-baseline">
-                <Text size="small" className="text-ui-fg-muted w-36 shrink-0 tabular-nums">{when(l.created_at)}</Text>
+              <li key={l.id} className="flex items-start gap-3 px-6 py-3 transition-colors hover:bg-ui-bg-base-hover">
+                <Avatar name={l.actor === "auto" ? "A" : l.actor} className="mt-0.5" />
                 <div className="min-w-0 flex-1">
                   <Text size="small" weight="plus" className="break-words">{l.title}</Text>
-                  {l.detail && <Text size="small" className="text-ui-fg-subtle break-words">{l.detail}</Text>}
+                  {l.detail && <Text size="small" className="break-words text-ui-fg-subtle">{l.detail}</Text>}
+                  <Text size="xsmall" className="mt-0.5 break-all text-ui-fg-muted">{l.actor === "auto" ? t("Automatic", "নিজে থেকে") : l.actor}</Text>
                 </div>
-                <Text size="small" className="text-ui-fg-muted shrink-0 break-all sm:w-56 sm:text-right">{l.actor}</Text>
+                <Text size="small" className="w-28 shrink-0 text-right tabular-nums text-ui-fg-muted max-sm:w-20">{when(l.created_at)}</Text>
               </li>
             ))}
           </ul>

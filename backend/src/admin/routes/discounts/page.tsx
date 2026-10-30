@@ -4,7 +4,8 @@ import { Badge, Button, Container, IconButton, Input, Label, Switch, Text, toast
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import { Empty, LoadError, PageHead, Pick, Pills, RowsSkeleton, usePhone } from "../../components/kc"
+import { Empty, LoadError, Pick, Pills, RowsSkeleton, usePhone } from "../../components/kc"
+import { Hero, SectionTitle } from "../../components/visual"
 import { taka } from "../../lib/kc"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
@@ -77,11 +78,11 @@ const DiscountsPage = () => {
     <div className="flex flex-col gap-y-3">
     {phone && <Pills label={t("Discounts", "ছাড়")} tabs={[{ key: "codes", label: t("Codes", "কোড") }, { key: "sales", label: t("Automatic sales", "অটো সেল") }]} value={tab} onChange={(k) => setTab(k)} />}
     <Container className={`divide-y p-0 ${phone && tab === "sales" ? "hidden" : ""}`}>
-      <PageHead title={t("Discount codes", "ছাড়ের কোড")} hint={phone ? undefined : t("A code the customer types at checkout to pay less. Switch a code off to pause it.", "ক্রেতা অর্ডারের সময় এই কোড লিখলে কম দাম দেয়। কোড কিছুদিন বন্ধ রাখতে চাইলে সুইচ বন্ধ করুন।")}>
-        <Button size="small" className="md:hidden" onClick={() => setShowForm(!showForm)}>{showForm ? t("Close", "বন্ধ") : t("New code", "নতুন কোড")}</Button>
-        <Link to="/promotions" className="txt-compact-small text-ui-fg-subtle outline-none hover:text-ui-fg-base focus-visible:shadow-borders-focus"><T en="More options" bn="আরও অপশন" /></Link>
-      </PageHead>
-      <form className={`kc-form flex flex-wrap items-end gap-3 px-6 py-4 max-md:px-4 ${phone && !showForm ? "hidden" : ""}`} onSubmit={(e) => { e.preventDefault(); if (!problem) add.mutate() }}>
+      <Hero icon={<ReceiptPercent />} title={t("Discount codes", "ছাড়ের কোড")} hint={phone ? undefined : t("A code the customer types at checkout to pay less. Switch a code off to pause it.", "ক্রেতা অর্ডারের সময় এই কোড লিখলে কম দাম দেয়। কোড কিছুদিন বন্ধ রাখতে চাইলে সুইচ বন্ধ করুন।")}>
+        <Button size="small" variant="secondary" className="md:hidden" onClick={() => setShowForm(!showForm)}>{showForm ? t("Close", "বন্ধ") : t("New code", "নতুন কোড")}</Button>
+        <Link to="/promotions" className="txt-compact-small-plus text-white underline underline-offset-4 outline-none [text-shadow:0_1px_3px_rgba(0,0,0,.45)] hover:text-white focus-visible:shadow-borders-focus"><T en="More options" bn="আরও অপশন" /></Link>
+      </Hero>
+      <form className={`kc-form mx-6 my-4 flex flex-wrap items-end gap-3 rounded-2xl border border-ui-tag-green-border bg-ui-tag-green-bg px-5 py-4 max-md:mx-4 max-md:px-4 ${phone && !showForm ? "hidden" : ""}`} onSubmit={(e) => { e.preventDefault(); if (!problem) add.mutate() }}>
         <div className="space-y-1"><Label htmlFor="d-code" size="small"><T en="Code" bn="কোড" /></Label><Input id="d-code" autoComplete="off" maxLength={30} placeholder="EID10" className="w-44 uppercase" value={code} onChange={(e) => setCode(e.target.value)} /></div>
         <div className="space-y-1">
           <Label size="small"><T en="Takes off" bn="ছাড়" /></Label>
@@ -108,7 +109,7 @@ const DiscountsPage = () => {
       ) : (
         data.promotions.map((p) => (
           <div key={p.id} className="flex items-center gap-4 px-6 py-3 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto_auto] max-md:gap-x-3 max-md:gap-y-1 max-md:px-4 max-md:py-3.5">
-            <span className="txt-compact-medium-plus w-44 truncate font-mono max-md:col-start-1 max-md:row-start-1 max-md:w-auto max-md:text-[18px]">{p.code}</span>
+            <span className="w-44 max-md:col-start-1 max-md:row-start-1 max-md:w-auto"><span className="txt-compact-medium-plus inline-block max-w-full truncate rounded-lg bg-ui-bg-highlight px-2.5 py-1 font-mono text-ui-fg-interactive max-md:text-[18px]">{p.code}</span></span>
             {editing?.id === p.id ? (
               <form className="kc-form flex flex-1 flex-wrap items-center gap-2 max-md:col-span-3 max-md:row-start-2" onSubmit={(e) => { e.preventDefault(); if (editOk) edit.mutate() }} onKeyDown={(e) => { if (e.key === "Escape") setEditing(null) }}>
                 <Input autoFocus type="number" min={1} step={1} size="small" aria-label={t(`How much ${p.code} takes off`, `${p.code}-এ কত ছাড়`)} className="w-24 tabular-nums" value={editing.value} onChange={(e) => setEditing({ ...editing, value: e.target.value })} />
@@ -120,10 +121,10 @@ const DiscountsPage = () => {
                 <Button size="small" type="button" variant="secondary" onClick={() => setEditing(null)}><T en="Cancel" bn="বাতিল" /></Button>
               </form>
             ) : (
-              <Text size="small" className="flex-1 tabular-nums max-md:col-start-1 max-md:row-start-2">{off(p)}{p.is_automatic ? t(" · applied without a code", " · কোড ছাড়াই বসে") : ""}</Text>
+              <div className="flex flex-1 flex-wrap items-center gap-2 max-md:col-start-1 max-md:row-start-2"><Badge size="xsmall" color={p.application_method?.type === "fixed" ? "blue" : "green"} className="tabular-nums">{off(p)}</Badge>{p.is_automatic ? <Text size="small" className="text-ui-fg-subtle">{t("applied without a code", "কোড ছাড়াই বসে")}</Text> : null}</div>
             )}
             <IconButton size="small" variant="transparent" className={`max-md:col-start-2 max-md:row-start-2 max-md:!size-11 ${editing?.id === p.id ? "max-md:hidden" : ""}`} aria-label={t(`Change what ${p.code} takes off`, `${p.code}-এর ছাড় বদলান`)} onClick={() => setEditing({ id: p.id, value: String(Number(p.application_method?.value || 0)), kind: p.application_method?.type === "fixed" ? "fixed" : "percentage" })}><PencilSquare /></IconButton>
-            <Text size="xsmall" className="w-10 text-ui-fg-muted max-md:col-start-2 max-md:row-start-1">{p.status === "active" ? t("On", "চালু") : t("Off", "বন্ধ")}</Text>
+            <Badge size="2xsmall" color={p.status === "active" ? "green" : "grey"} className="w-fit max-md:col-start-2 max-md:row-start-1">{p.status === "active" ? t("On", "চালু") : t("Off", "বন্ধ")}</Badge>
             <Switch className="max-md:col-start-3 max-md:row-start-1" checked={p.status === "active"} disabled={toggle.isPending} aria-label={t(`${p.code}: switched on`, `${p.code}: চালু`)} onCheckedChange={() => toggle.mutate(p)} />
             <IconButton size="small" variant="transparent" className={`max-md:col-start-3 max-md:row-start-2 max-md:!size-11 ${editing?.id === p.id ? "max-md:hidden" : ""}`} aria-label={t(`Delete ${p.code}`, `${p.code} মুছুন`)} onClick={() => confirmRemove(p)}><Trash /></IconButton>
           </div>
@@ -220,9 +221,9 @@ function AutoSales() {
 
   return (
     <Container className="divide-y p-0">
-      {!phone && <PageHead title={t("Automatic sales", "অটো সেল")} hint={t("Money off that applies by itself, no code needed. Customers see the sale price with the old price crossed out, on the website and at the till. Prices are worked out when you save; after changing product prices, press Refresh prices.", "কোড ছাড়াই নিজে থেকে বসা ছাড়। ওয়েবসাইট ও কাউন্টারে সেলের দাম দেখায়, পুরনো দাম কাটা থাকে। সেভ করার সময় দাম হিসাব হয়; পরে পণ্যের দাম বদলালে \"দাম রিফ্রেশ\" চাপুন।")} />}
+      {!phone && <SectionTitle tone="orange" icon={<ReceiptPercent />} title={t("Automatic sales", "অটো সেল")} hint={t("Money off that applies by itself, no code needed. Customers see the sale price with the old price crossed out, on the website and at the till. Prices are worked out when you save; after changing product prices, press Refresh prices.", "কোড ছাড়াই নিজে থেকে বসা ছাড়। ওয়েবসাইট ও কাউন্টারে সেলের দাম দেখায়, পুরনো দাম কাটা থাকে। সেভ করার সময় দাম হিসাব হয়; পরে পণ্যের দাম বদলালে \"দাম রিফ্রেশ\" চাপুন।")} />}
       {phone && !form.id && <div className="px-4 py-3"><Button className="h-12 w-full" variant={showForm ? "secondary" : "primary"} onClick={() => setShowForm(!showForm)}>{showForm ? t("Close", "বন্ধ") : t("New sale", "নতুন সেল")}</Button></div>}
-      <form className={`kc-form flex flex-wrap items-end gap-3 px-6 py-4 max-md:px-4 ${phone && !showForm && !form.id ? "hidden" : ""}`} onSubmit={(e) => { e.preventDefault(); if (!problem) save.mutate() }} onKeyDown={(e) => { if (e.key === "Escape" && form.id) { setForm(NEW_SALE); setQ("") } }}>
+      <form className={`kc-form mx-6 my-4 flex flex-wrap items-end gap-3 rounded-2xl border border-ui-tag-orange-border bg-ui-tag-orange-bg px-5 py-4 max-md:mx-4 max-md:px-4 ${phone && !showForm && !form.id ? "hidden" : ""}`} onSubmit={(e) => { e.preventDefault(); if (!problem) save.mutate() }} onKeyDown={(e) => { if (e.key === "Escape" && form.id) { setForm(NEW_SALE); setQ("") } }}>
         <div className="space-y-1"><Label htmlFor="s-name" size="small"><T en="Name" bn="নাম" /></Label><Input id="s-name" autoComplete="off" maxLength={80} placeholder={t("Eid sale", "ঈদ সেল")} className="w-44" value={form.name} onChange={(e) => set("name", e.target.value)} /></div>
         <div className="space-y-1">
           <Label size="small"><T en="Takes off" bn="ছাড়" /></Label>
@@ -261,7 +262,7 @@ function AutoSales() {
             </div>
             <div className="flex flex-wrap gap-2">
               {form.products.map((p) => (
-                <span key={p.id} className="txt-compact-small inline-flex items-center gap-1 rounded-full bg-ui-bg-subtle py-0.5 pl-3 pr-1">{p.title}
+                <span key={p.id} className="txt-compact-small inline-flex items-center gap-1 rounded-full bg-ui-bg-base py-0.5 pl-3 pr-1 shadow-borders-base">{p.title}
                   <IconButton size="2xsmall" variant="transparent" type="button" aria-label={t(`Take ${p.title} out`, `${p.title} বাদ দিন`)} onClick={() => set("products", form.products.filter((x) => x.id !== p.id))}><XMark /></IconButton>
                 </span>
               ))}
@@ -283,9 +284,9 @@ function AutoSales() {
           const where = s.scope === "all" ? t("whole shop", "পুরো দোকান") : s.scope === "category" ? catName(s.ids[0]) : s.product_titles.join(", ")
           return (
             <div key={s.id} className="flex items-center gap-4 px-6 py-3 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto_auto] max-md:gap-x-3 max-md:gap-y-1 max-md:px-4 max-md:py-3.5">
-              <span className="txt-compact-medium-plus w-44 truncate max-md:col-start-1 max-md:row-start-1 max-md:w-auto max-md:text-[18px]">{s.name}</span>
+              <span className="txt-compact-medium-plus w-44 truncate text-ui-fg-base max-md:col-start-1 max-md:row-start-1 max-md:w-auto max-md:text-[18px]">{s.name}</span>
               <div className="min-w-0 flex-1 max-md:col-span-3 max-md:row-start-2">
-                <Text size="small" className="truncate tabular-nums">{off(s)} · {where}</Text>
+                <Text size="small" className="flex items-center gap-2 truncate tabular-nums"><Badge size="xsmall" color="orange">{off(s)}</Badge><span className="truncate">{where}</span></Text>
                 <Text size="xsmall" className="text-ui-fg-muted">{t(`${s.products} products`, `${s.products}টি পণ্য`)}{s.starts_at ? ` · ${t("from", "শুরু")} ${day(s.starts_at)}` : ""}{s.ends_at ? ` · ${t("until", "শেষ")} ${day(s.ends_at)}` : ""}</Text>
               </div>
               <Badge size="2xsmall" color={color} className="max-md:col-start-2 max-md:row-start-1">{t(en, bn)}</Badge>

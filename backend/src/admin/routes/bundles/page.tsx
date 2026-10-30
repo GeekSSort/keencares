@@ -1,9 +1,10 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { Plus, SquaresPlus } from "@medusajs/icons"
+import { CheckCircle, EyeSlash, ExclamationCircle, Plus, SquaresPlus } from "@medusajs/icons"
 import { Badge, Button, Container, Table, Text } from "@medusajs/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useNavigate } from "react-router-dom"
-import { Empty, LoadError, PageHead, RowsSkeleton } from "../../components/kc"
+import { Empty, LoadError, RowsSkeleton } from "../../components/kc"
+import { Hero, StatCard } from "../../components/visual"
 import { listBundles, taka } from "../../lib/bundles"
 
 const BundlesPage = () => {
@@ -12,9 +13,17 @@ const BundlesPage = () => {
   const bundles = data?.bundles ?? []
   return (
     <Container className="divide-y p-0">
-      <PageHead title="Bundles" hint="Sell products together at a lower price. Bundles show on each product's page and at /bundles.">
-        <Button size="small" onClick={() => navigate("/bundles/new")}><Plus /> New bundle</Button>
-      </PageHead>
+      <Hero icon={<SquaresPlus />} title="Bundles" hint="Sell products together at a lower price. Bundles show on each product's page and at /bundles.">
+        <Button size="small" variant="secondary" onClick={() => navigate("/bundles/new")}><Plus /> New bundle</Button>
+      </Hero>
+      {!!bundles.length && (
+        <div className="grid grid-cols-2 gap-3 px-6 pb-4 max-md:px-4 md:grid-cols-4">
+          <StatCard tone="green" icon={<SquaresPlus />} label="Bundles" value={bundles.length} hint="in the shop" />
+          <StatCard tone="blue" icon={<CheckCircle />} label="Active" value={bundles.filter((b) => b.active).length} hint="shown to customers" />
+          <StatCard tone="grey" icon={<EyeSlash />} label="Off" value={bundles.filter((b) => !b.active).length} hint="hidden for now" />
+          <StatCard tone="orange" icon={<ExclamationCircle />} label="Out of stock" value={bundles.filter((b) => b.priced && !b.priced.available).length} hint="a product ran out" />
+        </div>
+      )}
       {isError ? <LoadError what="bundles" onRetry={() => refetch()} /> : isLoading ? <RowsSkeleton /> : !bundles.length ? (
         <Empty title="No bundles yet" hint="Group products that are bought together, for example an immunity pack of vitamin C, D3 and zinc.">
           <Button size="small" variant="secondary" onClick={() => navigate("/bundles/new")}>Create a bundle</Button>

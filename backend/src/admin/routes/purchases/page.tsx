@@ -1,10 +1,11 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { PencilSquare, ShoppingBag, Trash } from "@medusajs/icons"
+import { CurrencyDollar, ExclamationCircle, PencilSquare, ShoppingBag, Trash } from "@medusajs/icons"
 import { Badge, Button, Container, FocusModal, IconButton, Input, Label, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 import { AddProduct } from "../../components/add-product"
-import { ClearFilters, Empty, enterNext, Key, LoadError, PageHead, Pick, RowsSkeleton } from "../../components/kc"
+import { ClearFilters, Empty, enterNext, Key, LoadError, Pick, RowsSkeleton } from "../../components/kc"
+import { Avatar, Hero, IconChip, StatCard } from "../../components/visual"
 import { taka } from "../../lib/kc"
 import { useScanner } from "../../lib/scanner"
 import { ScanButton } from "../../components/scan-button"
@@ -22,10 +23,10 @@ const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dha
 const day = (iso: string) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
 const whole = (text: string) => { const n = Number(text); return text !== "" && Number.isInteger(n) && n >= 0 ? n : null }
 const tap = "outline-none transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
-const choice = (on: boolean) => `rounded-xl px-4 py-3 text-left ${tap} ${on ? "bg-ui-bg-highlight shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`
+const choice = (on: boolean) => `rounded-xl px-4 py-3 text-left ${tap} ${on ? "border-2 border-ui-tag-green-icon bg-ui-tag-green-bg" : "border-2 border-transparent bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`
 const Step = ({ n, title, bn, children }: { n: number; title: string; bn: string; children: React.ReactNode }) => (
   <section className="space-y-3">
-    <Text weight="plus" className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#10201A] text-[12px] text-white">{n}</span><T en={title} bn={bn} /></Text>
+    <Text weight="plus" className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-ui-bg-interactive text-sm font-semibold text-ui-fg-on-color shadow-elevation-card-rest">{n}</span><T en={title} bn={bn} /></Text>
     {children}
   </section>
 )
@@ -43,7 +44,7 @@ function Due({ supplier, due, onPaid }: { supplier: string; due: number; onPaid:
   const n = whole(amount)
   return (
     <div className="flex flex-wrap items-center gap-3 px-6 py-3">
-      <Text weight="plus" className="min-w-[10rem] flex-1">{supplier}</Text>
+      <Avatar name={supplier} /><Text weight="plus" className="min-w-[8rem] flex-1">{supplier}</Text>
       <Text weight="plus" className="tabular-nums text-ui-tag-orange-text">{taka(due)}</Text>
       {!open ? (
         <Button size="small" variant="secondary" onClick={() => setOpen(true)}><T en="Pay" bn="টাকা দিন" /></Button>
@@ -91,6 +92,7 @@ const PurchasesPage = () => {
   const refresh = () => { for (const key of ["kc-purchases", "kc-stock", "kc-counter-items", "kc-dashboard"]) qc.invalidateQueries({ queryKey: [key] }) }
   const start = () => { setSupplier(""); setLines([]); setQ(""); setPaying("all"); setPart(""); setMore(false); setExtra({ bought_on: today(), invoice_no: "", note: "", tax: "" }); setOpen(true) }
 
+  const owed = (data?.dues || []).reduce((s, d) => s + d.due, 0)
   const total = Math.round(lines.reduce((s, l) => s + (Number(l.quantity) || 0) * (Number(l.cost) || 0), 0))
   const pieces = lines.reduce((s, l) => s + (Number(l.quantity) || 0), 0)
   const paid = paying === "all" ? total : paying === "none" ? 0 : whole(part)
@@ -145,7 +147,6 @@ const PurchasesPage = () => {
   const confirmRemove = async (p: Purchase) => {
     if (await prompt({ title: t("Delete this purchase?", "এই কেনা মুছবেন?"), description: t(`${p.supplier} · ${taka(p.total)} on ${day(p.bought_on)}. Its quantities come back off your stock. Use this only for a purchase entered by mistake.`, `${p.supplier} · ${taka(p.total)}, ${day(p.bought_on)}। এর মাল স্টক থেকে কমে যাবে। শুধু ভুল করে তোলা কেনা হলে মুছুন।`), confirmText: t("Delete", "মুছুন"), cancelText: t("Keep", "রাখুন") })) removePurchase.mutate(p.id)
   }
-  const owed = (data?.dues || []).reduce((s, d) => s + d.due, 0)
   // F2: open a new purchase from the page, save it from inside. Kept in a ref so the listener always sees today's state.
   const f2 = useRef(() => {})
   f2.current = () => { if (adding !== null) return; if (!open) start(); else if (!missing && !save.isPending) save.mutate() }
@@ -161,17 +162,22 @@ const PurchasesPage = () => {
         onAdded={(p) => { refresh(); pick({ variant_id: p.variant_id, title: p.title, variant_title: null, thumbnail: p.thumbnail, price: p.price }) }} />
 
       <Container className="p-0">
-        <PageHead title={t("Purchases", "মাল কেনা")} hint={t("Stock you buy from suppliers. Record a delivery and its stock and cost prices fill in by themselves.", "সাপ্লায়ারের কাছ থেকে কেনা মাল। মাল এলে তুলে রাখুন, স্টক আর কেনা দাম নিজে থেকেই বসে যাবে।")}>
-          <Button size="large" onClick={start}><T en="New purchase" bn="মাল এসেছে" /> <Key>F2</Key></Button>
-        </PageHead>
+        <Hero icon={<ShoppingBag />} title={t("Purchases", "মাল কেনা")} hint={t("Stock you buy from suppliers. Record a delivery and its stock and cost prices fill in by themselves.", "সাপ্লায়ারের কাছ থেকে কেনা মাল। মাল এলে তুলে রাখুন, স্টক আর কেনা দাম নিজে থেকেই বসে যাবে।")}>
+          <Button size="large" variant="secondary" onClick={start}><T en="New purchase" bn="মাল এসেছে" /> <Key>F2</Key></Button>
+        </Hero>
+        <div className="grid grid-cols-2 gap-3 px-6 pb-5 md:grid-cols-3 max-md:px-4">
+          <StatCard className="col-span-2 md:col-span-1" tone="green" icon={<ShoppingBag />} label={t("Bought this month", "এ মাসে কেনা")} value={data ? taka(data.total) : "–"} hint={t("in the month chosen below", "নিচে বাছা মাসে")} />
+          <StatCard tone={owed ? "orange" : "grey"} icon={<CurrencyDollar />} label={t("You owe suppliers", "সাপ্লায়ারের বাকি")} value={taka(owed)} hint={t("still to pay", "এখনো দিতে হবে")} />
+          <StatCard tone={reorder.data?.count ? "red" : "grey"} icon={<ExclamationCircle />} label={t("What to buy", "কী কিনতে হবে")} value={reorder.data?.count ?? "–"} hint={t("products out or running low", "পণ্য শেষ বা কমে গেছে")} />
+        </div>
       </Container>
 
       {/* ---------- who you owe ---------- */}
       {!!data?.dues.length && (
         <Container className="divide-y p-0">
           <div className="flex items-baseline justify-between gap-3 px-6 py-3">
-            <Text weight="plus"><T en="You owe suppliers" bn="সাপ্লায়ারের বাকি" /></Text>
-            <Text weight="plus" className="tabular-nums">{taka(owed)}</Text>
+            <Text weight="plus" className="flex items-center gap-2"><IconChip tone="orange" size={28}><CurrencyDollar /></IconChip><T en="You owe suppliers" bn="সাপ্লায়ারের বাকি" /></Text>
+            <Text weight="plus" className="tabular-nums text-ui-tag-orange-text">{taka(owed)}</Text>
           </div>
           {data.dues.map((d) => <Due key={d.supplier} supplier={d.supplier} due={d.due} onPaid={refresh} />)}
         </Container>
@@ -181,7 +187,7 @@ const PurchasesPage = () => {
       {!!reorder.data?.count && (
         <Container className="divide-y p-0">
           <button type="button" aria-expanded={showBuy} onClick={() => setShowBuy(!showBuy)} className="flex w-full items-baseline justify-between gap-3 px-6 py-3 text-left outline-none hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
-            <Text weight="plus"><T en="What to buy" bn="কী কিনতে হবে" /> <span className="txt-compact-small text-ui-fg-subtle">{t(`· ${reorder.data.count} ${reorder.data.count === 1 ? "product is" : "products are"} out or running low`, `· ${reorder.data.count}টি পণ্য শেষ বা কমে গেছে`)}</span></Text>
+            <Text weight="plus" className="flex items-center gap-2"><IconChip tone="red" size={28}><ExclamationCircle /></IconChip><span><T en="What to buy" bn="কী কিনতে হবে" /> <span className="txt-compact-small text-ui-fg-subtle">{t(`· ${reorder.data.count} ${reorder.data.count === 1 ? "product is" : "products are"} out or running low`, `· ${reorder.data.count}টি পণ্য শেষ বা কমে গেছে`)}</span></span></Text>
             <Text size="small" className="text-ui-fg-interactive">{showBuy ? t("Hide", "লুকান") : t("Show", "দেখান")}</Text>
           </button>
           {showBuy && reorder.data.groups.map((g) => (
@@ -218,7 +224,6 @@ const PurchasesPage = () => {
             <Pick label={t("Paid or not", "দেওয়া বা বাকি")} value={unpaid} onChange={setUnpaid} options={[{ value: "1", label: t("Still owed only", "শুধু বাকি আছে") }]} />
             <ClearFilters on={!!(from || unpaid)} onClear={() => { setFrom(""); setUnpaid("") }} />
           </div>
-          <p className="text-[32px] font-semibold leading-none tracking-tight tabular-nums text-ui-fg-base">{data ? taka(data.total) : ""}</p>
         </div>
         {isError ? (
           <LoadError what={t("the purchases", "কেনার তালিকা")} onRetry={() => refetch()} />
@@ -245,9 +250,9 @@ const PurchasesPage = () => {
             </form>
           ) : (
             <div key={p.id} className="flex flex-wrap items-start gap-x-4 gap-y-1 px-6 py-3">
-              <Text size="small" className="w-14 shrink-0 tabular-nums text-ui-fg-muted">{day(p.bought_on)}</Text>
+              <Avatar name={p.supplier} className="mt-0.5" />
               <div className="min-w-[14rem] flex-1">
-                <Text size="small" weight="plus">{p.supplier}{p.invoice_no ? <span className="font-normal text-ui-fg-muted">{t(` · invoice ${p.invoice_no}`, ` · ইনভয়েস ${p.invoice_no}`)}</span> : null}</Text>
+                <Text size="small" weight="plus">{p.supplier} <Badge size="2xsmall" color="blue" className="tabular-nums">{day(p.bought_on)}</Badge>{p.invoice_no ? <span className="font-normal text-ui-fg-muted">{t(` · invoice ${p.invoice_no}`, ` · ইনভয়েস ${p.invoice_no}`)}</span> : null}</Text>
                 <Text size="small" className="text-ui-fg-subtle">{p.items.map((i) => `${i.quantity} × ${i.title}`).join(", ")}</Text>
                 {p.note && <Text size="xsmall" className="text-ui-fg-muted">{p.note}</Text>}
               </div>
@@ -271,7 +276,7 @@ const PurchasesPage = () => {
               <Step n={1} title="Who did you buy from?" bn="কার কাছ থেকে?">
                 {!!data?.suppliers.length && (
                   <div className="flex flex-wrap gap-2">
-                    {data.suppliers.map((s) => <button key={s} type="button" aria-pressed={supplier === s} onClick={() => setSupplier(s)} className={`txt-compact-small-plus h-10 rounded-full px-4 ${tap} ${supplier === s ? "bg-[#10201A] text-white" : "bg-ui-bg-subtle text-ui-fg-base hover:bg-ui-bg-subtle-hover"}`}>{s}</button>)}
+                    {data.suppliers.map((s) => <button key={s} type="button" aria-pressed={supplier === s} onClick={() => setSupplier(s)} className={`txt-compact-small-plus h-10 rounded-full px-4 ${tap} ${supplier === s ? "bg-ui-bg-interactive text-ui-fg-on-color" : "bg-ui-tag-purple-bg text-ui-tag-purple-text hover:bg-ui-bg-subtle-hover"}`}>{s}</button>)}
                   </div>
                 )}
                 <Input id="p-supplier" autoFocus autoComplete="off" maxLength={120} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); document.getElementById("p-find")?.focus() } }} placeholder={data?.suppliers.length ? t("Or type a new supplier's name", "অথবা নতুন সাপ্লায়ারের নাম লিখুন") : t("Supplier's name", "সাপ্লায়ারের নাম")} aria-label={t("Supplier", "সাপ্লায়ার")} className="max-w-[420px]" value={supplier} onChange={(e) => setSupplier(e.target.value)} />
@@ -373,7 +378,7 @@ const PurchasesPage = () => {
             </div>
           </FocusModal.Body>
           <FocusModal.Footer>
-            <Text size="small" className="mr-auto tabular-nums text-ui-fg-subtle">{missing || t(`${lines.length} product${lines.length === 1 ? "" : "s"} · ${pieces} pieces · ${taka(total)}`, `${lines.length}টি পণ্য · ${pieces} পিস · ${taka(total)}`)}</Text>
+            <Text size="small" className={`mr-auto tabular-nums ${missing ? "text-ui-tag-orange-text" : "text-ui-fg-subtle"}`}>{missing || t(`${lines.length} product${lines.length === 1 ? "" : "s"} · ${pieces} pieces · ${taka(total)}`, `${lines.length}টি পণ্য · ${pieces} পিস · ${taka(total)}`)}</Text>
             <Button variant="secondary" disabled={save.isPending} onClick={() => setOpen(false)}><T en="Cancel" bn="বাতিল" /></Button>
             <Button disabled={!!missing} isLoading={save.isPending} onClick={() => save.mutate()}><T en="Save purchase" bn="সেভ" /> <Key>F2</Key></Button>
           </FocusModal.Footer>

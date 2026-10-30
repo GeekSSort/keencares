@@ -1,9 +1,10 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { Photo, Trash } from "@medusajs/icons"
+import { CheckCircle, Clock, InformationCircleSolid, Photo, Trash, XCircle } from "@medusajs/icons"
 import { Badge, Button, Container, Input, Label, Switch, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { Empty, LoadError, PageHead, RowsSkeleton } from "../../components/kc"
+import { Empty, LoadError, RowsSkeleton } from "../../components/kc"
+import { Callout, Hero, StatCard, Steps } from "../../components/visual"
 import { uploadImage } from "../../lib/blog"
 import { T } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
@@ -33,9 +34,6 @@ type Place = keyof typeof PLACES
 const COMMON: Place[] = ["after_hero", "after_best_sellers", "after_categories", "after_trending", "after_new_arrivals", "after_blog"]
 const tap = "outline-none transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
 const choice = (on: boolean) => `rounded-xl px-4 py-3 text-left ${tap} ${on ? "bg-ui-bg-highlight shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`
-const StepTitle = ({ n, title, bn }: { n: number; title: string; bn: string }) => (
-  <Text weight="plus" className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#10201A] text-[12px] text-white">{n}</span><T en={title} bn={bn} /></Text>
-)
 const EMPTY: Form = { title: "", image: "", image_mobile: null, link: "", placement: "after_hero", active: true, starts_at: "", ends_at: "", rank: 0 }
 
 // <input type="datetime-local"> works in local time; the API stores UTC
@@ -124,15 +122,22 @@ const BannersPage = () => {
 
   return (
     <Container className="divide-y p-0">
-      <PageHead title="Banners" hint="Big pictures on the shop's home page for your offers. Changes show in the shop within a minute.">
-        {!form && <Button size="small" onClick={() => { setMore(false); setForm(EMPTY) }}>Add banner</Button>}
-      </PageHead>
+      <Hero icon={<Photo />} title="Banners" hint="Big pictures on the shop's home page for your offers. Changes show in the shop within a minute.">
+        {!form && <Button size="small" variant="secondary" onClick={() => { setMore(false); setForm(EMPTY) }}>Add banner</Button>}
+      </Hero>
+      {!form && !!banners.length && (
+        <div className="grid grid-cols-3 gap-3 px-6 pb-4 max-md:px-4">
+          <StatCard tone="green" icon={<CheckCircle />} label="Live" value={banners.filter((b) => state(b).label === "Live").length} hint="showing in the shop now" />
+          <StatCard tone="orange" icon={<Clock />} label="Scheduled" value={banners.filter((b) => state(b).label === "Scheduled").length} hint="start on their own" />
+          <StatCard tone="grey" icon={<XCircle />} label="Off or ended" value={banners.filter((b) => ["Off", "Ended"].includes(state(b).label)).length} hint="not showing" />
+        </div>
+      )}
 
       {form && (
         <div className="space-y-7 px-6 py-6">
-          {/* 1 */}
-          <section className="space-y-3">
-            <StepTitle n={1} title="Choose the picture" bn="ছবি দিন" />
+                    <Steps items={[
+            { title: <T en="Choose the picture" bn="ছবি দিন" />, body: (
+              <div className="space-y-3">
             <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
               {picker("image", "", "A wide picture works best (about 1600 × 400).")}
               <div className="space-y-1.5">
@@ -141,11 +146,11 @@ const BannersPage = () => {
                 <Text size="xsmall" className="text-ui-fg-muted">A short name for the picture, so you can find it in the list.</Text>
               </div>
             </div>
-          </section>
-
-          {/* 2 */}
-          <section className="space-y-3">
-            <StepTitle n={2} title="Where does a tap take the shopper?" bn="ট্যাপ করলে কোথায় যাবে?" />
+          
+              </div>
+            ) },
+            { title: <T en="Where does a tap take the shopper?" bn="ট্যাপ করলে কোথায় যাবে?" />, body: (
+              <div className="space-y-3">
             <div role="radiogroup" aria-label="Where a tap goes" className="grid gap-2 sm:grid-cols-4">
               {([["none", "Nowhere", "Just a picture"], ["store", "All products", "The shop page"], ["category", "A category", "Pick one below"], ["other", "Something else", "A product or web page"]] as const).map(([key, title, hint]) => (
                 <button key={key} type="button" role="radio" aria-checked={goes === key} className={choice(goes === key)}
@@ -165,11 +170,11 @@ const BannersPage = () => {
                 <Text size="xsmall" className="text-ui-fg-muted">Open the product or page on the website and copy the end of its address, from the / onwards. A full https:// address also works.</Text>
               </div>
             )}
-          </section>
-
-          {/* 3 */}
-          <section className="space-y-3">
-            <StepTitle n={3} title="Where on the home page?" bn="হোম পেজের কোথায়?" />
+          
+              </div>
+            ) },
+            { title: <T en="Where on the home page?" bn="হোম পেজের কোথায়?" />, body: (
+              <div className="space-y-3">
             <div role="radiogroup" aria-label="Place on the home page" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {(more ? Object.entries(PLACES) : Object.entries(PLACES).filter(([k]) => COMMON.includes(k as Place) || k === form.placement)).map(([k, v]) => (
                 <button key={k} type="button" role="radio" aria-checked={form.placement === k} onClick={() => set("placement", k as Place)} className={choice(form.placement === k)}>
@@ -177,13 +182,16 @@ const BannersPage = () => {
                 </button>
               ))}
             </div>
-          </section>
+          
+              </div>
+            ) },
+          ]} />
 
-          {/* the rest is rarely needed: dates, a separate phone picture, the order among banners in the same place */}
+{/* the rest is rarely needed: dates, a separate phone picture, the order among banners in the same place */}
           {!more ? (
-            <Text size="small" className="text-ui-fg-subtle">Shows from now until you switch it off. <button type="button" className="text-ui-fg-interactive outline-none hover:underline focus-visible:underline" onClick={() => setMore(true)}>Set dates, a phone picture or more places</button></Text>
+            <Callout tone="blue" icon={<InformationCircleSolid />}>Shows from now until you switch it off. <button type="button" className="text-ui-fg-interactive outline-none hover:underline focus-visible:underline" onClick={() => setMore(true)}>Set dates, a phone picture or more places</button></Callout>
           ) : (
-            <section className="space-y-4 rounded-xl bg-ui-bg-subtle p-4">
+            <section className="space-y-4 rounded-2xl border border-ui-tag-blue-border bg-ui-tag-blue-bg p-4">
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="space-y-1.5"><Label htmlFor="b-start">Start showing on</Label><Input id="b-start" type="datetime-local" size="small" value={form.starts_at} onChange={(e) => set("starts_at", e.target.value)} /></div>
                 <div className="space-y-1.5"><Label htmlFor="b-end">Stop showing on</Label><Input id="b-end" type="datetime-local" size="small" value={form.ends_at} onChange={(e) => set("ends_at", e.target.value)} /></div>
@@ -198,7 +206,7 @@ const BannersPage = () => {
             <Button isLoading={save.isPending} disabled={!!missing || !!uploading} onClick={() => save.mutate(form)}><T en="Save banner" bn="সেভ" /></Button>
             <Button variant="secondary" onClick={() => setForm(null)}>Cancel</Button>
             <div className="flex items-center gap-2"><Switch id="b-active" checked={form.active} onCheckedChange={(on) => set("active", on)} /><Label htmlFor="b-active">{form.active ? "Showing in the shop" : "Hidden for now"}</Label></div>
-            {missing && <Text size="small" className="text-ui-fg-muted">{missing}</Text>}
+            {missing && <Badge size="xsmall" color="orange">{missing}</Badge>}
           </div>
         </div>
       )}

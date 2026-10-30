@@ -9,6 +9,7 @@ import { CashClosing } from "../../components/cash-closing"
 import { CounterDues } from "../../components/counter-dues"
 import { CounterReturn } from "../../components/counter-return"
 import { Empty, Key, LoadError, Pager } from "../../components/kc"
+import { TONE, type Tone } from "../../components/visual"
 import { ScanButton } from "../../components/scan-button"
 import { openPrint, taka } from "../../lib/kc"
 import { useScanner } from "../../lib/scanner"
@@ -84,6 +85,8 @@ function StockPill({ available }: { available: number | null }) {
 const STEPS = ["Products", "Payment", "Done"] as const
 const STEPS_BN = ["পণ্য", "পেমেন্ট", "শেষ"]
 const RECEIPT = /^KC-?\d{1,9}$/i
+// each way of paying has its own colour, in the totals along the top and on the payment buttons
+const PAY_TONE: Record<string, Tone> = { cash: "green", bkash: "purple", card: "blue", due: "orange", refund: "red" }
 const PAY_ICON = { cash: CashSolid, bkash: Phone, card: CreditCard, due: Clock } as const
 // pale wells behind the product photos, the same family the website uses
 const TINTS = ["#E4F4EA", "#E6E9FB", "#FDE7EE", "#E3F1FB", "#FBEBDD", "#EEF6D8"]
@@ -416,10 +419,10 @@ const CounterPage = () => {
                 </div>
               </div>
               <dl className={`flex shrink-0 gap-1.5 tabular-nums md:shrink md:flex-wrap ${menu ? "" : "max-md:hidden"}`}>
-                {[{ label: tt("Today", "আজ"), value: s ? `${taka(s.total)} · ${s.count} ${tt(s.count === 1 ? "sale" : "sales", "টি বিক্রি")}` : "…", strong: true }, ...PAYMENTS.map((p) => ({ label: tt(p.label, p.bn), value: s ? taka(s.by_payment[p.key] || 0) : "…", strong: false })),
-                  ...(s?.credit ? [{ label: tt("Sold on credit", "বাকিতে বিক্রি"), value: taka(s.credit), strong: false }] : []),
-                  ...(s && Object.values(s.refunds || {}).some(Boolean) ? [{ label: tt("Refunds, already taken off", "ফেরত দেওয়া, বাদ দেওয়া হয়েছে"), value: taka(Object.values(s.refunds).reduce((a, b) => a + b, 0)), strong: false }] : [])].map((x) => (
-                  <div key={x.label} className={`flex shrink-0 items-baseline gap-1.5 whitespace-nowrap rounded-full px-3 py-1 ${x.strong ? "bg-[#BDEB3B] text-[#10201A]" : "bg-ui-bg-subtle text-ui-fg-base"}`}>
+                {[{ label: tt("Today", "আজ"), value: s ? `${taka(s.total)} · ${s.count} ${tt(s.count === 1 ? "sale" : "sales", "টি বিক্রি")}` : "…", strong: true }, ...PAYMENTS.map((p) => ({ label: tt(p.label, p.bn), value: s ? taka(s.by_payment[p.key] || 0) : "…", strong: false, tone: PAY_TONE[p.key] })),
+                  ...(s?.credit ? [{ label: tt("Sold on credit", "বাকিতে বিক্রি"), value: taka(s.credit), strong: false, tone: PAY_TONE.due }] : []),
+                  ...(s && Object.values(s.refunds || {}).some(Boolean) ? [{ label: tt("Refunds, already taken off", "ফেরত দেওয়া, বাদ দেওয়া হয়েছে"), value: taka(Object.values(s.refunds).reduce((a, b) => a + b, 0)), strong: false, tone: PAY_TONE.refund }] : [])].map((x: { label: string; value: string; strong: boolean; tone?: Tone }) => (
+                  <div key={x.label} className={`flex shrink-0 items-baseline gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 ${x.strong ? "border-transparent bg-[#BDEB3B] text-[#10201A]" : x.tone ? TONE[x.tone].chip : "border-transparent bg-ui-bg-subtle text-ui-fg-base"}`}>
                     <dt className="txt-compact-xsmall opacity-70">{x.label}</dt>
                     <dd className="txt-compact-small-plus">{x.value}</dd>
                   </div>
@@ -628,8 +631,8 @@ const CounterPage = () => {
                   const Icon = PAY_ICON[p.key]
                   return (
                     <button key={p.key} type="button" role="radio" aria-checked={on} onClick={() => { setPayment(p.key); setRest(null) }}
-                      className={`flex flex-col items-center gap-1.5 rounded-xl py-3 ${tap} ${on ? "bg-ui-bg-highlight text-ui-fg-interactive shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-subtle text-ui-fg-subtle hover:bg-ui-bg-subtle-hover hover:text-ui-fg-base"}`}>
-                      <Icon />
+                      className={`flex flex-col items-center gap-1.5 rounded-xl border py-3 ${tap} ${TONE[PAY_TONE[p.key]].box} ${on ? "text-ui-fg-base shadow-[0_0_0_2px_#00873F]" : "text-ui-fg-subtle hover:-translate-y-0.5 hover:text-ui-fg-base"}`}>
+                      <span className={TONE[PAY_TONE[p.key]].icon}><Icon /></span>
                       <span className="txt-compact-small-plus"><T en={p.label} bn={p.bn} /></span>
                       {p.key !== "due" && <Key>{{ cash: "F7", bkash: "F8", card: "F9" }[p.key]}</Key>}
                     </button>
@@ -684,7 +687,7 @@ const CounterPage = () => {
               ) : payment === "due" ? (
                 <Text size="small" className="rounded-xl bg-ui-tag-orange-bg px-4 py-3"><T en="No money now: the whole" bn="এখন টাকা নয়: পুরো" /> <span className="txt-compact-small-plus tabular-nums">{taka(payable)}</span> <T en="goes on credit under the customer's number below. Collect it later from Dues." bn="নিচের নম্বরে বাকি থাকবে। পরে “বাকি” থেকে নিন।" /></Text>
               ) : (
-                <Text size="small" className="rounded-xl bg-ui-bg-subtle px-4 py-3"><T en="Check the card payment of" bn="নিশ্চিত করার আগে দেখুন কার্ড থেকে" /> <span className="txt-compact-small-plus tabular-nums">{taka(payable)}</span> <T en="has gone through before you confirm." bn="কাটা হয়েছে কি না।" /></Text>
+                <Text size="small" className="rounded-xl border border-ui-tag-blue-border bg-ui-tag-blue-bg px-4 py-3"><T en="Check the card payment of" bn="নিশ্চিত করার আগে দেখুন কার্ড থেকে" /> <span className="txt-compact-small-plus tabular-nums">{taka(payable)}</span> <T en="has gone through before you confirm." bn="কাটা হয়েছে কি না।" /></Text>
               )}
               <div className="space-y-1">
                 <Label htmlFor="c-phone" size="small">{onCredit ? <T en="Customer's mobile number (needed for credit)" bn="ক্রেতার মোবাইল নম্বর (বাকির জন্য লাগবে)" /> : <T en="Customer's mobile number (optional)" bn="ক্রেতার মোবাইল নম্বর (চাইলে)" />}</Label>

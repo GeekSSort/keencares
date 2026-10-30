@@ -1,10 +1,11 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { CurrencyDollar, PencilSquare, PlusMini, Trash } from "@medusajs/icons"
-import { Button, Container, IconButton, Input, Label, Text, toast, usePrompt } from "@medusajs/ui"
+import { CurrencyDollar, PencilSquare, PlusMini, Receipt, Trash, Tag, InformationCircleSolid } from "@medusajs/icons"
+import { Badge, Button, Container, IconButton, Input, Label, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router-dom"
-import { Key, LoadError, PageHead, RowsSkeleton } from "../../components/kc"
+import { Key, LoadError, RowsSkeleton } from "../../components/kc"
+import { Callout, Hero, StatCard, TONE, type Tone } from "../../components/visual"
 import { taka } from "../../lib/kc"
 import { T, useLang, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
@@ -21,6 +22,10 @@ const KINDS = [
   { key: "stock_purchase_other", label: "Transport, customs", bn: "পরিবহন" },
   { key: "other", label: "Other", bn: "অন্যান্য" },
 ] as const
+// one colour per kind of expense: its button, its bar and its badge
+const KIND_TONE: Record<string, Tone> = { rent: "purple", salaries: "blue", ads: "orange", courier: "green", packaging: "purple", utilities: "blue", payment_fees: "red", stock_purchase_other: "orange", other: "grey" }
+const BAR: Record<Tone, string> = { green: "bg-ui-tag-green-icon", blue: "bg-ui-tag-blue-icon", orange: "bg-ui-tag-orange-icon", red: "bg-ui-tag-red-icon", purple: "bg-ui-tag-purple-icon", grey: "bg-ui-fg-muted" }
+const toneOf = (key: string): Tone => KIND_TONE[key] || "grey"
 type Expense = { id: string; spent_on: string; category: string; amount: number; note: string | null }
 type Data = { month: string; expenses: Expense[]; total: number; by_category: Record<string, number>; last: Record<string, number> }
 
@@ -105,9 +110,9 @@ const ExpensesPage = () => {
   return (
     <div className="flex flex-col gap-3">
       <Container className="divide-y p-0">
-        <PageHead title={t("Expenses", "খরচ")} hint={t("Money the shop spends to run. Not what you pay for products: that is a purchase.", "দোকান চালাতে যে টাকা খরচ হয়। মাল কেনার টাকা এখানে নয়: সেটা “মাল কেনা”।")}>
-          <Button size="small" onClick={startAdding}><PlusMini /><T en="Add expense" bn="খরচ যোগ করুন" /></Button>
-        </PageHead>
+        <Hero icon={<CurrencyDollar />} title={t("Expenses", "খরচ")} hint={t("Money the shop spends to run. Not what you pay for products: that is a purchase.", "দোকান চালাতে যে টাকা খরচ হয়। মাল কেনার টাকা এখানে নয়: সেটা “মাল কেনা”।")}>
+          <Button size="small" variant="secondary" onClick={startAdding}><PlusMini /><T en="Add expense" bn="খরচ যোগ করুন" /></Button>
+        </Hero>
 
         {/* ---------- 1. add one ---------- */}
         <div id="add-expense" className="scroll-mt-4 space-y-4 px-6 py-5">
@@ -115,14 +120,14 @@ const ExpensesPage = () => {
           <div role="radiogroup" aria-label={t("What the expense was for", "কীসের খরচ")} className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
             {KINDS.map((k, i) => (
               <button key={k.key} type="button" role="radio" aria-checked={kind === k.key} onClick={() => pick(k.key)}
-                className={`flex min-h-[52px] items-center rounded-xl px-4 py-2.5 text-left ${tap} ${kind === k.key ? "bg-ui-bg-highlight shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`}>
+                className={`flex min-h-[52px] items-center rounded-xl border px-4 py-2.5 text-left ${tap} ${TONE[toneOf(k.key)].box} ${kind === k.key ? "ring-2 ring-ui-border-interactive" : "hover:-translate-y-0.5 hover:shadow-elevation-card-hover"}`}>
                 <span className="txt-compact-medium-plus flex w-full items-center justify-between gap-2 text-ui-fg-base"><T en={k.label} bn={k.bn} /> <Key>{String(i + 1)}</Key></span>
               </button>
             ))}
           </div>
 
           {kind && (
-            <form className="space-y-3 rounded-xl bg-ui-bg-subtle p-4" onSubmit={(e) => { e.preventDefault(); if (ready) add.mutate(n) }}>
+            <form className={`space-y-3 rounded-2xl border p-4 ${TONE[toneOf(kind)].box}`} onSubmit={(e) => { e.preventDefault(); if (ready) add.mutate(n) }}>
               <Text weight="plus">{lang === "bn" ? <span lang="bn">২. কত টাকা?</span> : <>2. How much was the {label(kind).toLowerCase()}?</>}</Text>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative">
@@ -150,19 +155,23 @@ const ExpensesPage = () => {
 
       {/* ---------- 2. this month ---------- */}
       <Container className="divide-y p-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
+        <div className="space-y-4 px-6 py-4 max-md:px-4">
           <div>
             <Text size="small" className="text-ui-fg-subtle"><T en="Spent in" bn="যে মাসের খরচ" /></Text>
             <Input type="month" size="small" aria-label={t("Month", "মাস")} max={today().slice(0, 7)} value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
           </div>
-          <p className="text-[32px] font-semibold leading-none tracking-tight tabular-nums text-ui-fg-base">{data ? taka(data.total) : ""}</p>
+          <div className="grid grid-cols-3 gap-3 max-md:flex max-md:snap-x max-md:overflow-x-auto max-md:[scrollbar-width:none]">
+            <StatCard className="max-md:min-w-[150px] max-md:snap-start" tone="orange" icon={<CurrencyDollar />} label={t("Spent", "খরচ")} value={data ? taka(data.total) : "–"} hint={t("this month, all kinds", "এই মাসে, সব মিলিয়ে")} />
+            <StatCard className="max-md:min-w-[150px] max-md:snap-start" tone="blue" icon={<Receipt />} label={t("Entries", "এন্ট্রি")} value={data ? data.expenses.length : "–"} hint={t("lines entered", "তোলা লাইন")} />
+            <StatCard className="max-md:min-w-[150px] max-md:snap-start" tone={groups[0] ? toneOf(groups[0][0]) : "grey"} icon={<Tag />} label={t("Biggest", "সবচেয়ে বেশি")} value={groups[0] ? label(groups[0][0]) : "–"} valueClass="!text-xl" hint={groups[0] ? taka(groups[0][1]) : undefined} />
+          </div>
         </div>
         {isError ? (
           <LoadError what={t("the expenses", "খরচ")} onRetry={() => refetch()} />
         ) : isLoading ? (
           <RowsSkeleton rows={4} />
         ) : !data?.expenses.length ? (
-          <Text size="small" className="px-6 py-8 text-ui-fg-muted"><T en="Nothing entered for this month yet. Tap what you paid for above." bn="এই মাসে এখনো কিছু তোলা হয়নি। উপরে কীসের খরচ, সেটায় চাপুন।" /></Text>
+          <div className="p-6"><Callout tone="blue" icon={<InformationCircleSolid />}><T en="Nothing entered for this month yet. Tap what you paid for above." bn="এই মাসে এখনো কিছু তোলা হয়নি। উপরে কীসের খরচ, সেটায় চাপুন।" /></Callout></div>
         ) : (
           <>
             {/* where the money went: one bar per kind, longest first */}
@@ -171,7 +180,7 @@ const ExpensesPage = () => {
                 <button type="button" key={key} aria-pressed={only === key} title={t("Show only this kind", "শুধু এই খরচ দেখান")} onClick={() => setOnly(only === key ? "" : key)}
                   className={`flex w-full items-center gap-3 rounded-md px-1 py-0.5 text-left outline-none transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus ${only && only !== key ? "opacity-40" : ""}`}>
                   <Text size="small" className="w-40 shrink-0 truncate">{label(key)}</Text>
-                  <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-ui-bg-subtle"><div className="h-full rounded-full bg-[#00873F]" style={{ width: `${Math.max(2, (sum / biggest) * 100)}%` }} /></div>
+                  <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-ui-bg-subtle"><div className={`h-full rounded-full ${BAR[toneOf(key)]}`} style={{ width: `${Math.max(2, (sum / biggest) * 100)}%` }} /></div>
                   <Text size="small" weight="plus" className="w-24 shrink-0 text-right tabular-nums">{taka(sum)}</Text>
                 </button>
               ))}
@@ -193,7 +202,7 @@ const ExpensesPage = () => {
             ) : (
               <div key={e.id} className="flex items-center gap-4 px-6 py-2.5">
                 <Text size="small" className="w-16 shrink-0 tabular-nums text-ui-fg-muted">{day(e.spent_on)}</Text>
-                <Text size="small" weight="plus" className="w-44 shrink-0 truncate">{label(e.category)}</Text>
+                <span className="w-44 shrink-0"><Badge size="xsmall" color={toneOf(e.category) === "grey" ? "grey" : toneOf(e.category)}>{label(e.category)}</Badge></span>
                 <Text size="small" className="min-w-0 flex-1 truncate text-ui-fg-subtle">{e.note}</Text>
                 <Text size="small" weight="plus" className="tabular-nums">{taka(e.amount)}</Text>
                 <IconButton size="small" variant="transparent" aria-label={t(`Edit ${label(e.category)} ${taka(e.amount)}`, `${label(e.category)} ${taka(e.amount)} বদলান`)} onClick={() => setEditing(e)}><PencilSquare /></IconButton>

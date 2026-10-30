@@ -1,9 +1,10 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { ChevronDownMini, TruckFast } from "@medusajs/icons"
+import { CheckCircle, ChevronDownMini, ExclamationCircle, InformationCircleSolid, TruckFast } from "@medusajs/icons"
 import { Badge, Button, Container, Heading, IconButton, Input, Label, Switch, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
-import { enterNext, Key, LoadError, PageHead, RowsSkeleton, usePhone } from "../../components/kc"
+import { enterNext, Key, LoadError, RowsSkeleton, usePhone } from "../../components/kc"
+import { Callout, Hero, IconChip, Steps, type Tone } from "../../components/visual"
 import { taka } from "../../lib/kc"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
@@ -84,42 +85,44 @@ function Webhook({ v, value, onChange }: { v: View; value: string; onChange: (v:
   const [made, setMade] = useState(false)
   const phone = usePhone()
   return (
-    <details className="rounded-xl bg-ui-bg-subtle p-4" open={(!phone && v.fields.webhook_token?.source === "none") || undefined}>
+    <details className="rounded-2xl border border-ui-tag-blue-border bg-ui-tag-blue-bg p-4" open={(!phone && v.fields.webhook_token?.source === "none") || undefined}>
       <summary className="cursor-pointer">
         <Text as="span" size="small" weight="plus"><T en="Automatic delivery updates" bn="ডেলিভারির আপডেট নিজে নিজে" /> <Text as="span" size="xsmall" className="font-normal text-ui-fg-muted"><T en="(optional)" bn="(ঐচ্ছিক)" /></Text></Text>
         <Text size="xsmall" className="mt-0.5 text-ui-fg-subtle"><T en="Steadfast can tell the shop the moment a parcel is delivered. Without this the shop still checks every 30 minutes." bn="পার্সেল ডেলিভারি হলেই স্টেডফাস্ট দোকানকে জানাতে পারে। এটা না দিলেও দোকান প্রতি ৩০ মিনিটে নিজে দেখে নেয়।" /></Text>
       </summary>
-      <ol className="mt-3 space-y-3">
-        <li className="space-y-1">
-          <Text size="small"><span className="font-medium">1.</span> <T en="Copy this address" bn="এই ঠিকানা কপি করুন" /></Text>
-          <div className="flex items-center gap-2">
-            <div className="min-w-0 flex-1"><Input readOnly aria-label={t("Address for Steadfast", "স্টেডফাস্টের জন্য ঠিকানা")} value={url} onFocus={(e) => e.currentTarget.select()} /></div>
-            <Button size="small" variant="secondary" type="button" onClick={() => copy(url, t("Address copied", "ঠিকানা কপি হয়েছে"), t("Could not copy: select it and press Ctrl+C", "কপি হয়নি: সিলেক্ট করে Ctrl+C চাপুন"))}><T en="Copy" bn="কপি" /></Button>
-          </div>
-          {local && <Text size="xsmall" className="text-ui-tag-orange-text"><T en="This is a test computer: Steadfast cannot reach it. Open this page on the live shop to get the real address." bn="এটা টেস্ট কম্পিউটার, স্টেডফাস্ট এখানে পৌঁছাতে পারবে না। আসল ঠিকানার জন্য চালু দোকানে এই পেজ খুলুন।" /></Text>}
-        </li>
-        <li><Text size="small"><span className="font-medium">2.</span> <T en="In your Steadfast merchant panel, paste it as the callback / webhook address." bn="স্টেডফাস্ট মার্চেন্ট প্যানেলে এটা কলব্যাক / ওয়েবহুক ঠিকানা হিসেবে বসান।" /></Text></li>
-        <li className="space-y-1">
-          <Text size="small"><span className="font-medium">3.</span> <T en="Choose a password here, and give Steadfast the same one." bn="এখানে একটা পাসওয়ার্ড ঠিক করুন, স্টেডফাস্টকেও একই পাসওয়ার্ড দিন।" /></Text>
-          <Box id="steadfast-webhook_token" spec={TOKEN} f={v.fields.webhook_token} value={value} onChange={(x) => { setMade(false); onChange(x) }} made={made} />
-          <div className="flex flex-wrap items-center gap-2">
-            <Button size="small" variant="secondary" type="button" onClick={() => { setMade(true); onChange(randomToken()) }}><T en="Make one for me" bn="আমার জন্য বানিয়ে দিন" /></Button>
-            {value && <Button size="small" variant="secondary" type="button" onClick={() => copy(value, t("Password copied", "পাসওয়ার্ড কপি হয়েছে"), t("Could not copy", "কপি হয়নি"))}><T en="Copy" bn="কপি" /></Button>}
-            <Text size="xsmall" className="text-ui-fg-muted"><T en="Copy it before saving: after that it is hidden." bn="সেভের আগেই কপি করুন: এরপর এটা লুকানো থাকবে।" /></Text>
-          </div>
-        </li>
-      </ol>
+      <div className="mt-4">
+        <Steps items={[
+          { title: <T en="Copy this address" bn="এই ঠিকানা কপি করুন" />, body: (
+            <div className="mt-1 space-y-2">
+              <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1"><Input readOnly aria-label={t("Address for Steadfast", "স্টেডফাস্টের জন্য ঠিকানা")} value={url} onFocus={(e) => e.currentTarget.select()} /></div>
+                <Button size="small" variant="secondary" type="button" onClick={() => copy(url, t("Address copied", "ঠিকানা কপি হয়েছে"), t("Could not copy: select it and press Ctrl+C", "কপি হয়নি: সিলেক্ট করে Ctrl+C চাপুন"))}><T en="Copy" bn="কপি" /></Button>
+              </div>
+              {local && <Callout tone="orange" icon={<ExclamationCircle />} className="!p-3"><T en="This is a test computer: Steadfast cannot reach it. Open this page on the live shop to get the real address." bn="এটা টেস্ট কম্পিউটার, স্টেডফাস্ট এখানে পৌঁছাতে পারবে না। আসল ঠিকানার জন্য চালু দোকানে এই পেজ খুলুন।" /></Callout>}
+            </div>
+          ) },
+          { title: <T en="In your Steadfast merchant panel, paste it as the callback / webhook address." bn="স্টেডফাস্ট মার্চেন্ট প্যানেলে এটা কলব্যাক / ওয়েবহুক ঠিকানা হিসেবে বসান।" /> },
+          { title: <T en="Choose a password here, and give Steadfast the same one." bn="এখানে একটা পাসওয়ার্ড ঠিক করুন, স্টেডফাস্টকেও একই পাসওয়ার্ড দিন।" />, body: (
+            <div className="mt-2 space-y-2">
+              <Box id="steadfast-webhook_token" spec={TOKEN} f={v.fields.webhook_token} value={value} onChange={(x) => { setMade(false); onChange(x) }} made={made} />
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="small" variant="secondary" type="button" onClick={() => { setMade(true); onChange(randomToken()) }}><T en="Make one for me" bn="আমার জন্য বানিয়ে দিন" /></Button>
+                {value && <Button size="small" variant="secondary" type="button" onClick={() => copy(value, t("Password copied", "পাসওয়ার্ড কপি হয়েছে"), t("Could not copy", "কপি হয়নি"))}><T en="Copy" bn="কপি" /></Button>}
+                <Text size="xsmall" className="text-ui-fg-muted"><T en="Copy it before saving: after that it is hidden." bn="সেভের আগেই কপি করুন: এরপর এটা লুকানো থাকবে।" /></Text>
+              </div>
+            </div>
+          ) },
+        ]} />
+      </div>
     </details>
   )
 }
 
 const unreachable = /fetch failed|ECONN|ENOTFOUND|ETIMEDOUT|timed? ?out|network|Failed to fetch/i
-const TONE = {
-  green: "bg-ui-tag-green-bg text-ui-tag-green-text",
-  red: "bg-ui-tag-red-bg text-ui-tag-red-text",
-  orange: "bg-ui-tag-orange-bg text-ui-tag-orange-text",
-  grey: "bg-ui-bg-subtle text-ui-fg-subtle",
-} as const
+// status colour -> the Callout tone and icon that dress it
+const CALL: Record<"green" | "red" | "orange" | "grey", { tone: Tone; icon: JSX.Element }> = {
+  green: { tone: "green", icon: <CheckCircle /> }, red: { tone: "red", icon: <ExclamationCircle /> }, orange: { tone: "orange", icon: <ExclamationCircle /> }, grey: { tone: "grey", icon: <InformationCircleSolid /> },
+}
 
 /** One courier: what it does, its status, on/off, its keys, Save (Enter), Test connection. */
 function Card({ courier, v, onSaved, openId, setOpenId }: { courier: Courier; v: View; onSaved: () => void; openId: Courier | null; setOpenId: (c: Courier | null) => void }) {
@@ -164,7 +167,7 @@ function Card({ courier, v, onSaved, openId, setOpenId }: { courier: Courier; v:
   // the one sentence under the title, and the colour that goes with it
   const res = check.data
   const said = res?.message || (check.error as Error | null)?.message || t("no answer", "উত্তর নেই")
-  const status: { tone: keyof typeof TONE; badge: string; badgeBn: string; line: string } = !v.ready
+  const status: { tone: keyof typeof CALL; badge: string; badgeBn: string; line: string } = !v.ready
     ? { tone: "orange", badge: "Not set up", badgeBn: "সেট করা হয়নি", line: t("Not working yet. Enter the keys below and press “Save and test”.", "এখনো কাজ করছে না। নিচে কি লিখে “সেভ ও পরীক্ষা” চাপুন।") }
     : check.isFetching ? { tone: "grey", badge: "Checking…", badgeBn: "দেখা হচ্ছে…", line: t(`Checking the keys with ${name}…`, `${name}-এর সাথে কি মিলিয়ে দেখা হচ্ছে…`) }
     : check.isError || (res && !res.ok) ? { tone: "red", badge: "Problem", badgeBn: "সমস্যা", line: unreachable.test(said) ? t(`Could not reach ${name}. Check the internet connection, and the API address under “Advanced”.`, `${name}-এর সাথে যোগাযোগ হয়নি। ইন্টারনেট আর “অ্যাডভান্সড”-এর এপিআই ঠিকানা দেখুন।`)
@@ -188,6 +191,7 @@ function Card({ courier, v, onSaved, openId, setOpenId }: { courier: Courier; v:
               aria-label={open ? t(`Fold ${name}`, `${name} বন্ধ করুন`) : t(`Open ${name}`, `${name} খুলুন`)} onClick={(e) => { e.stopPropagation(); toggle() }}>
               <ChevronDownMini className={`transition-transform duration-150 ${open ? "" : "-rotate-90"}`} />
             </IconButton>
+            <IconChip tone={courier === "steadfast" ? "green" : "purple"} size={32}><TruckFast /></IconChip>
             <Heading level="h2">{name}</Heading>
             <Badge size="2xsmall" color={badgeColor}>{off ? <T en="Switched off" bn="বন্ধ" /> : <T en={status.badge} bn={status.badgeBn} />}</Badge>
           </div>
@@ -200,7 +204,7 @@ function Card({ courier, v, onSaved, openId, setOpenId }: { courier: Courier; v:
         </div>
       </div>
       <form ref={form} id={`${courier}-body`} hidden={!open} className="space-y-4 px-6 py-4 max-md:px-4" onKeyDown={(e) => enterNext(e, () => form.current?.requestSubmit())} onSubmit={(e) => { e.preventDefault(); if (dirty) submit() }}>
-        <Text size="small" role="status" aria-live="polite" className={`rounded-xl px-4 py-3 ${TONE[status.tone]}`}>{status.line}</Text>
+        <div role="status" aria-live="polite"><Callout tone={CALL[status.tone].tone} icon={CALL[status.tone].icon}>{status.line}</Callout></div>
         <div className="grid gap-4 small:grid-cols-2">
           {MAIN[courier].map((s) => <Box key={s.key} id={`${courier}-${s.key}`} spec={s} f={v.fields[s.key]} value={values[s.key] || ""} onChange={(x) => setValues({ ...values, [s.key]: x })} />)}
         </div>
@@ -239,7 +243,7 @@ const CouriersPage = () => {
   return (
     <div className="flex flex-col gap-3">
       <Container className="p-0">
-        <PageHead title={t("Courier settings", "কুরিয়ার সেটিংস")} hint={phone ? t("Tap a courier to open its keys.", "কুরিয়ার চেপে কি দিন।") : t("The delivery partners you book parcels with from the Order desk. For each one: enter its keys, press Save and test, and the status tells you if it works.", "অর্ডার ডেস্ক থেকে যাদের দিয়ে পার্সেল পাঠান। প্রতিটির কি লিখে “সেভ ও পরীক্ষা” চাপুন, ঠিক থাকলে স্ট্যাটাসেই দেখা যাবে।")} />
+        <Hero icon={<TruckFast />} title={t("Courier settings", "কুরিয়ার সেটিংস")} hint={phone ? t("Tap a courier to open its keys.", "কুরিয়ার চেপে কি দিন।") : t("The delivery partners you book parcels with from the Order desk. For each one: enter its keys, press Save and test, and the status tells you if it works.", "অর্ডার ডেস্ক থেকে যাদের দিয়ে পার্সেল পাঠান। প্রতিটির কি লিখে “সেভ ও পরীক্ষা” চাপুন, ঠিক থাকলে স্ট্যাটাসেই দেখা যাবে।")} />
       </Container>
       {isLoading || !data ? <Container className="p-0"><RowsSkeleton rows={4} /></Container>
         : (["steadfast", "pathao"] as const).map((c) => <Card key={`${c}-${rev[c] || 0}`} courier={c} v={data.couriers[c]} openId={openId} setOpenId={setOpenId} onSaved={() => setRev((r) => ({ ...r, [c]: (r[c] || 0) + 1 }))} />)}

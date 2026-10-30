@@ -1,10 +1,10 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { ArrowDownTray, CheckCircleSolid, ExclamationCircleSolid } from "@medusajs/icons"
+import { ArrowDownTray, CheckCircleSolid, Clock, ExclamationCircleSolid, ShoppingBag, Tag, TruckFast, XCircle } from "@medusajs/icons"
 import { Badge, Button, Container, Text, toast } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
-import { PageHead } from "../../components/kc"
+import { Callout, Hero, IconChip, StatCard, type Tone } from "../../components/visual"
 import { taka } from "../../lib/kc"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
@@ -36,19 +36,19 @@ const STEPS = [
   { en: "Done", bn: "শেষ" },
 ] as const
 
-/** Where the owner is: 1 file, 2 preview, 3 adding, 4 finished. Finished steps get a tick, the current one is green. */
-function Steps({ stage }: { stage: 1 | 2 | 3 | 4 }) {
+/** Where the owner is: 1 file, 2 preview, 3 adding, 4 finished. Finished steps are green ticks, the current one is lit, the rest grey. */
+function Stages({ stage }: { stage: 1 | 2 | 3 | 4 }) {
   return (
-    <ol className="flex items-center gap-2 px-5 py-4" aria-label="Steps">
+    <ol className="mx-5 mt-4 flex items-center gap-2 rounded-2xl bg-ui-bg-subtle px-4 py-3 max-md:overflow-x-auto" aria-label="Steps">
       {STEPS.map((s, i) => {
         const n = i + 1, past = n < stage || stage === 4, now = n === stage && stage !== 4
         return (
-          <li key={s.en} className="flex items-center gap-2" aria-current={now ? "step" : undefined}>
-            <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-medium transition-colors duration-300 ${past ? "bg-ui-tag-green-icon text-white" : now ? "bg-[#10201A] text-white" : "bg-ui-bg-subtle text-ui-fg-muted"}`}>
+          <li key={s.en} className="flex shrink-0 items-center gap-2" aria-current={now ? "step" : undefined}>
+            <span className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold shadow-elevation-card-rest transition-colors duration-300 ${past ? "bg-ui-tag-green-icon text-white" : now ? "bg-ui-bg-interactive text-ui-fg-on-color ring-4 ring-ui-tag-green-border" : "bg-ui-bg-base text-ui-fg-muted"}`}>
               {past ? "✓" : n}
             </span>
             <Text size="small" weight={now ? "plus" : "regular"} className={past || now ? "" : "text-ui-fg-muted"}><T en={s.en} bn={s.bn} /></Text>
-            {n < 4 && <span aria-hidden className={`mx-1 h-px w-6 transition-colors duration-300 sm:w-12 ${past ? "bg-ui-tag-green-icon" : "bg-ui-border-base"}`} />}
+            {n < 4 && <span aria-hidden className={`mx-1 h-0.5 w-6 rounded-full transition-colors duration-300 sm:w-12 ${past ? "bg-ui-tag-green-icon" : "bg-ui-border-base"}`} />}
           </li>
         )
       })}
@@ -78,23 +78,19 @@ function Progress({ job }: { job: Job }) {
         </div>
         <div>
           <div className="mb-2 flex items-end justify-between">
-            <p className="text-[36px] font-semibold leading-none tabular-nums">{job.done} <span className="text-[20px] text-ui-fg-muted">/ {job.total}</span></p>
+            <p className="text-[36px] font-semibold leading-none tabular-nums text-ui-tag-green-text">{job.done} <span className="text-[20px] text-ui-fg-muted">/ {job.total}</span></p>
             <p className="text-[28px] font-semibold leading-none tabular-nums text-ui-fg-subtle">{pct}%</p>
           </div>
-          <div className="h-4 overflow-hidden rounded-full bg-ui-bg-subtle" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={tt("Import progress", "ইমপোর্টের অগ্রগতি")}>
+          <div className="h-5 overflow-hidden rounded-full bg-ui-bg-subtle shadow-inner" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={tt("Import progress", "ইমপোর্টের অগ্রগতি")}>
             <div className={`h-full rounded-full transition-[width] duration-500 ease-out ${running ? "kc-run" : ""} ${job.failed.length ? "bg-ui-tag-orange-icon" : "bg-ui-tag-green-icon"}`} style={{ width: `${pct}%` }} />
           </div>
         </div>
-        <dl className="flex flex-wrap gap-x-8 gap-y-2">
-          {[
-            [tt("Time", "সময়"), seconds(took)],
-            [tt("Speed", "গতি"), perSecond ? tt(`${perSecond.toFixed(1)} products/s`, `সেকেন্ডে ${perSecond.toFixed(1)}টি`) : "–"],
-            ...(running ? [[tt("Left", "বাকি"), left === null ? "–" : seconds(left)]] : []),
-            ...(job.failed.length ? [[tt("Failed", "হয়নি"), String(job.failed.length)]] : []),
-          ].map(([k, v]) => (
-            <div key={k}><dt><Text size="xsmall" className="text-ui-fg-muted">{k}</Text></dt><dd className={`txt-compact-medium tabular-nums ${k === tt("Failed", "হয়নি") ? "text-ui-fg-error" : ""}`}>{v}</dd></div>
-          ))}
-        </dl>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <StatCard tone="blue" icon={<Clock />} label={tt("Time", "সময়")} value={seconds(took)} />
+          <StatCard tone="purple" icon={<TruckFast />} label={tt("Speed", "গতি")} value={perSecond ? perSecond.toFixed(1) : "–"} hint={perSecond ? tt("products per second", "প্রতি সেকেন্ডে পণ্য") : undefined} />
+          {running && <StatCard tone="orange" icon={<Clock />} label={tt("Left", "বাকি")} value={left === null ? "–" : seconds(left)} />}
+          {job.failed.length > 0 && <StatCard tone="red" icon={<XCircle />} label={tt("Failed", "হয়নি")} value={job.failed.length} />}
+        </div>
       </div>
 
       {job.recent.length > 0 && (
@@ -114,9 +110,10 @@ function Progress({ job }: { job: Job }) {
       )}
 
       {job.failed.length > 0 && (
-        <div className="space-y-1 bg-ui-bg-subtle px-5 py-3">
-          <Text size="small" weight="plus" className="text-ui-fg-error"><T en="Did not import" bn="যেগুলো যোগ হয়নি" /></Text>
-          {job.failed.map((f) => <Text key={f.title} size="xsmall" className="text-ui-fg-subtle"><b>{f.title}</b>: {f.error}</Text>)}
+        <div className="p-5">
+          <Callout tone="red" icon={<XCircle />} title={<T en="Did not import" bn="যেগুলো যোগ হয়নি" />}>
+            {job.failed.map((f) => <p key={f.title}><b>{f.title}</b>: {f.error}</p>)}
+          </Callout>
         </div>
       )}
       {!running && (
@@ -157,12 +154,12 @@ const ImportPage = () => {
   return (
     <div className="flex flex-col gap-3">
       <Container className="divide-y p-0">
-        <PageHead title={tt("Import products", "পণ্য ইমপোর্ট")} hint={tt("Choose the Shopify products export (the .csv file). You see what will happen first; nothing is added until you press Import.", "Shopify-র পণ্যের .csv ফাইলটি বাছুন। আগে কী হবে দেখতে পাবেন; “ইমপোর্ট” চাপার আগে কিছু যোগ হবে না।")} />
-        <Steps stage={stage} />
+        <Hero icon={<ArrowDownTray />} title={tt("Import products", "পণ্য ইমপোর্ট")} hint={tt("Choose the Shopify products export (the .csv file). You see what will happen first; nothing is added until you press Import.", "Shopify-র পণ্যের .csv ফাইলটি বাছুন। আগে কী হবে দেখতে পাবেন; “ইমপোর্ট” চাপার আগে কিছু যোগ হবে না।")} />
+        <Stages stage={stage} />
         {!running && (
           <div className="px-5 py-4">
-            <label className={`flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-ui-border-strong bg-ui-bg-subtle px-4 py-5 hover:bg-ui-bg-subtle-hover ${tap} focus-within:shadow-borders-focus`}>
-              <ArrowDownTray className="text-ui-fg-subtle" />
+            <label className={`flex cursor-pointer items-center gap-3 rounded-xl border border-2 border-dashed border-ui-tag-green-border bg-ui-tag-green-bg px-4 py-5 hover:bg-ui-bg-highlight-hover ${tap} focus-within:shadow-borders-focus`}>
+              <IconChip tone="green" size={40}><ArrowDownTray /></IconChip>
               <span className="flex-1">
                 <Text weight="plus">{read.isPending ? tt("Reading the file…", "ফাইল পড়া হচ্ছে…") : preview ? preview.file : tt("Choose the products .csv file", "পণ্যের .csv ফাইল বাছুন")}</Text>
                 <Text size="xsmall" className="text-ui-fg-muted">{tt("Shopify > Products > Export > the CSV for Excel", "Shopify > Products > Export > CSV")}</Text>
@@ -178,23 +175,22 @@ const ImportPage = () => {
 
       {preview && !running && (
         <Container className="divide-y p-0">
-          <div className="space-y-3 px-5 py-4">
+          <div className="space-y-4 px-5 py-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <Text weight="plus"><T en={`${preview.to_create} products will be added`} bn={`${preview.to_create}টি পণ্য যোগ হবে`} /></Text>
-                <Text size="xsmall" className="text-ui-fg-muted">
-                  {tt(`${preview.total} in the file`, `ফাইলে ${preview.total}টি`)}{preview.existing ? tt(` · ${preview.existing} already in the shop and skipped`, ` · ${preview.existing}টি আগে থেকেই আছে, বাদ`) : ""}
-                </Text>
+              <div className="grid flex-1 grid-cols-2 gap-3 md:grid-cols-3">
+                <StatCard tone="green" icon={<ShoppingBag />} label={tt("To be added", "যোগ হবে")} value={preview.to_create} hint={tt(`${preview.to_create} products will be added`, `${preview.to_create}টি পণ্য যোগ হবে`)} />
+                <StatCard tone="blue" icon={<Tag />} label={tt("In the file", "ফাইলে")} value={preview.total} hint={tt(`${preview.total} in the file`, `ফাইলে ${preview.total}টি`)} />
+                <StatCard tone={preview.existing ? "orange" : "grey"} icon={<CheckCircleSolid />} label={tt("Skipped", "বাদ")} value={preview.existing} hint={tt(`${preview.existing} already in the shop and skipped`, `${preview.existing}টি আগে থেকেই আছে, বাদ`)} />
               </div>
-              <Button onClick={() => start.mutate(preview.id)} isLoading={start.isPending} disabled={!preview.to_create}>
+              <Button size="large" onClick={() => start.mutate(preview.id)} isLoading={start.isPending} disabled={!preview.to_create} className="max-md:w-full">
                 <T en={`Import ${preview.to_create} products`} bn={`${preview.to_create}টি পণ্য ইমপোর্ট করুন`} />
               </Button>
             </div>
             <div className="space-y-1.5">
-              {preview.categories.map((c) => (
+              {preview.categories.map((c, ci) => (
                 <div key={c.name} className="flex items-center gap-3">
                   <Text size="small" className="w-40 shrink-0 truncate text-ui-fg-subtle">{c.name}</Text>
-                  <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-ui-bg-subtle"><div className="h-full rounded-full bg-ui-tag-green-icon" style={{ width: `${(c.count / preview.categories[0].count) * 100}%` }} /></div>
+                  <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-ui-bg-subtle"><div className={`h-full rounded-full ${["bg-ui-tag-green-icon", "bg-ui-tag-blue-icon", "bg-ui-tag-purple-icon", "bg-ui-tag-orange-icon"][ci % 4]}`} style={{ width: `${(c.count / preview.categories[0].count) * 100}%` }} /></div>
                   <Text size="small" className="w-8 text-right tabular-nums">{c.count}</Text>
                 </div>
               ))}
@@ -202,8 +198,8 @@ const ImportPage = () => {
           </div>
 
           {preview.checks.length > 0 && (
-            <div className="space-y-1 px-5 py-4">
-              <Text weight="plus"><T en="Worth a look" bn="একবার দেখে নিন" /></Text>
+            <div className="px-5 py-4">
+              <Callout tone="orange" icon={<ExclamationCircleSolid />} title={<T en="Worth a look" bn="একবার দেখে নিন" />}>
               {preview.checks.map((c) => (
                 <div key={c.key}>
                   <button type="button" aria-expanded={open === c.key} onClick={() => setOpen(open === c.key ? null : c.key)}
@@ -215,6 +211,7 @@ const ImportPage = () => {
                   {open === c.key && <ul className="space-y-0.5 pb-2 pl-12 pr-2">{c.items.slice(0, 30).map((t) => <li key={t}><Text size="xsmall" className="text-ui-fg-subtle">{t}</Text></li>)}{c.items.length > 30 && <li><Text size="xsmall" className="text-ui-fg-muted">+ {c.items.length - 30} more</Text></li>}</ul>}
                 </div>
               ))}
+              </Callout>
             </div>
           )}
 

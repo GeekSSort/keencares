@@ -1,10 +1,11 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { Star, ThumbUp } from "@medusajs/icons"
+import { ChatBubble, CheckCircle, Clock, EyeSlash, Star, ThumbUp } from "@medusajs/icons"
 import { Badge, Button, Container, Input, Text, Textarea, toast } from "@medusajs/ui"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import { Empty, LoadError, PageHead, Pager, Pick, Pills, RowsSkeleton } from "../../components/kc"
+import { Empty, LoadError, Pager, Pick, RowsSkeleton } from "../../components/kc"
+import { Avatar, Callout, Hero, StatCard, type Tone } from "../../components/visual"
 import { sdk } from "../../lib/sdk"
 
 type Review = {
@@ -14,6 +15,12 @@ type Review = {
 }
 const TABS = ["pending", "published", "hidden", "all"] as const
 const LABEL = { pending: "Pending", published: "Published", hidden: "Hidden", all: "All" } as const
+const LOOK: Record<(typeof TABS)[number], { tone: Tone; icon: JSX.Element }> = {
+  pending: { tone: "orange", icon: <Clock /> },
+  published: { tone: "green", icon: <CheckCircle /> },
+  hidden: { tone: "red", icon: <EyeSlash /> },
+  all: { tone: "blue", icon: <Star /> },
+}
 const PAGE = 20
 
 const Stars = ({ n }: { n: number }) => (
@@ -48,10 +55,16 @@ const ReviewsPage = () => {
 
   return (
     <Container className="divide-y p-0">
-      <PageHead title="Reviews" hint="Verified buyers are published automatically. Others wait here for approval. Review text can't be edited, only approved, hidden or replied to." />
+      <Hero icon={<Star />} title="Reviews" hint="Verified buyers are published automatically. Others wait here for approval. Review text can't be edited, only approved, hidden or replied to." />
+      {/* the cards are the status tabs: pending always shows its count, the open one shows how many match, the rest say where they lead */}
+      <div role="tablist" aria-label="Review status" className="grid grid-cols-4 gap-3 px-6 pb-2 max-md:flex max-md:snap-x max-md:overflow-x-auto max-md:px-4 max-md:[scrollbar-width:none]">
+        {TABS.map((t) => {
+          const known = t === "pending" ? data?.pending_count : tab === t ? count : undefined
+          return <StatCard key={t} className="max-md:min-w-[140px] max-md:snap-start" tone={LOOK[t].tone} icon={LOOK[t].icon} label={LABEL[t]} active={tab === t}
+            value={known ?? "View"} valueClass={known === undefined ? "!text-base !font-medium !text-ui-fg-muted" : ""} onClick={() => { setTab(t); setPage(0) }} />
+        })}
+      </div>
       <div className="flex flex-wrap items-center gap-3 px-6 py-3">
-        <Pills label="Review status" value={tab} onChange={(t) => { setTab(t); setPage(0) }}
-          tabs={TABS.map((t) => ({ key: t, label: LABEL[t], count: t === "pending" ? data?.pending_count : undefined, alert: true }))} />
         <Pick label="Any rating" value={rating} onChange={(v) => { setRating(v); setPage(0) }} options={[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: `${n} star${n === 1 ? "" : "s"}` }))} />
         <div className="ml-auto w-full max-w-[240px]"><Input size="small" type="search" placeholder="Search name or text" aria-label="Search reviews" value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
       </div>
@@ -69,7 +82,7 @@ const ReviewsPage = () => {
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <Stars n={r.rating} />
-              <Text size="small" weight="plus">{r.name}</Text>
+              <Avatar name={r.name || "?"} className="!h-6 !w-6 !text-xs" /><Text size="small" weight="plus">{r.name}</Text>
               {r.verified ? <Badge size="2xsmall" color="green">Verified buyer</Badge> : <Badge size="2xsmall" color="grey">Not verified</Badge>}
               <Badge size="2xsmall" color={r.status === "published" ? "green" : r.status === "pending" ? "orange" : "red"}>{r.status}</Badge>
               <Text size="xsmall" className="inline-flex items-center gap-1 tabular-nums text-ui-fg-muted">{new Date(r.created_at).toLocaleDateString("en-GB")} · {r.phone} · <ThumbUp className="h-3.5 w-3.5" aria-label="Helpful votes" /> {r.helpful}</Text>
@@ -82,7 +95,7 @@ const ReviewsPage = () => {
                 {r.images.map((u, n) => <a key={u} href={u} target="_blank" rel="noreferrer" className="rounded-md outline-none focus-visible:shadow-borders-focus"><img src={u} alt={`Customer photo ${n + 1}`} className="h-16 w-16 rounded-md border border-ui-border-base object-cover transition-opacity duration-200 hover:opacity-80" /></a>)}
               </div>
             )}
-            {r.reply && replying !== r.id && <div className="mt-1 rounded-md bg-ui-bg-subtle px-3 py-2"><Text size="xsmall" weight="plus">KeenCares replied:</Text><Text size="small">{r.reply}</Text></div>}
+            {r.reply && replying !== r.id && <Callout tone="green" icon={<ChatBubble />} title="KeenCares replied:" className="mt-1 !p-3">{r.reply}</Callout>}
             {replying === r.id && (
               <div className="space-y-2 pt-1">
                 <Textarea rows={2} value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Public reply shown under the review" aria-label="Public reply" autoFocus />

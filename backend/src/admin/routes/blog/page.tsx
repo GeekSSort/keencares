@@ -1,13 +1,19 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { DocumentText, Plus } from "@medusajs/icons"
-import { Badge, Button, Container, Input, Select, Table, Text } from "@medusajs/ui"
+import { CheckCircle, DocumentText, PencilSquare, Plus } from "@medusajs/icons"
+import { Badge, Button, Container, Input, Table, Text } from "@medusajs/ui"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
-import { Empty, LoadError, PageHead, RowsSkeleton } from "../../components/kc"
+import { Empty, LoadError, RowsSkeleton } from "../../components/kc"
+import { Hero, StatCard, type Tone } from "../../components/visual"
 import { listPosts } from "../../lib/blog"
 
 const PAGE = 20
+const FILTERS: { key: string; label: string; tone: Tone; icon: JSX.Element }[] = [
+  { key: "all", label: "All posts", tone: "blue", icon: <DocumentText /> },
+  { key: "published", label: "Published", tone: "green", icon: <CheckCircle /> },
+  { key: "draft", label: "Drafts", tone: "orange", icon: <PencilSquare /> },
+]
 
 const BlogListPage = () => {
   const navigate = useNavigate()
@@ -27,11 +33,20 @@ const BlogListPage = () => {
 
   return (
     <Container className="divide-y p-0">
-      <PageHead title="Blog" hint="Write articles for the shop. Published posts appear at /blog.">
-        <Button size="small" onClick={() => navigate("/blog/new")}>
+      <Hero icon={<DocumentText />} title="Blog" hint="Write articles for the shop. Published posts appear at /blog.">
+        <Button size="small" variant="secondary" onClick={() => navigate("/blog/new")}>
           <Plus /> New post
         </Button>
-      </PageHead>
+      </Hero>
+
+      {/* the cards are the post filter: the open one shows how many posts match, the others just say where they lead */}
+      <div role="tablist" aria-label="Show posts" className="grid grid-cols-3 gap-3 px-6 pb-2 max-md:px-4">
+        {FILTERS.map((f) => (
+          <StatCard key={f.key} tone={f.tone} icon={f.icon} label={f.label} active={status === f.key}
+            value={status === f.key ? count : "View"} valueClass={status === f.key ? "" : "!text-base !font-medium !text-ui-fg-muted"}
+            onClick={() => { setStatus(f.key); setPage(0) }} />
+        ))}
+      </div>
 
       <div className="flex flex-wrap items-center gap-3 px-6 py-4">
         <div className="w-full max-w-xs">
@@ -46,16 +61,6 @@ const BlogListPage = () => {
               setPage(0)
             }}
           />
-        </div>
-        <div className="w-40">
-          <Select size="small" value={status} onValueChange={(v) => { setStatus(v); setPage(0) }}>
-            <Select.Trigger><Select.Value /></Select.Trigger>
-            <Select.Content>
-              <Select.Item value="all">All posts</Select.Item>
-              <Select.Item value="published">Published</Select.Item>
-              <Select.Item value="draft">Drafts</Select.Item>
-            </Select.Content>
-          </Select>
         </div>
       </div>
 
@@ -98,7 +103,7 @@ const BlogListPage = () => {
                       {p.status === "published" ? "Published" : "Draft"}
                     </Badge>
                   </Table.Cell>
-                  <Table.Cell>{p.lang === "bn" ? "বাংলা" : "English"}</Table.Cell>
+                  <Table.Cell><Badge size="2xsmall" color={p.lang === "bn" ? "purple" : "blue"}>{p.lang === "bn" ? "বাংলা" : "English"}</Badge></Table.Cell>
                   <Table.Cell>{p.published_at ? new Date(p.published_at).toLocaleDateString() : "—"}</Table.Cell>
                   <Table.Cell>{new Date(p.updated_at).toLocaleDateString()}</Table.Cell>
                 </Table.Row>
