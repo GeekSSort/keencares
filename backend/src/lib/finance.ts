@@ -190,3 +190,8 @@ export function salePrice(regular: number, kind: "percentage" | "fixed", amount:
   const price = Math.min(Math.max(Math.round(raw), 1), regular)
   return price < regular ? price : null
 }
+
+/** What each taka of advertising brought in: sales that count / ad spend. null while nothing was spent (no ratio to show). */
+export const roas = (sales: number, spend: number) => (spend > 0 ? round2(sales / spend) : null)
+/** What one order that stayed cost in advertising. null when no order stayed. */
+export const costPerOrder = (spend: number, orders: number) => (orders > 0 ? round2(spend / orders) : null)
