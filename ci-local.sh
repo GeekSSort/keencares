@@ -20,6 +20,7 @@ backend() {
   $Y install --immutable
   # src/admin is vite-built ESM: TS1479/TS1470 there are expected (see CLAUDE.md)
   if npx tsc --noEmit | grep "error TS" | grep -vE "TS1479|TS1470"; then exit 1; fi
+  $Y lint
   $Y test:unit
 }
 

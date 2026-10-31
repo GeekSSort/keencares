@@ -25,7 +25,8 @@
     "sync-settings": "medusa exec ./src/scripts/sync-settings.ts",
     "set-stock": "medusa exec ./src/scripts/set-stock.ts",
     "telegram-chat": "medusa exec ./src/scripts/telegram-chat.ts",
-    "reset-password": "medusa exec ./src/scripts/reset-password.ts"
+    "reset-password": "medusa exec ./src/scripts/reset-password.ts",
+    "lint": "eslint src medusa-config.ts --quiet"
   },
   "dependencies": {
     "@medusajs/admin-sdk": "2.22.1",
@@ -41,6 +42,7 @@
     "react-leaflet": "^4.2.1"
   },
   "devDependencies": {
+    "@eslint/js": "^9",
     "@medusajs/test-utils": "2.22.1",
     "@swc/core": "^1.16.20",
     "@swc/jest": "^0.2.39",
@@ -51,12 +53,14 @@
     "@types/qrcode": "^1",
     "@types/react": "^18.3.2",
     "@types/react-dom": "^18.2.25",
+    "eslint": "^9",
     "jest": "^30",
     "prop-types": "^15.8.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3",
+    "typescript-eslint": "^8",
     "vite": "^7.3.6",
     "yalc": "^1.0.0-pre.53"
   },
