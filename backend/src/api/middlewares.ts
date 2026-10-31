@@ -10,6 +10,8 @@ import { BannerBody, BannerUpdateBody } from "./admin/kc/banners/validators"
 import { ExpenseBody } from "./admin/kc/expenses/validators"
 import { PopupBody, PopupUpdateBody } from "./admin/kc/popups/validators"
 import { BundleBody } from "./admin/kc/bundles/validators"
+import { ConfirmationBody, CourierBookBody, DeliveredBody } from "./admin/kc/orders/validators"
+import { ReviewModerationBody } from "./admin/kc/reviews/validators"
 import { PostBody, PostUpdateBody } from "./admin/blog-posts/validators"
 import { BarcodeBody, CashClosingBody, CashClosingEditBody, CostBody, CounterPaymentEditBody, CounterReturnBody, CounterSaleBody, DueCollectBody, ExpiryBody, HeldBody, OfflineSalesBody, PriceBody, StockBody } from "./admin/kc/counter/validators"
 import { PurchaseBody, PurchaseEditBody, PurchasePayBody, SupplierPayBody } from "./admin/kc/purchases/validators"
@@ -96,6 +98,11 @@ export default defineMiddlewares({
     { matcher: "/store/carts/:id/line-items/:line_id", method: "DELETE", middlewares: [removeWholeBundle] },
     { matcher: "/store/bundles/:id/add", method: "POST", middlewares: [rateLimit(30, 60_000)] },
     { matcher: "/admin/kc/bundles", method: "POST", middlewares: [validateAndTransformBody(BundleBody)] },
+    { matcher: "/admin/kc/bundles/:id", method: "POST", middlewares: [validateAndTransformBody(BundleBody.partial())] },
+    { matcher: "/admin/kc/reviews/:id", method: "POST", middlewares: [validateAndTransformBody(ReviewModerationBody)] },
+    { matcher: "/admin/kc/orders/:id/courier", method: "POST", middlewares: [validateAndTransformBody(CourierBookBody)] },
+    { matcher: "/admin/kc/orders/:id/confirmation", method: "POST", middlewares: [validateAndTransformBody(ConfirmationBody)] },
+    { matcher: "/admin/kc/orders/:id/delivered", method: "POST", middlewares: [validateAndTransformBody(DeliveredBody)] },
     { matcher: "/admin/kc/expenses", method: "POST", middlewares: [validateAndTransformBody(ExpenseBody)] },
     { matcher: "/admin/kc/expenses/:id", method: "POST", middlewares: [validateAndTransformBody(ExpenseBody)] },
     { matcher: "/admin/kc/banners", method: "POST", middlewares: [validateAndTransformBody(BannerBody)] },

@@ -1,12 +1,13 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { kc } from "../../../../../lib/reviews"
+import { ReviewModerationBodyType } from "../validators"
 
 /** Approve / hide a review, or post the shop's public reply. The review text itself is never edited. */
-export async function POST(req: MedusaRequest, res: MedusaResponse) {
-  const b = (req.body || {}) as { status?: string; reply?: string | null }
+export async function POST(req: MedusaRequest<ReviewModerationBodyType>, res: MedusaResponse) {
+  const b = req.validatedBody
   const patch: Record<string, any> = { id: req.params.id }
-  if (b.status && ["pending", "published", "hidden"].includes(b.status)) patch.status = b.status
-  if (b.reply !== undefined) patch.reply = b.reply ? String(b.reply).slice(0, 1000) : null
+  if (b.status) patch.status = b.status
+  if (b.reply !== undefined) patch.reply = b.reply || null
   const review = await kc(req.scope).updateReviews(patch as any)
   res.json({ review })
 }
