@@ -92,48 +92,58 @@ aside span.rounded-md { box-shadow: 0 0 0 2px #bdeb3b !important; }
    Medusa lists its own pages first and ours after them in file order, which buried the two screens staff use all
    day (Order desk, Counter sale) at the bottom. The list is one flex column, so `order` regroups it and the first
    item of each group carries the group's name. A new admin page with no rule here lands in the last group. */
-aside nav .gap-y-1 > div { order: 39; }
+aside nav .gap-y-1 > div { order: 59; }
 aside nav .gap-y-1 > div:has(> button) { order: 0; }                                   /* Search */
-aside nav .gap-y-1 > div:has(> div > a[href$="/dashboard"]) { order: 9; }              /* Today */
+/* 1. Today: what is done all day, most used first */
+aside nav .gap-y-1 > div:has(> div > a[href$="/dashboard"]) { order: 9; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/cod-queue"]) { order: 10; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/couriers"]) { order: 11; }             /* just under the Order desk */
 aside nav .gap-y-1 > div:has(> div > a[href$="/counter"]) { order: 11; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/app/orders"]) { order: 12; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/support"]) { order: 13; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/reminders"]) { order: 13; }            /* daily work: who to remind today */
-aside nav .gap-y-1 > div:has(> div > a[href$="/expenses"]) { order: 14; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/app/tax"]) { order: 15; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/history"]) { order: 16; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/app/products"]) { order: 20; }           /* Catalogue */
-aside nav .gap-y-1 > div:has(> div > a[href$="/stock"]) { order: 21; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/reminders"]) { order: 14; }
+/* 2. Stock and products: weekly work */
+aside nav .gap-y-1 > div:has(> div > a[href$="/stock"]) { order: 20; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/purchases"]) { order: 21; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/app/products"]) { order: 22; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/import"]) { order: 23; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/bundles"]) { order: 24; }
 /* Medusa's own Inventory page is replaced in the menu by the simpler Stock page; it is still there at /inventory (Stock > Advanced) */
 aside nav .gap-y-1 > div:has(> div > a[href$="/app/inventory"]) { display: none; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/bundles"]) { order: 22; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/import"]) { order: 20; }                 /* right under Products (same order, later in the list) */
 /* selling and old prices are set on the Inventory page; Medusa's Price Lists screen stays reachable at /app/price-lists */
 aside nav .gap-y-1 > div:has(> div > a[href$="/price-lists"]) { display: none; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/reviews"]) { order: 24; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/customers"]) { order: 30; }             /* Customers and marketing */
+/* 3. Money */
+aside nav .gap-y-1 > div:has(> div > a[href$="/expenses"]) { order: 30; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/app/tax"]) { order: 31; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/history"]) { order: 32; }
+/* 4. Customers and marketing: who buys, and what brings them */
+aside nav .gap-y-1 > div:has(> div > a[href$="/customers"]) { order: 40; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/ads"]) { order: 41; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/loyalty"]) { order: 42; }
 /* the short Discount codes page stands in for Medusa's Promotions screens (still reachable from it as "More options") */
 aside nav .gap-y-1 > div:has(> div > a[href$="/promotions"]) { display: none; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/loyalty"]) { order: 31; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/discounts"]) { order: 32; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/banners"]) { order: 33; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/popups"]) { order: 34; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/blog"]) { order: 35; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/emails"]) { order: 36; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/discounts"]) { order: 43; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/reviews"]) { order: 44; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/banners"]) { order: 45; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/popups"]) { order: 46; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/blog"]) { order: 47; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/emails"]) { order: 48; }
+/* 5. Setup: touched rarely */
+aside nav .gap-y-1 > div:has(> div > a[href$="/couriers"]) { order: 50; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/dashboard"])::before,
-aside nav .gap-y-1 > div:has(> div > a[href$="/app/products"])::before,
-aside nav .gap-y-1 > div:has(> div > a[href$="/customers"])::before {
+aside nav .gap-y-1 > div:has(> div > a[href$="/stock"])::before,
+aside nav .gap-y-1 > div:has(> div > a[href$="/expenses"])::before,
+aside nav .gap-y-1 > div:has(> div > a[href$="/customers"])::before,
+aside nav .gap-y-1 > div:has(> div > a[href$="/couriers"])::before {
   display: block; padding: 8px 8px 2px; font-size: 12px; font-weight: 500; color: rgba(226, 243, 232, 0.6);
 }
 aside nav .gap-y-1 > div:has(> div > a[href$="/dashboard"])::before { content: "Today"; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/app/products"])::before { content: "Catalogue"; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/stock"])::before { content: "Stock and products"; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/expenses"])::before { content: "Money"; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/customers"])::before { content: "Customers and marketing"; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/couriers"])::before { content: "Setup"; }
 /* a little more room to tap, and a visible keyboard focus on the dark background */
 aside nav a { min-height: 30px; }
-/* 16 items and 3 group names have to fit an 800px-high laptop without scrolling */
+/* 24 items and 5 group names; on a short laptop the list scrolls inside the sidebar */
 aside nav .gap-y-1 { row-gap: 1px; }
 aside nav.py-3 { padding-top: 6px; padding-bottom: 6px; }
 aside a:focus-visible, aside button:focus-visible { outline: 2px solid #bdeb3b; outline-offset: 1px; }
@@ -205,3 +215,215 @@ div:has(> div > .kc-login) > :nth-child(2) { display: none !important; }
 .kc-cashier aside nav .gap-y-1 > div:not(:has(a[href$="/counter"])),
 .kc-cashier aside a[href$="/settings"],
 .kc-cashier aside nav .gap-y-1 > div::before { display: none !important; }
+
+/* ---------- phones and tablets: the admin as an app (bottom tab bar from theme/mobile-shell.js) ---------- */
+#kc-tabbar, #kc-sheet, #kc-topbar { display: none; }
+@media (max-width: 1023px) {
+  html { overscroll-behavior-y: none; -webkit-text-size-adjust: 100%; }
+  html.kc-shell body { -webkit-tap-highlight-color: transparent; }
+  /* iOS zooms into any box under 16px: stop that */
+  html.kc-shell input, html.kc-shell select, html.kc-shell textarea { font-size: 16px !important; }
+  /* 100vh is taller than the visible screen under a phone browser's address bar */
+  html.kc-shell #medusa .h-screen { height: 100dvh; }
+  /* room under the page for the bar */
+  html.kc-shell:not(.kc-cashier) #medusa main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  /* the top bar stays put, like an app's header */
+  /* the tab bar and the More sheet replace the top bar (menu button, preferences, bell) */
+  html.kc-shell:not(.kc-cashier) #medusa .grid.w-full.grid-cols-2.border-b { display: none; }
+  /* the page's own big title is in the top bar now (PageHead in admin/components/kc.tsx) */
+  html.kc-shell:not(.kc-cashier) .kc-page-title { display: none; }
+  html.kc-shell:not(.kc-cashier) #medusa main { padding-top: calc(52px + env(safe-area-inset-top)); }
+  /* a touch answers at once */
+  html.kc-shell button, html.kc-shell a, html.kc-shell [role="button"] { touch-action: manipulation; }
+  html.kc-shell main button:active, html.kc-shell main a:active { opacity: .78; }
+  html.kc-shell main.kc-enter { animation: kc-enter .22s ease-out; }
+  @keyframes kc-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  html.kc-shell:not(.kc-cashier) #kc-tabbar {
+    display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+    background: rgba(255, 255, 255, .94); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(16, 32, 26, .1);
+    transition: transform .2s ease;
+  }
+  html.kc-typing #kc-tabbar { transform: translateY(110%); }
+  #kc-tabbar .kc-tab {
+    flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 2px 0; border: 0; background: none; color: #5b6b63; font-size: 11px; font-weight: 600; line-height: 1.2; font-family: inherit;
+    text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    transition: transform .12s ease, color .15s ease;
+  }
+  #kc-tabbar .kc-tab:active { transform: scale(.92); }
+  #kc-tabbar .kc-ico { display: flex; align-items: center; justify-content: center; width: 56px; height: 30px; border-radius: 15px; transition: background-color .18s ease; }
+  #kc-tabbar .kc-ico svg { width: 22px; height: 22px; }
+  #kc-tabbar .kc-tab.on { color: #00873F; }
+  #kc-tabbar .kc-tab.on .kc-ico { background: #BDEB3B; color: #10201A; }
+  #kc-tabbar .kc-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+
+  /* the app bar: what this screen is, and a way back on screens that are not a tab */
+  #kc-topbar { display: none; }
+  html.kc-shell:not(.kc-cashier) #kc-topbar {
+    display: flex; align-items: center; gap: 4px; position: fixed; top: 0; left: 0; right: 0; z-index: 38;
+    height: calc(52px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 8px 0 12px;
+    background: rgba(255, 255, 255, .96); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(16, 32, 26, .1);
+  }
+  #kc-topbar .kc-back { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: -8px; border: 0; border-radius: 22px; background: none; color: #10201A; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color .15s ease, transform .12s ease; }
+  #kc-topbar .kc-back[hidden] { display: none; }
+  #kc-topbar .kc-back:active { background: rgba(16, 32, 26, .1); transform: scale(.92); }
+  #kc-topbar .kc-back svg { width: 24px; height: 24px; }
+  #kc-topbar .kc-title { margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; font-weight: 600; line-height: 1.2; color: #10201A; letter-spacing: -.01em; }
+  /* a step the page opened (payment): the tab bar steps aside so its buttons are in reach */
+  html.kc-flow:not(.kc-cashier) #kc-tabbar { display: none; }
+  html.kc-flow:not(.kc-cashier) #medusa main { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+
+  /* the More sheet slides up from the bar */
+  html.kc-shell:not(.kc-cashier) #kc-sheet { display: block; position: fixed; inset: 0; z-index: 39; pointer-events: none; }
+  #kc-sheet .kc-scrim { position: absolute; inset: 0; background: rgba(10, 17, 13, .5); opacity: 0; transition: opacity .2s ease; }
+  /* a modal bottom sheet: it sits on the tab bar, has a grab handle, its own header and search, a scrolling list and a footer that stays in view */
+  #kc-sheet .kc-panel {
+    position: absolute; left: 0; right: 0; bottom: calc(61px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; overflow: hidden;
+    max-height: calc(88dvh - 61px - env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: #fff;
+    transform: translateY(calc(100% + 80px)); transition: transform .26s cubic-bezier(.2, .8, .2, 1);
+  }
+  html.kc-typing #kc-sheet .kc-panel { bottom: 0; max-height: 72dvh; }
+  #kc-sheet [hidden] { display: none !important; }
+  html.kc-shell:not(.kc-cashier) #kc-sheet.open { pointer-events: auto; }
+  /* while the sheet is open, More is the tab that is on */
+  html.kc-sheet-open #kc-tabbar .kc-tab.on:not([data-tab="more"]) { color: #5b6b63; }
+  html.kc-sheet-open #kc-tabbar .kc-tab.on:not([data-tab="more"]) .kc-ico { background: none; color: inherit; }
+  html.kc-sheet-open #kc-tabbar [data-tab="more"] { color: #00873F; }
+  html.kc-sheet-open #kc-tabbar [data-tab="more"] .kc-ico { background: #BDEB3B; color: #10201A; }
+  #kc-sheet.open .kc-scrim { opacity: 1; }
+  #kc-sheet.open .kc-panel { transform: none; }
+  #kc-sheet .kc-top { flex: none; padding: 8px 16px 10px; touch-action: none; }
+  #kc-sheet .kc-grab { width: 40px; height: 4px; border-radius: 2px; background: rgba(16, 32, 26, .2); margin: 0 auto 10px; }
+  #kc-sheet .kc-head { display: flex; align-items: center; gap: 8px; }
+  #kc-sheet .kc-who { flex: 1; min-width: 0; }
+  #kc-sheet .kc-sheet-title { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.2; color: #10201A; }
+  #kc-sheet .kc-email { margin: 2px 0 0; font-size: 13px; color: #5b6b63; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #kc-sheet .kc-x { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #F3F6F1; color: #10201A; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  #kc-sheet .kc-x svg { width: 20px; height: 20px; }
+  #kc-sheet .kc-find { display: flex; align-items: center; gap: 8px; margin-top: 10px; height: 48px; padding: 0 14px; border-radius: 14px; background: #F3F6F1; color: #5b6b63; }
+  #kc-sheet .kc-find svg { width: 20px; height: 20px; flex: none; }
+  #kc-sheet .kc-q { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: 16px; font-family: inherit; color: #10201A; }
+  #kc-sheet .kc-groups { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 8px; }
+  #kc-sheet .kc-gh { margin: 14px 4px 8px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5b6b63; }
+  #kc-sheet .kc-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+  #kc-sheet .kc-chip { flex: none; display: flex; align-items: center; height: 40px; padding: 0 14px; border-radius: 99px; background: #F3F6F1; color: #10201A; font-size: 14px; font-weight: 600; text-decoration: none; }
+  #kc-sheet .kc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #kc-sheet .kc-item {
+    display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 12px; border-radius: 14px; background: #F3F6F1; color: #10201A;
+    font-size: 15px; font-weight: 600; text-decoration: none; transition: transform .12s ease, background-color .15s ease;
+  }
+  #kc-sheet .kc-item:active, #kc-sheet .kc-chip:active { transform: scale(.97); }
+  #kc-sheet .kc-item.on { background: #BDEB3B; }
+  #kc-sheet .kc-ii { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; color: #00873F; }
+  #kc-sheet .kc-item.on .kc-ii { color: #10201A; }
+  #kc-sheet .kc-it { min-width: 0; line-height: 1.2; }
+  #kc-sheet .kc-none { margin: 24px 4px; text-align: center; font-size: 15px; color: #5b6b63; }
+  #kc-sheet .kc-foot { flex: none; display: flex; gap: 8px; padding: 10px 16px 12px; border-top: 1px solid rgba(16, 32, 26, .1); }
+  #kc-sheet .kc-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 0; border-radius: 14px; background: #F3F6F1; color: #10201A; font-size: 15px; font-weight: 600; font-family: inherit; text-decoration: none; cursor: pointer; }
+  #kc-sheet .kc-btn .kc-ii { width: 20px; }
+  #kc-sheet .kc-out { background: transparent; color: #A32D2D; box-shadow: inset 0 0 0 1px rgba(163, 45, 45, .35); }
+  html.kc-sheet-open #medusa main { overflow: hidden; }
+
+  /* the till's "Go to payment" bar sits above the tab bar */
+  html.kc-shell:not(.kc-cashier) .kc-pay-bar { bottom: calc(61px + env(safe-area-inset-bottom)) !important; } /* flush on top of the tab bar (61px), so nothing shows between them */
+}
+@media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+  html.kc-shell main.kc-enter { animation: none; }
+  #kc-sheet .kc-panel, #kc-sheet .kc-scrim, #kc-tabbar, #kc-tabbar .kc-tab { transition: none; }
+}
+@media (max-width: 1023px) {
+  html.dark.kc-shell:not(.kc-cashier) #kc-topbar { background: rgba(28, 28, 28, .96); border-bottom-color: rgba(255, 255, 255, .1); }
+  html.dark.kc-shell:not(.kc-cashier) #kc-topbar .kc-title, html.dark.kc-shell:not(.kc-cashier) #kc-topbar .kc-back { color: #f4f4f5; }
+  html.dark.kc-shell:not(.kc-cashier) #kc-tabbar { background: rgba(28, 28, 28, .94); border-top-color: rgba(255, 255, 255, .1); }
+  html.dark.kc-shell:not(.kc-cashier) #kc-tabbar .kc-tab { color: #a1a1aa; }
+  html.dark.kc-shell:not(.kc-cashier) #kc-tabbar .kc-tab.on { color: #BDEB3B; }
+  html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-panel { background: #1c1c1c; }
+  html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-item, html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-chip, html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-x,
+  html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-find, html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-btn:not(.kc-out) { background: #2a2a2a; color: #f4f4f5; }
+  html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-item.on { background: #BDEB3B; color: #10201A; }
+  html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-ii { color: #BDEB3B; }
+  html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-item.on .kc-ii { color: #10201A; }
+  html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-gh, html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-email, html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-none { color: #a1a1aa; }
+  html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-sheet-title, html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-q { color: #f4f4f5; }
+  html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-foot { border-top-color: rgba(255, 255, 255, .1); }
+  html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-grab { background: rgba(255, 255, 255, .25); }
+  html.dark.kc-shell:not(.kc-cashier) #kc-sheet .kc-out { color: #f09595; box-shadow: inset 0 0 0 1px rgba(240, 149, 149, .4); }
+}
+
+/* ---------- phones only (under 768px): shared rules and list pages. Nothing here applies on a computer. ---------- */
+@media (max-width: 767px) {
+  /* an action bar that stays in view above the tab bar while a long form scrolls (Courier settings) */
+  .kc-sticky-act { position: sticky; bottom: calc(61px + env(safe-area-inset-bottom)); z-index: 5; }
+  html.kc-typing .kc-sticky-act { bottom: 0; }
+  /* add / change forms on a list page (Discount codes): fields fill the width, the choices share it, and the main button is big */
+  .kc-form { align-items: stretch !important; }
+  .kc-form > div, .kc-form > button { width: 100%; }
+  .kc-form input:not([type="number"]):not([type="checkbox"]):not([type="radio"]) { width: 100% !important; }
+  .kc-form [role="radiogroup"] { display: flex; width: 100%; }
+  .kc-form [role="radio"] { flex: 1; min-height: 40px; }
+  .kc-form > button { min-height: 44px; }
+  .kc-form > button[type="submit"] { height: 48px; }
+  /* a little less side padding on the shop's own pages */
+  html.kc-shell #medusa main .px-6 { padding-left: 16px; padding-right: 16px; }
+  /* thumb-sized targets */
+  html.kc-shell #medusa main button:not([role="switch"]):not([role="checkbox"]):not([role="radio"]) { min-height: 40px; }
+  html.kc-shell #medusa main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="search"]), html.kc-shell #medusa main select { min-height: 44px; }
+  /* a search box keeps its magnifier centred: the wrapper and the box grow together */
+  html.kc-shell #medusa main div:has(> input[type="search"]) { height: 44px; }
+  html.kc-shell #medusa main input[type="search"] { height: 100%; }
+  html.kc-shell #medusa main div:has(> input[type="search"]) > div { height: 44px; }
+  /* the page's buttons drop under its title instead of running off the right edge */
+  html.kc-shell #medusa main .kc-head > :first-child { flex: 1 1 100%; }
+  html.kc-shell #medusa main .kc-head > :last-child:not(:first-child) { flex: 1 1 100%; flex-wrap: wrap; max-width: 100%; }
+  /* a row holding a drop-down may wrap, and a drop-down never wider than the screen */
+  html.kc-shell #medusa main div:has(> select) { flex-wrap: wrap; }
+  html.kc-shell #medusa main select { max-width: 100%; }
+  /* a row of filters is one line that scrolls sideways, not three stacked boxes */
+  html.kc-shell #medusa main .kc-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  html.kc-shell #medusa main .kc-filters > * { flex-shrink: 0; }
+
+  /* a table of rows becomes a list of cards: the labels come from each cell's data-label */
+  html.kc-shell #medusa main table.kc-rows, html.kc-shell #medusa main .kc-rows tbody { display: block; width: 100%; }
+  html.kc-shell #medusa main .kc-rows thead { display: none; }
+  html.kc-shell #medusa main .kc-rows tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; height: auto; padding: 14px 16px; border-bottom: 1px solid rgba(16, 32, 26, .1); }
+  html.kc-shell #medusa main .kc-rows td { display: block; min-width: 0; padding: 0; border: 0; height: auto; }
+  html.kc-shell #medusa main .kc-rows td:first-child, html.kc-shell #medusa main .kc-rows td:nth-child(2), html.kc-shell #medusa main .kc-rows td:last-child { grid-column: 1 / -1; }
+  html.kc-shell #medusa main .kc-rows td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: 12px; font-weight: 500; color: #5b6b63; }
+  html.kc-shell #medusa main .kc-rows td:last-child button { min-height: 40px; font-size: 14px; }
+  html.kc-shell #medusa main .kc-rows td input:not([type="month"]) { width: 100%; }
+
+  /* the Order desk: each order is a card (number and total on top, who and what, phone, when, then the buttons) */
+  html.kc-shell #medusa main table.kc-orders, html.kc-shell #medusa main .kc-orders tbody, html.kc-shell #medusa main .kc-orders thead { display: block; width: 100%; }
+  html.kc-shell #medusa main .kc-orders thead tr { display: block; padding: 6px 16px; border-bottom: 1px solid rgba(16, 32, 26, .1); }
+  html.kc-shell #medusa main .kc-orders thead th { display: none; padding: 0; border: 0; height: auto; }
+  html.kc-shell #medusa main .kc-orders thead th:first-child { display: flex; align-items: center; gap: 8px; }
+  html.kc-shell #medusa main .kc-orders thead th:first-child::after { content: attr(data-label); font-size: 14px; font-weight: 500; color: #5b6b63; }
+  html.kc-shell #medusa main .kc-orders tbody tr { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 6px 10px; height: auto; padding: 14px 16px; border-bottom: 1px solid rgba(16, 32, 26, .1); }
+  html.kc-shell #medusa main .kc-orders tbody td { display: block; min-width: 0; padding: 0; border: 0; height: auto; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(1) { grid-column: 1; grid-row: 1 / span 4; align-self: start; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(2) { grid-column: 2; grid-row: 1; font-size: 16px; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(2) a { font-size: 16px; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(5) { grid-column: 3; grid-row: 1; font-size: 16px; font-weight: 600; text-align: right; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(3) { grid-column: 2 / -1; grid-row: 2; }
+  html.kc-shell #medusa main .kc-orders .kc-cust { max-width: none; padding: 0; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(4) { grid-column: 2; grid-row: 3; font-size: 15px; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(4) a { display: inline-flex; align-items: center; min-height: 40px; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(6) { grid-column: 3; grid-row: 3; align-self: center; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(7) { grid-column: 2; grid-row: 4; font-size: 13px; color: #5b6b63; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(8) { grid-column: 3; grid-row: 4; font-size: 13px; color: #5b6b63; text-align: right; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(9) { grid-column: 1 / -1; grid-row: 5; margin-top: 4px; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(9) > div { display: flex; gap: 8px; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(9) > div > button { flex: 1; min-height: 44px; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(9) > a { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 12px; background: #F3F6F1; font-size: 14px; text-align: center; }
+  html.dark.kc-shell #medusa main .kc-orders td:nth-child(9) > a { background: #2a2a2a; }
+  html.dark.kc-shell #medusa main .kc-orders td:nth-child(7), html.dark.kc-shell #medusa main .kc-orders td:nth-child(8) { color: #a1a1aa; }
+  html.kc-shell #medusa main .kc-rows td form { width: 100%; }
+  html.kc-shell #medusa main .kc-rows td:nth-child(2) form { justify-content: space-between; }
+  html.kc-shell #medusa main .kc-rows td:nth-child(2) form button { min-width: 52px; }
+  html.kc-shell #medusa main .kc-rows td:nth-child(2) form input { flex: 1; width: auto; }
+}
+html.dark.kc-shell #medusa main .kc-rows td[data-label]::before, html.dark.kc-shell #medusa main .kc-orders thead th:first-child::after { color: #a1a1aa; }

@@ -1,8 +1,9 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, generateJwtToken, Modules } from "@medusajs/framework/utils"
 import crypto from "crypto"
-import { env, sha256 } from "./bd"
-import { kc } from "./reviews"
+import { env } from "./urls"
+import { sha256 } from "./tokens"
+import { kc } from "./kc-service"
 
 export const OTP_TTL_MIN = 5
 export const hashCode = (phone: string, code: string) => sha256(`${phone}:${code}:${env("COOKIE_SECRET", "supersecret")}`)
@@ -52,6 +53,7 @@ export function hashPassword(password: string) {
 export function checkPassword(password: string, stored?: string | null) {
   if (!stored?.startsWith("scrypt$")) return false
   const [, salt, hash] = stored.split("$")
+  if (!salt || !hash) return false // a malformed stored value is a wrong password, never an error
   const a = Buffer.from(hash, "hex")
   const b = crypto.scryptSync(password, salt, 64)
   return a.length === b.length && crypto.timingSafeEqual(a, b)

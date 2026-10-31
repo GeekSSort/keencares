@@ -1,9 +1,13 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { dhakaMidnight } from "./bd"
-import { CounterPayment, pricedVariants, sellAtCounter, setStock } from "./counter"
+import { dhakaMidnight } from "./dates"
+import { CounterPayment } from "./counter-rules"
+import { pricedVariants } from "./counter-catalogue"
+import { sellAtCounter } from "./counter-sale"
+import { setStock } from "./counter-stock"
 import { store } from "./print"
 import { getTax } from "./tax"
+import { readOrders } from "./order-feed"
 
 /**
  * The offline till. The desktop app (desktop/) keeps a copy of the catalogue on the counter PC and, when the
@@ -41,12 +45,45 @@ export type OfflineSale = {
 
 /** The order an offline sale already became, if it was sent before. */
 async function alreadySynced(container: MedusaContainer, offlineId: string) {
-  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
-    entity: "order", fields: ["id", "display_id", "total", "metadata"], filters: { created_at: { $gte: dhakaMidnight(30) } } as any,
-    // ponytail: scans a month of orders for the sale's id; fine to a few thousand, then give it its own column
-    pagination: { take: 10000, order: { created_at: "DESC" } },
-  })
-  return (data as any[]).find((o) => o.metadata?.kc_offline?.id === offlineId)
+  // ponytail: scans a month of orders for the sale's id (all of them: a miss here would book the sale twice); give it its own column when that gets slow
+  const data = await readOrders(container, { fields: ["id", "display_id", "total", "metadata"], filters: { created_at: { $gte: dhakaMidnight(30) } } })
+  return data.find((o) => o.metadata?.kc_offline?.id === offlineId)
+}
+
+type StockRow = { id: string; manage_inventory?: boolean; allow_backorder?: boolean; product?: { title?: string } | null; inventory_items?: any[] }
+
+/**
+ * For each product a sale needs more pieces of than the shelf count shows: the count to set so the sale can go through
+ * (it ends at zero), and a note telling the owner to recount. Products that do not track stock, or allow backorders, are left alone.
+ */
+export function planOversell(rows: StockRow[], items: { variant_id: string; quantity: number }[]) {
+  const fixes: { variant_id: string; stocked: number }[] = []
+  const notes: string[] = []
+  for (const v of rows) {
+    if (!v.manage_inventory || v.allow_backorder) continue
+    const levels = (v.inventory_items || []).flatMap((ii) => ii.inventory?.location_levels || [])
+    const stocked = levels.reduce((s: number, l: any) => s + Number(l.stocked_quantity || 0), 0)
+    const available = stocked - levels.reduce((s: number, l: any) => s + Number(l.reserved_quantity || 0), 0)
+    const wanted = items.filter((i) => i.variant_id === v.id).reduce((n, i) => n + i.quantity, 0)
+    if (wanted <= available) continue
+    fixes.push({ variant_id: v.id, stocked: stocked + (wanted - available) })
+    notes.push(`${v.product?.title || "A product"}: ${wanted - available} more sold than the shelf count showed. Recount it.`)
+  }
+  return { fixes, notes }
+}
+
+/**
+ * The sale is booked at today's prices, and the gap to what the customer really paid goes in as a discount, so the order's
+ * total equals the money taken. That covers the cashier's own discount and a price raised during the outage. A price LOWERED
+ * during the outage cannot be booked as a surcharge: the order is then lower than the cash taken and `note` says by how much.
+ */
+export function planOfflineDiscount(items: { variant_id: string; quantity: number; unit_price: number }[], priceNow: Map<string, number>, saleDiscount?: number | null) {
+  const missing = items.filter((i) => !priceNow.has(i.variant_id)).map((i) => i.variant_id)
+  const worthNow = items.reduce((s, i) => s + (priceNow.get(i.variant_id) ?? 0) * i.quantity, 0)
+  const worthCharged = items.reduce((s, i) => s + i.unit_price * i.quantity, 0) - (saleDiscount || 0)
+  const discount = Math.max(0, Math.round(worthNow - worthCharged))
+  const note = worthCharged > worthNow ? `The price went down while the till was offline: ৳${worthCharged - worthNow} more was taken than this order shows.` : null
+  return { missing, worthNow, worthCharged, discount, note }
 }
 
 /**
@@ -60,17 +97,8 @@ async function coverOversell(container: MedusaContainer, items: OfflineSale["ite
     fields: ["id", "manage_inventory", "allow_backorder", "product.title", "inventory_items.inventory.location_levels.stocked_quantity", "inventory_items.inventory.location_levels.reserved_quantity"],
     filters: { id: items.map((i) => i.variant_id) },
   })
-  const notes: string[] = []
-  for (const v of data as any[]) {
-    if (!v.manage_inventory || v.allow_backorder) continue
-    const levels = ((v.inventory_items || []) as any[]).flatMap((ii) => ii.inventory?.location_levels || [])
-    const stocked = levels.reduce((s: number, l: any) => s + Number(l.stocked_quantity || 0), 0)
-    const available = stocked - levels.reduce((s: number, l: any) => s + Number(l.reserved_quantity || 0), 0)
-    const wanted = items.filter((i) => i.variant_id === v.id).reduce((n, i) => n + i.quantity, 0)
-    if (wanted <= available) continue
-    await setStock(container, v.id, stocked + (wanted - available))
-    notes.push(`${v.product?.title || "A product"}: ${wanted - available} more sold than the shelf count showed. Recount it.`)
-  }
+  const { fixes, notes } = planOversell(data as StockRow[], items)
+  for (const f of fixes) await setStock(container, f.variant_id, f.stocked)
   return notes
 }
 
@@ -83,14 +111,10 @@ export async function syncOfflineSale(container: MedusaContainer, sale: OfflineS
   // The sale is booked at today's prices, and the gap to what the customer really paid goes in as a discount, so the
   // order's total equals the money taken. That covers the cashier's own discount and a price raised during the outage.
   const now = new Map((await pricedVariants(container, { id: sale.items.map((i) => i.variant_id) }, 500)).map((v) => [v.variant_id, v.price]))
-  const missing = sale.items.filter((i) => !now.has(i.variant_id))
-  if (missing.length) throw new Error("A product on this sale is no longer in the shop's catalogue. Ring it up by hand and remove it from the offline list.")
-  const worthNow = sale.items.reduce((s, i) => s + (now.get(i.variant_id) as number) * i.quantity, 0)
-  const worthCharged = sale.items.reduce((s, i) => s + i.unit_price * i.quantity, 0) - (sale.discount || 0)
-  const discount = Math.max(0, Math.round(worthNow - worthCharged))
-  // ponytail: a price LOWERED during the outage cannot be booked as a surcharge; the order is then lower than the cash
-  // taken and the note below says by how much. Rare: it needs a price cut while the counter was offline.
-  if (worthCharged > worthNow) notes.push(`The price went down while the till was offline: ৳${worthCharged - worthNow} more was taken than this order shows.`)
+  if (sale.items.some((i) => !now.has(i.variant_id))) throw new Error("A product on this sale is no longer in the shop's catalogue. Ring it up by hand and remove it from the offline list.")
+  const plan = planOfflineDiscount(sale.items, new Map([...now].map(([id, price]) => [id, price as number])), sale.discount)
+  const { discount, worthNow, worthCharged } = plan
+  if (plan.note) notes.push(plan.note)
 
   const r = await sellAtCounter(
     container,

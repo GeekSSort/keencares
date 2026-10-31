@@ -77,3 +77,6 @@ export const taka = (n: number) => {
 /** Opens the printable page in a new tab (admin session cookie authorises it). */
 export const openPrint = (doc: "invoice" | "slip" | "label" | "receipt", ids: string[]) =>
   window.open(`${import.meta.env.VITE_BACKEND_URL || ""}/admin/kc/print?doc=${doc}&ids=${ids.join(",")}&auto=1`, "_blank", "noopener")
+
+/** A calendar day typed as YYYY-MM-DD (an expense, a purchase), shown as "3 Oct". It has no time of day, so no time zone is applied. */
+export const shortDay = (ymd: string) => new Date(ymd + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })

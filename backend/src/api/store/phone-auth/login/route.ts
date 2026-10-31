@@ -1,6 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Modules } from "@medusajs/framework/utils"
-import { normalizeBdPhone } from "../../../../lib/bd"
+import { normalizeBdPhone } from "../../../../lib/phone"
 import { checkPassword, phoneIdentity, tokenForCustomer } from "../../../../lib/otp"
 import { clearFailedLogins, loginLockedFor, noteFailedLogin } from "../../../../lib/login-guard"
 

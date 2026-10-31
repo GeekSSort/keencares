@@ -1,6 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { record, tk, variantNow } from "../../../../../lib/activity"
-import { setOldPrice, setPrice } from "../../../../../lib/counter"
+import { setOldPrice, setPrice } from "../../../../../lib/counter-stock"
 import { PriceBodyType } from "../validators"
 
 /** POST /admin/kc/counter/price { variant_id, price | was } — the selling price, or the old crossed-out price. Owner only. */

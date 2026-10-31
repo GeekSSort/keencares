@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { kc } from "../../../lib/reviews"
+import { kc } from "../../../lib/kc-service"
 import { POPUP_STYLE, POPUP_THEMES, PopupStyle } from "../../admin/kc/popups/validators"
 
 /** GET /store/popups — the popups that are live right now (active and inside their dates). The storefront decides which one to show. */

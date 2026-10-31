@@ -1,6 +1,6 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError } from "@medusajs/framework/utils"
-import { normalizeBdPhone } from "./bd"
+import { normalizeBdPhone } from "./phone"
 import { Config, courierConfig, CourierName } from "./courier-settings"
 
 export type { CourierName }

@@ -1,7 +1,7 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import crypto from "crypto"
-import { env } from "./bd"
-import { kc } from "./reviews"
+import { env } from "./urls"
+import { kc } from "./kc-service"
 
 export const REPLY_HOURS = 72
 export const TOPICS: Record<string, string> = {

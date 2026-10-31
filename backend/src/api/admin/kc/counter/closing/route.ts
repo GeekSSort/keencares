@@ -1,6 +1,6 @@
 import type { AuthenticatedMedusaRequest, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { record, tk } from "../../../../../lib/activity"
-import { SMS } from "../../../../../lib/bd"
+import { SMS } from "../../../../../lib/sms-texts"
 import { cashHistory, cashState, closeCash } from "../../../../../lib/cashup"
 import { dashboard } from "../../../../../lib/dashboard"
 import { getRules } from "../../../../../lib/shop-rules"

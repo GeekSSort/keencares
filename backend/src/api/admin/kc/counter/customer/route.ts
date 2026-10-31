@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { counterCustomer } from "../../../../../lib/counter"
+import { counterCustomer } from "../../../../../lib/counter-sale"
 
 /** GET /admin/kc/counter/customer?phone= — who this mobile number is: name (if they have an account) and past orders. */
 export async function GET(req: MedusaRequest, res: MedusaResponse) {

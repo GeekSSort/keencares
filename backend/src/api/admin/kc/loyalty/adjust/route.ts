@@ -1,8 +1,8 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { normalizeBdPhone } from "../../../../../lib/bd"
+import { normalizeBdPhone } from "../../../../../lib/phone"
 import { actorName, record } from "../../../../../lib/activity"
 import { balanceOf } from "../../../../../lib/loyalty"
-import { kc } from "../../../../../lib/reviews"
+import { kc } from "../../../../../lib/kc-service"
 import { LoyaltyAdjustBodyType } from "../validators"
 
 /**

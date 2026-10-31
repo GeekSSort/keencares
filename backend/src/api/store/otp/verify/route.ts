@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { normalizeBdPhone } from "../../../../lib/bd"
+import { normalizeBdPhone } from "../../../../lib/phone"
 import { checkOtp, customerForPhone, tokenForCustomer } from "../../../../lib/otp"
 
 /** POST /store/otp/verify { phone, code, name? } -> { token, created } — sign in with an SMS code. */

@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { kc } from "../../../../lib/reviews"
+import { kc } from "../../../../lib/kc-service"
 
 /** GET /admin/kc/support-tickets?status=open|resolved|overdue|all&q=&limit=&offset= */
 export async function GET(req: MedusaRequest, res: MedusaResponse) {

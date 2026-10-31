@@ -1,4 +1,4 @@
-import { normalizeBdPhone } from "./bd"
+import { normalizeBdPhone } from "./phone"
 import { countsAsSale } from "./finance"
 
 /**
@@ -8,7 +8,7 @@ import { countsAsSale } from "./finance"
  * is the mobile number, so website orders, guest orders and counter sales of one person count together.
  * Plain functions, checked by __tests__/refills.unit.spec.ts.
  */
-export const CONTACT_HOW = ["sms", "whatsapp", "call", "note", "stop", "resume"] as const
+export const CONTACT_HOW = ["sms", "whatsapp", "call", "note", "stop", "resume", "followup"] as const
 export type ContactHow = (typeof CONTACT_HOW)[number]
 /** The ways of getting in touch that count as "this customer was reminded". */
 export const REMINDED = ["sms", "whatsapp", "call"]
@@ -27,8 +27,8 @@ export type Refill = {
   phone: string; name: string; product_id: string; order_id: string; display_id: number | null; bought_at: string
   quantity: number; days_left: number; times: number; sms_ok: boolean; counter: boolean; auto_sent: string | null
 }
-export type Customer = { phone: string; name: string; orders: number; spent: number; first_at: string; last_at: string; counter: number; website: number }
-export type ContactRow = { phone: string; product_id?: string | null; order_id?: string | null; how: string; created_at: string | Date }
+export type Customer = { phone: string; name: string; orders: number; pieces: number; spent: number; first_at: string; last_at: string; counter: number; website: number; trend: number[] }
+export type ContactRow = { phone: string; product_id?: string | null; order_id?: string | null; how: string; created_at: string | Date; due_on?: string | null; note?: string | null }
 
 export const phoneOf = (o: RefillOrder) => ((o.metadata?.kc_phone as string) || normalizeBdPhone(o.shipping_address?.phone) || "")
 export const nameOf = (o: RefillOrder) => [o.shipping_address?.first_name, o.shipping_address?.last_name].filter((n) => n && !["Walk-in", "customer", "Customer"].includes(n)).join(" ")
@@ -54,14 +54,20 @@ export function refillRows(orders: RefillOrder[], lasts: Map<string, number>, no
 }
 
 /** Every mobile number that bought something, with what it has spent; most recent buyer first. */
-export function customerRows(orders: RefillOrder[]): Customer[] {
+/** Orders per 30 days over the last 6 periods, oldest first: the little line on the customer list. */
+export const TREND = 6
+
+export function customerRows(orders: RefillOrder[], now = Date.now()): Customer[] {
   const by = new Map<string, Customer>()
   for (const o of newestFirst(orders)) {
     const phone = phoneOf(o), at = new Date(o.created_at).toISOString()
-    const c = by.get(phone) || { phone, name: "", orders: 0, spent: 0, first_at: at, last_at: at, counter: 0, website: 0 }
+    const c = by.get(phone) || { phone, name: "", orders: 0, pieces: 0, spent: 0, first_at: at, last_at: at, counter: 0, website: 0, trend: Array(TREND).fill(0) }
     c.name = c.name || nameOf(o)
     c.orders++
+    c.pieces += (o.items || []).reduce((n, i) => n + (Number(i.quantity) || 0), 0)
     c.spent = Math.round((c.spent + (Number(o.total) || 0)) * 100) / 100
+    const ago = Math.floor((now - +new Date(o.created_at)) / (30 * DAY))
+    if (ago >= 0 && ago < TREND) c.trend[TREND - 1 - ago]++
     c.first_at = at // newest first, so the last one seen is the oldest
     if (o.metadata?.kc_channel === "counter") c.counter++; else c.website++
     by.set(phone, c)
@@ -74,6 +80,30 @@ export function stoppedPhones(contacts: ContactRow[]) {
   const last = new Map<string, string>()
   for (const c of [...contacts].sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at))) if (c.how === "stop" || c.how === "resume") last.set(c.phone, c.how)
   return new Set([...last].filter(([, how]) => how === "stop").map(([phone]) => phone))
+}
+
+/** The newest call / SMS / WhatsApp to each number (notes and stop lines are not "getting in touch"). */
+export function lastContacts(contacts: ContactRow[]) {
+  const last = new Map<string, { how: string; at: string }>()
+  for (const c of contacts) {
+    const at = new Date(c.created_at).toISOString(), seen = last.get(c.phone)
+    if (REMINDED.includes(c.how) && (!seen || at > seen.at)) last.set(c.phone, { how: c.how, at })
+  }
+  return last
+}
+
+/**
+ * Open follow-ups: the newest "followup" line of a number decides (no date = cleared), and a call, SMS or
+ * WhatsApp after it finishes it. `due_on` is a Dhaka day, YYYY-MM-DD.
+ */
+export function openFollowUps(contacts: ContactRow[]) {
+  const set = new Map<string, { due_on: string; note: string | null; at: string }>()
+  for (const c of [...contacts].sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at))) {
+    const at = new Date(c.created_at).toISOString()
+    if (c.how === "followup") { if (c.due_on) set.set(c.phone, { due_on: c.due_on, note: c.note || null, at }); else set.delete(c.phone) }
+    else if (REMINDED.includes(c.how)) set.delete(c.phone)
+  }
+  return set
 }
 
 /**

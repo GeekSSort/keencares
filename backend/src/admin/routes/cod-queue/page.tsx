@@ -1,11 +1,12 @@
 import { T, useT } from "../../lib/lang"
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { Phone } from "@medusajs/icons"
+import { InformationCircleSolid, Phone, ShoppingBag, TruckFast, XCircle } from "@medusajs/icons"
 import { Badge, Button, Checkbox, Container, Input, Table, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
-import { ClearFilters, Empty, LoadError, PageHead, Pager, Pick, Pills, RowsSkeleton } from "../../components/kc"
+import { ClearFilters, Empty, LoadError, Pager, Pick, RowsSkeleton } from "../../components/kc"
+import { Avatar, Callout, Hero, StatCard, type Tone } from "../../components/visual"
 import { bookCourier, decide, getQueue, openPrint, QueueRow, syncCouriers, taka } from "../../lib/kc"
 
 const TABS = [
@@ -16,6 +17,19 @@ const TABS = [
 ] as const
 const SOURCE = { web: { label: "Website", bn: "ওয়েবসাইট" }, app: { label: "App", bn: "অ্যাপ" } } as const
 type Tab = (typeof TABS)[number]["key"]
+const LOOK: Record<Tab, { tone: Tone; icon: JSX.Element; short: string; shortBn: string }> = {
+  to_confirm: { tone: "orange", icon: <Phone />, short: "waiting for a call", shortBn: "কলের অপেক্ষায়" },
+  to_ship: { tone: "blue", icon: <ShoppingBag />, short: "ready to pack", shortBn: "প্যাক করার জন্য তৈরি" },
+  in_transit: { tone: "purple", icon: <TruckFast />, short: "on the way", shortBn: "পথে আছে" },
+  cancelled: { tone: "red", icon: <XCircle />, short: "last 30 days", shortBn: "গত ৩০ দিন" },
+}
+/** How long an order has been waiting, as a coloured badge: the older it is, the redder. */
+function Waiting({ since }: { since: string }) {
+  const tt = useT()
+  const h = Math.max(0, Math.floor((Date.now() - new Date(since).getTime()) / 3_600_000))
+  const label = h < 1 ? tt("just now", "এইমাত্র") : h < 24 ? tt(`${h} h`, `${h} ঘণ্টা`) : tt(`${Math.floor(h / 24)} d`, `${Math.floor(h / 24)} দিন`)
+  return <Badge size="2xsmall" color={h >= 24 ? "red" : h >= 6 ? "orange" : "grey"} className="ml-2 max-md:hidden">{label}</Badge>
+}
 const PAGE = 25
 
 const CodQueuePage = () => {
@@ -69,26 +83,31 @@ const CodQueuePage = () => {
 
   return (
     <Container className="divide-y p-0">
-      <PageHead title={tt("Order desk", "অর্ডার ডেস্ক")} hint={tt("Confirm Cash-on-Delivery orders and hand them to the courier.", "ক্যাশ অন ডেলিভারির অর্ডার নিশ্চিত করুন, তারপর কুরিয়ারে দিন।")}>
+      <Hero icon={<Phone />} title={tt("Order desk", "অর্ডার ডেস্ক")} hint={tt("Confirm Cash-on-Delivery orders and hand them to the courier.", "ক্যাশ অন ডেলিভারির অর্ডার নিশ্চিত করুন, তারপর কুরিয়ারে দিন।")}>
         <Button size="small" variant="secondary" isLoading={sync.isPending} onClick={() => sync.mutate()}><T en="Check courier updates" bn="কুরিয়ারের খবর দেখুন" /></Button>
-      </PageHead>
-      <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
-        <Pills label={tt("Order stage", "অর্ডারের ধাপ")} value={tab} onChange={(k) => { setTab(k); setPicked([]); setPage(0) }}
-          tabs={TABS.map((t) => ({ key: t.key, label: tt(t.label, t.bn), count: data?.[t.key]?.length }))} />
-        <div className="flex items-center gap-2">
-          <Text size="xsmall" className="tabular-nums text-ui-fg-subtle">{picked.length ? tt(`${picked.length} selected`, `${picked.length}টি বাছা হয়েছে`) : tt("Select orders to print", "প্রিন্ট করতে অর্ডার বাছুন")}</Text>
+      </Hero>
+      <div className="px-6 py-4 max-md:px-4 max-md:py-3">
+        <div role="tablist" aria-label={tt("Order stage", "অর্ডারের ধাপ")} className="grid grid-cols-4 gap-3 max-md:flex max-md:snap-x max-md:overflow-x-auto max-md:pb-1 max-md:[scrollbar-width:none]">
+          {TABS.map((t) => <StatCard key={t.key} className="max-md:min-w-[150px] max-md:snap-start" tone={LOOK[t.key].tone} icon={LOOK[t.key].icon} label={tt(t.label, t.bn)} value={data?.[t.key]?.length ?? "–"} hint={tt(LOOK[t.key].short, LOOK[t.key].shortBn)} active={tab === t.key} onClick={() => { setTab(t.key); setPicked([]); setPage(0) }} />)}
+        </div>
+        <Callout tone={LOOK[tab].tone} icon={<InformationCircleSolid />} className="mt-3 max-md:hidden">{tt(current.hint, current.hintBn)}</Callout>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 max-md:px-4 max-md:py-2">
+        <div className={`flex items-center gap-2 max-md:flex-wrap ${picked.length ? "" : "max-md:hidden"}`}>
+          {picked.length ? <Badge size="xsmall" color="green">{tt(`${picked.length} selected`, `${picked.length}টি বাছা হয়েছে`)}</Badge> : <Text size="xsmall" className="tabular-nums text-ui-fg-subtle">{tt("Select orders to print", "প্রিন্ট করতে অর্ডার বাছুন")}</Text>}
           <Button size="small" variant="secondary" disabled={!picked.length} onClick={() => openPrint("label", picked)}><T en="Labels" bn="লেবেল" /></Button>
           <Button size="small" variant="secondary" disabled={!picked.length} onClick={() => openPrint("slip", picked)}><T en="Packing slips" bn="প্যাকিং স্লিপ" /></Button>
           <Button size="small" variant="secondary" disabled={!picked.length} onClick={() => openPrint("invoice", picked)}><T en="Invoices" bn="ইনভয়েস" /></Button>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3">
-        <div className="w-full max-w-[320px]"><Input size="small" type="search" placeholder={tt("Order number, name, phone or city", "অর্ডার নম্বর, নাম, ফোন বা শহর")} aria-label={tt("Search orders", "অর্ডার খুঁজুন")} value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 max-md:px-4 max-md:py-2">
+        <div className="w-full max-w-[320px] max-md:max-w-none"><Input size="small" type="search" placeholder={tt("Order number, name, phone or city", "অর্ডার নম্বর, নাম, ফোন বা শহর")} aria-label={tt("Search orders", "অর্ডার খুঁজুন")} value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
+        <div className="kc-filters contents max-md:flex max-md:w-full max-md:gap-2">
         <Pick label={tt("Anywhere", "সব জায়গা")} value={area} onChange={(v) => { setArea(v); setPage(0); setPicked([]) }} options={[{ value: "inside", label: tt("Inside Dhaka", "ঢাকার ভিতরে") }, { value: "outside", label: tt("Outside Dhaka", "ঢাকার বাইরে") }]} />
         <Pick label={tt("Any payment", "সব পেমেন্ট")} value={pay} onChange={(v) => { setPay(v); setPage(0); setPicked([]) }} options={[{ value: "cod", label: tt("Cash on delivery", "ক্যাশ অন ডেলিভারি") }, { value: "paid", label: tt("Already paid", "আগেই পরিশোধ") }]} />
         <ClearFilters on={!!(area || pay)} onClear={() => { setArea(""); setPay(""); setPage(0) }} />
-        <Text size="xsmall" className="text-ui-fg-muted">{tt(current.hint, current.hintBn)}</Text>
+        </div>
       </div>
 
       {isError ? (
@@ -99,10 +118,10 @@ const CodQueuePage = () => {
         <Empty title={word || area || pay ? tt("No order matches that search", "এই খোঁজে কোনো অর্ডার পাওয়া যায়নি") : tt("All caught up", "সব কাজ শেষ")} hint={word || area || pay ? tt("Check the number or try part of the name.", "নম্বর ঠিক আছে কি না দেখুন, অথবা নামের কিছু অংশ লিখুন।") : tt(current.empty, current.emptyBn)} />
       ) : (
         <>
-          <div className="overflow-x-auto"><Table>
+          <div className="overflow-x-auto"><Table className="kc-orders">
             <Table.Header>
               <Table.Row>
-                <Table.HeaderCell>
+                <Table.HeaderCell data-label={tt("Select all on this page", "এই পাতার সব বাছুন")}>
                   {/* the label widens the tap area around the small box */}
                   <label className="flex h-9 w-9 cursor-pointer items-center justify-center">
                     <Checkbox checked={rows.every((r) => picked.includes(r.id))} aria-label={tt("Select all on this page", "এই পাতার সব বাছুন")}
@@ -129,22 +148,25 @@ const CodQueuePage = () => {
                         onCheckedChange={(v) => setPicked((p) => (v ? [...p, r.id] : p.filter((x) => x !== r.id)))} />
                     </label>
                   </Table.Cell>
-                  <Table.Cell><Link className="txt-compact-small-plus tabular-nums text-ui-fg-interactive hover:text-ui-fg-interactive-hover" to={`/orders/${r.id}`}>#{r.display_id}</Link></Table.Cell>
+                  <Table.Cell><Link className="txt-compact-small-plus tabular-nums rounded-md bg-ui-bg-highlight px-2 py-1 text-ui-fg-interactive hover:text-ui-fg-interactive-hover" to={`/orders/${r.id}`}>#{r.display_id}</Link></Table.Cell>
                   <Table.Cell>
-                    <div className="max-w-[46ch] py-2">
-                      {r.name}<span className="txt-compact-xsmall text-ui-fg-muted"> · {[r.address, r.city].filter(Boolean).join(", ")}</span>
-                      {/* what they ordered, so staff can read it back on the call without opening the order */}
-                      <div className="txt-compact-xsmall text-ui-fg-subtle">{(r.items || []).join(", ")}</div>
+                    <div className="flex max-w-[52ch] items-start gap-3 py-2">
+                      <Avatar name={r.name || r.phone} className="mt-0.5 max-md:hidden" />
+                      <div className="kc-cust min-w-0">
+                        <span className="txt-compact-small-plus text-ui-fg-base">{r.name}</span><span className="txt-compact-xsmall text-ui-fg-muted"> · {[r.address, r.city].filter(Boolean).join(", ")}</span>
+                        {/* what they ordered, so staff can read it back on the call without opening the order */}
+                        <div className="txt-compact-xsmall text-ui-fg-subtle">{(r.items || []).join(", ")}</div>
+                      </div>
                     </div>
                   </Table.Cell>
                   <Table.Cell><a href={`tel:${r.phone}`} className="tabular-nums text-ui-fg-interactive hover:text-ui-fg-interactive-hover">{r.phone}</a></Table.Cell>
                   <Table.Cell className="text-right tabular-nums">{taka(r.total)}</Table.Cell>
-                  <Table.Cell><Badge size="2xsmall" color={r.payment === "cod" ? "orange" : "green"}>{r.payment === "cod" ? "COD" : tt("Paid", "পেইড")}</Badge></Table.Cell>
-                  <Table.Cell>{r.source ? tt(SOURCE[r.source].label, SOURCE[r.source].bn) : <span className="text-ui-fg-muted" title={tt("Placed before the source was recorded", "উৎস রাখা শুরুর আগের অর্ডার")}>–</span>}</Table.Cell>
+                  <Table.Cell><Badge size="2xsmall" color={r.payment === "cod" ? "orange" : "green"}>{r.payment === "cod" ? "COD" : tt("Paid", "পেইড")}</Badge>{tab === "cancelled" && <Badge size="2xsmall" color="red" className="ml-1 md:hidden">{tt("Cancelled", "বাতিল")}</Badge>}</Table.Cell>
+                  <Table.Cell>{r.source ? <Badge size="2xsmall" color={r.source === "app" ? "purple" : "blue"}>{tt(SOURCE[r.source].label, SOURCE[r.source].bn)}</Badge> : <span className="text-ui-fg-muted" title={tt("Placed before the source was recorded", "উৎস রাখা শুরুর আগের অর্ডার")}>–</span>}</Table.Cell>
                   <Table.Cell className="tabular-nums">
                     {tab === "in_transit" && r.courier
                       ? <><span className="capitalize">{r.courier.name}</span> · {r.courier.courier_status || r.courier.status}</>
-                      : new Date(r.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
+                      : <>{new Date(r.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}{(tab === "to_confirm" || tab === "to_ship") && <Waiting since={r.created_at} />}</>}
                   </Table.Cell>
                   {tab === "to_ship" && (
                     <Table.Cell>
@@ -160,7 +182,7 @@ const CodQueuePage = () => {
                     <Table.Cell>
                       <div className="flex gap-2">
                         <Button size="small" disabled={answer.isPending} onClick={() => answer.mutate({ id: r.id, decision: "confirmed", display_id: r.display_id })}><T en="Confirm" bn="নিশ্চিত" /></Button>
-                        <Button size="small" variant="secondary" disabled={answer.isPending} onClick={() => cancel(r)}><T en="Cancel" bn="বাতিল" /></Button>
+                        <Button size="small" variant="secondary" className="!text-ui-tag-red-text" disabled={answer.isPending} onClick={() => cancel(r)}><T en="Cancel" bn="বাতিল" /></Button>
                       </div>
                     </Table.Cell>
                   )}

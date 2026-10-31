@@ -1,5 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { linkBarcode, pricedVariants } from "../../../../../lib/counter"
+import { linkBarcode } from "../../../../../lib/counter-stock"
+import { pricedVariants } from "../../../../../lib/counter-catalogue"
 import { LABEL_SIZES, LabelSize, renderBarcodeLabels } from "../../../../../lib/print"
 
 /**

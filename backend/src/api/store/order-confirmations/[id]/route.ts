@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { verifyToken } from "../../../../lib/bd"
+import { verifyToken } from "../../../../lib/tokens"
 import { decideOrder } from "../../../../lib/confirm"
 import { getOrder } from "../../../../lib/orders"
 

@@ -1,10 +1,11 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { record } from "../../../../../../lib/activity"
-import { SMS } from "../../../../../../lib/bd"
+import { SMS } from "../../../../../../lib/sms-texts"
 import { applyCourierStatus } from "../../../../../../lib/courier-sync"
 import { emailOrder } from "../../../../../../lib/emails"
 import { getOrder, markDelivered, orderPhone, setOrderMeta, shipWholeOrder } from "../../../../../../lib/orders"
 import { sendSms } from "../../../../../../lib/sms"
+import { DeliveredBodyType } from "../../validators"
 
 /**
  * POST /admin/kc/orders/:id/delivered — mark the order delivered by hand, for when the courier's
@@ -13,10 +14,9 @@ import { sendSms } from "../../../../../../lib/sms"
  * as a courier-reported delivery either way: fulfillment delivered, COD cash captured, thank-you
  * SMS and e-mail, loyalty points awarded.
  */
-export async function POST(req: MedusaRequest, res: MedusaResponse) {
-  const body = (req.body || {}) as { courier?: string; tracking?: string }
-  const courier = (body.courier || "").trim().slice(0, 40)
-  const tracking = (body.tracking || "").trim().slice(0, 40)
+export async function POST(req: MedusaRequest<DeliveredBodyType>, res: MedusaResponse) {
+  const courier = req.validatedBody.courier || ""
+  const tracking = req.validatedBody.tracking || ""
 
   const order = await getOrder(req.scope, req.params.id)
   if (!order) return res.status(404).json({ message: "Order not found" })

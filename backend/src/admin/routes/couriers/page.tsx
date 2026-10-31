@@ -1,9 +1,11 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { TruckFast } from "@medusajs/icons"
-import { Badge, Button, Container, Heading, Input, Label, Switch, Text, toast, usePrompt } from "@medusajs/ui"
+import { CheckCircle, ChevronDownMini, ExclamationCircle, InformationCircleSolid, TruckFast } from "@medusajs/icons"
+import { Badge, Button, Container, Heading, IconButton, Input, Label, Switch, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
-import { Key, LoadError, PageHead, RowsSkeleton } from "../../components/kc"
+import { useRef, useState } from "react"
+import { enterNext, Key, LoadError, RowsSkeleton, usePhone } from "../../components/kc"
+import { Callout, Hero, IconChip, Steps, type Tone } from "../../components/visual"
+import { taka } from "../../lib/kc"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
@@ -11,93 +13,215 @@ type Courier = "steadfast" | "pathao"
 type Field = { secret: boolean; source: "saved" | "env" | "none"; value?: string; env_value?: string }
 type View = { on: boolean; ready: boolean; saved: boolean; fields: Record<string, Field> }
 type Data = { couriers: Record<Courier, View> }
+type Check = { ok: boolean; message?: string; balance?: number; no_store_id?: boolean }
+type Spec = { key: string; en: string; bn: string; need?: boolean; hint?: [string, string] }
 
 const NAMES: Record<Courier, string> = { steadfast: "Steadfast", pathao: "Pathao" }
-// the boxes on each card, in order; keys match FIELDS in lib/courier-settings.ts
-const LABELS: Record<Courier, { key: string; en: string; bn: string; hint?: [string, string] }[]> = {
+const ABOUT: Record<Courier, [string, string]> = {
+  steadfast: ["Books parcels from the Order desk and brings back the delivery status. Get the keys from your Steadfast merchant panel (API settings).", "অর্ডার ডেস্ক থেকে পার্সেল বুক করে, ডেলিভারির অবস্থা ফেরত আনে। কি পাবেন স্টেডফাস্ট মার্চেন্ট প্যানেলের এপিআই সেটিংসে।"],
+  pathao: ["Books parcels from the Order desk and brings back the delivery status. Get the keys from your Pathao merchant panel (Developer API).", "অর্ডার ডেস্ক থেকে পার্সেল বুক করে, ডেলিভারির অবস্থা ফেরত আনে। কি পাবেন পাঠাও মার্চেন্ট প্যানেলের ডেভেলপার এপিআই-তে।"],
+}
+// the boxes on each card, in order; keys match FIELDS in lib/courier-settings.ts. `need`: the courier cannot book without it.
+const MAIN: Record<Courier, Spec[]> = {
   steadfast: [
-    { key: "api_key", en: "API key", bn: "এপিআই কি" },
-    { key: "secret_key", en: "Secret key", bn: "সিক্রেট কি" },
-    { key: "webhook_token", en: "Webhook token", bn: "ওয়েবহুক টোকেন", hint: ["The same token you set for the callback URL in the Steadfast portal", "স্টেডফাস্ট পোর্টালে কলব্যাক ইউআরএল-এর জন্য দেওয়া একই টোকেন"] },
-    { key: "base_url", en: "API address", bn: "এপিআই ঠিকানা", hint: ["Leave empty for the usual one", "সাধারণটির জন্য খালি রাখুন"] },
+    { key: "api_key", en: "API key", bn: "এপিআই কি", need: true },
+    { key: "secret_key", en: "Secret key", bn: "সিক্রেট কি", need: true },
   ],
   pathao: [
-    { key: "client_id", en: "Client ID", bn: "ক্লায়েন্ট আইডি" },
-    { key: "client_secret", en: "Client secret", bn: "ক্লায়েন্ট সিক্রেট" },
-    { key: "username", en: "Login e-mail", bn: "লগইন ই-মেইল" },
-    { key: "password", en: "Password", bn: "পাসওয়ার্ড" },
-    { key: "store_id", en: "Store ID", bn: "স্টোর আইডি", hint: ["Your pickup store's number in Pathao", "পাঠাওতে আপনার পিকআপ স্টোরের নম্বর"] },
-    { key: "base_url", en: "API address", bn: "এপিআই ঠিকানা", hint: ["Leave empty for the usual one", "সাধারণটির জন্য খালি রাখুন"] },
+    { key: "client_id", en: "Client ID", bn: "ক্লায়েন্ট আইডি", need: true },
+    { key: "client_secret", en: "Client secret", bn: "ক্লায়েন্ট সিক্রেট", need: true },
+    { key: "username", en: "Login e-mail", bn: "লগইন ই-মেইল", need: true },
+    { key: "password", en: "Password", bn: "পাসওয়ার্ড", need: true },
+    { key: "store_id", en: "Store ID", bn: "স্টোর আইডি", need: true, hint: ["Your pickup store's number in Pathao", "পাঠাওতে আপনার পিকআপ স্টোরের নম্বর"] },
   ],
 }
+const TOKEN: Spec = { key: "webhook_token", en: "Password for Steadfast's messages", bn: "স্টেডফাস্টের মেসেজের পাসওয়ার্ড" }
+const ADDRESS: Spec = { key: "base_url", en: "API address", bn: "এপিআই ঠিকানা", hint: ["Leave empty for the usual one", "সাধারণটির জন্য খালি রাখুন"] }
+const SPECS: Record<Courier, Spec[]> = { steadfast: [...MAIN.steadfast, TOKEN, ADDRESS], pathao: [...MAIN.pathao, ADDRESS] }
 
-/** One courier: on/off, its keys, Save (Enter), Test connection and "Use the server's settings". */
-function Card({ courier, v }: { courier: Courier; v: View }) {
+const webhookUrl = () => `${(import.meta.env.VITE_BACKEND_URL || window.location.origin).replace(/\/$/, "")}/hooks/steadfast`
+const randomToken = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("")
+
+/** One box. A saved secret shows as dots with "Change" (it never comes back to the browser); everything else is a plain box. */
+function Box({ id, spec, f, value, onChange, made }: { id: string; spec: Spec; f: Field | undefined; value: string; onChange: (v: string) => void; made?: boolean }) {
   const t = useT()
+  const [edit, setEdit] = useState(false)
+  const secret = !!f?.secret
+  const has = f?.source === "saved" || (secret && f?.source === "env")
+  const masked = secret && has && !edit && !value
+  const tag = f?.source === "saved" ? <span className="text-ui-tag-green-text"><T en="Saved here" bn="এখানে সেভ করা" /></span>
+    : f?.source === "env" ? <span className="text-ui-fg-subtle"><T en="From the server's .env file" bn="সার্ভারের .env ফাইল থেকে" /></span>
+    : spec.need ? <span className="text-ui-tag-orange-text"><T en="Needed" bn="দরকার" /></span> : <span className="text-ui-fg-muted"><T en="Not set" bn="দেওয়া নেই" /></span>
+  return (
+    <div className="min-w-0 space-y-1">
+      <div className="flex items-baseline justify-between gap-2">
+        <Label size="small" htmlFor={id}><T en={spec.en} bn={spec.bn} /></Label>
+        <Text size="xsmall">{tag}</Text>
+      </div>
+      {masked ? (
+        <div className="flex h-8 items-center justify-between rounded-md bg-ui-bg-field pl-2 pr-1 shadow-borders-base max-md:h-12">
+          <Text size="small" className="tracking-widest text-ui-fg-muted" aria-label={t("Hidden", "লুকানো")}>••••••••••••</Text>
+          <Button id={id} size="small" variant="transparent" type="button" onClick={() => setEdit(true)}><T en="Change" bn="বদলান" /></Button>
+        </div>
+      ) : (
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1"><Input id={id} autoComplete="off" autoFocus={edit} type={secret && !made ? "password" : "text"} value={value} onChange={(e) => onChange(e.target.value)}
+            placeholder={secret ? "" : f?.env_value || ""} /></div>
+          {secret && has && <Button size="small" variant="transparent" type="button" onClick={() => { setEdit(false); onChange("") }}><T en="Cancel" bn="বাতিল" /></Button>}
+        </div>
+      )}
+      {spec.hint && <Text size="xsmall" className="text-ui-fg-muted">{t(spec.hint[0], spec.hint[1])}</Text>}
+    </div>
+  )
+}
+
+const copy = (text: string, done: string, fail: string) => navigator.clipboard.writeText(text).then(() => toast.success(done), () => toast.error(fail))
+
+/** The address and password Steadfast needs to tell the shop a parcel was delivered. */
+function Webhook({ v, value, onChange }: { v: View; value: string; onChange: (v: string) => void }) {
+  const t = useT()
+  const url = webhookUrl()
+  const local = /^(localhost|127\.|\[::1\])/.test(window.location.hostname)
+  const [made, setMade] = useState(false)
+  const phone = usePhone()
+  return (
+    <details className="rounded-2xl border border-ui-tag-blue-border bg-ui-tag-blue-bg p-4" open={(!phone && v.fields.webhook_token?.source === "none") || undefined}>
+      <summary className="cursor-pointer">
+        <Text as="span" size="small" weight="plus"><T en="Automatic delivery updates" bn="ডেলিভারির আপডেট নিজে নিজে" /> <Text as="span" size="xsmall" className="font-normal text-ui-fg-muted"><T en="(optional)" bn="(ঐচ্ছিক)" /></Text></Text>
+        <Text size="xsmall" className="mt-0.5 text-ui-fg-subtle"><T en="Steadfast can tell the shop the moment a parcel is delivered. Without this the shop still checks every 30 minutes." bn="পার্সেল ডেলিভারি হলেই স্টেডফাস্ট দোকানকে জানাতে পারে। এটা না দিলেও দোকান প্রতি ৩০ মিনিটে নিজে দেখে নেয়।" /></Text>
+      </summary>
+      <div className="mt-4">
+        <Steps items={[
+          { title: <T en="Copy this address" bn="এই ঠিকানা কপি করুন" />, body: (
+            <div className="mt-1 space-y-2">
+              <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1"><Input readOnly aria-label={t("Address for Steadfast", "স্টেডফাস্টের জন্য ঠিকানা")} value={url} onFocus={(e) => e.currentTarget.select()} /></div>
+                <Button size="small" variant="secondary" type="button" onClick={() => copy(url, t("Address copied", "ঠিকানা কপি হয়েছে"), t("Could not copy: select it and press Ctrl+C", "কপি হয়নি: সিলেক্ট করে Ctrl+C চাপুন"))}><T en="Copy" bn="কপি" /></Button>
+              </div>
+              {local && <Callout tone="orange" icon={<ExclamationCircle />} className="!p-3"><T en="This is a test computer: Steadfast cannot reach it. Open this page on the live shop to get the real address." bn="এটা টেস্ট কম্পিউটার, স্টেডফাস্ট এখানে পৌঁছাতে পারবে না। আসল ঠিকানার জন্য চালু দোকানে এই পেজ খুলুন।" /></Callout>}
+            </div>
+          ) },
+          { title: <T en="In your Steadfast merchant panel, paste it as the callback / webhook address." bn="স্টেডফাস্ট মার্চেন্ট প্যানেলে এটা কলব্যাক / ওয়েবহুক ঠিকানা হিসেবে বসান।" /> },
+          { title: <T en="Choose a password here, and give Steadfast the same one." bn="এখানে একটা পাসওয়ার্ড ঠিক করুন, স্টেডফাস্টকেও একই পাসওয়ার্ড দিন।" />, body: (
+            <div className="mt-2 space-y-2">
+              <Box id="steadfast-webhook_token" spec={TOKEN} f={v.fields.webhook_token} value={value} onChange={(x) => { setMade(false); onChange(x) }} made={made} />
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="small" variant="secondary" type="button" onClick={() => { setMade(true); onChange(randomToken()) }}><T en="Make one for me" bn="আমার জন্য বানিয়ে দিন" /></Button>
+                {value && <Button size="small" variant="secondary" type="button" onClick={() => copy(value, t("Password copied", "পাসওয়ার্ড কপি হয়েছে"), t("Could not copy", "কপি হয়নি"))}><T en="Copy" bn="কপি" /></Button>}
+                <Text size="xsmall" className="text-ui-fg-muted"><T en="Copy it before saving: after that it is hidden." bn="সেভের আগেই কপি করুন: এরপর এটা লুকানো থাকবে।" /></Text>
+              </div>
+            </div>
+          ) },
+        ]} />
+      </div>
+    </details>
+  )
+}
+
+const unreachable = /fetch failed|ECONN|ENOTFOUND|ETIMEDOUT|timed? ?out|network|Failed to fetch/i
+// status colour -> the Callout tone and icon that dress it
+const CALL: Record<"green" | "red" | "orange" | "grey", { tone: Tone; icon: JSX.Element }> = {
+  green: { tone: "green", icon: <CheckCircle /> }, red: { tone: "red", icon: <ExclamationCircle /> }, orange: { tone: "orange", icon: <ExclamationCircle /> }, grey: { tone: "grey", icon: <InformationCircleSolid /> },
+}
+
+/** One courier: what it does, its status, on/off, its keys, Save (Enter), Test connection. */
+function Card({ courier, v, onSaved, openId, setOpenId }: { courier: Courier; v: View; onSaved: () => void; openId: Courier | null; setOpenId: (c: Courier | null) => void }) {
+  const t = useT()
+  const phone = usePhone() // on a phone every courier starts as one row and one opens at a time
   const qc = useQueryClient()
   const prompt = usePrompt()
-  const [on, setOn] = useState(v.on || !v.ready) // a courier not set up yet starts switched on, ready for its keys
+  const form = useRef<HTMLFormElement>(null)
+  const name = NAMES[courier]
+  const startOn = v.on || !v.ready // a courier not set up yet starts switched on, ready for its keys
+  const [on, setOn] = useState(startOn)
   // secrets start empty (blank keeps what is saved); plain fields start with what is saved here
-  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(LABELS[courier].map((l) => [l.key, v.fields[l.key]?.value || ""])))
-  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
-  // the page remounts the card from the new answer (see its key), which empties the secret boxes
-  const done = (r: Data) => { qc.setQueryData(["kc-couriers"], r); for (const k of ["kc-queue", "kc-order"]) qc.invalidateQueries({ queryKey: [k] }) }
+  const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(SPECS[courier].map((s) => [s.key, v.fields[s.key]?.value || ""])))
+  const dirty = on !== startOn || SPECS[courier].some((s) => { const f = v.fields[s.key]; return f?.secret ? !!values[s.key] : values[s.key] !== (f?.value || "") })
+
+  // what the courier says to the keys in force; checked when the page opens and after every save
+  const check = useQuery({
+    queryKey: ["kc-courier-test", courier],
+    queryFn: () => sdk.client.fetch<Check>("/admin/kc/couriers/test", { method: "POST", body: { courier } }),
+    enabled: v.ready, retry: false, staleTime: 5 * 60_000, refetchOnWindowFocus: false,
+  })
   const save = useMutation({
     mutationFn: (body: { on: boolean; values?: Record<string, string>; clear?: boolean }) => sdk.client.fetch<Data>("/admin/kc/couriers", { method: "POST", body: { courier, ...body } }),
-    onSuccess: (r, b) => { done(r); toast.success(b.clear ? t(`${NAMES[courier]} is back on the server's settings`, `${NAMES[courier]} আবার সার্ভারের সেটিংসে`) : t(`${NAMES[courier]} saved`, `${NAMES[courier]} সেভ হয়েছে`)) },
+    onSuccess: (r, b) => {
+      qc.setQueryData(["kc-couriers"], r)
+      for (const k of ["kc-queue", "kc-order"]) qc.invalidateQueries({ queryKey: [k] })
+      qc.invalidateQueries({ queryKey: ["kc-courier-test", courier], refetchType: "all" })
+      onSaved()
+      toast.success(b.clear ? t(`${name} is back on the server's settings`, `${name} আবার সার্ভারের সেটিংসে`) : t(`${name} saved`, `${name} সেভ হয়েছে`))
+    },
     onError: (e: any) => toast.error(t("Not saved", "সেভ হয়নি"), { description: e.message }),
   })
-  const test = useMutation({
-    mutationFn: () => sdk.client.fetch<{ ok: boolean; message?: string; balance?: number; no_store_id?: boolean }>("/admin/kc/couriers/test", { method: "POST", body: { courier } }),
-    onSuccess: (r) => setResult(!r.ok ? { ok: false, text: r.message || t("Could not connect", "যুক্ত হওয়া যায়নি") }
-      : r.no_store_id ? { ok: false, text: t("The keys work, but the Store ID is empty: booking needs it", "কি ঠিক আছে, কিন্তু স্টোর আইডি খালি: বুকিংয়ে এটা লাগবে") }
-      : { ok: true, text: r.balance !== undefined ? t(`Connected. Balance ৳${r.balance}`, `যুক্ত হয়েছে। ব্যালান্স ৳${r.balance}`) : t("Connected", "যুক্ত হয়েছে") }),
-    onError: (e: any) => setResult({ ok: false, text: e.message }),
-  })
+  const submit = () => save.mutate({ on, values })
+  // Test connection uses what is saved, so unsaved changes are saved first
+  const test = () => (dirty ? submit() : check.refetch())
   const clear = async () => {
-    const ok = await prompt({ variant: "confirmation", title: t(`Forget what is saved here for ${NAMES[courier]}?`, `${NAMES[courier]}-এর এখানে সেভ করা সব মুছবেন?`),
-      description: t("The courier goes back to the keys in the server's .env file, if there are any.", "কুরিয়ার আবার সার্ভারের .env ফাইলের কি দিয়ে চলবে, যদি থাকে।"), confirmText: t("Yes, forget", "হ্যাঁ, মুছুন"), cancelText: t("Cancel", "বাতিল") })
+    const ok = await prompt({ variant: "confirmation", title: t(`Remove the ${name} keys saved here?`, `${name}-এর এখানে সেভ করা কি মুছবেন?`),
+      description: t("The courier goes back to the keys in the server's .env file, if there are any. Otherwise it is not set up.", "কুরিয়ার আবার সার্ভারের .env ফাইলের কি দিয়ে চলবে, থাকলে। না থাকলে সেট করা থাকবে না।"), confirmText: t("Yes, remove", "হ্যাঁ, মুছুন"), cancelText: t("Cancel", "বাতিল") })
     if (ok) save.mutate({ on, clear: true })
   }
-  const where = (f: Field | undefined) => f?.source === "saved" ? t("Saved here", "এখানে সেভ করা") : f?.source === "env" ? t("From the server's .env", "সার্ভারের .env থেকে") : t("Not set", "দেওয়া নেই")
+
+  // the one sentence under the title, and the colour that goes with it
+  const res = check.data
+  const said = res?.message || (check.error as Error | null)?.message || t("no answer", "উত্তর নেই")
+  const status: { tone: keyof typeof CALL; badge: string; badgeBn: string; line: string } = !v.ready
+    ? { tone: "orange", badge: "Not set up", badgeBn: "সেট করা হয়নি", line: t("Not working yet. Enter the keys below and press “Save and test”.", "এখনো কাজ করছে না। নিচে কি লিখে “সেভ ও পরীক্ষা” চাপুন।") }
+    : check.isFetching ? { tone: "grey", badge: "Checking…", badgeBn: "দেখা হচ্ছে…", line: t(`Checking the keys with ${name}…`, `${name}-এর সাথে কি মিলিয়ে দেখা হচ্ছে…`) }
+    : check.isError || (res && !res.ok) ? { tone: "red", badge: "Problem", badgeBn: "সমস্যা", line: unreachable.test(said) ? t(`Could not reach ${name}. Check the internet connection, and the API address under “Advanced”.`, `${name}-এর সাথে যোগাযোগ হয়নি। ইন্টারনেট আর “অ্যাডভান্সড”-এর এপিআই ঠিকানা দেখুন।`)
+        : t(`${name} did not accept the keys: ${said}. Press Change on the box that is wrong, then save.`, `${name} কি নেয়নি: ${said}। যেটা ভুল সেখানে “বদলান” চেপে ঠিক করে সেভ করুন।`) }
+    : res?.no_store_id ? { tone: "orange", badge: "Almost ready", badgeBn: "প্রায় তৈরি", line: t("The keys work, but the Store ID is empty: booking needs it.", "কি ঠিক আছে, কিন্তু স্টোর আইডি খালি: বুকিংয়ে এটা লাগবে।") }
+    : res ? { tone: "green", badge: "Connected", badgeBn: "যুক্ত আছে", line: res.balance !== undefined ? t(`Working. ${name} accepted the keys. Balance ${taka(res.balance)}.`, `ঠিক আছে। ${name} কি নিয়েছে। ব্যালান্স ${taka(res.balance)}।`) : t(`Working. ${name} accepted the keys.`, `ঠিক আছে। ${name} কি নিয়েছে।`) }
+    : { tone: "grey", badge: "Not checked", badgeBn: "দেখা হয়নি", line: t("Keys are saved. Press “Test connection” to check them.", "কি সেভ করা আছে। ঠিক কি না দেখতে “সংযোগ পরীক্ষা” চাপুন।") }
+  const off = v.ready && !v.on
+  const badgeColor = off ? "grey" : status.tone
+  // a working or switched-off courier starts folded to one row; one that needs you (or has unsaved edits) is open
+  const [manual, setManual] = useState<boolean | null>(null)
+  const open = dirty || (phone ? openId === courier : (manual ?? (!v.ready || status.tone === "red" || status.tone === "orange")))
+  const toggle = () => (phone ? setOpenId(open ? null : courier) : setManual(!open))
 
   return (
     <Container className="divide-y p-0">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
-        <div className="flex items-center gap-3">
-          <Heading level="h2">{NAMES[courier]}</Heading>
-          {v.on ? <Badge size="2xsmall" color="green"><T en="On" bn="চালু" /></Badge> : v.ready ? <Badge size="2xsmall" color="grey"><T en="Off" bn="বন্ধ" /></Badge> : <Badge size="2xsmall" color="orange"><T en="Not set up" bn="সেট করা হয়নি" /></Badge>}
+      <div className="flex flex-wrap items-start justify-between gap-3 px-6 py-4 max-md:min-h-16 max-md:flex-nowrap max-md:items-center max-md:px-4 max-md:py-3" onClick={phone && !dirty ? toggle : undefined}>
+        <div className="min-w-0 space-y-1">
+          <div className="flex items-center gap-2">
+            <IconButton size="small" variant="transparent" type="button" disabled={dirty} aria-expanded={open} aria-controls={`${courier}-body`}
+              aria-label={open ? t(`Fold ${name}`, `${name} বন্ধ করুন`) : t(`Open ${name}`, `${name} খুলুন`)} onClick={(e) => { e.stopPropagation(); toggle() }}>
+              <ChevronDownMini className={`transition-transform duration-150 ${open ? "" : "-rotate-90"}`} />
+            </IconButton>
+            <IconChip tone={courier === "steadfast" ? "green" : "purple"} size={32}><TruckFast /></IconChip>
+            <Heading level="h2">{name}</Heading>
+            <Badge size="2xsmall" color={badgeColor}>{off ? <T en="Switched off" bn="বন্ধ" /> : <T en={status.badge} bn={status.badgeBn} />}</Badge>
+          </div>
+          {open ? <Text size="small" className="max-w-[60ch] text-pretty text-ui-fg-subtle max-md:hidden"><T en={ABOUT[courier][0]} bn={ABOUT[courier][1]} /></Text>
+            : <Text size="small" role="status" className="text-pretty text-ui-fg-subtle">{status.line}</Text>}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-md:shrink-0" onClick={(e) => e.stopPropagation()}>
           <Switch id={`${courier}-on`} checked={on} onCheckedChange={setOn} />
-          <Label htmlFor={`${courier}-on`} size="small" className="text-ui-fg-subtle">{on ? t("Offer it on the Order desk", "অর্ডার ডেস্কে দেখান") : t("Switched off", "বন্ধ")}</Label>
+          <Label htmlFor={`${courier}-on`} size="small" className="text-ui-fg-subtle max-md:sr-only">{on ? t("Use it to book parcels", "পার্সেল বুকে ব্যবহার করুন") : t("Switched off", "বন্ধ")}</Label>
         </div>
       </div>
-      <form className="space-y-4 px-6 py-4" onSubmit={(e) => { e.preventDefault(); save.mutate({ on, values }) }}>
+      <form ref={form} id={`${courier}-body`} hidden={!open} className="space-y-4 px-6 py-4 max-md:px-4" onKeyDown={(e) => enterNext(e, () => form.current?.requestSubmit())} onSubmit={(e) => { e.preventDefault(); if (dirty) submit() }}>
+        <div role="status" aria-live="polite"><Callout tone={CALL[status.tone].tone} icon={CALL[status.tone].icon}>{status.line}</Callout></div>
         <div className="grid gap-4 small:grid-cols-2">
-          {LABELS[courier].map((l) => {
-            const f = v.fields[l.key]
-            return (
-              <div key={l.key} className="min-w-0 space-y-1">
-                <div className="flex items-baseline justify-between gap-2">
-                  <Label size="small" htmlFor={`${courier}-${l.key}`}><T en={l.en} bn={l.bn} /></Label>
-                  <Text size="xsmall" className={f?.source === "none" ? "text-ui-fg-muted" : "text-ui-fg-subtle"}>{where(f)}</Text>
-                </div>
-                <Input id={`${courier}-${l.key}`} autoComplete="off" type={f?.secret ? "password" : "text"} value={values[l.key] || ""}
-                  onChange={(e) => setValues({ ...values, [l.key]: e.target.value })}
-                  placeholder={f?.secret ? (f.source === "none" ? "" : t("Leave empty to keep it", "আগেরটা রাখতে খালি রাখুন")) : f?.env_value || ""} />
-                {l.hint && <Text size="xsmall" className="text-ui-fg-muted">{t(l.hint[0], l.hint[1])}</Text>}
-              </div>
-            )
-          })}
+          {MAIN[courier].map((s) => <Box key={s.key} id={`${courier}-${s.key}`} spec={s} f={v.fields[s.key]} value={values[s.key] || ""} onChange={(x) => setValues({ ...values, [s.key]: x })} />)}
         </div>
-        {result && <Text size="small" role="status" className={result.ok ? "text-ui-fg-interactive" : "text-ui-fg-error"}>{result.text}</Text>}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="small" type="submit" isLoading={save.isPending}><T en="Save" bn="সেভ" /> <Key>Enter</Key></Button>
-          <Button size="small" type="button" variant="secondary" isLoading={test.isPending} onClick={() => { setResult(null); test.mutate() }}><T en="Test connection" bn="সংযোগ পরীক্ষা" /></Button>
-          {v.saved && <Button size="small" type="button" variant="transparent" onClick={clear}><T en="Use the server's settings" bn="সার্ভারের সেটিংস ব্যবহার করুন" /></Button>}
+        {courier === "steadfast" && <Webhook v={v} value={values.webhook_token || ""} onChange={(x) => setValues({ ...values, webhook_token: x })} />}
+        <details open={!!v.fields.base_url?.value || undefined}>
+          <summary className="cursor-pointer text-ui-fg-subtle txt-compact-small hover:text-ui-fg-base"><T en="Advanced: API address" bn="অ্যাডভান্সড: এপিআই ঠিকানা" /></summary>
+          <div className="mt-2 max-w-md"><Box id={`${courier}-base_url`} spec={ADDRESS} f={v.fields.base_url} value={values.base_url || ""} onChange={(x) => setValues({ ...values, base_url: x })} /></div>
+        </details>
+        <div className="kc-sticky-act flex flex-wrap items-center gap-2 max-md:-mx-4 max-md:flex-nowrap max-md:border-t max-md:border-ui-border-base max-md:bg-ui-bg-base max-md:px-4 max-md:py-3">
+          <Button size="small" type="submit" className="max-md:!h-12 max-md:flex-1" disabled={!dirty} isLoading={save.isPending}><T en="Save" bn="সেভ" /> <Key>Enter</Key></Button>
+          <Button size="small" type="button" variant="secondary" className="max-md:!h-12 max-md:flex-1" disabled={!v.ready && !dirty} isLoading={check.isFetching || save.isPending} onClick={test}>
+            {dirty ? <T en="Save and test" bn="সেভ ও পরীক্ষা" /> : <T en="Test connection" bn="সংযোগ পরীক্ষা" />}
+          </Button>
+          {dirty && <Text size="xsmall" className="text-ui-tag-orange-text max-md:hidden"><T en="You have changes that are not saved yet." bn="কিছু বদল এখনো সেভ হয়নি।" /></Text>}
+          {v.saved && <Button size="small" type="button" variant="transparent" className="ml-auto max-md:hidden" onClick={clear}><T en="Remove saved keys" bn="সেভ করা কি মুছুন" /></Button>}
         </div>
-        <Text size="xsmall" className="text-ui-fg-muted"><T en="Test connection uses what is saved: save first." bn="সংযোগ পরীক্ষা সেভ করা তথ্য দিয়ে হয়: আগে সেভ করুন।" /></Text>
+        {v.saved && <Button size="small" type="button" variant="transparent" className="md:hidden" onClick={clear}><T en="Remove saved keys" bn="সেভ করা কি মুছুন" /></Button>}
       </form>
     </Container>
   )
@@ -106,18 +230,23 @@ function Card({ courier, v }: { courier: Courier; v: View }) {
 /**
  * Courier settings: switch Steadfast and Pathao on or off and enter their keys here instead of in the server's
  * .env. A box left empty uses the .env value; saved keys are never shown again, only whether they are set.
+ * Each card checks its keys with the courier when the page opens, so its status is what the courier says now.
  */
 const CouriersPage = () => {
   const t = useT()
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["kc-couriers"], queryFn: () => sdk.client.fetch<Data>("/admin/kc/couriers") })
+  // a card starts afresh (empty secret boxes) after each save
+  const [rev, setRev] = useState<Record<string, number>>({})
+  const [openId, setOpenId] = useState<Courier | null>(null)
+  const phone = usePhone()
   if (isError) return <Container className="p-0"><LoadError what={t("the courier settings", "কুরিয়ারের সেটিংস")} onRetry={() => refetch()} /></Container>
   return (
     <div className="flex flex-col gap-3">
       <Container className="p-0">
-        <PageHead title={t("Courier settings", "কুরিয়ার সেটিংস")} hint={t("Delivery partners for the Order desk. Switch one on, enter the keys from its merchant panel, save and test.", "অর্ডার ডেস্কের ডেলিভারি পার্টনার। চালু করুন, মার্চেন্ট প্যানেল থেকে কি লিখুন, সেভ করে পরীক্ষা করুন।")} />
+        <Hero icon={<TruckFast />} title={t("Courier settings", "কুরিয়ার সেটিংস")} hint={phone ? t("Tap a courier to open its keys.", "কুরিয়ার চেপে কি দিন।") : t("The delivery partners you book parcels with from the Order desk. For each one: enter its keys, press Save and test, and the status tells you if it works.", "অর্ডার ডেস্ক থেকে যাদের দিয়ে পার্সেল পাঠান। প্রতিটির কি লিখে “সেভ ও পরীক্ষা” চাপুন, ঠিক থাকলে স্ট্যাটাসেই দেখা যাবে।")} />
       </Container>
       {isLoading || !data ? <Container className="p-0"><RowsSkeleton rows={4} /></Container>
-        : (["steadfast", "pathao"] as const).map((c) => <Card key={JSON.stringify(data.couriers[c])} courier={c} v={data.couriers[c]} />)}
+        : (["steadfast", "pathao"] as const).map((c) => <Card key={`${c}-${rev[c] || 0}`} courier={c} v={data.couriers[c]} openId={openId} setOpenId={setOpenId} onSaved={() => setRev((r) => ({ ...r, [c]: (r[c] || 0) + 1 }))} />)}
     </div>
   )
 }

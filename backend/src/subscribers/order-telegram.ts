@@ -1,5 +1,5 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
-import { isCounterOrder } from "../lib/counter"
+import { isCounterOrder } from "../lib/counter-rules"
 import { customerName, getOrder, isCod } from "../lib/orders"
 import { TG, tellOwner } from "../lib/telegram"
 

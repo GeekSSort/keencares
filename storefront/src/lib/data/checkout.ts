@@ -4,7 +4,23 @@ import { sdk } from "@lib/config"
 import { getT } from "@lib/i18n/server"
 import { divisionOf, normalizeBdPhone } from "@lib/util/bd-districts"
 import { revalidateTag } from "next/cache"
+import { cookies as nextCookies } from "next/headers"
 import { getAuthHeaders, getCacheTag, getCartId, removeCartId, setOrderAccess } from "./cookies"
+
+/** Which ad brought this visitor: the `kc_attr` cookie written by modules/layout/components/attribution, kept to short plain strings. */
+async function savedAttribution() {
+  try {
+    const raw = (await nextCookies()).get("kc_attr")?.value
+    if (!raw) return undefined
+    let parsed: Record<string, unknown>
+    try { parsed = JSON.parse(raw) } catch { parsed = JSON.parse(decodeURIComponent(raw)) }
+    const out: Record<string, string> = {}
+    for (const k of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "fbclid", "gclid", "ref"]) if (typeof parsed[k] === "string" && parsed[k]) out[k] = (parsed[k] as string).slice(0, 200)
+    return Object.keys(out).length ? out : undefined
+  } catch {
+    return undefined
+  }
+}
 
 export type CheckoutInput = {
   name: string
@@ -74,7 +90,7 @@ export async function placeKcOrder(input: CheckoutInput): Promise<CheckoutResult
         email: email || `${phone}@phone.invalid`,
         shipping_address: address,
         billing_address: address,
-        metadata: { kc_note: (input.note || "").slice(0, 300), kc_sms_ok: !!input.sms_ok, kc_phone: phone, kc_source: "web" },
+        metadata: { kc_note: (input.note || "").slice(0, 300), kc_sms_ok: !!input.sms_ok, kc_phone: phone, kc_source: "web", kc_attr: await savedAttribution() },
       },
       {},
       headers

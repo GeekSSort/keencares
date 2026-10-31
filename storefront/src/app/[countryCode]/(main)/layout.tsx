@@ -6,6 +6,7 @@ import { getPopups } from "@lib/data/kc"
 import { itemCount } from "@lib/util/cart-groups"
 import { getBaseURL } from "@lib/util/env"
 import TabBar from "@modules/layout/components/app-shell/tab-bar"
+import Attribution from "@modules/layout/components/attribution"
 import PromoPopup from "@modules/layout/components/promo-popup"
 import MobileTopBar from "@modules/mobile/top-bar"
 import CartMismatchBanner from "@modules/layout/components/cart-mismatch-banner"
@@ -34,6 +35,7 @@ export default async function PageLayout(props: { children: React.ReactNode }) {
       </div>
       <TabBar bagCount={itemCount(cart)} />
       <PromoPopup popups={popups} />
+      <Attribution />
     </>
   )
 }

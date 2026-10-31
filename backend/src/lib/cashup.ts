@@ -1,9 +1,11 @@
 import { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
-import { dhakaDay, dhakaMidnight } from "./bd"
-import { isCounterOrder, movesSince, partsOf } from "./counter"
+import { MedusaError } from "@medusajs/framework/utils"
+import { dhakaDay, dhakaMidnight } from "./dates"
+import { isCounterOrder, partsOf } from "./counter-rules"
+import { movesSince } from "./counter-sale"
 import { drawer } from "./finance"
-import { kc } from "./reviews"
+import { kc } from "./kc-service"
+import { readOrders } from "./order-feed"
 
 /**
  * What should be in the cash drawer right now: what the last closing left in it, plus cash taken at the counter
@@ -14,12 +16,9 @@ export async function cashState(container: MedusaContainer) {
   const service = kc(container)
   const [last] = await service.listCashClosings({}, { order: { created_at: "DESC" }, take: 1 })
   const since = last ? new Date(last.created_at) : dhakaMidnight()
-  const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const { data } = await query.graph({
-    entity: "order",
+  const data = await readOrders(container, {
     fields: ["id", "status", "metadata", "payment_collections.payments.amount", "payment_collections.payments.captured_at"],
-    filters: { created_at: { $gte: since } } as any,
-    pagination: { take: 5000 },
+    filters: { created_at: { $gte: since } },
   })
   // the money taken at the till is the payment amount; order.total drops later if items are returned
   const paidOn = (o: any) => ((o.payment_collections || []) as any[]).flatMap((pc) => pc.payments || []).filter((p) => p.captured_at).reduce((t, p) => t + Number(p.amount), 0)

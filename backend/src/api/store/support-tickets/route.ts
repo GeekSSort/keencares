@@ -1,6 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { SMS, normalizeBdPhone } from "../../../lib/bd"
+import { SMS } from "../../../lib/sms-texts"
+import { normalizeBdPhone } from "../../../lib/phone"
 import { sendEmail, ticketCustomerEmail, ticketStaffEmail } from "../../../lib/emails"
 import { sendSms } from "../../../lib/sms"
 import { TG, tellOwner } from "../../../lib/telegram"

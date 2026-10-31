@@ -1,7 +1,9 @@
 import { useEffect, useState, useRef } from "react"
-import { Badge, Container, Text } from "@medusajs/ui"
+import { Container, Text } from "@medusajs/ui"
+import { CheckCircle, CurrencyDollar, Globe, ShoppingCart, Users } from "@medusajs/icons"
 import { MapContainer, TileLayer, CircleMarker, Popup } from "react-leaflet"
 import "leaflet/dist/leaflet.css"
+import { Hero, StatCard } from "../../components/visual"
 
 interface LiveEvent {
   id: string
@@ -91,40 +93,29 @@ export const ActivityMapRoute = () => {
   const recentEvents = events.slice(0, 30)
 
   return (
-    <Container className="flex flex-col gap-4 p-4">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <Text size="large" weight="plus">Live Activity</Text>
-        <div className="flex items-center gap-2">
-          <Badge
-            size="small"
-            color={connected ? "green" : "red"}
-            className="flex items-center gap-1"
-          >
-            {connected ? "● Live" : "○ Disconnected"}
-          </Badge>
-        </div>
+    <Container className="flex flex-col gap-4 p-0 pb-6">
+      <Hero icon={<Globe />} title="Live Activity">
+        {/* fixed colours: the pill sits on the green banner in both themes */}
+        <span className="inline-flex items-center rounded-full bg-white px-3 py-1 text-xs font-semibold" style={{ color: connected ? "#00873F" : "#D92D20" }}>
+          {connected ? "● Live" : "○ Disconnected"}
+        </span>
+      </Hero>
+
+      <div className="grid grid-cols-2 gap-3 px-6 max-md:px-4 md:grid-cols-4">
+        <StatCard tone="blue" icon={<Users />} label="Live visitors" value={visitorCount} />
+        <StatCard tone="orange" icon={<ShoppingCart />} label="Active carts" value={cartCount} />
+        <StatCard tone="green" icon={<CheckCircle />} label="Orders (24h)" value={orderCount} />
+        <StatCard tone="purple" icon={<CurrencyDollar />} label="Revenue (24h)" value={`৳${revenue.toLocaleString()}`} />
       </div>
 
-      <div className="flex gap-3 flex-wrap">
-        <Badge size="large" color="blue" className="flex flex-col items-start min-w-[140px]">
-          <span className="text-xs text-ui-fg-muted">Live visitors</span>
-          <span className="text-2xl font-bold">{visitorCount}</span>
-        </Badge>
-        <Badge size="large" color="orange" className="flex flex-col items-start min-w-[140px]">
-          <span className="text-xs text-ui-fg-muted">Active carts</span>
-          <span className="text-2xl font-bold">{cartCount}</span>
-        </Badge>
-        <Badge size="large" color="green" className="flex flex-col items-start min-w-[140px]">
-          <span className="text-xs text-ui-fg-muted">Orders (24h)</span>
-          <span className="text-2xl font-bold">{orderCount}</span>
-        </Badge>
-        <Badge size="large" color="purple" className="flex flex-col items-start min-w-[140px]">
-          <span className="text-xs text-ui-fg-muted">Revenue (24h)</span>
-          <span className="text-2xl font-bold">৳{revenue.toLocaleString()}</span>
-        </Badge>
+      {/* what each marker colour on the map means: the same colours the markers use */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-6 max-md:px-4">
+        {Object.keys(TYPE_LABEL).map((k) => (
+          <span key={k} className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: TYPE_COLOR[k] }} /><Text size="xsmall" className="text-ui-fg-subtle">{TYPE_LABEL[k]}</Text></span>
+        ))}
       </div>
 
-      <div className="h-[420px] rounded-lg overflow-hidden border border-ui-border-base">
+      <div className="mx-6 h-[420px] overflow-hidden rounded-2xl border border-ui-border-base shadow-elevation-card-rest max-md:mx-4 max-md:h-[320px]">
         <MapContainer
           center={[23.685, 90.3563]}
           zoom={6}
@@ -181,7 +172,7 @@ export const ActivityMapRoute = () => {
         </MapContainer>
       </div>
 
-      <Container className="divide-y max-h-64 overflow-y-auto">
+      <Container className="mx-6 max-h-64 divide-y overflow-y-auto rounded-2xl max-md:mx-4">
         {recentEvents.length === 0 ? (
           <Text size="small" className="text-ui-fg-muted p-4 text-center">
             Waiting for live events…

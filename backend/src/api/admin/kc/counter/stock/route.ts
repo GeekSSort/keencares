@@ -1,6 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { record, variantNow } from "../../../../../lib/activity"
-import { setStock } from "../../../../../lib/counter"
+import { setStock } from "../../../../../lib/counter-stock"
 import { StockBodyType } from "../validators"
 
 /** POST /admin/kc/counter/stock { variant_id, quantity } — the shelf count for one product; turns stock tracking on for it. */

@@ -1,9 +1,11 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
-import { countryPath, signToken, SMS, storefrontUrl } from "../lib/bd"
+import { countryPath, storefrontUrl } from "../lib/urls"
+import { signToken } from "../lib/tokens"
+import { SMS } from "../lib/sms-texts"
 import { getOrder, isCod, orderPhone, setOrderMeta } from "../lib/orders"
 import { sendSms } from "../lib/sms"
 import { emailOrder } from "../lib/emails"
-import { isCounterOrder } from "../lib/counter"
+import { isCounterOrder } from "../lib/counter-rules"
 
 /**
  * New order:

@@ -1,6 +1,8 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
-import { countryPath, normalizeBdPhone, SMS, storefrontUrl } from "../lib/bd"
+import { countryPath, storefrontUrl } from "../lib/urls"
+import { normalizeBdPhone } from "../lib/phone"
+import { SMS } from "../lib/sms-texts"
 import { sendSms } from "../lib/sms"
 
 /**

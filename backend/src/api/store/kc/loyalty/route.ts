@@ -1,8 +1,8 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Modules } from "@medusajs/framework/utils"
-import { normalizeBdPhone } from "../../../../lib/bd"
+import { normalizeBdPhone } from "../../../../lib/phone"
 import { balanceOf, getLoyalty, voucherTaka } from "../../../../lib/loyalty"
-import { kc } from "../../../../lib/reviews"
+import { kc } from "../../../../lib/kc-service"
 
 /** GET /store/kc/loyalty — the signed-in customer's points: balance, the rules and the latest rows. */
 export async function GET(req: MedusaRequest, res: MedusaResponse) {

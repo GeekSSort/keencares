@@ -1,9 +1,9 @@
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
-import { costOf } from "./counter"
+import { costOf } from "./counter-rules"
 import { purchaseFacts } from "./purchases"
-import { kc } from "./reviews"
+import { kc } from "./kc-service"
 
 const names = new Map<string, string>()
 /** The login's e-mail for a user id, cached; "someone" when it cannot be read. Also used to sign loyalty ledger rows. */

@@ -1,4 +1,4 @@
-import { averageCost, changeDue, countsAsSale, drawer, grossProfit, lineRefund, netProfit, purchaseTotal, refundTotal, spreadDiscount, taxDue, taxPart, dueLeft, maxDiscount, splitPayment, writeOffLoss, netSales, orderRates } from "../finance"
+import { averageCost, changeDue, countsAsSale, drawer, grossProfit, lineRefund, netProfit, purchaseTotal, refundTotal, spreadDiscount, taxDue, taxPart, dueLeft, maxDiscount, splitPayment, writeOffLoss, netSales, orderRates, roas, costPerOrder } from "../finance"
 
 describe("which orders count as sales", () => {
   it("leaves out cancelled orders, refused calls and parcels that came back", () => {
@@ -220,5 +220,17 @@ describe("automatic sale price", () => {
     expect(salePrice(40, "fixed", 100)).toBe(1)
     expect(salePrice(1, "percentage", 10)).toBeNull()
     expect(salePrice(4, "percentage", 10)).toBeNull() // 3.6 rounds back to 4
+  })
+})
+
+describe("ads", () => {
+  it("roas is sales over spend, and nothing to show while nothing was spent", () => {
+    expect(roas(3000, 1500)).toBe(2)
+    expect(roas(1000, 300)).toBe(3.33)
+    expect(roas(1000, 0)).toBeNull()
+  })
+  it("cost per order is spend over orders that stayed", () => {
+    expect(costPerOrder(1500, 2)).toBe(750)
+    expect(costPerOrder(1500, 0)).toBeNull()
   })
 })

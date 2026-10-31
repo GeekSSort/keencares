@@ -1,6 +1,6 @@
 import type { AuthenticatedMedusaRequest, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { record, tk } from "../../../../../lib/activity"
-import { findReturnOrder, returnAtCounter } from "../../../../../lib/counter"
+import { findReturnOrder, returnAtCounter } from "../../../../../lib/counter-returns"
 import { CounterReturnBodyType } from "../validators"
 
 /** GET /admin/kc/counter/returns?code=KC209 — the order a scanned receipt belongs to, and what can still come back. */

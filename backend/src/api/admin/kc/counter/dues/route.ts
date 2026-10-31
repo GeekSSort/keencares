@@ -1,6 +1,6 @@
 import type { AuthenticatedMedusaRequest, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { record, tk } from "../../../../../lib/activity"
-import { collectDue, listDues } from "../../../../../lib/counter"
+import { collectDue, listDues } from "../../../../../lib/counter-sale"
 import { DueCollectBodyType } from "../validators"
 
 /** GET /admin/kc/counter/dues — customers who bought on credit and what each still owes. */

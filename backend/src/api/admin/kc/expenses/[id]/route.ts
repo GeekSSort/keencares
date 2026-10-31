@@ -1,6 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { record, tk } from "../../../../../lib/activity"
-import { kc } from "../../../../../lib/reviews"
+import { kc } from "../../../../../lib/kc-service"
 import { ExpenseBodyType } from "../validators"
 
 const words = (e: { category: string; amount: number; spent_on: string }) => `${e.category.replace(/_/g, " ")} ${tk(e.amount)} on ${e.spent_on}`

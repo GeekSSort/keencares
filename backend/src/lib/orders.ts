@@ -6,7 +6,7 @@ import {
   createOrderShipmentWorkflow,
   markOrderFulfillmentAsDeliveredWorkflow,
 } from "@medusajs/medusa/core-flows"
-import { normalizeBdPhone } from "./bd"
+import { normalizeBdPhone } from "./phone"
 import { awardForOrder } from "./loyalty"
 
 export const COD_PROVIDER = "pp_system_default"
@@ -24,7 +24,8 @@ export const ORDER_FIELDS = [
   "payment_collections.payments.amount", "payment_collections.payments.captured_at",
 ]
 
-export type KcOrder = Record<string, any>
+import type { KcOrder } from "./order-meta"
+export type { KcOrder }
 
 export async function getOrder(container: MedusaContainer, id: string): Promise<KcOrder | undefined> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)

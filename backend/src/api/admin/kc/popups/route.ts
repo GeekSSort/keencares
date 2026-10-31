@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { kc } from "../../../../lib/reviews"
+import { kc } from "../../../../lib/kc-service"
 import { popupFields, PopupBodyType } from "./validators"
 
 // GET /admin/kc/popups — every popup, newest first

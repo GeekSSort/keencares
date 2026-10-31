@@ -1,9 +1,10 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { BuildingTax, Trash } from "@medusajs/icons"
+import { BuildingTax, CurrencyDollar, InformationCircleSolid, Receipt, ShoppingCart, Trash } from "@medusajs/icons"
 import { Button, Container, IconButton, Input, Label, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
-import { LoadError, PageHead, RowsSkeleton } from "../../components/kc"
+import { LoadError, RowsSkeleton } from "../../components/kc"
+import { Callout, Hero, IconChip, StatCard } from "../../components/visual"
 import { taka } from "../../lib/kc"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
@@ -30,24 +31,24 @@ const COUNTRIES = [
   { key: "other", label: "Another country", bn: "অন্য দেশ", name: "VAT", rate: 0, included: true, number: "Tax number" },
 ] as const
 const tap = "outline-none transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
-const choice = (on: boolean) => `rounded-xl px-4 py-3 text-left ${tap} ${on ? "bg-ui-bg-highlight shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`
-const chip = (on: boolean) => `txt-compact-small-plus h-10 rounded-full px-4 ${tap} ${on ? "bg-[#10201A] text-white" : "bg-ui-bg-subtle text-ui-fg-base hover:bg-ui-bg-subtle-hover"}`
+const choice = (on: boolean) => `rounded-xl px-4 py-3 text-left ${tap} ${on ? "border-2 border-ui-tag-green-icon bg-ui-tag-green-bg" : "border-2 border-transparent bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`
+const chip = (on: boolean) => `txt-compact-small-plus h-10 rounded-full px-4 ${tap} ${on ? "bg-ui-bg-interactive text-ui-fg-on-color" : "bg-ui-tag-purple-bg text-ui-tag-purple-text hover:bg-ui-bg-subtle-hover"}`
 const monthName = (ym: string) => new Date(ym + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })
 const Step = ({ n, title, bn, children }: { n: number; title: string; bn: string; children: React.ReactNode }) => (
   <section className="space-y-3">
-    <Text weight="plus" className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#10201A] text-[12px] text-white">{n}</span><T en={title} bn={bn} /></Text>
+    <Text weight="plus" className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-ui-bg-interactive text-sm font-semibold text-ui-fg-on-color shadow-elevation-card-rest">{n}</span><T en={title} bn={bn} /></Text>
     {children}
   </section>
 )
 const Row = ({ label, value, strong }: { label: string; value: string; strong?: boolean }) => (
-  <div className={`flex items-baseline justify-between gap-3 tabular-nums ${strong ? "txt-compact-medium-plus border-t border-dashed border-ui-border-base pt-2" : "txt-compact-small text-ui-fg-subtle"}`}><span>{label}</span><span>{value}</span></div>
+  <div className={`flex items-baseline justify-between gap-3 tabular-nums ${strong ? "txt-compact-medium-plus mt-2 rounded-xl bg-ui-tag-orange-bg px-3 py-2 text-ui-tag-orange-text" : "txt-compact-small text-ui-fg-subtle"}`}><span>{label}</span><span>{value}</span></div>
 )
 
 /** What one month's tax comes to: collected from customers, less what was paid to suppliers. */
 const Month = ({ p, name }: { p: Period; name: string }) => {
   const t = useT()
   return (
-  <Container className="space-y-2 p-5">
+  <Container className="space-y-2 border-t-4 border-t-ui-tag-blue-icon p-5">
     <Text weight="plus">{monthName(p.month)}</Text>
     <Row label={t(`Sales (${p.orders} orders)`, `বিক্রি (${p.orders}টি অর্ডার)`)} value={taka(p.sales)} />
     <Row label={t(`${name} collected from customers`, `ক্রেতার কাছ থেকে আদায় করা ${name}`)} value={taka(p.collected)} />
@@ -119,12 +120,13 @@ const TaxPage = () => {
   return (
     <div className="flex flex-col gap-3">
       <Container className="divide-y p-0">
-        <PageHead title={t("Tax", "ভ্যাট / ট্যাক্স")} hint={t("VAT, GST or sales tax. Answer two questions once; receipts, the till, the website and the dashboard follow.", "ভ্যাট, জিএসটি বা সেলস ট্যাক্স। একবার দুটো প্রশ্নের উত্তর দিন; রসিদ, কাউন্টার, ওয়েবসাইট ও ড্যাশবোর্ড সেভাবেই চলবে।")} />
+        <Hero icon={<BuildingTax />} title={t("Tax", "ভ্যাট / ট্যাক্স")} hint={t("VAT, GST or sales tax. Answer two questions once; receipts, the till, the website and the dashboard follow.", "ভ্যাট, জিএসটি বা সেলস ট্যাক্স। একবার দুটো প্রশ্নের উত্তর দিন; রসিদ, কাউন্টার, ওয়েবসাইট ও ড্যাশবোর্ড সেভাবেই চলবে।")} />
 
         {!editing ? (
           saved.on ? (
             /* the answer in one line, with one button to change it */
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-6 py-5">
+            <div className="m-5 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl border border-ui-tag-green-border bg-ui-tag-green-bg px-5 py-4">
+              <IconChip tone="green" size={44}><BuildingTax /></IconChip>
               <div className="min-w-0 flex-1">
                 <p className="text-[24px] font-semibold leading-tight tracking-tight text-ui-fg-base tabular-nums">{saved.name} {saved.rate}%</p>
                 <Text size="small" className="text-ui-fg-subtle">{saved.included ? t("Already inside your prices. Customers pay the price on the shelf.", "দামের ভেতরেই আছে। ক্রেতা গায়ের দামই দেয়।") : t("Added on top of your prices when the customer pays.", "ক্রেতা টাকা দেওয়ার সময় দামের উপরে যোগ হয়।")}{saved.number ? t(` · No. ${saved.number}`, ` · নং ${saved.number}`) : ""}</Text>
@@ -199,30 +201,28 @@ const TaxPage = () => {
       {saved.on && !editing && (
         <>
           {/* the number the owner came for, first and large */}
-          <Container className="space-y-3 p-5">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <Text size="small" className="text-ui-fg-subtle">{due.credit ? t(`${saved.name} credit for ${monthName(due.month)}`, `${monthName(due.month)}-এর ${saved.name} জমা`) : t(`${saved.name} to pay for ${monthName(due.month)} so far`, `${monthName(due.month)}: এ পর্যন্ত ${saved.name} দিতে হবে`)}</Text>
-                <p className="text-[40px] font-semibold leading-none tracking-tight tabular-nums text-ui-fg-base">{taka(due.credit || due.to_pay)}</p>
-              </div>
-              <Text size="small" className="tabular-nums text-ui-fg-subtle">{t(`${taka(due.collected)} collected from customers − ${taka(due.paid)} paid on purchases`, `ক্রেতার কাছ থেকে আদায় ${taka(due.collected)} − মাল কেনায় দেওয়া ${taka(due.paid)}`)}</Text>
+          <Container className="space-y-4 p-5">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+              <StatCard className="col-span-2 md:col-span-1" tone={due.credit ? "green" : "orange"} icon={<CurrencyDollar />} label={due.credit ? t(`${saved.name} credit for ${monthName(due.month)}`, `${monthName(due.month)}-এর ${saved.name} জমা`) : t(`${saved.name} to pay for ${monthName(due.month)} so far`, `${monthName(due.month)}: এ পর্যন্ত ${saved.name} দিতে হবে`)} value={taka(due.credit || due.to_pay)} />
+              <StatCard tone="green" icon={<ShoppingCart />} label={t("Collected from customers", "ক্রেতার কাছ থেকে আদায়")} value={taka(due.collected)} />
+              <StatCard tone="blue" icon={<Receipt />} label={t("Paid on purchases", "মাল কেনায় দেওয়া")} value={taka(due.paid)} />
             </div>
             <details>
               <summary className="txt-compact-small-plus cursor-pointer rounded text-ui-fg-interactive outline-none focus-visible:shadow-borders-focus"><T en="Show the working, and last month" bn="হিসাব ও গত মাস দেখুন" /></summary>
               <div className="mt-3 grid gap-3 md:grid-cols-2"><Month p={data.report.this_month} name={saved.name} /><Month p={data.report.last_month} name={saved.name} /></div>
-              <Text size="xsmall" className="mt-2 text-ui-fg-muted">{t(`Counted from orders made after tax was switched on. ${saved.name} paid on purchases is the amount you type on each New purchase. Give these figures to your accountant; they are not a filed return. The Dashboard's month report has the same numbers as a spreadsheet.`, `ট্যাক্স চালু করার পরের অর্ডার থেকে হিসাব করা। মাল কেনায় দেওয়া ${saved.name} হলো প্রতিবার “মাল এসেছে”-তে যে অঙ্ক লেখেন। এই হিসাব আপনার হিসাবরক্ষককে দিন; এটা জমা দেওয়া রিটার্ন নয়। ড্যাশবোর্ডের “মাসের হিসাব”-এ একই সংখ্যা এক্সেল ফাইলে পাবেন।`)}</Text>
+              <Callout tone="blue" icon={<InformationCircleSolid />} className="mt-3">{t(`Counted from orders made after tax was switched on. ${saved.name} paid on purchases is the amount you type on each New purchase. Give these figures to your accountant; they are not a filed return. The Dashboard's month report has the same numbers as a spreadsheet.`, `ট্যাক্স চালু করার পরের অর্ডার থেকে হিসাব করা। মাল কেনায় দেওয়া ${saved.name} হলো প্রতিবার “মাল এসেছে”-তে যে অঙ্ক লেখেন। এই হিসাব আপনার হিসাবরক্ষককে দিন; এটা জমা দেওয়া রিটার্ন নয়। ড্যাশবোর্ডের “মাসের হিসাব”-এ একই সংখ্যা এক্সেল ফাইলে পাবেন।`)}</Callout>
             </details>
           </Container>
 
           <Container className="p-0">
             <details>
               <summary className="flex cursor-pointer items-baseline justify-between gap-3 px-6 py-4 outline-none hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
-                <Text weight="plus"><T en="Products with a different rate" bn="আলাদা হারের পণ্য" /> <span className="txt-compact-small text-ui-fg-subtle">· {own.data?.products.length ? t(`${own.data.products.length} product${own.data.products.length === 1 ? "" : "s"}`, `${own.data.products.length}টি পণ্য`) : t(`none: everything is ${saved.rate}%`, `নেই: সব পণ্যে ${saved.rate}%`)}</span></Text>
+                <Text weight="plus" className="flex items-center gap-3"><IconChip tone="purple" size={32}><Receipt /></IconChip><span><T en="Products with a different rate" bn="আলাদা হারের পণ্য" /> <span className="txt-compact-small text-ui-fg-subtle">· {own.data?.products.length ? t(`${own.data.products.length} product${own.data.products.length === 1 ? "" : "s"}`, `${own.data.products.length}টি পণ্য`) : t(`none: everything is ${saved.rate}%`, `নেই: সব পণ্যে ${saved.rate}%`)}</span></span></Text>
                 <Text size="small" className="text-ui-fg-interactive"><T en="Open" bn="খুলুন" /></Text>
               </summary>
               <div className="divide-y border-t border-ui-border-base">
                 <div className="space-y-3 px-6 py-4">
-                  <Text size="small" className="max-w-[70ch] text-ui-fg-subtle">{t(`Only for goods taxed differently, such as medicine. Find the product and type its rate (0 = no ${saved.name}).`, `শুধু আলাদা হারের মালের জন্য, যেমন ওষুধ। পণ্য খুঁজে তার হার লিখুন (0 = ${saved.name} নেই)।`)}</Text>
+                  <Callout tone="purple" icon={<InformationCircleSolid />} className="max-w-[70ch]">{t(`Only for goods taxed differently, such as medicine. Find the product and type its rate (0 = no ${saved.name}).`, `শুধু আলাদা হারের মালের জন্য, যেমন ওষুধ। পণ্য খুঁজে তার হার লিখুন (0 = ${saved.name} নেই)।`)}</Callout>
                   <div className="relative max-w-[520px]">
                     <Input type="search" autoComplete="off" placeholder={t("Scan the barcode, or type the product's name", "বারকোড স্ক্যান করুন, অথবা পণ্যের নাম লিখুন")} aria-label={t("Find a product", "পণ্য খুঁজুন")} value={q} onChange={(e) => setQ(e.target.value)} />
                     {q.trim().length >= 2 && (

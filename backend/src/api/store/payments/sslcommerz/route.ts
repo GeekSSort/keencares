@@ -1,5 +1,6 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { backendUrl, normalizeBdPhone } from "../../../../lib/bd"
+import { backendUrl } from "../../../../lib/urls"
+import { normalizeBdPhone } from "../../../../lib/phone"
 import { cartForPayment, placeOrder, sslClient, SSL_PROVIDER, successRedirect, withCartLock } from "../../../../lib/checkout"
 
 // POST /store/payments/sslcommerz { cart_id } -> { url } (the SSLCommerz payment page, or the order when already paid)

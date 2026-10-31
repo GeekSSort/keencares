@@ -1,4 +1,4 @@
-import { loadEnv, defineConfig, Modules } from "@medusajs/framework/utils"
+import { loadEnv, defineConfig } from "@medusajs/framework/utils"
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd())
 
@@ -8,7 +8,8 @@ loadEnv(process.env.NODE_ENV || "development", process.cwd())
 if (process.env.NODE_ENV === "production") {
   for (const key of ["JWT_SECRET", "COOKIE_SECRET"]) {
     const v = process.env[key]
-    if (!v || v === "supersecret") throw new Error(`${key} must be set to a strong, unique value in production (not the .env.template placeholder).`)
+    // the placeholders of backend/.env.template and .env.example, and anything too short to be a real secret
+    if (!v || v.length < 16 || /^(supersecret|change-?me|secret)$/i.test(v)) throw new Error(`${key} must be set to a strong, unique value in production (not the .env.template placeholder).`)
   }
 }
 
@@ -30,12 +31,14 @@ function keencaresAdminTheme() {
     name: "keencares-admin-theme",
     transformIndexHtml(html: string) {
       const css = readFileSync(`${dir}/keencares.css`, "utf8") // re-read so edits show on reload
+      const shell = readFileSync(`${dir}/mobile-shell.js`, "utf8") // phone tab bar, see the file
       return html
         .replace(/<link rel="icon"[^>]*>/, `<link rel="icon" href="${icon}" />`)
         .replace(
           "</head>",
           `<style id="kc-theme">${css}</style>
-<script>window.__KC_LOGO__=${JSON.stringify(logo)};
+<script id="kc-mobile-shell">${shell}</script>
+<script>window.__KC_LOGO__=${JSON.stringify(logo)};window.__KC_SHOP_URL__=${JSON.stringify(process.env.STOREFRONT_URL || "")};
 new MutationObserver(function(){var t=document.title;if(t.indexOf("Medusa")>-1)document.title=t.replace(/Welcome to Medusa/g,"Sign in").replace(/Medusa/g,"KeenCares Admin")}).observe(document.querySelector("title")||document.head,{subtree:true,childList:true,characterData:true});
 document.title="KeenCares Admin";
 /* Cashier logins see only the till. This only tidies the screen; the server refuses everything else (lib/roles.ts). */

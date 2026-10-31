@@ -1,6 +1,6 @@
 import { AbstractNotificationProviderService, MedusaError } from "@medusajs/framework/utils"
 import { Logger, ProviderSendNotificationDTO, ProviderSendNotificationResultsDTO } from "@medusajs/framework/types"
-import { normalizeBdPhone, toIntlBd } from "../../lib/bd"
+import { normalizeBdPhone, toIntlBd } from "../../lib/phone"
 
 export type SmsGateway = "bulksmsbd" | "alpha"
 type Options = {

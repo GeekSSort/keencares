@@ -16,6 +16,8 @@ export const SITE = {
   altPhoneDisplay: or(process.env.NEXT_PUBLIC_STORE_ALT_PHONE_DISPLAY, "+88 018862-98005"),
   email: or(process.env.NEXT_PUBLIC_STORE_EMAIL, "contact@keencares.com"),
   address: or(process.env.NEXT_PUBLIC_STORE_ADDRESS, "Azimpur Adhunik Nagar Market, Shop No-4, 1st Floor, Dhaka-1212"),
+  // where staff sign in to the admin; the shop shows "Staff login" to it only inside the phone app
+  adminUrl: or(process.env.NEXT_PUBLIC_ADMIN_URL, "https://api.keencares.com/app"),
   mapUrl: or(process.env.NEXT_PUBLIC_STORE_MAP_URL, "https://www.google.com/maps/search/?api=1&query=Azimpur+Adhunik+Nagar+Market+Dhaka"
   ),
   whatsapp: or(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER),

@@ -1,10 +1,11 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { ChatBubbleLeftRight } from "@medusajs/icons"
+import { ChatBubbleLeftRight, CheckCircle, Clock, ExclamationCircle, PencilSquare } from "@medusajs/icons"
 import { Badge, Button, Container, Input, Text, Textarea, toast } from "@medusajs/ui"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import { Empty, LoadError, PageHead, Pager, Pills, RowsSkeleton } from "../../components/kc"
+import { Empty, LoadError, Pager, RowsSkeleton } from "../../components/kc"
+import { Avatar, Callout, Hero, StatCard, type Tone } from "../../components/visual"
 import { sdk } from "../../lib/sdk"
 
 type Ticket = {
@@ -16,6 +17,12 @@ const TABS = ["open", "overdue", "resolved", "all"] as const
 const LABEL = { open: "Open", overdue: "Overdue", resolved: "Resolved", all: "All" } as const
 const TOPIC: Record<Ticket["topic"], string> = { order: "Order", delivery: "Delivery", product: "Product", refund: "Return / refund", other: "Other" }
 const PAGE = 20
+const LOOK: Record<(typeof TABS)[number], { tone: Tone; icon: JSX.Element; hint: string }> = {
+  open: { tone: "blue", icon: <ChatBubbleLeftRight />, hint: "waiting for a reply" },
+  overdue: { tone: "red", icon: <ExclamationCircle />, hint: "past the promised time" },
+  resolved: { tone: "green", icon: <CheckCircle />, hint: "answered" },
+  all: { tone: "purple", icon: <Clock />, hint: "every ticket" },
+}
 
 /** "due in 5h" / "3h overdue" */
 const dueLabel = (t: Ticket) => {
@@ -52,11 +59,14 @@ const SupportPage = () => {
 
   return (
     <Container className="divide-y p-0">
-      <PageHead title="Support" hint="Messages from the Contact page. The customer gets an SMS with the ticket number and is promised a reply within 72 hours. Call or SMS them, then mark it resolved." />
-      <div className="flex flex-wrap items-center gap-3 px-6 py-3">
-        <Pills label="Ticket status" value={tab} onChange={(t) => { setTab(t); setPage(0) }}
-          tabs={TABS.map((t) => ({ key: t, label: LABEL[t], count: t === "open" ? data?.open_count : t === "overdue" ? data?.overdue_count : undefined, alert: t === "overdue" }))} />
-        <div className="ml-auto w-full max-w-[260px]"><Input size="small" type="search" placeholder="Ticket, name, phone, order" aria-label="Search tickets" value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
+      <Hero icon={<ChatBubbleLeftRight />} title="Support" hint="Messages from the Contact page. The customer gets an SMS with the ticket number and is promised a reply within 72 hours. Call or SMS them, then mark it resolved.">
+        <div className="w-full sm:w-[260px]"><Input size="small" type="search" className="!bg-white !text-[#10201A] placeholder:!text-[#5b6b64]" placeholder="Ticket, name, phone, order" aria-label="Search tickets" value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
+      </Hero>
+      <div className="px-6 pb-3 max-md:px-4">
+        <div role="tablist" aria-label="Ticket status" className="grid grid-cols-4 gap-3 max-md:flex max-md:snap-x max-md:overflow-x-auto max-md:pb-1 max-md:[scrollbar-width:none]">
+          {TABS.map((t) => <StatCard key={t} className="max-md:min-w-[150px] max-md:snap-start" tone={LOOK[t].tone} icon={LOOK[t].icon} label={LABEL[t]} hint={LOOK[t].hint}
+            value={t === "open" ? data?.open_count ?? "–" : t === "overdue" ? data?.overdue_count ?? "–" : tab === t ? count : "–"} active={tab === t} onClick={() => { setTab(t); setPage(0) }} />)}
+        </div>
       </div>
 
       {isError && <LoadError what="tickets" onRetry={() => refetch()} />}
@@ -69,7 +79,7 @@ const SupportPage = () => {
       {tickets.map((t) => {
         const due = dueLabel(t)
         return (
-          <div key={t.id} className="flex flex-col gap-3 px-6 py-4 md:flex-row">
+          <div key={t.id} className={`flex flex-col gap-3 border-l-4 px-6 py-4 md:flex-row ${t.status === "resolved" ? "border-l-ui-tag-green-icon" : due?.color === "red" ? "border-l-ui-tag-red-icon" : due?.color === "orange" ? "border-l-ui-tag-orange-icon" : "border-l-ui-tag-blue-icon"}`}>
             <div className="min-w-0 flex-1 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <Text size="small" weight="plus" className="font-mono tabular-nums">{t.number}</Text>
@@ -80,16 +90,16 @@ const SupportPage = () => {
                 <Text size="xsmall" className="text-ui-fg-muted">{new Date(t.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</Text>
               </div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <Text size="small" weight="plus">{t.name}</Text>
+                <span className="flex items-center gap-2"><Avatar name={t.name} /><Text size="small" weight="plus">{t.name}</Text></span>
                 <a href={`tel:${t.phone}`} className="txt-compact-small tabular-nums text-ui-fg-interactive hover:text-ui-fg-interactive-hover">{t.phone}</a>
                 {t.email && <a href={`mailto:${t.email}?subject=${encodeURIComponent(`Re: ${t.number}`)}`} className="txt-compact-small text-ui-fg-interactive">{t.email}</a>}
                 {t.order_number && (
                   <Link to={`/orders?q=${encodeURIComponent(t.order_number)}`} className="txt-compact-small text-ui-fg-interactive">Order #{t.order_number}</Link>
                 )}
               </div>
-              <Text size="small" className="max-w-[75ch] whitespace-pre-line rounded-md bg-ui-bg-subtle px-3 py-2">{t.message}</Text>
+              <Text size="small" className="max-w-[75ch] whitespace-pre-line rounded-xl border border-ui-tag-blue-border bg-ui-tag-blue-bg px-3 py-2">{t.message}</Text>
               {t.staff_note && noting !== t.id && (
-                <Text size="xsmall" className="text-ui-fg-subtle"><b>Staff note:</b> {t.staff_note}</Text>
+                <Callout tone="orange" icon={<PencilSquare />} title="Staff note" className="max-w-[75ch] !p-3">{t.staff_note}</Callout>
               )}
               {noting === t.id && (
                 <div className="space-y-2 pt-1">

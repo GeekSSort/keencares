@@ -1,10 +1,11 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { Sparkles, Trash } from "@medusajs/icons"
+import { CheckCircle, Clock, ExclamationCircle, InformationCircleSolid, Sparkles, Trash, XCircle } from "@medusajs/icons"
 import { Badge, Button, Container, Input, Label, Select, Switch, Text, Textarea, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import { Empty, LoadError, PageHead, RowsSkeleton } from "../../components/kc"
+import { Empty, LoadError, RowsSkeleton } from "../../components/kc"
+import { Callout, Hero, IconChip, StatCard, Steps } from "../../components/visual"
 import { uploadImage } from "../../lib/blog"
 import { T } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
@@ -56,9 +57,6 @@ function state(p: Popup): { label: string; color: "green" | "orange" | "grey" | 
 const tap = "outline-none transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
 const choice = (on: boolean) => `rounded-xl px-4 py-3 text-left ${tap} ${on ? "bg-ui-bg-highlight shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`
 const chip = (on: boolean) => `txt-compact-small-plus h-9 rounded-full px-4 ${tap} ${on ? "bg-[#10201A] text-white" : "bg-ui-bg-subtle text-ui-fg-base hover:bg-ui-bg-subtle-hover"}`
-const StepTitle = ({ n, title, bn }: { n: number; title: string; bn: string }) => (
-  <Text weight="plus" className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#10201A] text-[12px] text-white">{n}</span><T en={title} bn={bn} /></Text>
-)
 const Pick = ({ label, value, options, onChange }: { label: string; value: string; options: Record<string, string>; onChange: (v: string) => void }) => (
   <div className="w-44 space-y-1.5">
     <Label>{label}</Label>
@@ -157,34 +155,41 @@ const PopupsPage = () => {
 
   return (
     <Container className="divide-y p-0">
-      <PageHead title="Popups" hint="A small offer that pops up for shoppers. They see one per visit at most, and never while paying.">
-        {!form && <Button size="small" onClick={() => { setMore(false); setForm(EMPTY) }}>Add popup</Button>}
-      </PageHead>
+      <Hero icon={<Sparkles />} title="Popups" hint="A small offer that pops up for shoppers. They see one per visit at most, and never while paying.">
+        {!form && <Button size="small" variant="secondary" onClick={() => { setMore(false); setForm(EMPTY) }}>Add popup</Button>}
+      </Hero>
+      {!form && !!popups.length && (
+        <div className="grid grid-cols-3 gap-3 px-6 pb-4 max-md:px-4">
+          <StatCard tone="green" icon={<CheckCircle />} label="Live" value={popups.filter((p) => state(p).label === "Live").length} hint="showing to shoppers now" />
+          <StatCard tone="orange" icon={<Clock />} label="Scheduled" value={popups.filter((p) => state(p).label === "Scheduled").length} hint="start on their own" />
+          <StatCard tone="grey" icon={<XCircle />} label="Off or ended" value={popups.filter((p) => ["Off", "Ended"].includes(state(p).label)).length} hint="not showing" />
+        </div>
+      )}
 
       {form && (
-        <div className="grid items-start gap-6 px-6 py-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
+        <div className="grid items-start gap-6 px-6 py-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,460px)]">
           <div className="space-y-7">
-            {/* 1 */}
-            <section className="space-y-3">
-              <StepTitle n={1} title="What does it say?" bn="কী লেখা থাকবে?" />
+                        <Steps items={[
+              { title: <T en="What does it say?" bn="কী লেখা থাকবে?" />, body: (
+                <div className="space-y-3">
               <Input id="p-headline" aria-label="Headline" className="max-w-[520px]" value={form.headline} onChange={(e) => set("headline", e.target.value)} placeholder="৳100 off your first order" />
               <Textarea id="p-body" aria-label="A line or two under the headline (optional)" rows={2} className="max-w-[520px]" value={form.body ?? ""} onChange={(e) => set("body", e.target.value)} placeholder="A line or two more, if you want. Cash on delivery works too." />
-            </section>
-
-            {/* 2: codes are picked, never typed, so the popup cannot show a code that does not work */}
-            <section className="space-y-3">
-              <StepTitle n={2} title="Give a discount code?" bn="ডিসকাউন্ট কোড দেবেন?" />
+            
+                </div>
+              ) },
+              { title: <T en="Give a discount code?" bn="ডিসকাউন্ট কোড দেবেন?" />, body: (
+                <div className="space-y-3">
               <div className="flex flex-wrap gap-2">
                 <button type="button" aria-pressed={!form.code} onClick={() => set("code", "")} className={chip(!form.code)}>No code</button>
                 {codes.map((c) => <button key={c} type="button" aria-pressed={form.code === c} onClick={() => set("code", c)} className={`font-mono ${chip(form.code === c)}`}>{c}</button>)}
                 {!!form.code && !codes.includes(form.code) && <button type="button" aria-pressed className={`font-mono ${chip(true)}`}>{form.code}</button>}
               </div>
               <Text size="xsmall" className="text-ui-fg-muted">{codes.length ? "These are your codes that are switched on." : "You have no discount codes yet."} <Link to="/discounts" className="text-ui-fg-interactive">Make a new code</Link></Text>
-            </section>
-
-            {/* 3 */}
-            <section className="space-y-3">
-              <StepTitle n={3} title="When should it appear?" bn="কখন দেখাবে?" />
+            
+                </div>
+              ) },
+              { title: <T en="When should it appear?" bn="কখন দেখাবে?" />, body: (
+                <div className="space-y-3">
               <div role="radiogroup" aria-label="When the popup appears" className="grid gap-2 sm:grid-cols-3">
                 {([["delay", "After a short wait", "While they are browsing"], ["exit_intent", "When they are leaving", "A last offer before they go"], ["after_order", "After they order", "On the thank-you page"]] as const).map(([key, title, hint]) => (
                   <button key={key} type="button" role="radio" aria-checked={form.trigger === key} onClick={() => set("trigger", key)} className={choice(form.trigger === key)}>
@@ -192,24 +197,27 @@ const PopupsPage = () => {
                   </button>
                 ))}
               </div>
-            </section>
-
-            {/* 4 */}
-            <section className="space-y-3">
-              <StepTitle n={4} title="Choose a colour" bn="রঙ বাছুন" />
+            
+                </div>
+              ) },
+              { title: <T en="Choose a colour" bn="রঙ বাছুন" />, body: (
+                <div className="space-y-3">
               <div role="radiogroup" aria-label="Colour" className="flex flex-wrap gap-2">
                 {(Object.keys(THEMES) as Theme[]).map((k) => (
                   <button key={k} type="button" role="radio" aria-checked={form.theme === k} aria-label={THEMES[k]} onClick={() => set("theme", k)}
                     className={`h-11 w-11 rounded-full border border-ui-border-strong ${tap} ${form.theme === k ? "shadow-[0_0_0_2px_var(--bg-base),0_0_0_4px_#00873F]" : ""}`} style={{ background: LOOK[k].bg }} />
                 ))}
               </div>
-            </section>
+            
+                </div>
+              ) },
+            ]} />
 
-            {/* everything else has a sensible answer already */}
+{/* everything else has a sensible answer already */}
             {!more ? (
-              <Text size="small" className="text-ui-fg-subtle">The button says "{form.cta_label || "Shop now"}" and opens the shop. <button type="button" className="text-ui-fg-interactive outline-none hover:underline focus-visible:underline" onClick={() => setMore(true)}>Change the button, add a picture, set dates or pages</button></Text>
+              <Callout tone="blue" icon={<InformationCircleSolid />}>The button says "{form.cta_label || "Shop now"}" and opens the shop. <button type="button" className="text-ui-fg-interactive outline-none hover:underline focus-visible:underline" onClick={() => setMore(true)}>Change the button, add a picture, set dates or pages</button></Callout>
             ) : (
-              <section className="space-y-4 rounded-xl bg-ui-bg-subtle p-4">
+              <section className="space-y-4 rounded-2xl border border-ui-tag-blue-border bg-ui-tag-blue-bg p-4">
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5"><Label htmlFor="p-cta">Words on the button</Label><Input id="p-cta" size="small" value={form.cta_label ?? ""} onChange={(e) => set("cta_label", e.target.value)} placeholder="Shop now" /></div>
                   <div className="space-y-1.5">
@@ -234,7 +242,7 @@ const PopupsPage = () => {
                   )}
                   <div className="space-y-1.5"><Label htmlFor="p-freq">After closing, stay away (days)</Label><Input id="p-freq" type="number" min={0} size="small" value={form.frequency_days} onChange={(e) => set("frequency_days", Number(e.target.value))} /></div>
                 </div>
-                {form.trigger === "delay" && form.delay_seconds < 20 && <Text size="xsmall" className="text-ui-fg-muted">Under 20 seconds interrupts people who have only just arrived. 30 or more works better.</Text>}
+                {form.trigger === "delay" && form.delay_seconds < 20 && <Callout tone="orange" icon={<ExclamationCircle />}>Under 20 seconds interrupts people who have only just arrived. 30 or more works better.</Callout>}
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-1.5"><Label htmlFor="p-start">Start showing on</Label><Input id="p-start" type="datetime-local" size="small" value={form.starts_at} onChange={(e) => set("starts_at", e.target.value)} /></div>
                   <div className="space-y-1.5"><Label htmlFor="p-end">Stop showing on</Label><Input id="p-end" type="datetime-local" size="small" value={form.ends_at} onChange={(e) => set("ends_at", e.target.value)} /></div>
@@ -266,12 +274,12 @@ const PopupsPage = () => {
               <Button isLoading={save.isPending} disabled={!!missing || uploading} onClick={() => save.mutate({ ...form, name: form.name.trim() || form.headline.trim().slice(0, 60) })}><T en="Save popup" bn="সেভ" /></Button>
               <Button variant="secondary" onClick={() => setForm(null)}>Cancel</Button>
               <div className="flex items-center gap-2"><Switch id="p-active" checked={form.active} onCheckedChange={(on) => set("active", on)} /><Label htmlFor="p-active">{form.active ? "Showing in the shop" : "Hidden for now"}</Label></div>
-              {missing && <Text size="small" className="text-ui-fg-muted">{missing}</Text>}
+              {missing && <Badge size="xsmall" color="orange">{missing}</Badge>}
             </div>
           </div>
 
           {/* what the shopper will see, updated as you type */}
-          <div className="space-y-1.5 lg:sticky lg:top-3">
+          <div className="space-y-1.5 xl:sticky xl:top-3">
             <Text size="small" weight="plus">This is what shoppers see</Text>
             <Preview f={form} />
           </div>
@@ -290,6 +298,7 @@ const PopupsPage = () => {
         const s = state(p)
         return (
           <div key={p.id} className="flex flex-wrap items-center gap-4 px-6 py-4">
+            <IconChip tone={s.color === "green" ? "green" : s.color === "orange" ? "orange" : s.color === "red" ? "red" : "grey"}><Sparkles /></IconChip>
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <Text size="small" weight="plus">{p.name}</Text>

@@ -1,9 +1,9 @@
 import { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { dhakaDay } from "./bd"
+import { dhakaDay } from "./dates"
 import { countsAsSale, taxDue } from "./finance"
-import { kc } from "./reviews"
+import { kc } from "./kc-service"
 import { getTax } from "./tax"
+import { readOrders } from "./order-feed"
 
 const monthOf = (d: Date) => dhakaDay(d).slice(0, 7)
 const previous = (ym: string) => { const [y, m] = ym.split("-").map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}` }
@@ -17,14 +17,11 @@ export async function taxReport(container: MedusaContainer) {
   const settings = await getTax(container)
   const thisMonth = monthOf(new Date())
   const lastMonth = previous(thisMonth)
-  const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const { data } = await query.graph({
-    entity: "order",
+  // ponytail: two months of orders added up in memory (all of them, however many)
+  const data = await readOrders(container, {
     fields: ["id", "created_at", "status", "metadata", "total", "tax_total"],
     // a little before the 1st in UTC, then cut precisely by Dhaka month below
-    filters: { created_at: { $gte: new Date(new Date(`${lastMonth}-01T00:00:00Z`).getTime() - 24 * 3600_000) } } as any,
-    // ponytail: two months of orders added up in memory; fine to a few thousand a month
-    pagination: { take: 10000 },
+    filters: { created_at: { $gte: new Date(new Date(`${lastMonth}-01T00:00:00Z`).getTime() - 24 * 3600_000) } },
   })
   const purchases = await kc(container).listPurchases({ bought_on: { $gte: `${lastMonth}-01` } } as any, { select: ["bought_on", "tax"], take: 5000 })
   const period = (ym: string) => {

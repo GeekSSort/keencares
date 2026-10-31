@@ -1,3 +1,4 @@
+import { metaOf } from "./order-meta"
 /**
  * Every money formula of the shop, in one place, as plain functions with no database in them.
  * They are checked by src/lib/__tests__/finance.unit.spec.ts (yarn test:unit). Amounts are taka.
@@ -27,7 +28,7 @@ const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
 
 /** An order counts as a sale unless it was cancelled, the customer said no on the call, or the parcel came back. */
 export function countsAsSale(o: { status?: string | null; metadata?: Record<string, any> | null }) {
-  const m = o.metadata || {}
+  const m = metaOf(o)
   return o.status !== "canceled" && m.kc_confirmation !== "cancelled" && m.kc_courier?.status !== "cancelled"
 }
 
@@ -190,3 +191,8 @@ export function salePrice(regular: number, kind: "percentage" | "fixed", amount:
   const price = Math.min(Math.max(Math.round(raw), 1), regular)
   return price < regular ? price : null
 }
+
+/** What each taka of advertising brought in: sales that count / ad spend. null while nothing was spent (no ratio to show). */
+export const roas = (sales: number, spend: number) => (spend > 0 ? round2(sales / spend) : null)
+/** What one order that stayed cost in advertising. null when no order stayed. */
+export const costPerOrder = (spend: number, orders: number) => (orders > 0 ? round2(spend / orders) : null)

@@ -8,8 +8,8 @@ test.describe("Admin frame @upgrade", () => {
   test("the menu is in the shop's order, and Medusa's replaced screens stay hidden", async ({ adminShell }) => {
     await adminShell.open("/dashboard", "Sales today")
     const menu = await adminShell.menu()
-    // the order staff are used to: today's work, then the catalogue, then customers and marketing
-    const wanted = ["/dashboard", "/cod-queue", "/counter", "/orders", "/reminders", "/expenses", "/tax", "/history", "/products", "/import", "/stock", "/customers", "/loyalty", "/discounts"]
+    // by importance: today's work, stock and products, money, customers and marketing, then setup
+    const wanted = ["/dashboard", "/cod-queue", "/counter", "/orders", "/reminders", "/stock", "/products", "/import", "/expenses", "/tax", "/history", "/customers", "/loyalty", "/discounts"]
     expect(menu.filter((href) => wanted.includes(href)), `menu as shown: ${menu.join(" ")}`).toEqual(wanted)
     // replaced by the shop's simpler pages (Inventory, Discount codes)
     for (const hidden of ["/inventory", "/price-lists", "/promotions"]) expect(menu, `${hidden} should be hidden`).not.toContain(hidden)

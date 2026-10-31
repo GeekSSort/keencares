@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { kc } from "../../../../../lib/reviews"
+import { kc } from "../../../../../lib/kc-service"
 
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const service = kc(req.scope)

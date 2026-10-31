@@ -1,6 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { kc, publicReview } from "../../../lib/reviews"
+import { publicReview } from "../../../lib/reviews"
+import { kc } from "../../../lib/kc-service"
 
 type ProductRow = { id: string; title: string; handle: string; thumbnail: string | null; metadata?: Record<string, any> | null }
 

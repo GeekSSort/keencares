@@ -1,7 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { record } from "../../../../lib/activity"
 import { byPhone, getLoyalty, saveLoyalty, voucherTaka } from "../../../../lib/loyalty"
-import { kc } from "../../../../lib/reviews"
+import { kc } from "../../../../lib/kc-service"
 import { LoyaltyBodyType } from "./validators"
 
 const say = (s: Awaited<ReturnType<typeof getLoyalty>>) => `${s.on ? "on" : "off"} · 1 pt / ৳${s.earn_per_taka} · 1 pt = ৳${s.point_taka} · from ${s.min_redeem} pts · since ${s.since}`

@@ -10,11 +10,14 @@ import { BannerBody, BannerUpdateBody } from "./admin/kc/banners/validators"
 import { ExpenseBody } from "./admin/kc/expenses/validators"
 import { PopupBody, PopupUpdateBody } from "./admin/kc/popups/validators"
 import { BundleBody } from "./admin/kc/bundles/validators"
+import { ConfirmationBody, CourierBookBody, DeliveredBody } from "./admin/kc/orders/validators"
+import { ReviewModerationBody } from "./admin/kc/reviews/validators"
 import { PostBody, PostUpdateBody } from "./admin/blog-posts/validators"
-import { BarcodeBody, CashClosingBody, CashClosingEditBody, CostBody, CounterPaymentEditBody, CounterReturnBody, CounterSaleBody, DueCollectBody, ExpiryBody, OfflineSalesBody, PriceBody, StockBody } from "./admin/kc/counter/validators"
+import { BarcodeBody, CashClosingBody, CashClosingEditBody, CostBody, CounterPaymentEditBody, CounterReturnBody, CounterSaleBody, DueCollectBody, ExpiryBody, HeldBody, OfflineSalesBody, PriceBody, StockBody } from "./admin/kc/counter/validators"
 import { PurchaseBody, PurchaseEditBody, PurchasePayBody, SupplierPayBody } from "./admin/kc/purchases/validators"
 import { RulesBody } from "./admin/kc/rules/validators"
 import { CourierBody, CourierTestBody } from "./admin/kc/couriers/validators"
+import { MetaBody } from "./admin/kc/meta/validators"
 import { ContactBody, CrmSettingsBody, LastsBody } from "./admin/kc/crm/validators"
 import { StaffRoleBody } from "./admin/kc/staff/validators"
 import { CategoryTaxBody, ProductTaxBody, TaxBody } from "./admin/kc/tax/validators"
@@ -55,12 +58,14 @@ export default defineMiddlewares({
     { matcher: "/admin/kc/writeoffs", method: "POST", middlewares: [validateAndTransformBody(WriteOffBody)] },
     { matcher: "/admin/kc/rules", method: "POST", middlewares: [validateAndTransformBody(RulesBody)] },
     { matcher: "/admin/kc/couriers", method: "POST", middlewares: [validateAndTransformBody(CourierBody)] },
+    { matcher: "/admin/kc/meta", method: "POST", middlewares: [validateAndTransformBody(MetaBody)] },
     { matcher: "/admin/kc/couriers/test", method: "POST", middlewares: [validateAndTransformBody(CourierTestBody)] },
     { matcher: "/admin/kc/crm", method: "POST", middlewares: [validateAndTransformBody(ContactBody)] },
     { matcher: "/admin/kc/crm/settings", method: "POST", middlewares: [validateAndTransformBody(CrmSettingsBody)] },
     { matcher: "/admin/kc/crm/lasts", method: "POST", middlewares: [validateAndTransformBody(LastsBody)] },
     { matcher: "/admin/kc/counter/offline", method: "POST", middlewares: [validateAndTransformBody(OfflineSalesBody)] },
     { matcher: "/admin/kc/counter/dues", method: "POST", middlewares: [validateAndTransformBody(DueCollectBody)] },
+    { matcher: "/admin/kc/counter/held", method: "POST", middlewares: [validateAndTransformBody(HeldBody)] },
     { matcher: "/admin/kc/tax", method: "POST", middlewares: [validateAndTransformBody(TaxBody)] },
     { matcher: "/admin/kc/tax/products", method: "POST", middlewares: [validateAndTransformBody(ProductTaxBody)] },
     { matcher: "/admin/kc/tax/category", method: "POST", middlewares: [validateAndTransformBody(CategoryTaxBody)] },
@@ -93,6 +98,11 @@ export default defineMiddlewares({
     { matcher: "/store/carts/:id/line-items/:line_id", method: "DELETE", middlewares: [removeWholeBundle] },
     { matcher: "/store/bundles/:id/add", method: "POST", middlewares: [rateLimit(30, 60_000)] },
     { matcher: "/admin/kc/bundles", method: "POST", middlewares: [validateAndTransformBody(BundleBody)] },
+    { matcher: "/admin/kc/bundles/:id", method: "POST", middlewares: [validateAndTransformBody(BundleBody.partial())] },
+    { matcher: "/admin/kc/reviews/:id", method: "POST", middlewares: [validateAndTransformBody(ReviewModerationBody)] },
+    { matcher: "/admin/kc/orders/:id/courier", method: "POST", middlewares: [validateAndTransformBody(CourierBookBody)] },
+    { matcher: "/admin/kc/orders/:id/confirmation", method: "POST", middlewares: [validateAndTransformBody(ConfirmationBody)] },
+    { matcher: "/admin/kc/orders/:id/delivered", method: "POST", middlewares: [validateAndTransformBody(DeliveredBody)] },
     { matcher: "/admin/kc/expenses", method: "POST", middlewares: [validateAndTransformBody(ExpenseBody)] },
     { matcher: "/admin/kc/expenses/:id", method: "POST", middlewares: [validateAndTransformBody(ExpenseBody)] },
     { matcher: "/admin/kc/banners", method: "POST", middlewares: [validateAndTransformBody(BannerBody)] },

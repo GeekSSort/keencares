@@ -60,3 +60,32 @@ export function useScanner(onCode: (code: string) => void) {
   const connect = () => serial.requestPort().then(open).catch(() => {}) // the cashier closed the chooser
   return { supported: !!serial, on, connect }
 }
+
+/**
+ * The phone app's own camera scanner (the Capacitor app in /mobile, ML Kit's code scanner). It is not there in a
+ * browser, so every use is behind `hasCamera()`: a website tab keeps the USB scanner and the keyboard.
+ */
+const nativeScanner = () => {
+  const cap = (window as any).Capacitor
+  return cap?.isNativePlatform?.() ? cap.Plugins?.BarcodeScanner : null
+}
+export const hasCamera = () => !!nativeScanner()
+
+/** Opens the camera, returns the first code read, or null when the person closed it. Throws a readable message. */
+export async function cameraScan(): Promise<string | null> {
+  const scanner = nativeScanner()
+  if (!scanner) throw new Error("The camera scanner is only in the KeenCares app")
+  try {
+    // Android fetches Google's small scanner module once; the first scan after a new install may need a moment
+    const m = await scanner.isGoogleBarcodeScannerModuleAvailable?.().catch(() => ({ available: true }))
+    if (m && !m.available) {
+      await scanner.installGoogleBarcodeScannerModule?.()
+      throw new Error("Getting the scanner ready for the first time. Try again in a minute.")
+    }
+    const r = await scanner.scan({ autoZoom: true })
+    return String(r?.barcodes?.[0]?.rawValue ?? "").trim() || null
+  } catch (e: any) {
+    if (/cancel/i.test(String(e?.message))) return null // closed without scanning
+    throw e
+  }
+}
