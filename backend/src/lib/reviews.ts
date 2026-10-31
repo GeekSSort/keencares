@@ -87,7 +87,3 @@ export const publicReview = (r: any) => ({
   reply: r.reply,
   created_at: r.created_at,
 })
-
-// TEMPORARY compatibility, delete when sirajul/colour-coded-report has landed: lib/report.ts belongs to that unmerged branch
-// and still imports kc from here. Point it at ./kc-service, then remove this line.
-export { kc } from "./kc-service"
