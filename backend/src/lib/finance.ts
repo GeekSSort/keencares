@@ -1,3 +1,4 @@
+import { metaOf } from "./order-meta"
 /**
  * Every money formula of the shop, in one place, as plain functions with no database in them.
  * They are checked by src/lib/__tests__/finance.unit.spec.ts (yarn test:unit). Amounts are taka.
@@ -27,7 +28,7 @@ const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100
 
 /** An order counts as a sale unless it was cancelled, the customer said no on the call, or the parcel came back. */
 export function countsAsSale(o: { status?: string | null; metadata?: Record<string, any> | null }) {
-  const m = o.metadata || {}
+  const m = metaOf(o)
   return o.status !== "canceled" && m.kc_confirmation !== "cancelled" && m.kc_courier?.status !== "cancelled"
 }
 

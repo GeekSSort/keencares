@@ -52,6 +52,7 @@ export function hashPassword(password: string) {
 export function checkPassword(password: string, stored?: string | null) {
   if (!stored?.startsWith("scrypt$")) return false
   const [, salt, hash] = stored.split("$")
+  if (!salt || !hash) return false // a malformed stored value is a wrong password, never an error
   const a = Buffer.from(hash, "hex")
   const b = crypto.scryptSync(password, salt, 64)
   return a.length === b.length && crypto.timingSafeEqual(a, b)
