@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react"
 import { AddProduct } from "../../components/add-product"
 import { ClearFilters, Empty, enterNext, Key, LoadError, Pick, RowsSkeleton } from "../../components/kc"
 import { Avatar, Hero, IconChip, StatCard } from "../../components/visual"
-import { taka } from "../../lib/kc"
+import { taka, shortDay as day } from "../../lib/kc"
 import { useScanner } from "../../lib/scanner"
 import { ScanButton } from "../../components/scan-button"
 import { T, useT } from "../../lib/lang"
@@ -20,7 +20,6 @@ type Data = { month: string; purchases: Purchase[]; total: number; suppliers: st
 type Paying = "all" | "none" | "part"
 
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" })
-const day = (iso: string) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
 const whole = (text: string) => { const n = Number(text); return text !== "" && Number.isInteger(n) && n >= 0 ? n : null }
 const tap = "outline-none transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
 const choice = (on: boolean) => `rounded-xl px-4 py-3 text-left ${tap} ${on ? "border-2 border-ui-tag-green-icon bg-ui-tag-green-bg" : "border-2 border-transparent bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`

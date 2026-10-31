@@ -4,7 +4,7 @@ import { Badge, Button, Container, Drawer, Input, Switch, Text, toast } from "@m
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { type ReactNode, useState } from "react"
 import { ClearFilters, Empty, enterNext, LoadError, Pager, Pick, RowsSkeleton } from "../../components/kc"
-import { Avatar, Callout, Hero, StatCard, type Tone } from "../../components/visual"
+import { Avatar, Callout, HeadStrip, Hero, StatCard, type Tone } from "../../components/visual"
 import { taka } from "../../lib/kc"
 import { useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
@@ -71,7 +71,6 @@ function Reach({ l }: { l: Line }) {
 }
 
 const LCOLS = "grid-cols-[minmax(0,1.6fr)_minmax(0,2fr)_minmax(0,1.1fr)_minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,2.2fr)]"
-const HeadStrip = ({ cols, children }: { cols: string; children: ReactNode }) => <div className={`hidden gap-4 border-y bg-ui-bg-subtle px-6 py-3 text-xs font-medium uppercase tracking-wide text-ui-fg-muted md:grid ${cols}`}>{children}</div>
 
 /** Who is about to run out of what: customer, product, days left, when bought, whether they were reached, and the buttons. Phones get cards. */
 function Lines({ rows, tab, onOpen }: { rows: Line[]; tab: Tab; onOpen: (phone: string) => void }) {

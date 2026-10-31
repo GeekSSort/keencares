@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { Key, LoadError, RowsSkeleton } from "../../components/kc"
 import { Callout, Hero, StatCard, TONE, type Tone } from "../../components/visual"
-import { taka } from "../../lib/kc"
+import { taka, shortDay as day } from "../../lib/kc"
 import { T, useLang, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
@@ -31,7 +31,6 @@ type Data = { month: string; expenses: Expense[]; total: number; by_category: Re
 
 // today and this month as Dhaka calendar days, the same days the backend uses
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" })
-const day = (iso: string) => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
 const tap = "outline-none transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
 
 /**

@@ -2,9 +2,9 @@ import { defineRouteConfig } from "@medusajs/admin-sdk"
 import { ChartBar, ChartPie, CurrencyDollar, ExclamationCircle, InformationCircleSolid, LightBulb, Link as LinkIcon, Receipt, ShoppingCart, Tag } from "@medusajs/icons"
 import { Badge, Button, Container, Input, Text, toast } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { type ReactNode, useState } from "react"
+import { useState } from "react"
 import { Empty, LoadError, Pills, RowsSkeleton } from "../../components/kc"
-import { Callout, Hero, SectionTitle, StatCard, Steps, type Tone } from "../../components/visual"
+import { Callout, HeadStrip, Hero, SectionTitle, StatCard, Steps, type Tone } from "../../components/visual"
 import { taka } from "../../lib/kc"
 import { useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
@@ -26,7 +26,6 @@ const COLOR = { facebook: "blue", facebook_free: "purple", google_ads: "orange",
 const CH = "grid-cols-[minmax(0,2.4fr)_minmax(0,0.8fr)_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)]"
 const MC = "grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,0.9fr)]"
 const CA = "grid-cols-[minmax(0,2fr)_minmax(0,1.6fr)_minmax(0,0.8fr)_minmax(0,1.2fr)_minmax(0,1fr)]"
-const HeadStrip = ({ cols, children }: { cols: string; children: ReactNode }) => <div className={`hidden gap-4 border-y bg-ui-bg-subtle px-6 py-3 text-xs font-medium uppercase tracking-wide text-ui-fg-muted md:grid ${cols}`}>{children}</div>
 
 /** Cancelled share: green is fine, orange is worth a look, red means the ad brings orders that do not stay (common with cash on delivery). */
 function Cancelled({ r }: { r: Row }) {

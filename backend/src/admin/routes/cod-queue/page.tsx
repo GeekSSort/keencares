@@ -5,7 +5,7 @@ import { Badge, Button, Checkbox, Container, Input, Table, Text, toast, usePromp
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
-import { ClearFilters, Empty, LoadError, Pager, Pick, RowsSkeleton, usePhone } from "../../components/kc"
+import { ClearFilters, Empty, LoadError, Pager, Pick, RowsSkeleton } from "../../components/kc"
 import { Avatar, Callout, Hero, StatCard, type Tone } from "../../components/visual"
 import { bookCourier, decide, getQueue, openPrint, QueueRow, syncCouriers, taka } from "../../lib/kc"
 
@@ -35,7 +35,6 @@ const PAGE = 25
 const CodQueuePage = () => {
   const qc = useQueryClient()
   const tt = useT()
-  const phone = usePhone() // on a phone the stage tabs scroll in one row, print buttons appear only once something is picked, and the filters share a row
   // the dashboard links here with ?tab=cancelled
   const [params] = useSearchParams()
   const [chosen, setTab] = useState<Tab>(() => TABS.find((t) => t.key === params.get("tab"))?.key ?? "to_confirm")

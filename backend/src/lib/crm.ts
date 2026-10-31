@@ -1,7 +1,7 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 import { countryPath, dhakaDay, normalizeBdPhone, SMS, storefrontUrl } from "./bd"
-import { cameBack, ContactHow, customerRows, lastContacts, openFollowUps, phoneOf, Refill, refillRows, REMINDED, stoppedPhones } from "./refills"
+import { cameBack, ContactHow, customerRows, lastContacts, openFollowUps, phoneOf, refillRows, REMINDED, stoppedPhones } from "./refills"
 import { kc } from "./reviews"
 import { sendSms } from "./sms"
 

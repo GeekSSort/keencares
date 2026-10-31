@@ -108,3 +108,8 @@ const AVATAR: Tone[] = ["green", "blue", "purple", "orange", "red"]
 export const Avatar = ({ name, className = "" }: { name: string; className?: string }) => (
   <span aria-hidden className={`${className} flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm font-semibold ${TONE[AVATAR[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % AVATAR.length]].chip}`}>{name.trim().charAt(0).toUpperCase() || "?"}</span>
 )
+
+/** The grey header row of a table made of grid rows (computers only; phones get cards). `cols` is the grid-cols class the rows share. */
+export const HeadStrip = ({ cols, children }: { cols: string; children: ReactNode }) => (
+  <div className={`hidden gap-4 border-y bg-ui-bg-subtle px-6 py-3 text-xs font-medium uppercase tracking-wide text-ui-fg-muted md:grid ${cols}`}>{children}</div>
+)

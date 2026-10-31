@@ -1,4 +1,4 @@
-import { loadEnv, defineConfig, Modules } from "@medusajs/framework/utils"
+import { loadEnv, defineConfig } from "@medusajs/framework/utils"
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd())
 
@@ -8,7 +8,8 @@ loadEnv(process.env.NODE_ENV || "development", process.cwd())
 if (process.env.NODE_ENV === "production") {
   for (const key of ["JWT_SECRET", "COOKIE_SECRET"]) {
     const v = process.env[key]
-    if (!v || v === "supersecret") throw new Error(`${key} must be set to a strong, unique value in production (not the .env.template placeholder).`)
+    // the placeholders of backend/.env.template and .env.example, and anything too short to be a real secret
+    if (!v || v.length < 16 || /^(supersecret|change-?me|secret)$/i.test(v)) throw new Error(`${key} must be set to a strong, unique value in production (not the .env.template placeholder).`)
   }
 }
 
