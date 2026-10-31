@@ -596,7 +596,7 @@ How it works: the backend never trusts what the browser sends back. It re-checks
 1. Open an account at <https://bulksmsbd.net>, buy credit, and get an **API key**. Ask for a **sender ID** ("KeenCares") or use their default.
 2. Set `SMS_API_KEY` and `SMS_SENDER_ID`.
 
-Texts are in Bangla and kept short, since a Bangla SMS segment is 70 characters. You can edit them in `backend/src/lib/bd.ts` → `SMS`.
+Texts are in Bangla and kept short, since a Bangla SMS segment is 70 characters. You can edit them in `backend/src/lib/sms-texts.ts` → `SMS`.
 
 ### 🚚 Steadfast
 1. Steadfast merchant panel → **API**: copy the API key and secret into `STEADFAST_API_KEY` / `STEADFAST_SECRET_KEY`.
@@ -747,7 +747,7 @@ Restore into an **empty** database, i.e. on a fresh server or after `docker comp
 | Colours and fonts (shop) | `storefront/tailwind.config.js` (`blk` and `kc` colours), `storefront/src/styles/globals.css` |
 | Category colours | `storefront/src/lib/util/category-theme.ts` |
 | Home page sections | `storefront/src/app/[countryCode]/(main)/page.tsx` |
-| SMS texts (Bangla) | `backend/src/lib/bd.ts` → `SMS` |
+| SMS texts (Bangla) | `backend/src/lib/sms-texts.ts` → `SMS` |
 | E-mail design and texts | `backend/src/lib/emails.ts` |
 | Invoice, slip and label layout | `backend/src/lib/print.ts` |
 | Admin colours / login page | `backend/src/admin/theme/keencares.css` |
