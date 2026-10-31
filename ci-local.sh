@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the same checks as .github/workflows/ci.yml on this machine, for when GitHub Actions is unavailable.
-# Usage: bash ci-local.sh [backend|storefront|deploy-files]   (no argument = all three)
+# Usage: bash ci-local.sh [backend|storefront|deploy-files|money]   (no argument = the first three; "money" only when asked)
 #        bash ci-local.sh --linux [ref]   committed code of <ref> (default HEAD), clean copy, in a linux/amd64 node:22 container
 #                                         (what GitHub runs; needs Docker running; the first run is slow under emulation)
 # Keep in step with ci.yml.
@@ -20,6 +20,7 @@ backend() {
   $Y install --immutable
   # src/admin is vite-built ESM: TS1479/TS1470 there are expected (see CLAUDE.md)
   if npx tsc --noEmit | grep "error TS" | grep -vE "TS1479|TS1470"; then exit 1; fi
+  $Y lint
   $Y test:unit
 }
 
@@ -28,6 +29,28 @@ storefront() {
   $Y install --immutable
   npx tsc --noEmit
   npx eslint src --quiet
+}
+
+# The shop's money flows end to end on a throwaway stack: the till, returns, credit, write-offs, the books and the
+# month report, run through Medusa's own workflows against mock gateways (e2e/tests/admin). Needs Docker. It uses the
+# dev compose file and database, so it is NOT part of the default run: on a laptop it would use your dev data.
+money() {
+  docker compose -f docker-compose.dev.yml up -d
+  for _ in $(seq 1 30); do docker compose -f docker-compose.dev.yml exec -T postgres pg_isready -U postgres >/dev/null 2>&1 && break; sleep 2; done
+  ( cd backend
+    [ -f .env ] || { cp .env.template .env; sed -i.bak 's/^# REDIS_URL=/REDIS_URL=/' .env; }
+    $Y install --immutable
+    npx medusa db:migrate --execute-safe-links --execute-safe-search
+    log=$($Y setup-store 2>&1 | tee /dev/stderr)
+    echo "$log" | grep -o 'pk_[a-f0-9]*' | tail -1 > /tmp/kc-pk
+    $Y import-sample
+    $Y sync-settings || true
+    bash ../e2e/scripts/create-admin.sh )
+  ( cd storefront
+    [ -f .env.local ] || cp .env.template .env.local
+    sed -i.bak "s|^NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=.*|NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=$(cat /tmp/kc-pk)|" .env.local
+    $Y install --immutable )
+  bash e2e/run.sh tests/admin
 }
 
 deploy_files() {
@@ -60,6 +83,7 @@ ONLY="${1:-}"
 job backend backend
 job storefront storefront
 job deploy-files deploy_files
+[ "$ONLY" = "money" ] && job money money
 
 echo
 if [ ${#failed[@]} -eq 0 ]; then echo "CI (local): all green"; else echo "CI (local): FAILED -> ${failed[*]}"; exit 1; fi

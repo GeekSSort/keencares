@@ -29,3 +29,18 @@ jobs:
       - uses: actions/checkout@v4
       # a typo here would only show up on the server, halfway through a deploy
       - run: bash ci-local.sh deploy-files
+
+  # The till's money flows on a real stack with mock gateways (see money() in ci-local.sh). It runs on every push, but
+  # ponytail: continue-on-error keeps it from blocking the deploy until it has run green once here. Then delete that
+  # line: the Deploy workflow starts only when CI succeeds, so a failing money flow will stop the deploy.
+  money-flows:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: e2e
+      - run: bash ci-local.sh money
