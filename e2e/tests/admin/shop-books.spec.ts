@@ -176,11 +176,12 @@ test.describe("Shop books @upgrade", () => {
   test("the history has a line for each of these, and the month report downloads", async ({ request }) => {
     const kinds = (await get(request, "/admin/kc/activity?limit=200")).items.map((i: any) => i.kind)
     for (const kind of ["product.add", "sale.discount", "sale.offline", "sale.credit", "due.collect", "sale.return", "stock.writeoff", "stock.writeoff.undo", "purchase.add", "purchase.delete", "cost.change", "product.lasts", "crm.call", "crm.stop"]) expect(kinds, `history line "${kind}"`).toContain(kind)
-    const report = await request.get("/admin/kc/report")
+    // the report is an Excel workbook by default; the CSV is the same figures as plain text
+    const report = await request.get("/admin/kc/report?format=csv")
     expect(report.status()).toBe(200)
     expect(report.headers()["content-type"]).toContain("text/csv")
     const csv = await report.text()
-    for (const row of ["Gross profit", "Net profit", "Counter: cash taken", "Customers still owe"]) expect(csv).toContain(row)
+    for (const row of ["Profit on the products", "Profit after all costs", "Cash taken", "Customers still owe you"]) expect(csv).toContain(row)
   })
 
   test("an order the courier never reports can be marked delivered by hand", async ({ placedOrder, request }) => {
