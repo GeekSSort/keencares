@@ -1,6 +1,6 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError, Modules } from "@medusajs/framework/utils"
-import { normalizeBdPhone } from "./bd"
+import { normalizeBdPhone } from "./phone"
 
 /**
  * Rules the owner sets once, in Settings > Store ("Shop rules"), kept in store.metadata.kc_rules:

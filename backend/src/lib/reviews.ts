@@ -1,10 +1,6 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { KC_MODULE } from "../modules/kc"
-import type KcService from "../modules/kc/service"
-import { normalizeBdPhone } from "./bd"
-
-export const kc = (c: MedusaContainer) => c.resolve<KcService>(KC_MODULE)
+import { normalizeBdPhone } from "./phone"
 const pg = (c: MedusaContainer) => c.resolve(ContainerRegistrationKeys.PG_CONNECTION) as any
 
 export type Summary = { average: number; count: number; histogram: Record<1 | 2 | 3 | 4 | 5, number>; photos: number }
@@ -91,3 +87,7 @@ export const publicReview = (r: any) => ({
   reply: r.reply,
   created_at: r.created_at,
 })
+
+// TEMPORARY compatibility, delete when sirajul/colour-coded-report has landed: lib/report.ts belongs to that unmerged branch
+// and still imports kc from here. Point it at ./kc-service, then remove this line.
+export { kc } from "./kc-service"

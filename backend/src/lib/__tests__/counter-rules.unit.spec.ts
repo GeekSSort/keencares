@@ -1,4 +1,4 @@
-import { checkSale, costOf, dueLeftOn, findUsedTrx, isCounterOrder, partsOf, planDiscount, receiptNumber } from "../counter"
+import { checkSale, costOf, dueLeftOn, findUsedTrx, isCounterOrder, partsOf, planDiscount, receiptNumber } from "../counter-rules"
 
 const msg = (fn: () => unknown) => { try { fn() } catch (e: any) { return { message: e.message as string, type: e.type as string } } return null }
 

@@ -1,6 +1,6 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
-import { normalizeBdPhone } from "./bd"
+import { normalizeBdPhone } from "./phone"
 import { pathaoSuccessRate } from "./couriers"
 
 export type Risk = {

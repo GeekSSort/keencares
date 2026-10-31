@@ -1,6 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { kc } from "../../../../lib/reviews"
+import { kc } from "../../../../lib/kc-service"
 
 /** GET /admin/kc/reviews?status=pending|published|hidden&rating=1..5&q=&limit=&offset= */
 export async function GET(req: MedusaRequest, res: MedusaResponse) {

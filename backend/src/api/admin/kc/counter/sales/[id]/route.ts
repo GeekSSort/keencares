@@ -1,6 +1,6 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { record } from "../../../../../../lib/activity"
-import { editCounterPayment } from "../../../../../../lib/counter"
+import { editCounterPayment } from "../../../../../../lib/counter-sale"
 import { getOrder } from "../../../../../../lib/orders"
 import { roleOf } from "../../../../../../lib/roles"
 import { CounterPaymentEditBodyType } from "../../validators"

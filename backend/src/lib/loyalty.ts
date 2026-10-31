@@ -15,11 +15,11 @@
  */
 import { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError, Modules } from "@medusajs/framework/utils"
-import { normalizeBdPhone } from "./bd"
+import { normalizeBdPhone } from "./phone"
 import { countsAsSale } from "./finance"
-import { kc } from "./reviews"
+import { kc } from "./kc-service"
 // type only, so lib/orders.ts can call awardForOrder without a runtime import cycle
-import type { KcOrder } from "./orders"
+import type { KcOrder } from "./order-meta"
 import { readOrders } from "./order-feed"
 
 /** The customer a loyalty balance belongs to: their mobile number, the same rule as orderPhone in lib/orders.ts. */

@@ -1,6 +1,6 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { Batch, validExpiry } from "./expiry"
-import { kc } from "./reviews"
+import { kc } from "./kc-service"
 
 /**
  * The dated deliveries of every product, from the purchases: variant id -> [{ expiry, quantity, at }].

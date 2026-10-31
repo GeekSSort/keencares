@@ -3,7 +3,7 @@ import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/util
 import { completeCartWorkflow } from "@medusajs/medusa/core-flows"
 import BkashProviderService from "../modules/bkash/service"
 import SslcommerzProviderService from "../modules/sslcommerz/service"
-import { countryPath, env, storefrontUrl } from "./bd"
+import { countryPath, env, storefrontUrl } from "./urls"
 
 export const SSL_PROVIDER = "pp_sslcommerz_sslcommerz"
 export const BKASH_PROVIDER = "pp_bkash_bkash"

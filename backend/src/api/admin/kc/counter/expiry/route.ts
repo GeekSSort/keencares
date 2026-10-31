@@ -1,6 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { productTitle, record } from "../../../../../lib/activity"
-import { setExpiry } from "../../../../../lib/counter"
+import { setExpiry } from "../../../../../lib/counter-stock"
 import { ExpiryBodyType } from "../validators"
 
 /** POST /admin/kc/counter/expiry { product_id, expiry } — the expiry month printed on the pack. Owner only. */

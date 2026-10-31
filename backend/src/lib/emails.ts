@@ -1,7 +1,8 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { escapeHtml as e } from "./barcode"
-import { countryPath, env, storefrontUrl, taka } from "./bd"
+import { countryPath, env, storefrontUrl } from "./urls"
+import { taka } from "./taka"
 import { getOrder, isCod, KcOrder } from "./orders"
 
 /* ------------------------------------------------------------------ *

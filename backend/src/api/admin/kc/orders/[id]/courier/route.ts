@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { SMS } from "../../../../../../lib/bd"
+import { SMS } from "../../../../../../lib/sms-texts"
 import { bookParcel, CourierName } from "../../../../../../lib/couriers"
 import { codAmount, customerName, fullAddress, getOrder, orderPhone, setOrderMeta, shipWholeOrder } from "../../../../../../lib/orders"
 import { sendSms } from "../../../../../../lib/sms"

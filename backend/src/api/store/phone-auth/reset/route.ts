@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { normalizeBdPhone } from "../../../../lib/bd"
+import { normalizeBdPhone } from "../../../../lib/phone"
 import { checkOtp, customerForPhone, setPassword, tokenForCustomer } from "../../../../lib/otp"
 
 /** POST /store/phone-auth/reset { phone, code, password } — forgot password (or set one on an SMS-only account). */

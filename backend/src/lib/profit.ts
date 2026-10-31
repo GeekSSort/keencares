@@ -1,6 +1,6 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { costOf } from "./counter"
+import { costOf } from "./counter-rules"
 import { ProfitLine } from "./finance"
 
 /** The order fields profit is worked out from. */

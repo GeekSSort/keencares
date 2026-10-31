@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { kc } from "../../../../../../lib/reviews"
+import { kc } from "../../../../../../lib/kc-service"
 
 /** DELETE /admin/kc/counter/held/:id — taken back, or thrown away. Deleting one that is already gone is fine. */
 export async function DELETE(req: MedusaRequest, res: MedusaResponse) {

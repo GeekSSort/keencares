@@ -1,6 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { normalizeBdPhone } from "../../../../lib/bd"
+import { normalizeBdPhone } from "../../../../lib/phone"
 
 /** POST /store/kc/track { phone, order } — order status for guests (needs both the phone and the order number). */
 export async function POST(req: MedusaRequest, res: MedusaResponse) {

@@ -1,9 +1,9 @@
 import { MedusaContainer } from "@medusajs/framework/types"
-import { dhakaDay, dhakaMidnight } from "./bd"
-import { isCounterOrder } from "./counter"
+import { dhakaDay, dhakaMidnight } from "./dates"
+import { isCounterOrder } from "./counter-rules"
 import { costPerOrder, countsAsSale, roas } from "./finance"
 import { joinMeta, metaReport } from "./meta-ads"
-import { kc } from "./reviews"
+import { kc } from "./kc-service"
 import { readOrders } from "./order-feed"
 
 /**
@@ -13,7 +13,8 @@ import { readOrders } from "./order-feed"
  * on the ad's web address. Facebook posts and ads both carry `fbclid`, so only `utm_medium` tells a free post apart.
  * Plain functions, checked by __tests__/ads.unit.spec.ts.
  */
-export type Attr = { utm_source?: string; utm_medium?: string; utm_campaign?: string; utm_content?: string; fbclid?: string; gclid?: string; ref?: string } | null
+import type { Attr } from "./order-meta"
+export type { Attr }
 export type Channel = "facebook" | "facebook_free" | "google_ads" | "search" | "other" | "direct"
 export const CHANNEL_LABEL: Record<Channel, string> = { facebook: "Facebook / Instagram ads", facebook_free: "Facebook (free)", google_ads: "Google Ads", search: "Search (free)", other: "Other sites", direct: "Direct / unknown" }
 /** The channels that cost money: the ones the ads report compares with what was spent. */

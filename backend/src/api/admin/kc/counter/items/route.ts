@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { findCounterItems, listCounterItems, pricedVariants } from "../../../../../lib/counter"
+import { findCounterItems, listCounterItems, pricedVariants } from "../../../../../lib/counter-catalogue"
 
 /**
  * GET /admin/kc/counter/items?q=                          a scanned barcode / SKU (exact) or part of a product name

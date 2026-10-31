@@ -1,6 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { record } from "../../../../../../lib/activity"
-import { SMS } from "../../../../../../lib/bd"
+import { SMS } from "../../../../../../lib/sms-texts"
 import { applyCourierStatus } from "../../../../../../lib/courier-sync"
 import { emailOrder } from "../../../../../../lib/emails"
 import { getOrder, markDelivered, orderPhone, setOrderMeta, shipWholeOrder } from "../../../../../../lib/orders"

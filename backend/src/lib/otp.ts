@@ -1,8 +1,9 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, generateJwtToken, Modules } from "@medusajs/framework/utils"
 import crypto from "crypto"
-import { env, sha256 } from "./bd"
-import { kc } from "./reviews"
+import { env } from "./urls"
+import { sha256 } from "./tokens"
+import { kc } from "./kc-service"
 
 export const OTP_TTL_MIN = 5
 export const hashCode = (phone: string, code: string) => sha256(`${phone}:${code}:${env("COOKIE_SECRET", "supersecret")}`)

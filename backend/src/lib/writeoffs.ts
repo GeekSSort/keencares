@@ -1,9 +1,10 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
-import { dhakaDay, dhakaMidnight } from "./bd"
-import { costOf, setStock } from "./counter"
+import { dhakaDay, dhakaMidnight } from "./dates"
+import { costOf } from "./counter-rules"
+import { setStock } from "./counter-stock"
 import { writeOffLoss } from "./finance"
-import { kc } from "./reviews"
+import { kc } from "./kc-service"
 
 export const WRITEOFF_REASONS = ["damaged", "expired", "lost", "own_use", "other"] as const
 export type WriteOffReason = (typeof WRITEOFF_REASONS)[number]

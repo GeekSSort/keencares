@@ -1,6 +1,6 @@
 import type { AuthenticatedMedusaRequest, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { dhakaDay } from "../../../../lib/bd"
-import { kc } from "../../../../lib/reviews"
+import { dhakaDay } from "../../../../lib/dates"
+import { kc } from "../../../../lib/kc-service"
 import { ExpenseBodyType } from "./validators"
 
 /** GET /admin/kc/expenses?month=2026-10 — that month's expenses, newest first, with the total per category. */

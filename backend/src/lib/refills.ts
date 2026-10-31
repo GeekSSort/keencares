@@ -1,4 +1,4 @@
-import { normalizeBdPhone } from "./bd"
+import { normalizeBdPhone } from "./phone"
 import { countsAsSale } from "./finance"
 
 /**

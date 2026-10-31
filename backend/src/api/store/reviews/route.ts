@@ -1,7 +1,9 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Modules } from "@medusajs/framework/utils"
-import { backendUrl, normalizeBdPhone } from "../../../lib/bd"
-import { kc, publicReview, purchaseByPhone, summaries } from "../../../lib/reviews"
+import { backendUrl } from "../../../lib/urls"
+import { normalizeBdPhone } from "../../../lib/phone"
+import { publicReview, purchaseByPhone, summaries } from "../../../lib/reviews"
+import { kc } from "../../../lib/kc-service"
 import { ReviewBodyType } from "./validators"
 
 /** GET /store/reviews?product_id=&rating=&with_photos=true&sort=recent|helpful|high|low&limit=&offset= */

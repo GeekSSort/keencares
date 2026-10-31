@@ -1,6 +1,6 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, QueryContext } from "@medusajs/framework/utils"
-import { kc } from "./reviews"
+import { kc } from "./kc-service"
 
 export type BundleItem = { product_id: string; variant_id: string; quantity: number }
 export type PricedLine = BundleItem & {

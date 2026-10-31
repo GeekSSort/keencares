@@ -1,6 +1,7 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Modules } from "@medusajs/framework/utils"
-import { backendUrl, normalizeBdPhone } from "../../../../lib/bd"
+import { backendUrl } from "../../../../lib/urls"
+import { normalizeBdPhone } from "../../../../lib/phone"
 import { BKASH_PROVIDER, bkashClient, cartForPayment, placeOrder, successRedirect, withCartLock } from "../../../../lib/checkout"
 
 // POST /store/payments/bkash { cart_id } -> { url } (the bKash approval page, or the order when it is already paid)

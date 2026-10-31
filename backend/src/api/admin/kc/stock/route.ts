@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { listStock } from "../../../../lib/counter"
+import { listStock } from "../../../../lib/counter-stock"
 
 /** GET /admin/kc/stock?q=&status=in|low|out|uncounted&category=<id>&missing=cost|barcode|expiry&offset=&limit= — products with their shelf counts. Counts are saved with POST /admin/kc/counter/stock. */
 export async function GET(req: MedusaRequest, res: MedusaResponse) {

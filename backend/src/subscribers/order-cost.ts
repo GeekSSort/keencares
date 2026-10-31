@@ -1,6 +1,6 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
-import { costOf } from "../lib/counter"
+import { costOf } from "../lib/counter-rules"
 
 /**
  * Writes each product's cost price onto the order line when the order is placed (item.metadata.kc_cost), for

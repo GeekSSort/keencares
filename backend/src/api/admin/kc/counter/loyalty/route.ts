@@ -1,7 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { normalizeBdPhone } from "../../../../../lib/bd"
+import { normalizeBdPhone } from "../../../../../lib/phone"
 import { actorName, record } from "../../../../../lib/activity"
-import { counterCustomer } from "../../../../../lib/counter"
+import { counterCustomer } from "../../../../../lib/counter-sale"
 import { loyaltyForPhone, redeemBalance } from "../../../../../lib/loyalty"
 import { CounterLoyaltyBodyType } from "../../loyalty/validators"
 

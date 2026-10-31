@@ -1,8 +1,9 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { normalizeBdPhone, SMS } from "../../../../lib/bd"
+import { normalizeBdPhone } from "../../../../lib/phone"
+import { SMS } from "../../../../lib/sms-texts"
 import { hashCode, newCode, OTP_TTL_MIN, recentCodes } from "../../../../lib/otp"
-import { kc } from "../../../../lib/reviews"
+import { kc } from "../../../../lib/kc-service"
 import { sendSms } from "../../../../lib/sms"
 
 /** POST /store/otp/request { phone } — texts a 6-digit login code. */

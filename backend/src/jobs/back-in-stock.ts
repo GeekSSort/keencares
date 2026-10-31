@@ -1,7 +1,8 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { countryPath, SMS, storefrontUrl } from "../lib/bd"
-import { kc } from "../lib/reviews"
+import { countryPath, storefrontUrl } from "../lib/urls"
+import { SMS } from "../lib/sms-texts"
+import { kc } from "../lib/kc-service"
 import { sendSms } from "../lib/sms"
 
 /** Every 30 minutes: text customers whose "notify me" product is back in stock. */

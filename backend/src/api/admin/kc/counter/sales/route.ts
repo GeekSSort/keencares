@@ -1,6 +1,6 @@
 import type { AuthenticatedMedusaRequest, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { record, tk } from "../../../../../lib/activity"
-import { counterSummary, sellAtCounter } from "../../../../../lib/counter"
+import { counterSummary, sellAtCounter } from "../../../../../lib/counter-sale"
 import { roleOf } from "../../../../../lib/roles"
 import { getRules } from "../../../../../lib/shop-rules"
 import { CounterSaleBodyType } from "../validators"

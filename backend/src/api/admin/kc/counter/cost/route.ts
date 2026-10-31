@@ -1,6 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { record, tk, variantNow } from "../../../../../lib/activity"
-import { setCost } from "../../../../../lib/counter"
+import { setCost } from "../../../../../lib/counter-stock"
 import { CostBodyType } from "../validators"
 
 /** POST /admin/kc/counter/cost { variant_id, cost } — what one unit cost the shop to buy; null clears it. */

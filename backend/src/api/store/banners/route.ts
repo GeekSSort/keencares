@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { kc } from "../../../lib/reviews"
+import { kc } from "../../../lib/kc-service"
 
 /** GET /store/banners — the banners that are live right now (active and inside their dates), in display order. */
 export async function GET(req: MedusaRequest, res: MedusaResponse) {

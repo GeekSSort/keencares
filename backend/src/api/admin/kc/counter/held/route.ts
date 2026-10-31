@@ -1,5 +1,5 @@
 import type { AuthenticatedMedusaRequest, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { kc } from "../../../../../lib/reviews"
+import { kc } from "../../../../../lib/kc-service"
 import { HeldBodyType } from "../validators"
 
 /** GET /admin/kc/counter/held — sales put aside at any till, oldest first. */

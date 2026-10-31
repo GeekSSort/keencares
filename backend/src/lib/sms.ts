@@ -1,6 +1,7 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
-import { dhakaDay, normalizeBdPhone } from "./bd"
+import { dhakaDay } from "./dates"
+import { normalizeBdPhone } from "./phone"
 import { TG, tellOwner } from "./telegram"
 
 // ponytail: global per-day SMS cap, in-memory. A runaway loop can't drain the gateway balance; the owner is

@@ -1,7 +1,7 @@
 import { MedusaContainer } from "@medusajs/framework/types"
-import { dhakaDay } from "./bd"
+import { dhakaDay } from "./dates"
 import { countsAsSale, taxDue } from "./finance"
-import { kc } from "./reviews"
+import { kc } from "./kc-service"
 import { getTax } from "./tax"
 import { readOrders } from "./order-feed"
 

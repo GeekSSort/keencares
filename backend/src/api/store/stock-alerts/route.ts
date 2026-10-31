@@ -1,6 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { normalizeBdPhone } from "../../../lib/bd"
-import { kc } from "../../../lib/reviews"
+import { normalizeBdPhone } from "../../../lib/phone"
+import { kc } from "../../../lib/kc-service"
 import { StockAlertBodyType } from "../reviews/validators"
 
 /** "SMS me when it's back" */

@@ -1,7 +1,7 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { record, tk } from "../../../../../../lib/activity"
 import { editLastClosing } from "../../../../../../lib/cashup"
-import { kc } from "../../../../../../lib/reviews"
+import { kc } from "../../../../../../lib/kc-service"
 import { roleOf } from "../../../../../../lib/roles"
 import { CashClosingEditBodyType } from "../../validators"
 

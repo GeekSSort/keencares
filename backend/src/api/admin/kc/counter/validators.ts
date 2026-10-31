@@ -1,5 +1,5 @@
 import { z } from "@medusajs/framework/zod"
-import { COUNTER_PAYMENTS, SALE_PAYMENTS } from "../../../../lib/counter"
+import { COUNTER_PAYMENTS, SALE_PAYMENTS } from "../../../../lib/counter-rules"
 
 export const CounterSaleBody = z.object({
   items: z.array(z.object({ variant_id: z.string().min(1), quantity: z.number().int().min(1).max(999) })).min(1, "Add at least one product").max(100),

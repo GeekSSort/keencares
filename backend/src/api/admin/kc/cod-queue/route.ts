@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { isCounterOrder } from "../../../../lib/counter"
+import { isCounterOrder } from "../../../../lib/counter-rules"
 import { courierEnabled } from "../../../../lib/couriers"
 import { ORDER_FIELDS } from "../../../../lib/orders"
 import { readOrders } from "../../../../lib/order-feed"

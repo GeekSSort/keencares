@@ -1,7 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { record, tk } from "../../../../../lib/activity"
 import { deletePurchase, editPurchase } from "../../../../../lib/purchases"
-import { kc } from "../../../../../lib/reviews"
+import { kc } from "../../../../../lib/kc-service"
 import { PurchaseEditBodyType } from "../validators"
 
 /** POST /admin/kc/purchases/:id — correct who, when, the invoice number, tax or note. */

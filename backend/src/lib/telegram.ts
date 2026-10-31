@@ -1,4 +1,4 @@
-import { taka } from "./bd"
+import { taka } from "./taka"
 
 /**
  * Messages to the owner on Telegram. The owner has no app of his own, so this is where the shop tells him what

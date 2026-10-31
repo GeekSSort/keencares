@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { kc } from "../../../../../lib/reviews"
+import { kc } from "../../../../../lib/kc-service"
 import { BundleBodyType } from "../validators"
 
 export async function GET(req: MedusaRequest, res: MedusaResponse) {

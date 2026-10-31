@@ -1,6 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { priceBundles, regionFor } from "../../../../lib/bundles"
-import { kc } from "../../../../lib/reviews"
+import { kc } from "../../../../lib/kc-service"
 import { slugify } from "../../../../modules/blog/utils"
 import { BundleBodyType } from "./validators"
 

@@ -15,7 +15,7 @@
 import { readFileSync } from "fs"
 import { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
-import { setCost, setStock } from "../lib/counter"
+import { setCost, setStock } from "../lib/counter-stock"
 import { setProductTax } from "../lib/tax"
 
 export default async function setStockFromFile({ container }: ExecArgs) {

@@ -1,4 +1,7 @@
-import type { Attr } from "./ads"
+/** Where a visitor came from: the ad tags the storefront keeps in a cookie and checkout copies to the order (see lib/ads.ts). */
+export type Attr = { utm_source?: string; utm_medium?: string; utm_campaign?: string; utm_content?: string; fbclid?: string; gclid?: string; ref?: string } | null
+/** An order as the shop reads it from the query graph: its fields are not typed, so this is a bag of properties. */
+export type KcOrder = Record<string, any>
 
 /**
  * Everything the shop keeps in an order's metadata (a cart's metadata becomes the order's when it is placed). This was an

@@ -1,6 +1,6 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { cancelOrderWorkflow } from "@medusajs/medusa/core-flows"
-import { SMS } from "./bd"
+import { SMS } from "./sms-texts"
 import { getOrder, orderPhone, setOrderMeta } from "./orders"
 import { sendSms } from "./sms"
 
