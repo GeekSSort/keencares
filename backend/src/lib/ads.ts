@@ -1,10 +1,10 @@
 import { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { dhakaDay, dhakaMidnight } from "./bd"
 import { isCounterOrder } from "./counter"
 import { costPerOrder, countsAsSale, roas } from "./finance"
 import { joinMeta, metaReport } from "./meta-ads"
 import { kc } from "./reviews"
+import { readOrders } from "./order-feed"
 
 /**
  * Admin > Ads: which ads brought which orders. The storefront saves where a visitor came from in a cookie
@@ -63,9 +63,8 @@ export function adsReport(orders: AdOrder[], spend: number) {
 
 /** The report for the last `days` Dhaka days: website orders (the till has no ad) and the Expenses entered as "ads" in the same days. */
 export async function loadAds(container: MedusaContainer, days: number) {
-  const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const from = dhakaMidnight(days - 1)
-  const { data } = await query.graph({ entity: "order", fields: ["id", "created_at", "total", "status", "metadata"], filters: { created_at: { $gte: from } } as any, pagination: { take: 10000, order: { created_at: "DESC" } } })
+  const data = await readOrders(container, { fields: ["id", "created_at", "total", "status", "metadata"], filters: { created_at: { $gte: from } } })
   const spent = await kc(container).listExpenses({ spent_on: { $gte: dhakaDay(from) }, category: "ads" } as any, { take: 5000, select: ["amount"] })
   const orders = (data as any[]).filter((o) => !isCounterOrder(o)).map((o): AdOrder => ({ total: Number(o.total) || 0, counts: countsAsSale(o), attr: (o.metadata?.kc_attr as Attr) || null }))
   const report = adsReport(orders, spent.reduce((s, e) => s + Number(e.amount), 0))

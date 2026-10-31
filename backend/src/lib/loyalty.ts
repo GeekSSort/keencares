@@ -14,12 +14,13 @@
  * The pure formulas here are checked by src/lib/__tests__/loyalty.unit.spec.ts.
  */
 import { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
+import { MedusaError, Modules } from "@medusajs/framework/utils"
 import { normalizeBdPhone } from "./bd"
 import { countsAsSale } from "./finance"
 import { kc } from "./reviews"
 // type only, so lib/orders.ts can call awardForOrder without a runtime import cycle
 import type { KcOrder } from "./orders"
+import { readOrders } from "./order-feed"
 
 /** The customer a loyalty balance belongs to: their mobile number, the same rule as orderPhone in lib/orders.ts. */
 export const loyaltyPhone = (o: KcOrder) => normalizeBdPhone(o.shipping_address?.phone)
@@ -129,12 +130,10 @@ export async function awardForOrder(container: MedusaContainer, o: KcOrder) {
 export async function backfillLoyalty(container: MedusaContainer) {
   const s = await getLoyalty(container)
   if (!s.on) return 0
-  const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const { data } = await query.graph({
-    entity: "order",
+  // every completed order, however many: past the old 10,000 cap the oldest delivered orders were never awarded
+  const data = await readOrders(container, {
     fields: ["id", "created_at", "status", "item_total", "metadata", "customer_id", "shipping_address.first_name", "shipping_address.last_name", "shipping_address.phone"],
-    filters: { status: "completed" } as any,
-    pagination: { take: 10000, order: { created_at: "DESC" } },
+    filters: { status: "completed" },
   })
   let awarded = 0
   for (const o of data as KcOrder[]) {

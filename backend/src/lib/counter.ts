@@ -24,6 +24,7 @@ import { getTax, listProductTax } from "./tax"
 import { dueLeft, lineRefund, maxDiscount, refundTotal, splitPayment, spreadDiscount } from "./finance"
 import { loyaltyForPhone } from "./loyalty"
 import { COD_PROVIDER, getOrder, markDelivered, setOrderMeta, shipWholeOrder } from "./orders"
+import { readOrders } from "./order-feed"
 
 /**
  * Sales made at the shop counter. They are ordinary orders, built the same way as a website order (cart -> order),
@@ -411,14 +412,9 @@ async function ringUp(container: MedusaContainer, input: CounterSaleInput, staff
   if (methods.includes("bkash") && !limits.offline) {
     if (!/^[A-Z0-9]{8,12}$/.test(trx)) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Enter the bKash transaction ID from the customer's payment message (letters and numbers, like AGK7X2L9QP)")
     // one payment pays for one sale: an ID that was already used is refused
-    const { data: recent } = await query.graph({
-      entity: "order",
-      fields: ["id", "display_id", "metadata"],
-      filters: { created_at: { $gte: dhakaMidnight(90) } } as any,
-      // ponytail: scans 90 days of orders in memory; fine to a few thousand orders, then index the ID in its own column
-      pagination: { take: 5000, order: { created_at: "DESC" } },
-    })
-    const used = (recent as any[]).find((o) => o.metadata?.kc_counter_trx === trx)
+    // ponytail: scans 90 days of orders in memory (every one of them, however many); index the ID in its own column when that gets slow
+    const recent = await readOrders(container, { fields: ["id", "display_id", "metadata"], filters: { created_at: { $gte: dhakaMidnight(90) } } })
+    const used = recent.find((o) => o.metadata?.kc_counter_trx === trx)
     if (used) throw new MedusaError(MedusaError.Types.DUPLICATE_ERROR, `This bKash transaction ID was already used for sale KC-${used.display_id}`)
   }
 
@@ -507,9 +503,8 @@ export async function editCounterPayment(container: MedusaContainer, orderId: st
   const trx = (input.transaction_id || "").trim().toUpperCase()
   if (input.payment === "bkash") {
     if (!/^[A-Z0-9]{8,12}$/.test(trx)) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Enter the bKash transaction ID (letters and numbers, like AGK7X2L9QP)")
-    const query = container.resolve(ContainerRegistrationKeys.QUERY)
-    const { data: recent } = await query.graph({ entity: "order", fields: ["id", "display_id", "metadata"], filters: { created_at: { $gte: dhakaMidnight(90) } } as any, pagination: { take: 5000 } })
-    const used = (recent as any[]).find((o) => o.id !== orderId && o.metadata?.kc_counter_trx === trx)
+    const recent = await readOrders(container, { fields: ["id", "display_id", "metadata"], filters: { created_at: { $gte: dhakaMidnight(90) } } })
+    const used = recent.find((o) => o.id !== orderId && o.metadata?.kc_counter_trx === trx)
     if (used) throw new MedusaError(MedusaError.Types.DUPLICATE_ERROR, `This bKash transaction ID was already used for sale KC-${used.display_id}`)
   }
   await setOrderMeta(container, order, { kc_counter_payment: input.payment, kc_counter_trx: input.payment === "bkash" ? trx : null, ...(order.metadata?.kc_counter_parts ? { kc_counter_parts: { [input.payment]: Number(Object.values(order.metadata.kc_counter_parts)[0]) } } : {}) })
@@ -522,9 +517,8 @@ export async function editCounterPayment(container: MedusaContainer, orderId: st
  * A refund "by due" is not money: it only lowers what the customer owes.
  */
 export async function movesSince(container: MedusaContainer, since: Date, until?: Date) {
-  const query = container.resolve(ContainerRegistrationKeys.QUERY)
   // both rewrite the order's metadata, so every order touched since then was updated since then
-  const { data } = await query.graph({ entity: "order", fields: ["id", "metadata"], filters: { updated_at: { $gte: since } } as any, pagination: { take: 5000 } })
+  const data = await readOrders(container, { fields: ["id", "metadata"], filters: { updated_at: { $gte: since } } })
   const blank = () => Object.fromEntries(COUNTER_PAYMENTS.map((p) => [p, 0])) as Record<string, number>
   const refunds = blank(), collected = blank()
   const inside = (at: string) => new Date(at).getTime() >= since.getTime() && (!until || new Date(at).getTime() < until.getTime())
@@ -541,13 +535,10 @@ export const refundsSince = async (container: MedusaContainer, since: Date) => (
 
 /** Everyone who owes the shop, biggest first, with the credit sales behind each amount (oldest first). */
 export async function listDues(container: MedusaContainer) {
-  const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const { data } = await query.graph({
-    entity: "order",
+  // ponytail: reads every order to find the credit sales; give credit its own table when this gets slow (it used to stop at 20,000 and drop the newest)
+  const data = await readOrders(container, {
     fields: ["id", "display_id", "created_at", "status", "metadata", "shipping_address.first_name", "shipping_address.last_name", "shipping_address.phone"],
-    filters: { status: { $ne: "canceled" } } as any,
-    // ponytail: reads every order to find the credit sales; fine to ~20,000 orders, then give credit its own table
-    pagination: { take: 20000, order: { created_at: "ASC" } },
+    filters: { status: { $ne: "canceled" } }, order: "ASC",
   })
   const by = new Map<string, { phone: string; name: string; owed: number; sales: { order_id: string; display_id: number; created_at: string; due: number; left: number; paid: any[] }[] }>()
   for (const o of data as any[]) {
@@ -590,14 +581,11 @@ export async function collectDue(container: MedusaContainer, input: { phone: str
  */
 export async function counterSummary(container: MedusaContainer) {
   const since = dhakaMidnight()
-  const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const { data } = await query.graph({
-    entity: "order",
+  // ponytail: reads the day's orders and filters in memory; filter in SQL when a day is thousands of orders
+  const data = await readOrders(container, {
     fields: ["id", "display_id", "created_at", "total", "status", "metadata", "shipping_address.first_name", "shipping_address.phone",
       "payment_collections.payments.amount", "payment_collections.payments.captured_at"],
-    filters: { created_at: { $gte: since }, status: { $ne: "canceled" } } as any,
-    // ponytail: reads the day's orders and filters in memory; fine up to ~1000 orders a day, then filter in SQL
-    pagination: { take: 1000, order: { created_at: "DESC" } },
+    filters: { created_at: { $gte: since }, status: { $ne: "canceled" } },
   })
   const sales = (data as any[]).filter(isCounterOrder)
   const paidOn = (o: any) => ((o.payment_collections || []) as any[]).flatMap((pc) => pc.payments || []).filter((p) => p.captured_at).reduce((s, p) => s + Number(p.amount), 0)
@@ -645,12 +633,9 @@ const RETURN_FIELDS = [
 async function offlineReceipt(container: MedusaContainer, code: string) {
   const receipt = code.trim().toUpperCase()
   if (!/^OFF-[0-9-]+$/.test(receipt)) return null
-  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
-    entity: "order", fields: ["id", "display_id", "metadata"], filters: { created_at: { $gte: dhakaMidnight(120) } } as any,
-    // ponytail: scans four months of orders for the offline receipt number; fine to a few thousand
-    pagination: { take: 10000, order: { created_at: "DESC" } },
-  })
-  const found = (data as any[]).find((o) => o.metadata?.kc_offline?.receipt === receipt)
+  // ponytail: scans four months of orders for the offline receipt number; give it its own column when that gets slow
+  const data = await readOrders(container, { fields: ["id", "display_id", "metadata"], filters: { created_at: { $gte: dhakaMidnight(120) } } })
+  const found = data.find((o) => o.metadata?.kc_offline?.receipt === receipt)
   if (!found) throw new MedusaError(MedusaError.Types.NOT_FOUND, `No sale has the offline receipt ${receipt}. If it was made today, it may not have been sent to the server yet.`)
   return found.display_id as number
 }

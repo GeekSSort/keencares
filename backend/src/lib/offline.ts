@@ -4,6 +4,7 @@ import { dhakaMidnight } from "./bd"
 import { CounterPayment, pricedVariants, sellAtCounter, setStock } from "./counter"
 import { store } from "./print"
 import { getTax } from "./tax"
+import { readOrders } from "./order-feed"
 
 /**
  * The offline till. The desktop app (desktop/) keeps a copy of the catalogue on the counter PC and, when the
@@ -41,12 +42,9 @@ export type OfflineSale = {
 
 /** The order an offline sale already became, if it was sent before. */
 async function alreadySynced(container: MedusaContainer, offlineId: string) {
-  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
-    entity: "order", fields: ["id", "display_id", "total", "metadata"], filters: { created_at: { $gte: dhakaMidnight(30) } } as any,
-    // ponytail: scans a month of orders for the sale's id; fine to a few thousand, then give it its own column
-    pagination: { take: 10000, order: { created_at: "DESC" } },
-  })
-  return (data as any[]).find((o) => o.metadata?.kc_offline?.id === offlineId)
+  // ponytail: scans a month of orders for the sale's id (all of them: a miss here would book the sale twice); give it its own column when that gets slow
+  const data = await readOrders(container, { fields: ["id", "display_id", "total", "metadata"], filters: { created_at: { $gte: dhakaMidnight(30) } } })
+  return data.find((o) => o.metadata?.kc_offline?.id === offlineId)
 }
 
 /**

@@ -1,19 +1,15 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { isCounterOrder } from "../../../../lib/counter"
 import { courierEnabled } from "../../../../lib/couriers"
 import { ORDER_FIELDS } from "../../../../lib/orders"
+import { readOrders } from "../../../../lib/order-feed"
 
 /** Orders waiting for a phone call / confirmation, and confirmed orders waiting for a courier. */
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
-  const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const since = new Date(Date.now() - 1000 * 60 * 60 * 24 * 30)
-  const { data } = await query.graph({
-    entity: "order",
-    fields: ORDER_FIELDS,
-    filters: { created_at: { $gte: since } } as any,
-    pagination: { take: 300, order: { created_at: "DESC" } },
-  })
+  // every order of the last 30 days, counter sales included: they are the bulk of the list and are filtered out below,
+  // so a fixed cap (it was 300) pushed the website orders still waiting for a call or a courier off the desk
+  const data = await readOrders(req.scope, { fields: ORDER_FIELDS, filters: { created_at: { $gte: since } } })
   // counter sales are finished at the till; they never need a call or a courier
   const rows = data.filter((o: any) => !isCounterOrder(o)).map((o: any) => ({
     id: o.id,

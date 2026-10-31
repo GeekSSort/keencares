@@ -1,10 +1,10 @@
 import { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { dhakaDay } from "./bd"
 import { isCounterOrder, listDues, movesSince, partsOf } from "./counter"
 import { countsAsSale, grossProfit, netProfit, ProfitLine, taxDue, writeOffLoss } from "./finance"
 import { costLookup, PROFIT_FIELDS, profitLine } from "./profit"
 import { kc } from "./reviews"
+import { readOrders } from "./order-feed"
 
 const r2 = (n: number) => Math.round(n * 100) / 100
 const cell = (v: unknown) => { const s = String(v ?? ""); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }
@@ -19,13 +19,10 @@ export async function monthReport(container: MedusaContainer, ym: string) {
   const [y, m] = ym.split("-").map(Number)
   const to = new Date(`${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, "0")}-01T00:00:00+06:00`)
   const days = { $gte: `${ym}-01`, $lte: `${ym}-31` }
-  const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const { data } = await query.graph({
-    entity: "order",
+  // ponytail: a month of orders added up in memory (all of them, however many)
+  const data = await readOrders(container, {
     fields: ["id", "created_at", "total", "tax_total", "status", "metadata", "payment_collections.payments.amount", "payment_collections.payments.captured_at", ...PROFIT_FIELDS],
-    filters: { created_at: { $gte: from, $lt: to } } as any,
-    // ponytail: a month of orders added up in memory; fine to a few thousand
-    pagination: { take: 10000, order: { created_at: "ASC" } },
+    filters: { created_at: { $gte: from, $lt: to } }, order: "ASC",
   })
   const orders = (data as any[]).filter(countsAsSale)
   const counter = orders.filter(isCounterOrder)

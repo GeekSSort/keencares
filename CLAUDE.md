@@ -94,6 +94,7 @@ Without keys, SMS and e-mail are **logged**, not sent. Look for `[sms:dev]`, `[e
   - `kc_highlights` (newline list), `kc_how_to_use`, `kc_ingredients`, `kc_warnings`
   - `kc_videos` [{url, title}], `kc_restricted` (blocks add-to-cart server-side)
 - **Bundles:** line items carry `metadata.kc_bundle_group/kc_bundle_id/kc_bundle_title` with custom `unit_price` + `compare_at_unit_price`. Middleware locks quantity changes, and removing one item removes the whole group.
+- **Reading a list of orders:** always `readOrders()` from `lib/order-feed.ts`, never `query.graph({ entity: "order", pagination: { take: 5000 } })`. A fixed `take` stops silently at the cap (the Dues list lost its newest credit sales, the CRM its oldest customers, the Order desk its older website orders once counter sales filled the first 300). `readOrders` pages through every match (1,000 at a time, ordered by `created_at` then `id`) and throws past 200,000 instead of returning part of the list; give it a date window in `filters` wherever a page only needs recent orders. `order-feed.unit.spec.ts` fails if a new bulk order read with a big `take` appears outside that file. Single-order lookups (by id, display id, phone) are fine as they are.
 - **Rate limits** are in-memory per IP (`lib/rate-limit.ts`). That's fine for the single-server setup; move to Redis if you ever scale out.
   - The IP comes from `clientIp()`: `X-Forwarded-For` is believed only when the peer is on a private address (Caddy, the storefront container, localhost). The storefront forwards the shopper's IP on non-GET `sdk.client.fetch` calls (`lib/config.ts`). Checked by `yarn test:unit`.
 - **Storefront data access** goes through server actions in `src/lib/data`. Revalidate with `revalidateTag(await getCacheTag("carts"), { expire: 0 })`. Cookies use `sameSite: "lax"`, which is required for the gateway round trip.
@@ -201,6 +202,7 @@ Without keys, SMS and e-mail are **logged**, not sent. Look for `[sms:dev]`, `[e
   - Tests that send SMS only run with `E2E_MOCKS=1`, so they can never text real numbers. Specs use page objects from `e2e/pages`; never put selectors in a spec.
   - Open bugs are tracked in `e2e/bugs/bugs.json` (→ `bug-log.xlsx`), and their tests are marked `knownBug("BUG-00X")`.
   - `node e2e/load/load.mjs` is a read-only load test; run it against `next build && next start`, not `next dev`.
+- **Money flows in CI:** `bash ci-local.sh money` builds a throwaway stack (Docker Postgres + Redis, mock gateways) and runs `e2e/tests/admin` (the till, returns, credit, books, month report). It is the `money-flows` job in `.github/workflows/ci.yml`, currently `continue-on-error: true` because it has not yet run on GitHub: after one green run delete that line, and a failing money flow will block the deploy (Deploy starts only when CI succeeds). Not in the default `ci-local.sh` run: it uses the dev compose database.
 - **Before pushing:** run tsc + eslint + `next build`, and look at changed UI at desktop width and at 390px.
 
 ## Deploy

@@ -4,6 +4,7 @@ import { countryPath, dhakaDay, normalizeBdPhone, SMS, storefrontUrl } from "./b
 import { cameBack, ContactHow, customerRows, lastContacts, openFollowUps, phoneOf, refillRows, REMINDED, stoppedPhones } from "./refills"
 import { kc } from "./reviews"
 import { sendSms } from "./sms"
+import { readOrders } from "./order-feed"
 
 /**
  * Admin > Reminders: who is about to run out of what, getting in touch with them, and whether they came back.
@@ -45,13 +46,11 @@ type Product = { id: string; title: string; handle: string; thumbnail: string | 
 
 async function load(container: MedusaContainer) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const [{ data: products }, { data: orders }, contacts, settings] = await Promise.all([
+  const [{ data: products }, orders, contacts, settings] = await Promise.all([
     query.graph({ entity: "product", fields: ["id", "title", "handle", "thumbnail", "status", "metadata"], pagination: { take: 5000 } }),
-    query.graph({
-      entity: "order",
+    // ponytail: reads every order into memory on each page load (it used to stop at the newest 10,000); a summary table when that gets slow
+    readOrders(container, {
       fields: ["id", "display_id", "created_at", "status", "total", "metadata", "shipping_address.first_name", "shipping_address.last_name", "shipping_address.phone", "items.product_id", "items.quantity"],
-      // ponytail: reads the newest 10,000 orders into memory on each page load; move to SQL when the shop passes that
-      pagination: { take: 10000, order: { created_at: "DESC" } },
     }),
     kc(container).listContacts({}, { order: { created_at: "DESC" }, take: 10000 }),
     getCrm(container),

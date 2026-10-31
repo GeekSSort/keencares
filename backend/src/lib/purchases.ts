@@ -4,6 +4,7 @@ import { dhakaDay, dhakaMidnight } from "./bd"
 import { costOf, LOW_STOCK, setCost, setExpiry, setPrice, setStock } from "./counter"
 import { averageCost, countsAsSale, purchaseTotal } from "./finance"
 import { kc } from "./reviews"
+import { readOrders } from "./order-feed"
 
 export type PurchaseInput = {
   supplier: string
@@ -147,12 +148,7 @@ export async function reorderList(container: MedusaContainer) {
     filters: { manage_inventory: true } as any,
     pagination: { take: 5000 },
   })
-  const { data: orders } = await query.graph({
-    entity: "order",
-    fields: ["id", "status", "metadata", "items.variant_id", "items.quantity"],
-    filters: { created_at: { $gte: dhakaMidnight(29) } } as any,
-    pagination: { take: 5000 },
-  })
+  const orders = await readOrders(container, { fields: ["id", "status", "metadata", "items.variant_id", "items.quantity"], filters: { created_at: { $gte: dhakaMidnight(29) } } })
   const sold = new Map<string, number>()
   for (const o of (orders as any[]).filter(countsAsSale)) for (const i of o.items || []) sold.set(i.variant_id, (sold.get(i.variant_id) || 0) + Number(i.quantity))
   // the newest purchase that carried each product

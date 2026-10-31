@@ -10,6 +10,7 @@ import { batchesLeft, daysToExpiry, EXPIRY_SOON_DAYS, validExpiry } from "./expi
 import { countsAsSale, grossProfit, netProfit, netSales, orderRates, ProfitLine } from "./finance"
 import { kc } from "./reviews"
 import { taxReport } from "./tax-report"
+import { readOrders } from "./order-feed"
 
 const DAYS = 30
 const CHART_DAYS = 14
@@ -22,14 +23,12 @@ const LOW = 5 // same "running low" line as the Counter sale tiles
  */
 export async function dashboard(container: MedusaContainer) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const { data } = await query.graph({
-    entity: "order",
+  // ponytail: reads a month of orders and adds them up in memory (all of them, however many); aggregate in SQL when that gets slow
+  const data = await readOrders(container, {
     fields: ["id", "created_at", "total", "status", "metadata", "items.product_title", "items.title", "items.quantity", "items.unit_price", "items.thumbnail",
       "items.id", "items.variant_id", "items.product_id", "items.total", "items.tax_total", "items.detail.return_requested_quantity", "items.detail.return_received_quantity",
       "payment_collections.payments.captured_at"],
-    filters: { created_at: { $gte: dhakaMidnight(DAYS - 1) } } as any,
-    // ponytail: reads a month of orders and adds them up in memory; fine to a few thousand orders a month, then aggregate in SQL
-    pagination: { take: 5000, order: { created_at: "DESC" } },
+    filters: { created_at: { $gte: dhakaMidnight(DAYS - 1) } },
   })
   // cancelled orders, refused calls and parcels the courier brought back are not sales
   const orders = (data as any[]).filter(countsAsSale)
