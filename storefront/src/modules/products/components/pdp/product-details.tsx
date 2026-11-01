@@ -59,6 +59,7 @@ export default async function ProductDetails({ product }: { product: HttpTypes.S
     [CODE, product.variants?.[0]?.sku],
   ]
   const blocks = [
+    { kind: "who", title: t("Who can use it", "কারা ব্যবহার করবেন"), body: m.kc_who, bg: "bg-white" },
     { kind: "use", title: t("How to use", "ব্যবহারের নিয়ম"), body: m.kc_how_to_use, bg: "bg-blk-lime" },
     { kind: "ingredients", title: t("Ingredients", "উপাদান"), body: m.kc_ingredients, bg: "bg-blk-paper" },
     { kind: "warnings", title: t("Warnings", "সতর্কতা"), body: m.kc_warnings, bg: "kc-light bg-amber-100" },
@@ -105,7 +106,7 @@ export default async function ProductDetails({ product }: { product: HttpTypes.S
       : []),
     ...blocks.map((b) => ({
       title: b.title,
-      icon: (b.kind === "use" ? "info" : b.kind === "ingredients" ? "pill" : "alert") as IconName,
+      icon: (b.kind === "who" ? "user" : b.kind === "use" ? "info" : b.kind === "ingredients" ? "pill" : "alert") as IconName,
       tint: b.kind === "use" ? "bg-blk-green text-white" : b.kind === "ingredients" ? "bg-blk-ink text-white" : "bg-blk-lime text-blk-ink",
       body: <div className="whitespace-pre-line">{b.body}</div>,
     })),

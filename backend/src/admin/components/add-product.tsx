@@ -1,14 +1,18 @@
-import { Button, Drawer, Input, Label, Select, Text, toast } from "@medusajs/ui"
+import { Button, Drawer, Input, Label, Select, Text, Textarea, toast } from "@medusajs/ui"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { uploadImage } from "../lib/blog"
 import { enterNext, Key } from "./kc"
 import { taka } from "../lib/kc"
+import PhotoStrip from "./photo-strip"
 import { ScanButton } from "./scan-button"
 import { T, useT } from "../lib/lang"
 import { sdk } from "../lib/sdk"
 
-const EMPTY = { title: "", price: "", cost: "", quantity: "", barcode: "", category_id: "", image: "", expiry: "" }
+const EMPTY = {
+  title: "", price: "", cost: "", quantity: "", barcode: "", category_id: "", expiry: "",
+  images: [] as string[], collection_id: "", mrp: "", description: "",
+}
 const num = (text: string) => (text === "" ? null : Number(text))
 
 /**
@@ -18,7 +22,7 @@ const num = (text: string) => (text === "" ? null : Number(text))
 export type Added = { product_id: string; variant_id: string; title: string; price: number; thumbnail: string | null }
 
 /**
- * `editId`: the same panel changes an existing product's name, photo, category and barcode instead of adding one.
+ * `editId`: the same panel changes an existing product's name, photos, category, brand, barcode, old price and text instead of adding one.
  * Its prices, quantity and expiry are not shown then: those are edited in the Inventory row itself.
  */
 export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null }: { open: boolean; onClose: () => void; onAdded: (p: Added) => void; barcode?: string; editId?: string | null }) {
@@ -30,10 +34,10 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
   const editing = !!editId
   const current = useQuery({
     queryKey: ["kc-product-edit", editId],
-    queryFn: () => sdk.client.fetch<{ title: string; image: string | null; category_id: string | null; barcode: string | null }>(`/admin/kc/products/${editId}`),
+    queryFn: () => sdk.client.fetch<{ title: string; images: string[]; category_id: string | null; collection_id: string | null; barcode: string | null; description: string; mrp: number | null; }>(`/admin/kc/products/${editId}`),
     enabled: open && editing, staleTime: 0, gcTime: 0,
   })
-  useEffect(() => { if (open && editing && current.data) setF({ ...EMPTY, title: current.data.title, image: current.data.image || "", category_id: current.data.category_id || "", barcode: current.data.barcode || "" }) }, [current.data, open, editing])
+  useEffect(() => { if (open && editing && current.data) { const c = current.data; setF({ ...EMPTY, title: c.title, images: c.images, category_id: c.category_id || "", collection_id: c.collection_id || "", barcode: c.barcode || "", mrp: c.mrp ? String(c.mrp) : "", description: c.description }) } }, [current.data, open, editing])
   // a scan from the serial scanner while this panel is open lands in the barcode box (see lib/scanner.ts)
   useEffect(() => {
     if (!open) return
@@ -54,7 +58,7 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
   // while editing, the product's own barcode is of course already "taken": by itself
   const owner = known.data?.exact && !(editing && code === (current.data?.barcode || "")) ? known.data.items[0]?.title : null
   const cats = useQuery({ queryKey: ["kc-counter-cats"], queryFn: () => sdk.admin.productCategory.list({ limit: 100, fields: "id,name,rank,parent_category_id" } as any), enabled: open })
-  const price = num(f.price), cost = num(f.cost), quantity = num(f.quantity)
+  const price = num(f.price), cost = num(f.cost), quantity = num(f.quantity), mrp = num(f.mrp)
   const shortCode = t("A barcode has at least 4 characters", "বারকোড কমপক্ষে 4 অক্ষরের হয়")
   const taken = t("This barcode already belongs to a product", "এই বারকোড আগে থেকেই একটি পণ্যের")
   const problem = f.title.trim().length < 2 ? t("Type the product's name", "পণ্যের নাম লিখুন")
@@ -66,27 +70,37 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
     : owner ? taken
     : ""
   const gain = price !== null && cost !== null ? price - cost : null
+  // what the add and the edit form send alike: photos (the first is the main one), brand, old price and the text
+  const body = {
+    images: f.images.length ? f.images : null, collection_id: f.collection_id || null, mrp: mrp && mrp > 0 && (editing || (price !== null && mrp > price)) ? mrp : null,
+    description: f.description.trim() || null,
+  }
   const save = useMutation({
     mutationFn: (again: boolean) => (editing
-      ? sdk.client.fetch<{ product_id: string; title: string }>(`/admin/kc/products/${editId}`, { method: "POST", body: { title: f.title.trim(), barcode: f.barcode.trim() || null, category_id: f.category_id || null, image: f.image || null } }).then((r) => ({ ...r, variant_id: "" }))
-      : sdk.client.fetch<{ product_id: string; variant_id: string; title: string }>("/admin/kc/products", { method: "POST", body: {
-        title: f.title.trim(), price, cost, quantity, barcode: f.barcode.trim() || null, category_id: f.category_id || null, image: f.image || null, expiry: f.expiry || null,
-      } })).then((r) => ({ again, r })),
+      ? sdk.client.fetch<{ product_id: string; variant_id: string; title: string }>(`/admin/kc/products/${editId}`, { method: "POST", body: { title: f.title.trim(), barcode: f.barcode.trim() || null, category_id: f.category_id || null, ...body } }).then((r) => ({ again, r }))
+      : sdk.client.fetch<{ product_id: string; variant_id: string; title: string; organised?: string[] }>("/admin/kc/products", { method: "POST", body: {
+        title: f.title.trim(), price, cost, quantity, barcode: f.barcode.trim() || null, category_id: f.category_id || null, expiry: f.expiry || null, ...body,
+      } }).then((r) => ({ again, r }))),
     onSuccess: ({ again, r }) => {
       if (editing) toast.success(t("Product changed", "পণ্য বদলানো হয়েছে"), { description: f.title.trim() })
-      else toast.success(t("Product added", "পণ্য যোগ হয়েছে"), { description: t(`${f.title.trim()} is now on the website and at the till.`, `${f.title.trim()} এখন ওয়েবসাইটে ও কাউন্টারে আছে।`) })
-      onAdded({ ...r, price: price ?? 0, thumbnail: f.image || null })
+      else toast.success(t("Product added", "পণ্য যোগ হয়েছে"), { description: t(`${f.title.trim()} is now on the website and at the till.`, `${f.title.trim()} এখন ওয়েবসাইটে ও কাউন্টারে আছে।`) + ((r as any).organised?.length ? " " + t(`Organised from the description: ${(r as any).organised.join(", ")}.`, `বিবরণ থেকে সাজানো হয়েছে: ${(r as any).organised.join(", ")}।`) : "") })
+      onAdded({ ...r, price: price ?? 0, thumbnail: f.images[0] || null })
       // "Save and add another" keeps the drawer open, and the category, for a whole delivery of new products
-      if (again) setF({ ...EMPTY, category_id: f.category_id }); else onClose()
+      if (again) setF({ ...EMPTY, category_id: f.category_id, collection_id: f.collection_id }); else onClose()
     },
     onError: (e: any) => toast.error(t("Product not added", "পণ্য সেভ হয়নি"), { description: e.message }),
   })
-  const photo = async (file?: File) => {
-    if (!file) return
+  // several photos at once; the first one is the main photo
+  const addPhotos = async (files: File[]) => {
+    if (!files.length) return
     setUploading(true)
-    try { const url = await uploadImage(file); setF((x) => ({ ...x, image: url })) } catch (e: any) { toast.error(t("Photo not uploaded", "ছবি আপলোড হয়নি"), { description: e.message }) } finally { setUploading(false) }
+    try {
+      const urls: string[] = []
+      for (const file of files) urls.push(await uploadImage(file))
+      setF((x) => ({ ...x, images: [...x.images, ...urls].slice(0, 6) }))
+    } catch (e: any) { toast.error(t("Photo not uploaded", "ছবি আপলোড হয়নি"), { description: e.message }) } finally { setUploading(false) }
   }
-
+  const brands = useQuery({ queryKey: ["kc-brands"], queryFn: () => sdk.admin.productCollection.list({ limit: 100 } as any), enabled: open })
   return (
     <Drawer open={open} onOpenChange={(o) => { if (!o) onClose() }}>
       <Drawer.Content>
@@ -103,11 +117,8 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
             {owner && <Text size="xsmall" className="text-ui-fg-error">{t(`Already in the shop: ${owner}. Find it on the Inventory page instead.`, `দোকানে আগে থেকেই আছে: ${owner}। স্টক পাতায় খুঁজে নিন।`)}</Text>}
           </div>
           <div className="space-y-1"><Label htmlFor="ap-title" size="small"><T en="Name" bn="নাম" /></Label><Input id="ap-title" autoFocus={!!barcode} maxLength={200} placeholder="Vitamin C 1000 mg, 100 tablets" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></div>
+          <PhotoStrip photos={f.images} busy={uploading} onAdd={addPhotos} onChange={(images) => setF({ ...f, images })} />
           <div className="flex items-center gap-3">
-            <label className="flex h-20 w-20 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-xl bg-ui-bg-subtle shadow-borders-base hover:bg-ui-bg-subtle-hover">
-              {f.image ? <img src={f.image} alt="" className="h-full w-full object-contain" /> : <Text size="xsmall" className="px-1 text-center text-ui-fg-muted">{uploading ? t("Uploading", "আপলোড হচ্ছে") : t("Add photo", "ছবি দিন")}</Text>}
-              <input type="file" accept="image/*" className="sr-only" aria-label={t("Product photo", "পণ্যের ছবি")} onChange={(e) => photo(e.target.files?.[0])} />
-            </label>
             <div className="flex-1 space-y-1">
               <Label htmlFor="ap-cat" size="small"><T en="Category" bn="ক্যাটাগরি" /></Label>
               <Select value={f.category_id} onValueChange={(category_id) => setF({ ...f, category_id })}>
@@ -115,6 +126,13 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
                 <Select.Content>{((cats.data?.product_categories || []) as any[]).filter((c) => !c.parent_category_id).map((c) => <Select.Item key={c.id} value={c.id}>{c.name}</Select.Item>)}</Select.Content>
               </Select>
             </div>
+            <div className="flex-1 space-y-1">
+                <Label htmlFor="ap-brand" size="small"><T en="Brand (optional)" bn="ব্র্যান্ড (চাইলে)" /></Label>
+                <Select value={f.collection_id} onValueChange={(collection_id) => setF({ ...f, collection_id })}>
+                  <Select.Trigger id="ap-brand"><Select.Value placeholder={t("Choose", "বেছে নিন")} /></Select.Trigger>
+                  <Select.Content>{((brands.data?.collections || []) as any[]).map((c) => <Select.Item key={c.id} value={c.id}>{c.title}</Select.Item>)}</Select.Content>
+                </Select>
+              </div>
           </div>
           {!editing && (<>
           <div className="grid grid-cols-3 gap-3">
@@ -125,10 +143,18 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
           {gain !== null && price !== null && price > 0 && (
             <Text size="small" className={`tabular-nums ${gain < 0 ? "text-ui-fg-error" : "text-ui-fg-subtle"}`}>{gain < 0 ? t(`Costs ${taka(-gain)} more than it sells for`, `বিক্রি দামের চেয়ে কেনা দাম ${taka(-gain)} বেশি`) : t(`${taka(gain)} profit on each (${Math.round((gain / price) * 100)}%)`, `প্রতিটিতে লাভ ${taka(gain)} (${Math.round((gain / price) * 100)}%)`)}</Text>
           )}
-          <div className="space-y-1"><Label htmlFor="ap-expiry" size="small"><T en="Expiry month on the pack (optional)" bn="প্যাকেটে লেখা মেয়াদের মাস (চাইলে)" /></Label><Input id="ap-expiry" type="month" className="w-48" value={f.expiry} onChange={(e) => setF({ ...f, expiry: e.target.value })} /></div>
-          <Text size="xsmall" className="text-ui-fg-muted"><T en="Only the name and selling price are needed. Leave the quantity empty and the product sells without a limit until you count it." bn="শুধু নাম আর বিক্রি দাম লাগবে। পরিমাণ খালি রাখলে গোনার আগ পর্যন্ত পণ্যটি যত খুশি বিক্রি হবে।" /></Text>
           </>)}
-          {editing && <Text size="xsmall" className="text-ui-fg-muted"><T en="Prices, quantity and expiry are changed in the product's row on the Inventory page." bn="দাম, পরিমাণ ও মেয়াদ স্টক পাতায় পণ্যের সারিতে বদলানো যায়।" /></Text>}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1"><Label htmlFor="ap-mrp" size="small"><T en="Old price (৳, crossed out)" bn="আগের দাম (৳, কাটা)" /></Label><Input id="ap-mrp" type="number" min={1} step={1} inputMode="numeric" className="tabular-nums" placeholder={t("Optional", "চাইলে")} value={f.mrp} onChange={(e) => setF({ ...f, mrp: e.target.value })} /></div>
+            {!editing && <div className="space-y-1"><Label htmlFor="ap-expiry" size="small"><T en="Expiry month (optional)" bn="মেয়াদের মাস (চাইলে)" /></Label><Input id="ap-expiry" type="month" value={f.expiry} onChange={(e) => setF({ ...f, expiry: e.target.value })} /></div>}
+          </div>
+          {mrp !== null && price !== null && mrp <= price && <Text size="xsmall" className="text-ui-fg-error"><T en="The old price must be higher than the selling price, or it is left out." bn="আগের দাম বিক্রি দামের চেয়ে বেশি হতে হবে, না হলে বাদ যাবে।" /></Text>}
+          <div className="space-y-1">
+            <Label htmlFor="ap-about" size="small"><T en="Description (optional)" bn="বিবরণ (চাইলে)" /></Label>
+            <Textarea id="ap-about" rows={5} maxLength={20000} placeholder={t("Paste the text from the pack or the supplier. Benefits, how to use and warnings are sorted into their own parts of the product page for you.", "প্যাকেট বা সরবরাহকারীর লেখা পেস্ট করুন। সুবিধা, ব্যবহারের নিয়ম ও সতর্কতা পণ্যের পাতায় নিজে থেকে আলাদা অংশে বসবে।")} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+          </div>
+          {!editing && <Text size="xsmall" className="text-ui-fg-muted"><T en="Only the name and selling price are needed. Leave the quantity empty and the product sells without a limit until you count it." bn="শুধু নাম আর বিক্রি দাম লাগবে। পরিমাণ খালি রাখলে গোনার আগ পর্যন্ত পণ্যটি যত খুশি বিক্রি হবে।" /></Text>}
+          {editing && <Text size="xsmall" className="text-ui-fg-muted"><T en="Prices, quantity and expiry are changed in the product's row on the Inventory page. Photos, brand, old price and description are changed here." bn="দাম, পরিমাণ ও মেয়াদ স্টক পাতায় পণ্যের সারিতে বদলানো যায়। ছবি, ব্র্যান্ড, আগের দাম ও বিবরণ এখানে বদলানো যায়।" /></Text>}
         </Drawer.Body>
         <Drawer.Footer>
           {problem && (f.title || f.price) ? <Text size="xsmall" className="mr-auto text-ui-fg-error">{problem}</Text> : null}
