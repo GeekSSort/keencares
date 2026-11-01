@@ -1,6 +1,7 @@
 import { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { tidyDescription } from "../lib/description-tidy"
+import { alreadySeeded, markSeeded } from "../lib/seed-marks"
 
 /**
  * Tidies every product description and moves what is already written into the product page's sections
@@ -11,12 +12,16 @@ import { tidyDescription } from "../lib/description-tidy"
  *   APPLY=1 yarn tidy-descriptions      # write
  *
  * Fields the owner has already filled are never overwritten. Keep a dump of the database before the real run.
+ * `ONCE=<step name>` (with APPLY=1) is how a deploy runs it: it does its work once per database and records the name, so it is not
+ * run again over descriptions the owner has edited since (see lib/seed-marks.ts).
  */
 export default async function tidyDescriptions({ container }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const products = container.resolve(Modules.PRODUCT)
   const apply = process.env.APPLY === "1"
+  const once = process.env.ONCE
+  if (once && (await alreadySeeded(container, once))) return logger.info(`Descriptions: ${once} already done, nothing to do`)
 
   const { data } = await query.graph({ entity: "product", fields: ["id", "handle", "title", "description", "metadata"], pagination: { take: 5000 } })
   const n = { seen: 0, changed: 0, highlights: 0, how: 0, ingredients: 0, warnings: 0, who: 0, faq: 0, written: 0 }
@@ -49,5 +54,6 @@ export default async function tidyDescriptions({ container }: ExecArgs) {
       n.written++
     }
   }
+  if (apply && once) await markSeeded(container, once)
   logger.info(`${apply ? "APPLIED" : "DRY RUN (nothing written; APPLY=1 writes)"}: ${JSON.stringify(n)}`)
 }
