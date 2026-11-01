@@ -7,7 +7,7 @@ import PostCard, { PostRow, formatDate, minutesLabel, tagColour } from "@modules
 import Share from "@modules/blog/components/share"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Metadata } from "next"
-import Image from "next/image"
+import CoverImage from "@modules/blog/components/cover-image"
 import { notFound } from "next/navigation"
 
 type Props = { params: Promise<{ slug: string; countryCode: string }> }
@@ -85,7 +85,7 @@ export default async function BlogPostPage(props: Props) {
             ))}
           </div>
         )}
-        <h1 className={`${bn ? "kc-shout kc-bn" : "kc-shout"} mt-3 max-w-5xl text-[36px] small:mt-5 small:text-[96px] motion-safe:animate-kc-fade-up`}>
+        <h1 className={`${bn ? "kc-shout kc-bn" : "kc-shout"} mt-3 max-w-5xl text-[32px] small:mt-5 small:text-[56px] motion-safe:animate-kc-fade-up`}>
           {post.title}
         </h1>
         {post.excerpt && <p className="mt-3 max-w-3xl text-[16px] leading-[1.5] small:mt-5 small:text-[24px] small:font-medium small:leading-relaxed text-blk-ink/75">{post.excerpt}</p>}
@@ -98,8 +98,8 @@ export default async function BlogPostPage(props: Props) {
 
       {post.cover_image && (
         <div className="content-container mt-5 small:mt-10">
-          <div className="relative aspect-[16/10] overflow-hidden rounded-2xl small:aspect-[16/8] small:rounded-[32px] small:border-2 small:border-blk-ink">
-            <Image src={post.cover_image} alt="" fill priority sizes="(max-width: 1440px) 100vw, 1440px" className="object-cover" />
+          <div className="group relative aspect-[16/10] overflow-hidden rounded-2xl small:aspect-[16/8] small:rounded-[32px] small:border-2 small:border-blk-ink">
+            <CoverImage src={post.cover_image} eager sizes="(max-width: 1440px) 100vw, 1440px" className="absolute inset-0" />
           </div>
         </div>
       )}

@@ -200,6 +200,7 @@ Without keys, SMS and e-mail are **logged**, not sent. Look for `[sms:dev]`, `[e
   - bottom `TabBar` (hidden on product pages, which have their own buy bar) and the hide-on-scroll header (`--kc-head` CSS var for sticky offsets)
   - bottom sheets, tap press states, `env(safe-area-inset-bottom)`
   - check 390px width and avoid horizontal overflow (`min-w-0` / `minmax(0,1fr)` on grid children)
+- **Blog covers** come in every shape, so they use `modules/blog/components/cover-image.tsx`: the whole picture contained over a blurred copy of itself, never `object-cover` (it cut text out of posters). The list shows the eight tags most posts share, and a card shows two.
 - **Copy:** plain English with Bangla where it helps. SMS texts are Bangla and short (70-char segments).
 
 ## Code layout rules (checked by `lib/__tests__/layering.unit.spec.ts`)

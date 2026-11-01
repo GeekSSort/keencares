@@ -31,7 +31,11 @@ export default async function BlogIndex(props: { searchParams: Promise<{ tag?: s
     listBlogPosts({ tag, limit: PAGE, offset: (pageNum - 1) * PAGE }),
     listBlogPosts({ limit: 50 }),
   ])
-  const tags = Array.from(new Set(recent.flatMap((p) => p.tags ?? []))).slice(0, 16)
+  // the eight topics most posts share (a tag used once is no topic); the open one is always shown
+  const counts = new Map<string, number>()
+  for (const p of recent) for (const t of new Set(p.tags ?? [])) counts.set(t, (counts.get(t) ?? 0) + 1)
+  const tags = [...counts].filter(([, n]) => n > 1).sort((a, z) => z[1] - a[1]).slice(0, 8).map(([t]) => t)
+  if (tag && !tags.includes(tag)) tags.unshift(tag)
   const [featured, ...rest] = !tag && pageNum === 1 ? posts : [null, ...posts]
   const pages = Math.ceil(count / PAGE)
 
@@ -60,14 +64,14 @@ export default async function BlogIndex(props: { searchParams: Promise<{ tag?: s
         )}
       </div>
       <section className="hidden border-b-2 border-blk-ink bg-blk-green text-white small:block">
-        <div className="content-container pb-10 pt-4 small:py-16">
+        <div className="content-container pb-10 pt-4 small:py-12">
           {/* not an <h1>: the phone title above is the page's one <h1>; this is the same title for wide screens */}
-          <p role="heading" aria-level={1} className="kc-shout text-[80px] small:text-[160px]">{tr("Blog", "ব্লগ")}</p>
+          <p role="heading" aria-level={1} className="kc-shout text-[80px] small:text-[120px]">{tr("Blog", "ব্লগ")}</p>
           <p className="mt-3 max-w-xl text-[16px] small:text-[20px] font-medium text-white">
             {tr("Guides on supplements, skincare, baby care and everyday health, written by the KeenCares team.", "সাপ্লিমেন্ট, স্কিন কেয়ার, বেবি কেয়ার ও প্রতিদিনের স্বাস্থ্য নিয়ে KeenCares টিমের লেখা।")}
           </p>
           {tags.length > 0 && (
-            <nav aria-label={tr("Topics", "বিষয়")} className="mt-8 flex flex-wrap gap-2">
+            <nav aria-label={tr("Topics", "বিষয়")} className="mt-6 flex flex-wrap gap-2">
               <LocalizedClientLink
                 href={href()}
                 className={`inline-flex h-10 items-center rounded-full border-2 px-4 text-[14px] font-bold transition-transform hover:-translate-y-0.5 ${

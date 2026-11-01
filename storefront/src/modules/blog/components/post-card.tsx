@@ -1,6 +1,6 @@
 import { BlogPost } from "@lib/data/blog"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import Image from "next/image"
+import CoverImage from "./cover-image"
 
 // Each tag gets a stable colour from the brand blocks
 const TAG_COLOURS = ["#BDEB3B", "#F3F6F1", "#FFFFFF"]
@@ -17,9 +17,9 @@ export const minutesLabel = (m: number, lang: "en" | "bn") =>
 export function PostRow({ post }: { post: BlogPost }) {
   return (
     <LocalizedClientLink href={`/blog/${post.slug}`} className="flex items-center gap-3.5 px-4 py-3 transition-colors active:bg-blk-paper" lang={post.lang}>
-      <span className="relative h-[76px] w-[76px] shrink-0 overflow-hidden rounded-xl bg-blk-paper">
+      <span className="relative h-[76px] w-[76px] shrink-0 overflow-hidden rounded-xl">
         {post.cover_image ? (
-          <Image src={post.cover_image} alt="" fill sizes="76px" className="object-cover" />
+          <CoverImage src={post.cover_image} sizes="76px" className="relative h-full w-full" />
         ) : (
           <span className="absolute inset-0 flex items-center justify-center bg-blk-green text-[12px] font-bold text-white">keencares</span>
         )}
@@ -43,12 +43,11 @@ export default function PostCard({ post, size = "md" }: { post: BlogPost; size?:
     >
       <div className={`relative aspect-[16/10] overflow-hidden rounded-2xl small:rounded-[28px] border-2 border-blk-ink bg-blk-paper transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-[6px_6px_0_rgb(var(--kc-shadow))] ${big ? "small:col-span-7" : ""}`}>
         {post.cover_image ? (
-          <Image
+          <CoverImage
             src={post.cover_image}
-            alt=""
-            fill
             sizes={big ? "(max-width: 1024px) 100vw, 60vw" : "(max-width: 1024px) 100vw, 33vw"}
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+            eager={big}
+            className="absolute inset-0"
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center bg-blk-green">
@@ -59,14 +58,14 @@ export default function PostCard({ post, size = "md" }: { post: BlogPost; size?:
       <div className={big ? "-mt-2 small:col-span-5 small:mt-0" : "flex flex-1 flex-col pt-4"}>
         {(!!post.tags?.length || !big) && (
           <div className={`mb-2 flex gap-1.5 ${big ? "flex-wrap" : "h-[26px] overflow-hidden"}`}>
-            {(post.tags || []).slice(0, 3).map((t) => (
-              <span key={t} className="kc-light shrink-0 rounded-full border-2 border-blk-ink px-2.5 py-0.5 text-[12px] font-bold" style={{ background: tagColour(t) }}>
+            {(post.tags || []).slice(0, 2).map((t) => (
+              <span key={t} className="kc-light min-w-0 max-w-[12rem] truncate rounded-full border-2 border-blk-ink px-2.5 py-0.5 text-[12px] font-bold" style={{ background: tagColour(t) }}>
                 {t}
               </span>
             ))}
           </div>
         )}
-        <h3 className={`${post.lang === "bn" ? "kc-shout kc-bn" : "kc-shout"} ${big ? "text-[36px] small:text-[56px]" : "line-clamp-2 min-h-[2lh] text-[28px] small:text-[36px]"} text-blk-ink group-hover:underline decoration-4 underline-offset-4`}>
+        <h3 className={`${post.lang === "bn" ? "kc-shout kc-bn" : "kc-shout"} ${big ? "text-[32px] small:text-[44px]" : "line-clamp-3 min-h-[3lh] text-[24px] small:text-[28px]"} text-blk-ink group-hover:underline decoration-4 underline-offset-4`}>
           {post.title}
         </h3>
         {(post.excerpt || !big) && <p className={`mt-2 text-blk-ink/70 ${big ? "text-[16px]" : "line-clamp-2 min-h-[2lh] text-[16px]"}`}>{post.excerpt}</p>}
