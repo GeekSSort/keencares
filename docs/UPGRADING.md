@@ -23,8 +23,9 @@ weeks; you do not need each one. Never upgrade during a busy week, and never on 
 6. Run the full suite (`bash e2e/run.sh`), then merge and deploy. The deploy keeps the previous images and goes
    back to them if the new one does not start.
 
-## 2.22.1 compatibility and rollback
-- Medusa packages, icons and UI preset are pinned to `2.22.1`; `@medusajs/ui` is `4.2.8`, matching the dashboard.
+## 2.22.2 compatibility and rollback
+- Medusa packages, icons and UI preset are pinned to `2.22.2`; `@medusajs/ui` is `4.2.9`, matching the dashboard.
+- 2.22.2 disables a payment provider whose keys are no longer in the config (it stays in the table, `is_enabled = false`), and a region cannot take a disabled one: `sync-settings` lists only enabled providers for that reason.
 - Node.js must be `22.22.0` or newer. Docker and CI use Node 22; ensure existing hosts meet the minimum before upgrading.
 - Keep the original database and a dump. Run migrations and test orders on a separate restored database, selected
   through the local `DATABASE_URL`. No live database or deployment is part of local verification.

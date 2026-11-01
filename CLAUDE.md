@@ -17,7 +17,7 @@ Context for AI coding assistants (and new developers) working in this repo. Read
 ## Stack (pinned on purpose — see "Version rules")
 | Part | Version |
 |---|---|
-| backend | **Medusa 2.22.1** (Node 22.22.0+), admin at `/app` |
+| backend | **Medusa 2.22.2** (Node 22.22.0+), admin at `/app` |
 | storefront | **Next.js 16.3** (App Router, Turbopack, `output: "standalone"`), **React 19.3** |
 | Styling | **Tailwind 3.4** + Medusa UI preset |
 | TypeScript | 5.9 |

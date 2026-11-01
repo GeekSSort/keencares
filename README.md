@@ -837,7 +837,7 @@ Restore into an **empty** database, i.e. on a fresh server or after `docker comp
 |---|---|---|
 | Next.js | 16.3 | `proxy.ts` replaces `middleware.ts` |
 | React | 19.3 | |
-| Medusa | 2.22.1 | backend, admin and JS SDK; UI 4.2.8 |
+| Medusa | 2.22.2 | backend, admin and JS SDK; UI 4.2.9 |
 | Tailwind CSS | 3.4 | Medusa UI's preset doesn't support Tailwind 4 yet |
 | TypeScript | 5.9 | |
 | ESLint | 9.39 | `eslint-config-next` 16 doesn't support ESLint 10 yet |
