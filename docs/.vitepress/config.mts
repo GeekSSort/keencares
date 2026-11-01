@@ -21,13 +21,17 @@ export default withMermaid(defineConfig({
     logo: { light: "/logo.svg", dark: "/logo-dark.svg", alt: "KeenCares" },
     siteTitle: false,
     nav: [
+      { text: "Start here", link: "/start" },
       { text: "Contents", link: "/solution/" },
       { text: "Case study", link: "/case-study" },
       { text: "Screenshots", link: "/screenshots" },
       { text: "Set up and run", link: "/guide/run-locally" },
       { text: "Developers", link: "/guide/architecture" },
+      // a static page from docs/public/api (built by docs/mobile-api/build.py), so it opens as its own page
+      { text: "API reference", link: "/api/index.html", target: "_blank" },
     ],
     sidebar: [
+      { text: "Start here", link: "/start" },
       { text: "Contents", link: "/solution/" },
       {
         text: "What the shop does",
@@ -46,6 +50,7 @@ export default withMermaid(defineConfig({
       },
       { text: "Case study", link: "/case-study" },
       { text: "Screenshots", link: "/screenshots" },
+      { text: "API reference (apps)", link: "/api/index.html", target: "_blank" },
       {
         text: "Set up and run",
         items: pick("run-locally", "operations", "settings", "integrations", "contabo", "backups", "customising", "troubleshooting"),
