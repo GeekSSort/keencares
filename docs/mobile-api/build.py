@@ -375,4 +375,10 @@ ol li,ul li{{margin:4px 0}}@media(max-width:820px){{.wrap{{grid-template-columns
 <section id="standard"><h2>Shopping API (Medusa's own)</h2><p class="muted">These are Medusa's standard endpoints, used by the web shop too. Full details: Medusa Store API documentation. All need the publishable key.</p><div class="card"><table><tbody>{std}</tbody></table></div></section>
 </main></div></body></html>"""
 open(os.path.join(OUT, "index.html"), "w", encoding="utf8").write(page)
+# the manual site (VitePress, behind its login) serves docs/public as it is: the same two files go there, at /api/
+import shutil
+public = os.path.join(os.path.dirname(os.path.abspath(OUT)), "public", "api")
+if os.path.isdir(os.path.dirname(public)):
+    os.makedirs(public, exist_ok=True)
+    for name in ("index.html", "openapi.json"): shutil.copy(os.path.join(OUT, name), os.path.join(public, name))
 print("custom endpoints:", len(E), "| standard listed:", len(STD), "| openapi paths:", len(paths))
