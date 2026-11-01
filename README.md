@@ -693,6 +693,43 @@ The first run takes about 10 minutes. It:
 - [ ] Turn on daily backups (section 10) and take a Contabo **snapshot**.
 - [ ] Move the `@` and `www` DNS records from Shopify to the VPS.
 
+### 🌐 This shop's live setup (shared VPS, domains and HTTPS)
+
+The live shop runs on one Contabo VPS (`13.140.141.131`) that **also hosts other apps**, so it sits behind the server's shared **Traefik** (automatic HTTPS) instead of its own Caddy. `docker-compose.traefik.yml` adds that routing on top of `docker-compose.yml` (same containers and data). The steps and the way back are in `deploy/DOMAIN.md`.
+
+| Name | What | Address on the IP (fallback) |
+|---|---|---|
+| `new.keencares.com` (later `keencares.com`) | the shop | `http://13.140.141.131:3040` |
+| `admin.keencares.com` | shortcut: opens the admin login | |
+| `api.keencares.com` | the API, the admin at `/app/login`, API documentation (Swagger) at `/docs` | `http://13.140.141.131:4040` |
+| `docs.keencares.com` | this manual (one login: `DOCS_USER` / `DOCS_PASSWORD`) | `http://13.140.141.131:5040` |
+
+**DNS (Hostinger):** one A record each for `new`, `admin`, `api` and `docs`, all pointing to `13.140.141.131`. While the old Shopify store is live, leave `@`, `www` and the MX (email) records alone.
+
+**Server settings** (`/opt/apps/keencares/.env`; `deploy/DOMAIN.md` has a ready command that backs it up first):
+
+```bash
+COMPOSE_FILE=docker-compose.yml:docker-compose.traefik.yml
+PROXY_SERVICE=                       # empty: Caddy is not started, Traefik owns ports 80 and 443
+SHOP_DOMAIN=new.keencares.com        # keencares.com on launch day
+API_DOMAIN=api.keencares.com
+ADMIN_DOMAIN=admin.keencares.com
+DOCS_DOMAIN=docs.keencares.com
+```
+
+Then run the **Deploy** workflow (GitHub, Actions, Deploy, Run workflow). The shop is rebuilt for the new addresses, and Traefik gets the Let's Encrypt certificates by itself (the resolver `customdomains`, HTTP challenge).
+
+**Launch day, when the shop moves from Shopify to the new server:**
+1. Test on `new.keencares.com`: register a customer, place a cash-on-delivery order, sign in to the admin.
+2. In `.env` set `SHOP_DOMAIN=keencares.com` and `SHOP_WWW_DOMAIN=www.keencares.com`, then run Deploy.
+3. In Hostinger point `@` to `13.140.141.131`, and `www` to `keencares.com` (a CNAME) or to the IP. Keep the Shopify store until a real order has worked.
+4. In bKash, SSLCommerz and Steadfast set the return and webhook addresses to `https://api.keencares.com/...`.
+
+**Good to know:**
+- The server shares 8 GB of memory with the other apps. If it has no swap, run the swap command from `deploy/DOMAIN.md` once; without it the server can run out of memory and kill processes.
+- To get the admin password back: `docker compose exec -T -e ADMIN_EMAIL='admin@keencares.com' -e NEW_PASSWORD='a-long-one' backend npx medusa exec ./src/scripts/reset-password.js` on the server.
+- Customers sign in with an **email and password**. The mobile-number and SMS-code sign-in is switched off until an SMS provider is set up (`PHONE_LOGIN=1`).
+
 ---
 
 <a id="backups"></a>
@@ -706,6 +743,13 @@ git pull
 bash deploy/deploy.sh
 ```
 Database changes are applied automatically when the backend starts.
+
+### 🔀 How a change goes live (GitHub)
+1. A change is made on a branch and a **pull request** is opened.
+2. GitHub checks it (backend, storefront, deploy files): about 2 minutes.
+3. **Merging to `main` deploys straight to the server** (10 to 20 minutes). It rolls back by itself if the shop does not start, after saving a database copy.
+4. The slow `money-flows` test runs only when started by hand (Actions, CI, Run workflow).
+5. A change that touches no running code (text, docs) can skip all of this by putting `[skip ci]` in the commit message; nothing is checked or deployed then.
 
 ### 🗓 Daily backups
 ```bash
@@ -774,6 +818,9 @@ Restore into an **empty** database, i.e. on a fresh server or after `docker comp
 | Courier buttons greyed out | Steadfast / Pathao keys missing in `.env` |
 | HTTPS certificate error | DNS must point to the VPS *before* the first deploy. Check with `docker compose logs caddy` |
 | VPS build runs out of memory | `setup-vps.sh` adds 2 GB swap; on a very small VPS run `docker compose build storefront` on its own |
+| A new address shows "Your connection is not private" | The server is not routing that name yet, or the first certificate is still being issued. Check the `.env` lines in section 9 and that the Deploy workflow ran after changing them; the certificate arrives a minute or two later |
+| `Cannot GET /` on the API address | Normal: use `/app/login` for the admin and `/docs` for the API documentation (on the domain the bare `api.` address shows the documentation) |
+| The server kills processes / apps vanish | It ran out of memory: add swap (section 9), and check `free -h` and `docker stats` |
 | Admin looks unstyled after an update | Hard refresh (Ctrl/Cmd + Shift + R) |
 | Admin says the password is wrong | `medusa user` can only *create* a login, so it cannot change an existing password. On the server run `docker compose exec backend npx medusa exec ./src/scripts/reset-password.js` (note `.js` — the container holds the compiled scripts): it lists the logins, then set one with `ADMIN_EMAIL=… NEW_PASSWORD=…` |
 
@@ -802,6 +849,7 @@ Restore into an **empty** database, i.e. on a fresh server or after `docker comp
 | `/admin/kc/*` | Order cockpit, courier booking, Order desk, printing, reviews, bundles, e-mail previews |
 | `/hooks/steadfast`, `/hooks/payment/sslcommerz_sslcommerz` | Webhooks |
 
+- **Mobile API reference:** the shop's API for the iOS and Android apps, customers and staff, is generated from `docs/mobile-api/build.py` into `docs/mobile-api/` (a readable page and `openapi.json` for Postman or Insomnia). The API itself serves it as Swagger at `/docs` (`https://api.keencares.com/docs`), and the manual has it at `/api/index.html`. When a `/store` or `/admin/kc` route used by an app changes, update the list in `build.py` and run `python3 docs/mobile-api/build.py docs/mobile-api backend/src/api/docs/spec.ts`.
 - **Rules the code follows:**
   - Never trust payment results from the browser; always re-verify with the gateway.
   - Never name order-metadata keys `raw_*`, because Medusa treats them as numbers.
@@ -813,7 +861,7 @@ Restore into an **empty** database, i.e. on a fresh server or after `docker comp
   - `yarn test:unit` in `backend/` for the unit tests.
   - `bash e2e/run.sh` runs the Playwright suite against mock gateways: COD checkout, phone sign-up and sign-in, order tracking, the admin order desk, SEO, accessibility, visual snapshots and the 390px phone layout. See `e2e/README.md`.
   - `node tools/mock-gateways/server.js` fakes SSLCommerz, bKash, Steadfast, Pathao and SMS on port 4010, so nothing real is charged or texted.
-- **CI:** GitHub Actions runs the typecheck and lint on every push (`.github/workflows/ci.yml`); `deploy.yml` deploys over SSH.
+- **CI:** GitHub Actions runs the typecheck, lint and unit tests on every pull request and push (`.github/workflows/ci.yml`, about 2 minutes); the slow money-flow test runs only by hand. `deploy.yml` deploys over SSH after CI passes on `main`.
 - **More context:** `CLAUDE.md` holds the conventions, the design system and the version rules.
 
 ---
