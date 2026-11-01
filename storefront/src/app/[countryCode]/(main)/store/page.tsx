@@ -2,6 +2,7 @@ import { Metadata } from "next"
 
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 import StoreTemplate from "@modules/store/templates"
+import { publicPath } from "@lib/util/country-path"
 
 const DESCRIPTION =
   "Browse every product at KeenCares: original supplements, health care, beauty, baby care and medical devices, with cash on delivery all over Bangladesh."
@@ -26,7 +27,7 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
     title: n > 1 ? `All products, page ${n}` : "All products",
     description: DESCRIPTION,
     // page 2, 3... are real pages of their own; sort and search variants are not, so they point back here
-    alternates: { canonical: `/${countryCode}/store${n > 1 ? `?page=${n}` : ""}` },
+    alternates: { canonical: `${publicPath(countryCode, "/store")}${n > 1 ? `?page=${n}` : ""}` },
   }
 }
 

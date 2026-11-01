@@ -25,7 +25,7 @@ export default function Account() {
 }
 
 // What the website keeps in its footer lives here, as a short list. The pages themselves open from the website.
-const SITE = (process.env.EXPO_PUBLIC_SITE_URL || 'https://keencares.com').replace(/\/$/, '') + '/bd'
+const SITE = (process.env.EXPO_PUBLIC_SITE_URL || 'https://keencares.com').replace(/\/$/, '')
 const HELP: [keyof typeof Ionicons.glyphMap, string, string][] = [
   ['bicycle-outline', 'Delivery information', '/delivery'],
   ['refresh-outline', 'Returns and refunds', '/returns'],

@@ -1,6 +1,7 @@
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { getBaseURL } from "@lib/util/env"
 import { getT } from "@lib/i18n/server"
+import { publicPath } from "@lib/util/country-path"
 
 export type Crumb = { label: string; href?: string }
 
@@ -17,7 +18,7 @@ export default async function Breadcrumbs({ items, countryCode, className = "", 
       "@type": "ListItem",
       position: i + 1,
       name: c.label,
-      ...(c.href ? { item: `${base}/${countryCode}${c.href === "/" ? "" : c.href}` } : {}),
+      ...(c.href ? { item: `${base}${publicPath(countryCode, c.href === "/" ? "" : c.href).replace(/^\/$/, "")}` } : {}),
     })),
   }
   return (

@@ -1,6 +1,5 @@
 import type { MetadataRoute } from "next"
 
-const COUNTRY = process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"
 
 /** Makes the shop installable ("Add to Home screen") and open full-screen like an app. */
 export default function manifest(): MetadataRoute.Manifest {
@@ -9,7 +8,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "KeenCares",
     description: "Original supplements, healthcare and beauty with cash on delivery all over Bangladesh.",
     id: "/",
-    start_url: `/${COUNTRY}?source=pwa`,
+    start_url: "/?source=pwa",
     scope: "/",
     display: "standalone",
     display_override: ["standalone", "minimal-ui"],
@@ -24,9 +23,9 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "Bundles & offers", url: `/${COUNTRY}/bundles`, icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
-      { name: "Track my order", url: `/${COUNTRY}/track`, icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
-      { name: "My bag", url: `/${COUNTRY}/cart`, icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
+      { name: "Bundles & offers", url: "/bundles", icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
+      { name: "Track my order", url: "/track", icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
+      { name: "My bag", url: "/cart", icons: [{ src: "/icon-192.png", sizes: "192x192" }] },
     ],
   }
 }

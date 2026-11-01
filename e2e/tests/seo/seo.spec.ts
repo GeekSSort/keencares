@@ -22,38 +22,49 @@ test.describe("SEO and crawlability", () => {
     expect(await res.text()).toContain(`/products/${product.handle}`)
   })
 
+  test("the shop has no country code in its addresses: /bd redirects to the plain address", async ({ request }) => {
+    const old = await request.get(`${ENV.storefront}/${ENV.country}/store?q=soap`, { maxRedirects: 0 })
+    expect(old.status()).toBe(308)
+    expect(old.headers().location).toMatch(/\/store\?q=soap$/)
+    expect(old.headers().location).not.toContain(`/${ENV.country}/`)
+    const plain = await request.get(`${ENV.storefront}/store`)
+    expect(plain.status()).toBe(200)
+    // nothing on the page links to the prefixed address
+    expect(await plain.text()).not.toMatch(new RegExp(`href="/${ENV.country}(/|")`))
+  })
+
   test("product page has one canonical, Product schema, one BreadcrumbList and a single brand suffix", async ({ request, product }) => {
-    const page = await html(request, `/${ENV.country}/products/${product.handle}`)
+    const page = await html(request, `/products/${product.handle}`)
     expect(canonicals(page)).toHaveLength(1)
-    expect(canonicals(page)[0]).toContain(`/${ENV.country}/products/${product.handle}`)
+    expect(canonicals(page)[0]).toContain(`/products/${product.handle}`)
     expect(jsonLdTypes(page)).toContain("Product")
     expect(jsonLdTypes(page).filter((t) => t === "BreadcrumbList")).toHaveLength(1)
     expect(pageTitle(page).match(/KeenCares/g)).toHaveLength(1)
   })
 
   test("category page has one BreadcrumbList and a category canonical", async ({ request }) => {
-    const page = await html(request, `/${ENV.country}/categories/supplements`)
+    const page = await html(request, `/categories/supplements`)
     expect(jsonLdTypes(page).filter((t) => t === "BreadcrumbList")).toHaveLength(1)
-    expect(canonicals(page)[0]).toMatch(new RegExp(`/${ENV.country}/categories/supplements$`))
+    expect(canonicals(page)[0]).toMatch(/\/categories\/supplements$/)
   })
 
   test("home page has Organization and WebSite schema", async ({ request }) => {
-    expect(jsonLdTypes(await html(request, `/${ENV.country}`))).toEqual(expect.arrayContaining(["Organization", "WebSite"]))
+    expect(jsonLdTypes(await html(request, `/`))).toEqual(expect.arrayContaining(["Organization", "WebSite"]))
   })
 
   for (const path of ["cart", "account", "track"]) {
     test(`/${path} is noindex`, async ({ request }) => {
-      expect(isNoindex(await html(request, `/${ENV.country}/${path}`))).toBe(true)
+      expect(isNoindex(await html(request, `/${path}`))).toBe(true)
     })
   }
 
   test("unknown product returns 404, not 500", async ({ request }) => {
-    const res = await request.get(`${ENV.storefront}/${ENV.country}/products/this-product-does-not-exist`)
+    const res = await request.get(`${ENV.storefront}/products/this-product-does-not-exist`)
     expect(res.status()).toBe(404)
   })
 
   test("security headers are set", async ({ request }) => {
-    const h = (await request.get(`${ENV.storefront}/${ENV.country}`)).headers()
+    const h = (await request.get(`${ENV.storefront}/`)).headers()
     expect(h["x-content-type-options"]).toBe("nosniff")
     expect(h["x-frame-options"]).toBe("SAMEORIGIN")
     expect(h["x-powered-by"]).toBeUndefined()

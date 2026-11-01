@@ -4,6 +4,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { Icon, IconName } from "@modules/common/icons/kc-icons"
 import { useParams, usePathname } from "next/navigation"
 import { useT } from "@lib/i18n/client"
+import { publicPath, relPath } from "@lib/util/country-path"
 
 /**
  * Phones only: the app tab bar. Each tab is a screen (Search opens the full-screen search).
@@ -16,7 +17,8 @@ export default function TabBar({ bagCount }: { bagCount: number; categories?: un
 
   // product pages have their own buy bar
   if (pathname.includes("/products/")) return null
-  const at = (p: string) => (p === "" ? pathname === `/${countryCode}` : pathname.startsWith(`/${countryCode}${p}`))
+  const rel = relPath(pathname, countryCode)
+  const at = (p: string) => (p === "" ? rel === "" : rel.startsWith(p))
   const tap = () => navigator.vibrate?.(6)
 
   const tabs: { key: string; label: string; icon: IconName; href?: string; onClick?: () => void; active: boolean; badge?: number }[] = [

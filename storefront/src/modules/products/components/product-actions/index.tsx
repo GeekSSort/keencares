@@ -16,6 +16,7 @@ import { useParams, usePathname, useRouter, useSearchParams } from "next/navigat
 import { useEffect, useMemo, useRef, useState, useTransition } from "react"
 import ProductPrice from "../product-price"
 import MobileBuyBar from "./mobile-buy-bar"
+import { publicPath } from "@lib/util/country-path"
 
 type ProductActionsProps = {
   product: HttpTypes.StoreProduct
@@ -93,7 +94,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
         inBag.current = key
       }
       if (mode === "buy") {
-        router.push(`/${countryCode}/checkout?step=address`)
+        router.push(publicPath(String(countryCode), "/checkout?step=address"))
         return
       }
       setAdded(true)

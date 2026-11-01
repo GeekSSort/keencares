@@ -30,6 +30,7 @@ import SkeletonRelatedProducts from "@modules/skeletons/templates/skeleton-relat
 import { notFound } from "next/navigation"
 
 import ProductActionsWrapper from "./product-actions-wrapper"
+import { publicPath } from "@lib/util/country-path"
 
 type ProductTemplateProps = {
   product: HttpTypes.StoreProduct
@@ -76,7 +77,7 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
       ? {
           offers: {
             "@type": "Offer",
-            url: `${base}/${countryCode}/products/${product.handle}`,
+            url: `${base}${publicPath(countryCode, `/products/${product.handle}`)}`,
             priceCurrency: cheapestPrice.currency_code?.toUpperCase(),
             price: cheapestPrice.calculated_price_number,
             availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",

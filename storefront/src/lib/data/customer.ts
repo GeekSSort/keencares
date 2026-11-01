@@ -16,6 +16,7 @@ import {
   removeCartId,
   setAuthToken,
 } from "./cookies"
+import { publicPath } from "@lib/util/country-path"
 
 export const retrieveCustomer =
   async (): Promise<HttpTypes.StoreCustomer | null> => {
@@ -145,7 +146,7 @@ export async function signout(countryCode: string) {
   const cartCacheTag = await getCacheTag("carts")
   revalidateTag(cartCacheTag, { expire: 0 })
 
-  redirect(`/${countryCode}/account`)
+  redirect(publicPath(countryCode, "/account"))
 }
 
 export async function transferCart() {

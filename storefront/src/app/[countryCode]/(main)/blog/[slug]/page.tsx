@@ -12,6 +12,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { Metadata } from "next"
 import CoverImage from "@modules/blog/components/cover-image"
 import { notFound } from "next/navigation"
+import { publicPath } from "@lib/util/country-path"
 
 type Props = { params: Promise<{ slug: string; countryCode: string }> }
 
@@ -24,7 +25,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return {
     title,
     description,
-    alternates: { canonical: `${getBaseURL()}/${countryCode}/blog/${post.slug}` },
+    alternates: { canonical: `${getBaseURL()}${publicPath(countryCode, `/blog/${post.slug}`)}` },
     openGraph: {
       type: "article",
       title,
@@ -48,7 +49,7 @@ export default async function BlogPostPage(props: Props) {
   const bn = post.lang === "bn"
   const minutes = minutesLabel(post.reading_minutes, post.lang)
   const contents = tr("In this article", "এই লেখায়")
-  const shareUrl = `${getBaseURL()}/${countryCode}/blog/${post.slug}`
+  const shareUrl = `${getBaseURL()}${publicPath(countryCode, `/blog/${post.slug}`)}`
   const firstTag = post.tags?.[0]
   const products = await productsForPost(post, countryCode, 3)
   const related = (await listBlogPosts({ tag: firstTag, limit: 4 })).posts.filter((p) => p.id !== post.id).slice(0, 3)
@@ -62,7 +63,7 @@ export default async function BlogPostPage(props: Props) {
     image: post.cover_image || `${getBaseURL()}/opengraph-image.jpg`,
     datePublished: post.published_at,
     dateModified: post.updated_at || post.published_at,
-    mainEntityOfPage: `${getBaseURL()}/${countryCode}/blog/${post.slug}`,
+    mainEntityOfPage: `${getBaseURL()}${publicPath(countryCode, `/blog/${post.slug}`)}`,
     // a named writer is a Person; the shop's own name is an Organization
     author: !post.author || /keencares/i.test(post.author) ? { "@type": "Organization", name: "KeenCares", url: getBaseURL() } : { "@type": "Person", name: post.author },
     publisher: { "@type": "Organization", name: "KeenCares", url: getBaseURL(), logo: { "@type": "ImageObject", url: `${getBaseURL()}/icon-512.png` } },
