@@ -41,6 +41,12 @@ assert.deepStrictEqual(customFaq({ kc_faq: JSON.stringify([{ q: "Q", a: "A" }]) 
 assert.deepStrictEqual(customFaq({ kc_faq: "not json" }), [])
 assert.strictEqual(customFaq({ kc_faq: Array.from({ length: 20 }, (_, i) => ({ q: `q${i}`, a: "a" })) }).length, 10)
 
+// a standard question is left out when the owner already asked about it
+const dup = productFaq({ ...base, meta: { kc_faq: [{ q: "Is this product authentic?", a: "Yes, 100% authentic." }, { q: "Delivery time?", a: "1-2 days." }] } })
+assert.ok(!dup.some((x) => /original\?$/.test(x.q)), "no second 'original' question")
+assert.ok(!dup.some((x) => /How long does delivery take/.test(x.q)), "no second delivery question")
+assert.ok(dup.some((x) => /cash on delivery/i.test(x.q)), "other standard questions stay")
+
 // a long product name is replaced by "this product" in the questions
 const longName = productFaq({ ...base, title: "NOW Foods Magnesium Glycinate Supplements 180 Veg Capsules Extra Strength", meta: {} })
 assert.strictEqual(longName[0].q, "Is this product original?")

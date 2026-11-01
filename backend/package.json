@@ -24,6 +24,7 @@
     "import-sample": "IMPORT_FILE=./data/keencares-sample.json medusa exec ./src/scripts/import-shopify.ts",
     "sync-settings": "medusa exec ./src/scripts/sync-settings.ts",
     "set-stock": "medusa exec ./src/scripts/set-stock.ts",
+    "tidy-descriptions": "medusa exec ./src/scripts/tidy-descriptions.ts",
     "telegram-chat": "medusa exec ./src/scripts/telegram-chat.ts",
     "reset-password": "medusa exec ./src/scripts/reset-password.ts",
     "lint": "eslint src medusa-config.ts --quiet"
