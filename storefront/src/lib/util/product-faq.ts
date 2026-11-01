@@ -122,6 +122,18 @@ export function productFaq(c: FaqContext): Faq[] {
     ),
   })
 
-  // the owner's own questions first; the standard ones follow
-  return [...customFaq(c.meta), ...auto]
+  // the owner's own questions first; a standard question is left out when the owner already asked about that
+  const own = customFaq(c.meta)
+  const asked = (re: RegExp) => own.some((x) => re.test(x.q))
+  const SAME: [RegExp, RegExp][] = [
+    [/original|authentic|genuine|আসল|অরিজিনাল|নকল/i, /original|আসল/i],
+    [/price|cost|দাম|মূল্য/i, /price|দাম/i],
+    [/cash on delivery|\bcod\b|ক্যাশ/i, /cash on delivery|ক্যাশ/i],
+    [/deliver.*(time|long|days|district|all over)|(time|long|days).*deliver|ডেলিভারি.*(সময়|কত)|জেলা/i, /how long does delivery|deliver all over|ডেলিভারি পেতে|সারা বাংলাদেশে/i],
+    [/return|replace|refund|ফেরত|রিফান্ড|বদল/i, /return|replace|ফেরত/i],
+    [/expir|মেয়াদ/i, /expir|মেয়াদ/i],
+    [/how (do|to|can).*use|কীভাবে ব্যবহার/i, /how do i use|কীভাবে ব্যবহার/i],
+  ]
+  const covered = (q: string) => SAME.some(([asks, ours]) => asked(asks) && ours.test(q))
+  return [...own, ...auto.filter((x) => !covered(x.q))]
 }
