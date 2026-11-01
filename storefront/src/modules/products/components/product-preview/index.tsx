@@ -17,8 +17,11 @@ export const isSoldOut = (product: HttpTypes.StoreProduct) =>
 
 export default async function ProductPreview({
   product,
+  eager = false,
 }: {
   product: HttpTypes.StoreProduct
+  /** above the fold: load the photo now, ahead of the lazy ones (the first row of a product grid) */
+  eager?: boolean
   isFeatured?: boolean
   region?: HttpTypes.StoreRegion
 }) {
@@ -52,6 +55,8 @@ export default async function ProductPreview({
               src={image}
               alt={product.title}
               fill
+              loading={eager ? "eager" : undefined}
+              fetchPriority={eager ? "high" : undefined}
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 280px"
               className="object-contain p-[11%] small:p-[14%] mix-blend-multiply transition-transform duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] group-hover:-rotate-3 group-hover:scale-[1.08]"
             />
