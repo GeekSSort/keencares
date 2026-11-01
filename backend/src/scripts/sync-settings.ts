@@ -17,7 +17,8 @@ export default async function syncSettings({ container }: ExecArgs) {
   // ----- payment methods -----
   const [region] = await regionService.listRegions({ name: "Bangladesh" })
   if (!region) return logger.warn("No Bangladesh region yet: run setup-store first")
-  const available = (await paymentService.listPaymentProviders({}, { take: 50 })).map((p) => p.id)
+  // since Medusa 2.22.2 a provider whose keys are gone is kept in the table but disabled, and a region cannot take a disabled one
+  const available = (await paymentService.listPaymentProviders({ is_enabled: true }, { take: 50 })).map((p) => p.id)
   const wanted = ["pp_system_default", "pp_sslcommerz_sslcommerz", "pp_bkash_bkash"].filter((id) => available.includes(id))
   await updateRegionsWorkflow(container).run({
     input: { selector: { id: region.id }, update: { payment_providers: wanted } },

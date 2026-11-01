@@ -29,10 +29,10 @@
     "lint": "eslint src medusa-config.ts --quiet"
   },
   "dependencies": {
-    "@medusajs/admin-sdk": "2.22.1",
-    "@medusajs/cli": "2.22.1",
-    "@medusajs/framework": "2.22.1",
-    "@medusajs/medusa": "2.22.1",
+    "@medusajs/admin-sdk": "2.22.2",
+    "@medusajs/cli": "2.22.2",
+    "@medusajs/framework": "2.22.2",
+    "@medusajs/medusa": "2.22.2",
     "exceljs": "^4.4.0",
     "leaflet": "^1.9.4",
     "marked": "^18",
@@ -43,7 +43,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9",
-    "@medusajs/test-utils": "2.22.1",
+    "@medusajs/test-utils": "2.22.2",
     "@swc/core": "^1.16.20",
     "@swc/jest": "^0.2.39",
     "@types/jest": "^30",
@@ -61,7 +61,7 @@
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8",
-    "vite": "^7.3.6",
+    "vite": "^7.3.7",
     "yalc": "^1.0.0-pre.53"
   },
   "engines": {

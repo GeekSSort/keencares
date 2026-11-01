@@ -198,7 +198,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@dnd-kit/core@npm:^6.1.0":
+"@dnd-kit/core@npm:^6.3.0":
   version: 6.3.1
   resolution: "@dnd-kit/core@npm:6.3.1"
   dependencies:
@@ -212,16 +212,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@dnd-kit/sortable@npm:^8.0.0":
-  version: 8.0.0
-  resolution: "@dnd-kit/sortable@npm:8.0.0"
+"@dnd-kit/sortable@npm:^10.0.0":
+  version: 10.0.0
+  resolution: "@dnd-kit/sortable@npm:10.0.0"
   dependencies:
     "@dnd-kit/utilities": "npm:^3.2.2"
     tslib: "npm:^2.0.0"
   peerDependencies:
-    "@dnd-kit/core": ^6.1.0
+    "@dnd-kit/core": ^6.3.0
     react: ">=16.8.0"
-  checksum: 10/e2e0d37ace13db2e6aceb65a803195ef29e1a33a37e7722a988d7a9c1aacce77472a93b2adcd8e6780ac98b3d5640c5481892f530177c2eb966df235726942ad
+  checksum: 10/bc61c25e76905204a53f91294b8116bf106fa27247eebca2c66478450b2051d7177115a384054e7e5639e6c4430083ade63056f79ee45f549da537cf05bc5288
   languageName: node
   linkType: hard
 
@@ -758,6 +758,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@internationalized/number@npm:^3.6.9":
+  version: 3.6.9
+  resolution: "@internationalized/number@npm:3.6.9"
+  dependencies:
+    "@swc/helpers": "npm:^0.5.0"
+  checksum: 10/8179a770c4fedc951d660bf5c7673aa88e28fed920a24c586bba71e1a5465015ac8a3beb562a35af51d5aa482ddcc22630b13018d0e149c4d3c401a774891772
+  languageName: node
+  linkType: hard
+
 "@internationalized/string@npm:^3.2.10":
   version: 3.2.10
   resolution: "@internationalized/string@npm:3.2.10"
@@ -820,81 +829,81 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@medusajs/icons@npm:2.22.1":
-  version: 2.22.1
-  resolution: "@medusajs/icons@npm:2.22.1"
+"@medusajs/icons@npm:2.22.2":
+  version: 2.22.2
+  resolution: "@medusajs/icons@npm:2.22.2"
   peerDependencies:
     react: ^18.3.1 || ^19.0.0
-  checksum: 10/b98a2f7182cba1d74d17234fb57701d38489aac956c616a9c0354dd2dde1ec79fdab819bfa989017760da221ba462e122a3856caecab3353cce3d6d1597721cc
+  checksum: 10/b904223401413c17af9adac9d4491fef8ad681beb3c31c50e29b60e27fdd7de83caa03ff23e998f1997a7bf6a880ff8391a19c8b24813a2ce2c8f6f7d1f2e345
   languageName: node
   linkType: hard
 
-"@medusajs/js-sdk@npm:2.22.1":
-  version: 2.22.1
-  resolution: "@medusajs/js-sdk@npm:2.22.1"
+"@medusajs/js-sdk@npm:2.22.2":
+  version: 2.22.2
+  resolution: "@medusajs/js-sdk@npm:2.22.2"
   dependencies:
     fetch-event-stream: "npm:^0.1.5"
-    qs: "npm:^6.15.2"
-  checksum: 10/c27696e3ef0f0a044f9e57d7362b285693e21735b50d9d380a8a939f5cc72af869126c8e22ef5a2491d7fb5e7405d51d93ca0c2b3de74121b2109741ad2360f4
+    qs: "npm:^6.16.1"
+  checksum: 10/b3b34132c4d44225fd266b638f91b77808c2ed51127ddae0e2bc4c0d6caea00aa06e7e8878082d76eae47aad6f23b8e6ea52ed5d82e881eebcd0c0729921566c
   languageName: node
   linkType: hard
 
-"@medusajs/types@npm:2.22.1":
-  version: 2.22.1
-  resolution: "@medusajs/types@npm:2.22.1"
+"@medusajs/types@npm:2.22.2":
+  version: 2.22.2
+  resolution: "@medusajs/types@npm:2.22.2"
   dependencies:
-    bignumber.js: "npm:^9.1.2"
+    bignumber.js: "npm:^11.1.5"
   peerDependencies:
-    ioredis: ^5.4.1
+    ioredis: ^5.11.1
     vite: ">=5"
   peerDependenciesMeta:
     ioredis:
       optional: true
     vite:
       optional: true
-  checksum: 10/03fd756373149434840a69efe29909d73bbca5a75a8609fc238eacb246fb6a1142127911c5a3011a0ac157ae17923c02cf95a75b77f7ecf060902658dbee2c76
+  checksum: 10/6c864616593edb31783de36036cfb40f9165b5225170ed5bafc9a47acd92fd60578bdf71a35a8b6c0fc8ed6f80a3ea7f62753bc96f6d820325e506b27a16d0b5
   languageName: node
   linkType: hard
 
-"@medusajs/ui-preset@npm:2.22.1":
-  version: 2.22.1
-  resolution: "@medusajs/ui-preset@npm:2.22.1"
+"@medusajs/ui-preset@npm:2.22.2":
+  version: 2.22.2
+  resolution: "@medusajs/ui-preset@npm:2.22.2"
   dependencies:
-    "@tailwindcss/forms": "npm:^0.5.3"
     tailwindcss-animate: "npm:^1.0.6"
   peerDependencies:
     tailwindcss: ^3.4.3
-  checksum: 10/ac196676a2486f59059458656b3df16659403ae26d636ba40055b3f59e893d4570c24f7e920c686288a18204adf48a7cb55e38af508ff1f06e277f3e44db6163
+  checksum: 10/0aa77c6182598db239056f48c89ddca175f31f8d5d98953ba8bbf5494c6be02a324df7e39d306d5058473acd5b77220a289d1f001cc2640e256df7cd5d927490
   languageName: node
   linkType: hard
 
-"@medusajs/ui@npm:4.2.8":
-  version: 4.2.8
-  resolution: "@medusajs/ui@npm:4.2.8"
+"@medusajs/ui@npm:4.2.9":
+  version: 4.2.9
+  resolution: "@medusajs/ui@npm:4.2.9"
   dependencies:
-    "@dnd-kit/core": "npm:^6.1.0"
-    "@dnd-kit/sortable": "npm:^8.0.0"
+    "@dnd-kit/core": "npm:^6.3.0"
+    "@dnd-kit/sortable": "npm:^10.0.0"
     "@dnd-kit/utilities": "npm:^3.2.2"
-    "@medusajs/icons": "npm:2.22.1"
+    "@internationalized/date": "npm:^3.12.4"
+    "@medusajs/icons": "npm:2.22.2"
     "@radix-ui/react-dialog": "npm:1.1.4"
     "@radix-ui/react-dismissable-layer": "npm:1.1.4"
     "@tanstack/react-table": "npm:8.20.5"
-    clsx: "npm:^1.2.1"
-    copy-to-clipboard: "npm:^3.3.3"
+    clsx: "npm:^2.1.1"
+    copy-to-clipboard: "npm:^4.0.2"
     cva: "npm:1.0.0-beta.1"
     lodash.isequal: "npm:^4.5.0"
     prism-react-renderer: "npm:^2.0.6"
     prismjs: "npm:^1.30.0"
     radix-ui: "npm:1.1.2"
-    react-aria: "npm:^3.33.1"
-    react-currency-input-field: "npm:^3.6.11"
-    react-stately: "npm:^3.31.1"
-    sonner: "npm:^1.5.0"
+    react-aria: "npm:^3.53.1"
+    react-currency-input-field: "npm:^4.0.14"
+    react-stately: "npm:^3.51.0"
+    sonner: "npm:^2.0.8"
     tailwind-merge: "npm:^2.2.1"
   peerDependencies:
     react: ^18.3.1
     react-dom: ^18.3.1
-  checksum: 10/e618fd4577e3e2b12869eb6e297eb63848e59ddf1aad9b619af8496daa50b6ef995e3e351fc8a5734cf56f2b78e3ff3e69476e987618a2e1285a0fb9f9f97a09
+  checksum: 10/30f7c35f2900d492ebf870b06411eba44d9340892e1972547ed48c7e3bc9381f71c2306da6049f6dd8aecc30a88e3b3fbd065b4209239e424a05f1489f52ad77
   languageName: node
   linkType: hard
 
@@ -2550,6 +2559,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@react-types/shared@npm:^3.37.0":
+  version: 3.37.0
+  resolution: "@react-types/shared@npm:3.37.0"
+  peerDependencies:
+    react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0-rc.1
+  checksum: 10/8068dcf7e5990bf8ab70966ce5807e93769edd220f321cb8c49252c52a05906a3633dd09a9a69851e39a80b0e2c5cb1a0f401330ceadc660b501c90551ecace1
+  languageName: node
+  linkType: hard
+
 "@rtsao/scc@npm:^1.1.0":
   version: 1.1.0
   resolution: "@rtsao/scc@npm:1.1.0"
@@ -2583,17 +2601,6 @@ __metadata:
   dependencies:
     tslib: "npm:^2.8.0"
   checksum: 10/899c9761e827d5bf504bd02067596cfe59ad6c7d6b6f0691a2fb05acf3e6c2954ddece7e15d4a6a81e8d95c81500652e6abec326c6c9bbb50bc3e2141696de43
-  languageName: node
-  linkType: hard
-
-"@tailwindcss/forms@npm:^0.5.3":
-  version: 0.5.11
-  resolution: "@tailwindcss/forms@npm:0.5.11"
-  dependencies:
-    mini-svg-data-uri: "npm:^1.2.3"
-  peerDependencies:
-    tailwindcss: ">=3.0.0 || >= 3.0.0-alpha.1 || >= 4.0.0-alpha.20 || >= 4.0.0-beta.1"
-  checksum: 10/6cbbf1bd2f48ff1fdc6d7badaf1a0c12d970715cae57c5342ccbe4b0ea39a94c3f66a3c15e422acded30dca2690b61b3be0f81c8d36c476a0a9d6326ffa6f998
   languageName: node
   linkType: hard
 
@@ -3299,10 +3306,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"bignumber.js@npm:^9.1.2":
-  version: 9.3.1
-  resolution: "bignumber.js@npm:9.3.1"
-  checksum: 10/1be0372bf0d6d29d0a49b9e6a9cefbd54dad9918232ad21fcd4ec39030260773abf0c76af960c6b3b98d3115a3a71e61c6a111812d1395040a039cfa178e0245
+"bignumber.js@npm:^11.1.5":
+  version: 11.1.5
+  resolution: "bignumber.js@npm:11.1.5"
+  checksum: 10/79a5ff40e2459497f4e4023a305ac134cda2ff97f2f4c97847b55f552ea2dae1e9e2330df0f05c2f3fcf63f469bbff35dabe44ca444a23ecb3c900779672c30f
   languageName: node
   linkType: hard
 
@@ -3459,14 +3466,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"clsx@npm:^1.2.1":
-  version: 1.2.1
-  resolution: "clsx@npm:1.2.1"
-  checksum: 10/5ded6f61f15f1fa0350e691ccec43a28b12fb8e64c8e94715f2a937bc3722d4c3ed41d6e945c971fc4dcc2a7213a43323beaf2e1c28654af63ba70c9968a8643
-  languageName: node
-  linkType: hard
-
-"clsx@npm:^2.0.0":
+"clsx@npm:^2.0.0, clsx@npm:^2.1.1":
   version: 2.1.1
   resolution: "clsx@npm:2.1.1"
   checksum: 10/cdfb57fa6c7649bbff98d9028c2f0de2f91c86f551179541cf784b1cfdc1562dcb951955f46d54d930a3879931a980e32a46b598acaea274728dbe068deca919
@@ -3510,12 +3510,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"copy-to-clipboard@npm:^3.3.3":
-  version: 3.3.3
-  resolution: "copy-to-clipboard@npm:3.3.3"
-  dependencies:
-    toggle-selection: "npm:^1.0.6"
-  checksum: 10/e0a325e39b7615108e6c1c8ac110ae7b829cdc4ee3278b1df6a0e4228c490442cc86444cd643e2da344fbc424b3aab8909e2fec82f8bc75e7e5b190b7c24eecf
+"copy-to-clipboard@npm:^4.0.2":
+  version: 4.0.2
+  resolution: "copy-to-clipboard@npm:4.0.2"
+  checksum: 10/3d8446b16f042937a53a97d82b473895d216ef5d50c2c1e977ce7f7fed084c28a58fa9529314540977a0a71e687605cf8afdb911a04adf19eafe5e7060842972
   languageName: node
   linkType: hard
 
@@ -5201,11 +5199,11 @@ __metadata:
     "@fontsource-variable/anek-bangla": "npm:^5.3.0"
     "@fontsource/hind-siliguri": "npm:^5.3.0"
     "@headlessui/react": "npm:^2.2.10"
-    "@medusajs/icons": "npm:2.22.1"
-    "@medusajs/js-sdk": "npm:2.22.1"
-    "@medusajs/types": "npm:2.22.1"
-    "@medusajs/ui": "npm:4.2.8"
-    "@medusajs/ui-preset": "npm:2.22.1"
+    "@medusajs/icons": "npm:2.22.2"
+    "@medusajs/js-sdk": "npm:2.22.2"
+    "@medusajs/types": "npm:2.22.2"
+    "@medusajs/ui": "npm:4.2.9"
+    "@medusajs/ui-preset": "npm:2.22.2"
     "@radix-ui/react-accordion": "npm:^1.3.1"
     "@stripe/react-stripe-js": "npm:^7"
     "@stripe/stripe-js": "npm:^10"
@@ -5247,15 +5245,6 @@ __metadata:
     braces: "npm:^3.0.3"
     picomatch: "npm:^2.3.1"
   checksum: 10/6bf2a01672e7965eb9941d1f02044fad2bd12486b5553dc1116ff24c09a8723157601dc992e74c911d896175918448762df3b3fd0a6b61037dd1a9766ddfbf58
-  languageName: node
-  linkType: hard
-
-"mini-svg-data-uri@npm:^1.2.3":
-  version: 1.4.4
-  resolution: "mini-svg-data-uri@npm:1.4.4"
-  bin:
-    mini-svg-data-uri: cli.js
-  checksum: 10/1336c2b00b6a72b0ce3cf942f7ab074faf463b941042fbe51d7a70be119c5d4223880aaa29584d5a804496ca1dda9b6fff7dd5aa284721907519b646192d8aaa
   languageName: node
   linkType: hard
 
@@ -5842,13 +5831,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"qs@npm:^6.15.2":
-  version: 6.16.0
-  resolution: "qs@npm:6.16.0"
+"qs@npm:^6.16.1":
+  version: 6.17.1
+  resolution: "qs@npm:6.17.1"
   dependencies:
     es-define-property: "npm:^1.0.1"
     side-channel: "npm:^1.1.1"
-  checksum: 10/7fbf9c2eb9c9bbd8997700caecc4b057ac259635873deefd5027fb26d06d79426cf468da55da87ffd147a24e93d3641352d8ac6664bd84688ad5b2f0b8d04828
+  checksum: 10/032a642c783fa93277c703591643734519c1e96ed2a9ea83a371fda4187dd9d6c2e5b66a69378a77e5a824bf8c4d1d0654295c069a9ff6c55509c0112c459a28
   languageName: node
   linkType: hard
 
@@ -5927,7 +5916,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-aria@npm:^3.33.1, react-aria@npm:^3.48.0":
+"react-aria@npm:^3.48.0":
   version: 3.52.1
   resolution: "react-aria@npm:3.52.1"
   dependencies:
@@ -5947,12 +5936,32 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-currency-input-field@npm:^3.6.11":
-  version: 3.10.0
-  resolution: "react-currency-input-field@npm:3.10.0"
+"react-aria@npm:^3.53.1":
+  version: 3.53.1
+  resolution: "react-aria@npm:3.53.1"
+  dependencies:
+    "@internationalized/date": "npm:^3.12.4"
+    "@internationalized/number": "npm:^3.6.9"
+    "@internationalized/string": "npm:^3.2.10"
+    "@react-types/shared": "npm:^3.37.0"
+    "@swc/helpers": "npm:^0.5.0"
+    aria-hidden: "npm:^1.2.3"
+    clsx: "npm:^2.0.0"
+    react-stately: "npm:3.51.0"
+    use-sync-external-store: "npm:^1.6.0"
+  peerDependencies:
+    react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0-rc.1
+    react-dom: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0-rc.1
+  checksum: 10/90720299dc55e60b5b39a5473fd3bb7409a168325362eb9f2639028aae8a5a5316942cc72a10dac177fd44e17a9f968d789ed9dde780685f35dafb5ff7fa6998
+  languageName: node
+  linkType: hard
+
+"react-currency-input-field@npm:^4.0.14":
+  version: 4.0.14
+  resolution: "react-currency-input-field@npm:4.0.14"
   peerDependencies:
     react: ^16.9.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-  checksum: 10/764887b66af6d5f4e8c641a7e6c34ed2784bf39dcd83456ddac6e15756b6b138a27fceff6d90bcdd5f62540520e50bc33dc414dbf18a5a260e8a842c9e553eea
+  checksum: 10/64dc138f10a3708a00c0496561ca7411c55e435abef99f5b6165d57a55da57427a008a8849299f3ed09d8c45adf21b120b41103a8379f728ca35047c43111601
   languageName: node
   linkType: hard
 
@@ -6009,7 +6018,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-stately@npm:3.50.0, react-stately@npm:^3.31.1":
+"react-stately@npm:3.50.0":
   version: 3.50.0
   resolution: "react-stately@npm:3.50.0"
   dependencies:
@@ -6022,6 +6031,22 @@ __metadata:
   peerDependencies:
     react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0-rc.1
   checksum: 10/1959a715b925c966c59c277ff199725c7e27c24a1c2a3c4b8da145365e46c2c92a3b84b30c7d0b40842c8b5a5d19e894dc25e5fe85ea7f89471b6bae944c6b99
+  languageName: node
+  linkType: hard
+
+"react-stately@npm:3.51.0, react-stately@npm:^3.51.0":
+  version: 3.51.0
+  resolution: "react-stately@npm:3.51.0"
+  dependencies:
+    "@internationalized/date": "npm:^3.12.4"
+    "@internationalized/number": "npm:^3.6.9"
+    "@internationalized/string": "npm:^3.2.10"
+    "@react-types/shared": "npm:^3.37.0"
+    "@swc/helpers": "npm:^0.5.0"
+    use-sync-external-store: "npm:^1.6.0"
+  peerDependencies:
+    react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0-rc.1
+  checksum: 10/b5f602df10fa1814b944d8c2d37f83be8a26bd841d349346bad9bc04d89995e8f4dbf4a096e30b2f72f50edaf232d907ff36a08f274f7ea367ce3912d5c93567
   languageName: node
   linkType: hard
 
@@ -6455,13 +6480,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"sonner@npm:^1.5.0":
-  version: 1.7.4
-  resolution: "sonner@npm:1.7.4"
+"sonner@npm:^2.0.8":
+  version: 2.0.8
+  resolution: "sonner@npm:2.0.8"
   peerDependencies:
+    "@types/react": ^18.0.0 || ^19.0.0
     react: ^18.0.0 || ^19.0.0 || ^19.0.0-rc
     react-dom: ^18.0.0 || ^19.0.0 || ^19.0.0-rc
-  checksum: 10/454dfedb9e91276dda38455fced43d66d84875048d5bf5e223c4d95167ca6fefb4d868ecec1c3bf5c9e91896dc6407adbde92eabb37a97126af4fb0856f96e61
+  peerDependenciesMeta:
+    "@types/react":
+      optional: true
+  checksum: 10/7e46018c5e73885a1de5cf9aaa546e57db4ac230e48a815e90483aa26c7a517874b7ee315033d233c8258843dbcfdd5b6acd4302c65e968cac4d933274f15208
   languageName: node
   linkType: hard
 
@@ -6746,13 +6775,6 @@ __metadata:
   dependencies:
     is-number: "npm:^7.0.0"
   checksum: 10/10dda13571e1f5ad37546827e9b6d4252d2e0bc176c24a101252153ef435d83696e2557fe128c4678e4e78f5f01e83711c703eef9814eb12dab028580d45980a
-  languageName: node
-  linkType: hard
-
-"toggle-selection@npm:^1.0.6":
-  version: 1.0.6
-  resolution: "toggle-selection@npm:1.0.6"
-  checksum: 10/9a0ed0ecbaac72b4944888dacd79fe0a55eeea76120a4c7e46b3bb3d85b24f086e90560bb22f5a965654a25ab43d79ec47dfdb3f1850ba740b14c5a50abc7040
   languageName: node
   linkType: hard
 
