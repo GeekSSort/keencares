@@ -50,7 +50,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="font-sans text-blk-ink bg-white antialiased">
+      <body className="font-sans text-blk-ink bg-white antialiased" suppressHydrationWarning>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-full focus:bg-blk-ink focus:px-5 focus:py-3 focus:font-bold focus:text-white">{t("Skip to content", "মূল অংশে যান")}</a>
         <LangProvider lang={lang}>
           <main id="main" tabIndex={-1} className="relative outline-none">{props.children}</main>
