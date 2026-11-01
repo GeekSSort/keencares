@@ -53,7 +53,7 @@ export default withMermaid(defineConfig({
       { text: "API reference (apps)", link: "/api/index.html", target: "_blank" },
       {
         text: "Set up and run",
-        items: pick("run-locally", "operations", "settings", "integrations", "contabo", "backups", "customising", "troubleshooting"),
+        items: pick("run-locally", "settings", "integrations", "contabo", "operations", "backups", "customising", "troubleshooting"),
       },
       {
         text: "Developers",

@@ -50,7 +50,7 @@
 |---|---|---|
 | 🎯 [1. What this project does](#what) | ✨ [2. Feature tour](#features) | 🏗 [3. How it is built](#architecture) |
 | 🗂 [4. Folder structure](#folders) | 💻 [5. Run it on your computer](#run-locally) | ⚙️ [6. Settings (.env)](#settings) |
-| 📦 [7. Running the shop day to day](#operations) | 🔌 [8. Connecting payments, SMS, couriers and e-mail](#integrations) | ☁️ [9. Go live on a Contabo VPS](#contabo) |
+| 🔌 [7. Connecting payments, SMS, couriers and e-mail](#integrations) | ☁️ [8. Go live on a Contabo VPS](#contabo) | 📦 [9. Running the shop day to day](#operations) |
 | 💾 [10. Updates, backups and restore](#backups) | 🎨 [11. Customising](#customising) | 🛠 [12. Troubleshooting](#troubleshooting) |
 | 👩‍💻 [13. For developers](#developers) | 🧭 [14. Still to build](#roadmap) | 🏷 [15. Versions](#versions) |
 
@@ -500,62 +500,9 @@ bash deploy/deploy.sh
 
 ---
 
-<a id="operations"></a>
-
-## 📦 7. Running the shop day to day
-
-### 🔄 Order workflow
-
-```mermaid
-stateDiagram-v2
-    direction LR
-    [*] --> Placed: customer orders
-    Placed --> Confirmed: taps SMS link / staff calls
-    Placed --> Cancelled: no answer / fake
-    Confirmed --> WithCourier: 🖨 packing slip → 🚚 book Steadfast / Pathao
-    WithCourier --> Delivered: courier status (every 30 min / webhook)
-    WithCourier --> Cancelled: returned
-    Delivered --> [*]
-    Cancelled --> [*]
-    note right of Placed
-        bKash / card orders
-        start as Confirmed
-    end note
-```
-
-1. **A customer orders.**
-   - *COD:* they get an SMS with a one-tap **confirm** link.
-   - *bKash/card:* the order arrives already paid and confirmed.
-2. **Admin › Order desk › To confirm.**
-   - Open an order and check the **risk score**.
-   - Call the customer (tap the number), then press **✓ Customer confirmed** or **Cancel order**.
-   - If the customer tapped the SMS link, the order has already moved on.
-3. **To ship.**
-   - Print the **packing slip**, then pack (the slip lists batch and expiry).
-   - Press **Book Steadfast** or **Book Pathao**. The tracking number is saved, texted and e-mailed to the customer, and the order moves to *With courier*.
-   - Print the **delivery label** and stick it on the parcel.
-   - To do many at once, tick orders in the Order desk and use **Print labels** / **Packing slips**.
-4. **With courier.** The status is checked every 30 minutes (Steadfast can also push updates instantly). When a parcel is delivered, the order is completed, the COD cash is recorded, and the customer gets a thank-you SMS/e-mail asking for a review.
-
-### 🧴 Products
-- **Add or edit products** in *Products*. Each product page has a **Product page details** box: origin, importer, net quantity, MRP, batch, expiry, benefits, how to use, ingredients, warnings, videos and the prescription lock.
-- **Sale prices:** use *Price Lists* (type Sale). The shop shows the crossed-out price and "Save X%".
-- **Discount codes:** use *Promotions*.
-- **Bundles:** *Bundles › New bundle* → search and add products, then set % off or a fixed bundle price.
-- **Stock:** *Inventory*. Customers can ask to be told when a product is back, and they're texted automatically.
-
-### 📝 Content
-- **Blog:** *Blog › New post* (Markdown, English or Bangla, cover image, tags, SEO title and description, scheduled date).
-- **Reviews:** *Reviews › Pending* → Approve / Hide / Reply. Reviews from verified buyers appear straight away.
-- **Banners:** *Banners › Add banner* → image (1600×400, optional 800×600 for phones), link, where on the home page, start and end time. Changes show within a minute.
-- **Popups:** *Popups › Add popup* → headline, text, discount code, trigger and schedule. The code is only displayed, so create it in *Promotions* first.
-- **E-mails:** *E-mails* shows what customers receive.
-
----
-
 <a id="integrations"></a>
 
-## 🔌 8. Connecting payments, SMS, couriers and e-mail
+## 🔌 7. Connecting payments, SMS, couriers and e-mail
 
 Each of these works as soon as its keys are in `.env`. Test with sandbox keys first.
 
@@ -623,7 +570,7 @@ To stop mail going to spam, add the **SPF** and **DKIM** records your mail provi
 
 <a id="contabo"></a>
 
-## ☁️ 9. Go live on a Contabo VPS
+## ☁️ 8. Go live on a Contabo VPS
 
 ```mermaid
 flowchart LR
@@ -651,7 +598,7 @@ In your domain's DNS panel, create:
 | A | `www` | your VPS IP |
 | A | `api` | your VPS IP |
 
-**Tip:** to keep the Shopify site live while you test, use `shop.keencares.com` + `api.keencares.com` first. Switch `@` and `www` over on launch day.
+**Tip:** to keep the Shopify site live while you test, do not touch `@` and `www` yet. This shop uses `new`, `admin`, `api` and `docs` first (Step 5) and switches `@` and `www` on launch day (Step 6).
 
 ### 📥 Step 2 — Put the code on the server
 ```bash
@@ -683,17 +630,7 @@ The first run takes about 10 minutes. It:
 | Shop | `https://SHOP_DOMAIN` |
 | Admin | `https://API_DOMAIN/app` |
 
-### ✅ Step 5 — Launch-day checklist
-- [ ] Place a test COD order and a small real bKash/card payment, then refund it from the gateway panel.
-- [ ] Check that the order SMS and e-mail arrive.
-- [ ] Book a test parcel with Steadfast or Pathao, then cancel it in their panel.
-- [ ] Print an invoice, a packing slip and a label.
-- [ ] Fill in the business details (`STORE_*`) and WhatsApp / support numbers.
-- [ ] Set the SSLCommerz IPN and Steadfast webhook URLs (section 8).
-- [ ] Turn on daily backups (section 10) and take a Contabo **snapshot**.
-- [ ] Move the `@` and `www` DNS records from Shopify to the VPS.
-
-### 🌐 This shop's live setup (shared VPS, domains and HTTPS)
+### 🌐 Step 5 — Put the shop on its domain names (shared VPS, HTTPS)
 
 The live shop runs on one Contabo VPS (`13.140.141.131`) that **also hosts other apps**, so it sits behind the server's shared **Traefik** (automatic HTTPS) instead of its own Caddy. `docker-compose.traefik.yml` adds that routing on top of `docker-compose.yml` (same containers and data). The steps and the way back are in `deploy/DOMAIN.md`.
 
@@ -730,16 +667,82 @@ DOCS_DOMAIN=docs.keencares.com
 
 Then run the **Deploy** workflow (GitHub, Actions, Deploy, Run workflow). The shop is rebuilt for the new addresses, and Traefik gets the Let's Encrypt certificates by itself (the resolver `customdomains`, HTTP challenge).
 
-**Launch day, when the shop moves from Shopify to the new server:**
-1. Test on `new.keencares.com`: register a customer, place a cash-on-delivery order, sign in to the admin.
-2. In `.env` set `SHOP_DOMAIN=keencares.com` and `SHOP_WWW_DOMAIN=www.keencares.com`, then run Deploy.
-3. In Hostinger point `@` to `13.140.141.131`, and `www` to `keencares.com` (a CNAME) or to the IP. Keep the Shopify store until a real order has worked.
-4. In bKash, SSLCommerz and Steadfast set the return and webhook addresses to `https://api.keencares.com/...`.
+### 🏁 Step 6 — Launch day: move keencares.com from Shopify
 
-**Good to know:**
+Before the switch, tick these on `new.keencares.com`:
+
+- [ ] Place a test COD order and a small real bKash/card payment, then refund it from the gateway panel.
+- [ ] Check that the order SMS and e-mail arrive.
+- [ ] Book a test parcel with Steadfast or Pathao, then cancel it in their panel.
+- [ ] Print an invoice, a packing slip and a label.
+- [ ] Fill in the business details (`STORE_*`) and WhatsApp / support numbers.
+- [ ] Set the SSLCommerz IPN and Steadfast webhook URLs (section 7).
+- [ ] Turn on daily backups (section 10) and take a Contabo **snapshot**.
+- [ ] Register a customer, place a cash-on-delivery order, and sign in to the admin.
+
+**The switch** (only when everything above is ticked):
+1. In `.env` set `SHOP_DOMAIN=keencares.com` and `SHOP_WWW_DOMAIN=www.keencares.com`, then run Deploy.
+2. In Hostinger point `@` to `13.140.141.131`, and `www` to `keencares.com` (a CNAME) or to the IP. Keep the Shopify store until a real order has worked.
+3. In bKash, SSLCommerz and Steadfast set the return and webhook addresses to `https://api.keencares.com/...`.
+
+### 📝 Good to know
+
 - The server shares 8 GB of memory with the other apps. If it has no swap, run the swap command from `deploy/DOMAIN.md` once; without it the server can run out of memory and kill processes.
 - To get the admin password back: `docker compose exec -T -e ADMIN_EMAIL='admin@keencares.com' -e NEW_PASSWORD='a-long-one' backend npx medusa exec ./src/scripts/reset-password.js` on the server.
 - Customers sign in with an **email and password**. The mobile-number and SMS-code sign-in is switched off until an SMS provider is set up (`PHONE_LOGIN=1`).
+
+---
+
+<a id="operations"></a>
+
+## 📦 9. Running the shop day to day
+
+### 🔄 Order workflow
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Placed: customer orders
+    Placed --> Confirmed: taps SMS link / staff calls
+    Placed --> Cancelled: no answer / fake
+    Confirmed --> WithCourier: 🖨 packing slip → 🚚 book Steadfast / Pathao
+    WithCourier --> Delivered: courier status (every 30 min / webhook)
+    WithCourier --> Cancelled: returned
+    Delivered --> [*]
+    Cancelled --> [*]
+    note right of Placed
+        bKash / card orders
+        start as Confirmed
+    end note
+```
+
+1. **A customer orders.**
+   - *COD:* they get an SMS with a one-tap **confirm** link.
+   - *bKash/card:* the order arrives already paid and confirmed.
+2. **Admin › Order desk › To confirm.**
+   - Open an order and check the **risk score**.
+   - Call the customer (tap the number), then press **✓ Customer confirmed** or **Cancel order**.
+   - If the customer tapped the SMS link, the order has already moved on.
+3. **To ship.**
+   - Print the **packing slip**, then pack (the slip lists batch and expiry).
+   - Press **Book Steadfast** or **Book Pathao**. The tracking number is saved, texted and e-mailed to the customer, and the order moves to *With courier*.
+   - Print the **delivery label** and stick it on the parcel.
+   - To do many at once, tick orders in the Order desk and use **Print labels** / **Packing slips**.
+4. **With courier.** The status is checked every 30 minutes (Steadfast can also push updates instantly). When a parcel is delivered, the order is completed, the COD cash is recorded, and the customer gets a thank-you SMS/e-mail asking for a review.
+
+### 🧴 Products
+- **Add or edit products** in *Products*. Each product page has a **Product page details** box: origin, importer, net quantity, MRP, batch, expiry, benefits, how to use, ingredients, warnings, videos and the prescription lock.
+- **Sale prices:** use *Price Lists* (type Sale). The shop shows the crossed-out price and "Save X%".
+- **Discount codes:** use *Promotions*.
+- **Bundles:** *Bundles › New bundle* → search and add products, then set % off or a fixed bundle price.
+- **Stock:** *Inventory*. Customers can ask to be told when a product is back, and they're texted automatically.
+
+### 📝 Content
+- **Blog:** *Blog › New post* (Markdown, English or Bangla, cover image, tags, SEO title and description, scheduled date).
+- **Reviews:** *Reviews › Pending* → Approve / Hide / Reply. Reviews from verified buyers appear straight away.
+- **Banners:** *Banners › Add banner* → image (1600×400, optional 800×600 for phones), link, where on the home page, start and end time. Changes show within a minute.
+- **Popups:** *Popups › Add popup* → headline, text, discount code, trigger and schedule. The code is only displayed, so create it in *Promotions* first.
+- **E-mails:** *E-mails* shows what customers receive.
 
 ---
 
@@ -829,9 +832,9 @@ Restore into an **empty** database, i.e. on a fresh server or after `docker comp
 | Courier buttons greyed out | Steadfast / Pathao keys missing in `.env` |
 | HTTPS certificate error | DNS must point to the VPS *before* the first deploy. Check with `docker compose logs caddy` |
 | VPS build runs out of memory | `setup-vps.sh` adds 2 GB swap; on a very small VPS run `docker compose build storefront` on its own |
-| A new address shows "Your connection is not private" | The server is not routing that name yet, or the first certificate is still being issued. Check the `.env` lines in section 9 and that the Deploy workflow ran after changing them; the certificate arrives a minute or two later |
+| A new address shows "Your connection is not private" | The server is not routing that name yet, or the first certificate is still being issued. Check the `.env` lines in section 8 and that the Deploy workflow ran after changing them; the certificate arrives a minute or two later |
 | `Cannot GET /` on the API address | Normal: use `/app/login` for the admin and `/docs` for the API documentation (on the domain the bare `api.` address shows the documentation) |
-| The server kills processes / apps vanish | It ran out of memory: add swap (section 9), and check `free -h` and `docker stats` |
+| The server kills processes / apps vanish | It ran out of memory: add swap (section 8), and check `free -h` and `docker stats` |
 | Admin looks unstyled after an update | Hard refresh (Ctrl/Cmd + Shift + R) |
 | Admin says the password is wrong | `medusa user` can only *create* a login, so it cannot change an existing password. On the server run `docker compose exec backend npx medusa exec ./src/scripts/reset-password.js` (note `.js` — the container holds the compiled scripts): it lists the logins, then set one with `ADMIN_EMAIL=… NEW_PASSWORD=…` |
 
