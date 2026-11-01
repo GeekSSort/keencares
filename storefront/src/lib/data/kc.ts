@@ -100,6 +100,14 @@ export async function getHomeHighlights() {
     .catch(() => ({ reviews: [] as HomeReview[], videos: [] as HomeVideo[] }))
 }
 
+/** Product ids by pieces sold in the last `days` days, best first (cached five minutes). Empty when nothing has sold or the shop cannot be reached. */
+export async function getPopularIds(days: number, limit = 24) {
+  return sdk.client
+    .fetch<{ product_ids: string[] }>("/store/kc/popular", { query: { days, limit }, next: { revalidate: 300, tags: ["popular"] }, cache: "force-cache" })
+    .then((r) => r.product_ids)
+    .catch(() => [] as string[])
+}
+
 export type PromoBanner = { id: string; title: string; image: string; image_mobile: string | null; link: string | null; placement: string } // placement: a home page slot such as "after_hero" (see the admin Banners page for the list)
 
 /** Banners that are live right now. Cached for a minute, so a scheduled banner appears or comes down within that time. */

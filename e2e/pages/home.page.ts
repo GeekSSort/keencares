@@ -8,7 +8,8 @@ export class HomePage extends BasePage {
 
   async expectLoaded() {
     await expect(this.page).toHaveTitle(/KeenCares/)
-    await expect(this.visible(this.page.getByRole("heading", { name: "Best sellers" }))).toBeVisible()
+    // the tabbed shelves (Trending, New arrivals, Best sellers, On sale) under the hero
+    await expect(this.visible(this.page.locator("section#best-sellers"))).toBeVisible()
   }
 
   get productLinks() {

@@ -1,26 +1,34 @@
+import { HttpTypes } from "@medusajs/types"
 import { Metadata } from "next"
 
 import { listBundles } from "@lib/data/bundles"
 import { getBaseURL } from "@lib/util/env"
 import { SITE } from "@lib/site"
 import { listCategories } from "@lib/data/categories"
-import { getBanners, getHomeHighlights } from "@lib/data/kc"
+import { getBanners, getHomeHighlights, getPopularIds } from "@lib/data/kc"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { getTagIds } from "@lib/data/tags"
 import { getT } from "@lib/i18n/server"
+import { getProductPrice } from "@lib/util/get-product-price"
 import BlogTeaser from "@modules/home/components/blog-teaser"
 import CategoryBento from "@modules/home/components/category-bento"
 import Hero, { pickHero } from "@modules/home/components/hero"
 import OrderStory from "@modules/home/components/order-story"
 import ProductSection from "@modules/home/components/product-section"
+import ProductPreview from "@modules/products/components/product-preview"
+import ProductTabs, { type HomeTab } from "@modules/home/components/product-tabs"
 import PromoBanners from "@modules/home/components/promo-banners"
 import ReviewHighlights from "@modules/home/components/review-highlights"
 import WhyKeenCares, { QuickAnswers } from "@modules/home/components/why-keencares"
 
-// Order follows the buying argument: products, then proof (why us, reviews), then more products, then the last
-// objections (how it arrives, questions). Trust used to sit below twelve screens of shelves, where few visitors reach.
+// Order: the hero, then the shop's shelves in one tabbed block (Trending, New arrivals, Best sellers, On sale), then the
+// categories, then proof (why us, reviews), then the two widest ranges, how it arrives, and the last objections (questions).
 const SHELVES = ["supplements", "beauty"]
+/** a tab with fewer products than this is left out rather than shown thin */
+const MIN_TAB = 3
+/** products on a tab: two full rows on a wide screen */
+const TAB_SIZE = 10
 
 export const metadata: Metadata = {
   title: { absolute: "KeenCares | Original Healthcare, Supplements & Beauty in Bangladesh" },
@@ -49,10 +57,29 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
     .filter((c) => !c.parent_category_id)
     .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
 
-  const [bestSellers, trending, newest, perCategory, bundles, highlights, banners] = await Promise.all([
-    tagIds["best-seller"] ? list({ tag_id: [tagIds["best-seller"]], limit: 10 }).then((r) => r.products) : [],
-    tagIds["trending"] ? list({ tag_id: [tagIds["trending"]], limit: 12 }).then((r) => r.products) : [],
-    list({ limit: 12, order: "-created_at" }).then((r) => r.products),
+  // what the home page may show: in stock, with a photo, and not prescription-only or intimate
+  const showable = (p: HttpTypes.StoreProduct) =>
+    !!p.thumbnail &&
+    p.metadata?.kc_restricted !== true &&
+    p.metadata?.kc_restricted !== "true" &&
+    !p.categories?.some((c) => c.handle === "sexual-wellness") &&
+    !!p.variants?.some((v: any) => !v.manage_inventory || v.allow_backorder || (v.inventory_quantity ?? 0) > 0)
+  // Trending and Best sellers: the products the owner tagged; with no tags, the ones that really sold (last 14 and 90 days)
+  const bySales = async (ids: string[]) => {
+    if (!ids.length) return []
+    const found = await list({ id: ids, limit: ids.length }).then((r) => r.products)
+    return ids.map((id) => found.find((p) => p.id === id)).filter((p): p is HttpTypes.StoreProduct => !!p)
+  }
+  const tagged = (tag: string, fallbackDays: number) =>
+    (tagIds[tag] ? list({ tag_id: [tagIds[tag]], limit: 24 }).then((r) => r.products) : Promise.resolve([] as HttpTypes.StoreProduct[])).then(async (ps) =>
+      ps.filter(showable).length ? ps : bySales(await getPopularIds(fallbackDays, 24))
+    )
+
+  const [bestSellers, trending, newest, onSalePool, perCategory, bundles, highlights, banners] = await Promise.all([
+    tagged("best-seller", 90),
+    tagged("trending", 14),
+    list({ limit: 30, order: "-created_at" }).then((r) => r.products),
+    list({ limit: 100, order: "-created_at" }).then((r) => r.products),
     Promise.all(
       topCategories.map(async (c) => {
         const r = await list({ category_id: [c.id], limit: 16 })
@@ -64,19 +91,31 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
     getBanners(),
   ])
 
-  const featured = bestSellers.length ? bestSellers : newest
-  // a shelf leaves out what Best sellers and Trending already show, unless that would leave it thin
+  // a shelf leaves out what the tabs already show, unless that would leave it thin
   const seen = new Set([...bestSellers, ...trending].map((p) => p.id))
   const shelfProducts = <T extends { id: string }>(products: T[]) => {
     const fresh = products.filter((p) => !seen.has(p.id))
     return (fresh.length >= 4 ? fresh : products).slice(0, 8)
   }
   const heroPool = [...bestSellers, ...trending, ...newest, ...perCategory.flatMap((c) => c.products)]
-  // the hero already features today's deal, so the rails below skip it
+  // the hero already features today's deal, so the shelves below skip it
   const heroLead = bestSellers.length + trending.length
   const { deal } = pickHero(heroPool, heroLead)
   const inHero = new Set([deal?.handle])
-  const bestSellerRail = featured.filter((p) => !inHero.has(p.handle))
+  const shelf = (ps: HttpTypes.StoreProduct[]) => ps.filter((p) => showable(p) && !inHero.has(p.handle)).slice(0, TAB_SIZE)
+
+  const onSale = onSalePool
+    .map((p) => ({ p, price: getProductPrice({ product: p }).cheapestPrice }))
+    .filter((x) => x.price?.price_type === "sale")
+    .sort((a, z) => (Number(z.price?.percentage_diff) || 0) - (Number(a.price?.percentage_diff) || 0))
+    .map((x) => x.p)
+
+  const shelves: (HomeTab & { products: HttpTypes.StoreProduct[] })[] = [
+    { key: "trending", label: t("Trending", "জনপ্রিয়"), hint: t("What everyone is buying this week", "এই সপ্তাহে সবাই যা কিনছেন"), href: "/store", seeAll: t("See all products", "সব পণ্য দেখুন"), products: shelf(trending) },
+    { key: "new", label: t("New arrivals", "নতুন এসেছে"), hint: t("Just landed on our shelf", "সবে আমাদের শেল্ফে এসেছে"), href: "/store?sortBy=created_at", seeAll: t("See all new arrivals", "সব নতুন পণ্য দেখুন"), products: shelf(newest) },
+    { key: "best", hash: "best-sellers", label: t("Best sellers", "বেস্ট সেলার"), hint: t("What our customers reorder most", "ক্রেতারা যা বারবার কেনেন"), href: "/store", seeAll: t("See all best sellers", "সব বেস্ট সেলার দেখুন"), products: shelf(bestSellers) },
+    { key: "sale", label: t("On sale", "অফারে"), hint: t("Original products at a lower price", "আসল পণ্য, কম দামে"), href: "/store", seeAll: t("See all offers", "সব অফার দেখুন"), products: shelf(onSale) },
+  ].filter((x) => x.products.length >= MIN_TAB)
 
   const base = getBaseURL()
   const ld = [
@@ -115,17 +154,27 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
         bundles={bundles}
       />
       {slot("after_hero")}
-      <ProductSection
-        id="best-sellers"
-        title={t("Best sellers", "বেস্ট সেলার")}
-        subtitle={t("What our customers reorder most", "ক্রেতারা যা বারবার কেনেন")}
-        href="/store"
-        products={bestSellerRail}
-        layout="carousel"
-      />
+      {shelves.length > 0 && (
+        <ProductTabs
+          id="best-sellers"
+          title={t("Shop what's popular", "যা এখন জনপ্রিয়")}
+          subtitle={t("Trending, new and best-selling originals in one place", "জনপ্রিয়, নতুন ও বেস্ট সেলার আসল পণ্য এক জায়গায়")}
+          tabs={shelves.map(({ products: _products, ...tab }) => tab)}
+        >
+          {shelves.map((x) => (
+            <ul key={x.key} className="-mx-4 flex scroll-px-4 snap-x gap-3 overflow-x-auto px-4 no-scrollbar xsmall:-mx-6 xsmall:scroll-px-6 xsmall:px-6 small:mx-0 small:grid small:grid-cols-4 small:gap-6 small:overflow-visible small:px-0 medium:grid-cols-5 small:max-medium:[&>li:nth-child(n+9)]:hidden">
+              {x.products.map((p) => (
+                <li key={p.id} className="flex w-[44%] shrink-0 snap-start xsmall:w-[38%] small:w-auto">
+                  <ProductPreview product={p} />
+                </li>
+              ))}
+            </ul>
+          ))}
+        </ProductTabs>
+      )}
       {slot("after_best_sellers")}
-      <WhyKeenCares />
-      {slot("after_why")}
+      {slot("after_trending")}
+      {slot("after_new_arrivals")}
       <CategoryBento
         categories={perCategory
           .filter((c) => c.count > 0)
@@ -137,29 +186,19 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
           }))}
       />
       {slot("after_categories")}
+      <WhyKeenCares />
+      {slot("after_why")}
       <ReviewHighlights reviews={highlights.reviews} videos={highlights.videos} />
       {slot("after_reviews")}
-      <ProductSection
-        title={t("Trending now", "এখন জনপ্রিয়")}
-        subtitle={t("Popular picks this week", "এই সপ্তাহে সবাই যা কিনছেন")}
-        href="/store"
-        products={trending}
-        tone="dark"
-        layout="carousel"
-        autoplay
-      />
-      {slot("after_trending")}
       {/* only the two widest ranges get a shelf; every category is still in the tiles above and the nav */}
       {SHELVES.map((handle) => perCategory.find((c) => c.handle === handle))
         .filter((c) => !!c && c.products.length >= 4)
         .map((c) => (
-          <ProductSection key={c!.handle} title={c!.name} subtitle={c!.description || undefined} href={`/categories/${c!.handle}`} products={shelfProducts(c!.products)} layout="carousel" />
+          <ProductSection key={c!.handle} title={c!.name} subtitle={c!.description || undefined} href={`/categories/${c!.handle}`} products={shelfProducts(c!.products.filter(showable))} layout="carousel" />
         ))}
       {slot("after_shelves")}
       <OrderStory />
       {slot("after_order_story")}
-      <ProductSection title={t("New arrivals", "নতুন এসেছে")} href="/store?sortBy=created_at" products={newest} layout="carousel" />
-      {slot("after_new_arrivals")}
       <QuickAnswers />
       {slot("after_faq")}
       <BlogTeaser />
