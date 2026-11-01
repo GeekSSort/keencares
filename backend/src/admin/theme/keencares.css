@@ -427,3 +427,8 @@ div:has(> div > .kc-login) > :nth-child(2) { display: none !important; }
   html.kc-shell #medusa main .kc-rows td:nth-child(2) form input { flex: 1; width: auto; }
 }
 html.dark.kc-shell #medusa main .kc-rows td[data-label]::before, html.dark.kc-shell #medusa main .kc-orders thead th:first-child::after { color: #a1a1aa; }
+
+/* product page in simple view (widgets/product-simple-view.tsx): the cards this shop does not use are hidden until "Show everything" */
+html.kc-pd-simple [data-kc-adv] { display: none; }
+/* the product options page is not used: every product has one "Pack" option */
+aside nav div:has(> a[href$="/product-options"]) { display: none; }

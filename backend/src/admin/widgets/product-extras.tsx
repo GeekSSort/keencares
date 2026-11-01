@@ -26,6 +26,20 @@ const SHORT_FIELDS = [
   { key: "kc_refill_days", label: "Lasts about (days)", placeholder: "90", hint: "Used for refill reminder SMS" },
 ] as const
 
+/** One fold-out group of the card, so the page is not one long wall of boxes. */
+const Fold = ({ title, note, open, children }: { title: string; note?: string; open?: boolean; children: React.ReactNode }) => (
+  <details open={open} className="group px-6 py-4 [&_summary::-webkit-details-marker]:hidden">
+    <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+      <span className="txt-compact-medium-plus">{title}</span>
+      <span className="flex items-center gap-2 text-ui-fg-muted">
+        {note && <Text size="xsmall">{note}</Text>}
+        <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
+      </span>
+    </summary>
+    <div className="mt-4">{children}</div>
+  </details>
+)
+
 /** Product page extras: facts, benefits, videos and the restricted-medicine switch — stored in product metadata. */
 const ProductExtras = ({ data: product }: DetailWidgetProps<AdminProduct>) => {
   const qc = useQueryClient()
@@ -61,17 +75,8 @@ const ProductExtras = ({ data: product }: DetailWidgetProps<AdminProduct>) => {
         <Button size="small" isLoading={save.isPending} onClick={() => save.mutate()}>Save</Button>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 px-6 py-4">
-        {SHORT_FIELDS.map((f) => (
-          <div key={f.key} className="flex flex-col gap-1">
-            <Label size="small" htmlFor={f.key}>{f.label}</Label>
-            <Input id={f.key} size="small" placeholder={f.placeholder} value={values[f.key]} onChange={set(f.key)} />
-            {"hint" in f && <Text size="xsmall" className="text-ui-fg-muted">{f.hint}</Text>}
-          </div>
-        ))}
-      </div>
-
-      <div className="flex flex-col gap-4 px-6 py-4">
+      <Fold title="What the page says" note="Who, how to use, ingredients, warnings" open>
+        <div className="flex flex-col gap-4">
         {TEXT_FIELDS.map((f) => (
           <div key={f.key} className="flex flex-col gap-1">
             <Label size="small" htmlFor={f.key}>{f.label}</Label>
@@ -79,9 +84,21 @@ const ProductExtras = ({ data: product }: DetailWidgetProps<AdminProduct>) => {
             {"hint" in f && <Text size="xsmall" className="text-ui-fg-muted">{f.hint}</Text>}
           </div>
         ))}
-      </div>
-
-      <div className="flex flex-col gap-3 px-6 py-4">
+        </div>
+      </Fold>
+      <Fold title="Facts and numbers" note="Origin, MRP, batch, expiry">
+        <div className="grid grid-cols-2 gap-4">
+        {SHORT_FIELDS.map((f) => (
+          <div key={f.key} className="flex flex-col gap-1">
+            <Label size="small" htmlFor={f.key}>{f.label}</Label>
+            <Input id={f.key} size="small" placeholder={f.placeholder} value={values[f.key]} onChange={set(f.key)} />
+            {"hint" in f && <Text size="xsmall" className="text-ui-fg-muted">{f.hint}</Text>}
+          </div>
+        ))}
+        </div>
+      </Fold>
+      <Fold title="Questions and answers" note={faq.length ? `${faq.length} written` : "none yet"}>
+        <div className="flex flex-col gap-3">
         <div>
           <Label size="small">Questions and answers</Label>
           <Text size="xsmall" className="text-ui-fg-muted">
@@ -104,9 +121,10 @@ const ProductExtras = ({ data: product }: DetailWidgetProps<AdminProduct>) => {
             <Plus /> Add a question
           </Button>
         )}
-      </div>
-
-      <div className="flex flex-col gap-3 px-6 py-4">
+        </div>
+      </Fold>
+      <Fold title="Videos" note={videos.length ? `${videos.length} added` : "none yet"}>
+        <div className="flex flex-col gap-3">
         <div>
           <Label size="small">Videos</Label>
           <Text size="xsmall" className="text-ui-fg-muted">YouTube / YouTube Shorts / Facebook links or a direct .mp4 URL. Shown in the gallery and the "Watch" carousel.</Text>
@@ -123,8 +141,8 @@ const ProductExtras = ({ data: product }: DetailWidgetProps<AdminProduct>) => {
         <Button size="small" variant="secondary" className="self-start" onClick={() => setVideos((s) => [...s, { url: "", title: "" }])}>
           <Plus /> Add video
         </Button>
-      </div>
-
+        </div>
+      </Fold>
       <div className="flex items-center justify-between px-6 py-4">
         <div>
           <Label size="small">Prescription / restricted medicine</Label>
