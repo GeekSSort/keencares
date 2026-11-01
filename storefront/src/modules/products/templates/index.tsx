@@ -153,15 +153,6 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
       </div>
 
       <div className="bg-white small:bg-transparent">
-        <div className="content-container grid gap-8 pb-2 pt-6 max-small:grid-cols-[minmax(0,1fr)] small:pb-6 small:pt-0">
-          <Suspense fallback={null}>
-            <BoughtTogetherServer product={product} countryCode={countryCode} />
-          </Suspense>
-          <Suspense fallback={null}>
-            <BundleOffers productId={product.id} countryCode={countryCode} />
-          </Suspense>
-        </div>
-
         <div className="content-container pb-4 small:pb-10">
           <SectionNav sections={sections} />
 
@@ -174,6 +165,16 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
               <ProductFaq title={product.title} faq={faq} />
             </section>
           )}
+
+          {/* offers come after the information: a shopper reads what the product is before being shown more to buy */}
+          <div className="grid gap-8 pt-10 max-small:grid-cols-[minmax(0,1fr)] small:pt-14">
+            <Suspense fallback={null}>
+              <BoughtTogetherServer product={product} countryCode={countryCode} />
+            </Suspense>
+            <Suspense fallback={null}>
+              <BundleOffers productId={product.id} countryCode={countryCode} />
+            </Suspense>
+          </div>
 
           {videos.length > 0 && (
             <section id="videos" className="scroll-mt-[calc(var(--kc-head)+16px)] pt-8 small:scroll-mt-[220px] small:pt-14">

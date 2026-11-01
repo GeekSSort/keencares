@@ -21,6 +21,24 @@ const DescBlocks = ({ blocks }: { blocks: DescBlock[] }) => (
   </>
 )
 
+/** A section's text: one line is a sentence, several lines are a list; a blank line starts a new group (a second language, say). */
+function Lines({ text }: { text: string }) {
+  const groups = String(text).split(/\n\s*\n/).map((g) => g.split("\n").map((l) => l.trim()).filter(Boolean)).filter((g) => g.length)
+  return (
+    <div className="grid gap-3">
+      {groups.map((g, i) =>
+        g.length === 1 ? (
+          <p key={i}>{g[0]}</p>
+        ) : (
+          <ul key={i} className="grid list-disc gap-1.5 pl-5 marker:text-blk-leaf">
+            {g.map((l, j) => <li key={j}>{l}</li>)}
+          </ul>
+        )
+      )}
+    </div>
+  )
+}
+
 /** The description as headings, lists and paragraphs; anything past the opening sits behind "Read more". */
 async function Description({ text, testId }: { text?: string | null; testId: string }) {
   const t = await getT()
@@ -108,7 +126,7 @@ export default async function ProductDetails({ product }: { product: HttpTypes.S
       title: b.title,
       icon: (b.kind === "who" ? "user" : b.kind === "use" ? "info" : b.kind === "ingredients" ? "pill" : "alert") as IconName,
       tint: b.kind === "use" ? "bg-blk-green text-white" : b.kind === "ingredients" ? "bg-blk-ink text-white" : "bg-blk-lime text-blk-ink",
-      body: <div className="whitespace-pre-line">{b.body}</div>,
+      body: <Lines text={b.body} />,
     })),
     ...(shown.length
       ? [
@@ -161,15 +179,13 @@ export default async function ProductDetails({ product }: { product: HttpTypes.S
           <Description text={product.description} testId="product-description" />
         </div>
         {blocks.length > 0 && (
-          <div className="mt-8 grid gap-3">
-            {blocks.map((b, i) => (
-              <details key={b.title} open={i === 0} className={`group rounded-3xl border-2 border-blk-ink ${b.bg} [&_summary::-webkit-details-marker]:hidden`}>
-                <summary className="flex cursor-pointer items-center justify-between px-5 py-4 text-[16px] font-black">
-                  {b.title}
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-[18px] transition-transform duration-300 group-open:rotate-45">+</span>
-                </summary>
-                <div className="whitespace-pre-line px-5 pb-5 text-[16px] leading-relaxed">{b.body}</div>
-              </details>
+          // everything is open: reading down the page is easier than opening five boxes one by one
+          <div className="mt-8 divide-y-2 divide-blk-ink/10 overflow-hidden rounded-3xl border-2 border-blk-ink bg-white">
+            {blocks.map((b) => (
+              <div key={b.title} className={`grid gap-2 px-5 py-5 text-[16px] leading-relaxed medium:grid-cols-[170px_minmax(0,1fr)] medium:gap-6 ${b.kind === "warnings" ? "kc-light bg-amber-100" : ""}`}>
+                <h4 className="font-black">{b.title}</h4>
+                <Lines text={b.body} />
+              </div>
             ))}
           </div>
         )}
