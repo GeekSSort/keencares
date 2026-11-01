@@ -59,7 +59,7 @@ export const metaOf = (o: { metadata?: Record<string, any> | null } | null | und
 /** Every kc_ name the repo uses, by what it is stored on. Anything else in the source is a typo or a key to add here. */
 export const KNOWN_KC_NAMES = {
   order: ["kc_confirmation", "kc_confirmed_by", "kc_confirmed_at", "kc_payment", "kc_courier", "kc_note", "kc_staff_note", "kc_phone", "kc_sms_ok", "kc_source", "kc_attr", "kc_channel", "kc_counter_payment", "kc_counter_parts", "kc_counter_trx", "kc_counter_discount", "kc_staff", "kc_due_paid", "kc_returns", "kc_offline", "kc_refill_sms", "kc_abandoned_sms"],
-  product: ["kc_origin", "kc_importer", "kc_net_qty", "kc_mrp", "kc_batch", "kc_expiry", "kc_expiry_at", "kc_refill_days", "kc_highlights", "kc_how_to_use", "kc_ingredients", "kc_warnings", "kc_faq", "kc_videos", "kc_restricted"],
+  product: ["kc_origin", "kc_importer", "kc_net_qty", "kc_mrp", "kc_batch", "kc_expiry", "kc_expiry_at", "kc_refill_days", "kc_highlights", "kc_how_to_use", "kc_ingredients", "kc_warnings", "kc_who", "kc_faq", "kc_videos", "kc_restricted"],
   variant_or_line: ["kc_cost", "kc_bundle_group", "kc_bundle_id", "kc_bundle_title", "kc_sale"],
   store: ["kc_tax", "kc_couriers", "kc_rules", "kc_crm", "kc_loyalty", "kc_lang", "kc_meta"],
   user_or_customer: ["kc_role", "kc_pw_changed_at"],

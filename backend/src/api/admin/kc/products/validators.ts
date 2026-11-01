@@ -16,7 +16,7 @@ export const QuickProductBody = z.object({
     highlights: z.string().max(4000).nullish(),
     how: z.string().max(4000).nullish(),
     ingredients: z.string().max(4000).nullish(),
-    warnings: z.string().max(4000).nullish(),
+    warnings: z.string().max(4000).nullish(), who: z.string().max(4000).nullish(),
     origin: z.string().max(120).nullish(),
     importer: z.string().max(200).nullish(),
     net_qty: z.string().max(120).nullish(),

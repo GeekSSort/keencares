@@ -11,6 +11,7 @@ export type Details = {
   how?: string | null
   ingredients?: string | null
   warnings?: string | null
+  who?: string | null
   origin?: string | null
   importer?: string | null
   net_qty?: string | null
@@ -28,7 +29,7 @@ const clean = (s?: string | null) => (s ?? "").trim()
 
 export function productContent(i: { price: number; mrp?: number | null; description?: string | null; details?: Details | null; expiry?: string | null }): ProductContent {
   const d = i.details || {}
-  const typed = { highlights: clean(d.highlights), how: clean(d.how), ingredients: clean(d.ingredients), warnings: clean(d.warnings) }
+  const typed = { highlights: clean(d.highlights), how: clean(d.how), ingredients: clean(d.ingredients), warnings: clean(d.warnings), who: clean(d.who) }
   const t = clean(i.description) ? tidyDescription(clean(i.description), typed) : null
   const meta: Record<string, unknown> = {}
   const put = (key: string, v: string | undefined | null) => { if (clean(v)) meta[key] = clean(v) }
@@ -43,6 +44,7 @@ export function productContent(i: { price: number; mrp?: number | null; descript
   put("kc_how_to_use", typed.how || t?.how)
   put("kc_ingredients", typed.ingredients || t?.ingredients)
   put("kc_warnings", typed.warnings || t?.warnings)
+  put("kc_who", typed.who || t?.who)
   if (t?.faq.length) meta.kc_faq = t.faq.slice(0, 10)
 
   const organised: string[] = []
@@ -51,13 +53,14 @@ export function productContent(i: { price: number; mrp?: number | null; descript
     if (t.how && !typed.how) organised.push("how to use")
     if (t.ingredients && !typed.ingredients) organised.push("ingredients")
     if (t.warnings && !typed.warnings) organised.push("warnings")
+    if (t.who && !typed.who) organised.push("who can use")
     if (t.faq.length) organised.push(`${t.faq.length} question${t.faq.length === 1 ? "" : "s"}`)
   }
   return { description: t?.description || undefined, metadata: Object.keys(meta).length ? meta : undefined, organised }
 }
 
 /** The keys of `metadata` the product form owns: it writes them when filled and removes them when emptied. */
-const FORM_KEYS: [keyof Details, string][] = [["origin", "kc_origin"], ["importer", "kc_importer"], ["net_qty", "kc_net_qty"], ["batch", "kc_batch"], ["highlights", "kc_highlights"], ["how", "kc_how_to_use"], ["ingredients", "kc_ingredients"], ["warnings", "kc_warnings"]]
+const FORM_KEYS: [keyof Details, string][] = [["origin", "kc_origin"], ["importer", "kc_importer"], ["net_qty", "kc_net_qty"], ["batch", "kc_batch"], ["highlights", "kc_highlights"], ["how", "kc_how_to_use"], ["ingredients", "kc_ingredients"], ["warnings", "kc_warnings"], ["who", "kc_who"]]
 
 /** What the edit form shows from a product's metadata: the inverse of `editedContent`. */
 export function detailsOf(metadata: Record<string, unknown> | null | undefined): Required<Details> {
@@ -74,9 +77,9 @@ export function detailsOf(metadata: Record<string, unknown> | null | undefined):
 export function editedContent(existing: Record<string, unknown> | null | undefined, i: { mrp?: number | null; description?: string | null; details?: Details | null }): ProductContent {
   const meta: Record<string, unknown> = { ...(existing || {}) }
   const d = i.details || {}
-  const typed = { highlights: clean(d.highlights), how: clean(d.how), ingredients: clean(d.ingredients), warnings: clean(d.warnings) }
+  const typed = { highlights: clean(d.highlights), how: clean(d.how), ingredients: clean(d.ingredients), warnings: clean(d.warnings), who: clean(d.who) }
   const t = clean(i.description) ? tidyDescription(clean(i.description), typed) : null
-  const found: Record<string, string> = { highlights: t?.highlights.join("\n") ?? "", how: t?.how ?? "", ingredients: t?.ingredients ?? "", warnings: t?.warnings ?? "" }
+  const found: Record<string, string> = { highlights: t?.highlights.join("\n") ?? "", how: t?.how ?? "", ingredients: t?.ingredients ?? "", warnings: t?.warnings ?? "", who: t?.who ?? "" }
   for (const [field, key] of FORM_KEYS) {
     const v = clean(d[field]) || clean(found[field])
     if (v) meta[key] = v
@@ -92,6 +95,7 @@ export function editedContent(existing: Record<string, unknown> | null | undefin
     if (t.how && !typed.how) organised.push("how to use")
     if (t.ingredients && !typed.ingredients) organised.push("ingredients")
     if (t.warnings && !typed.warnings) organised.push("warnings")
+    if (t.who && !typed.who) organised.push("who can use")
   }
   return { description: t ? t.description : "", metadata: meta, organised }
 }

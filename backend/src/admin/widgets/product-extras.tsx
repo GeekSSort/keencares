@@ -11,6 +11,7 @@ type Qa = { q: string; a: string }
 const MAX_QA = 10
 const TEXT_FIELDS = [
   { key: "kc_highlights", label: "Key benefits (one per line)", area: true, hint: "Shown as ticks under the price" },
+  { key: "kc_who", label: "Who can use it", area: true, hint: "Shown as its own part of the product page" },
   { key: "kc_how_to_use", label: "How to use / dosage", area: true },
   { key: "kc_ingredients", label: "Ingredients", area: true },
   { key: "kc_warnings", label: "Warnings", area: true },

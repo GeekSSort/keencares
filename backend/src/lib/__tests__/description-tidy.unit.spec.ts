@@ -23,12 +23,12 @@ describe("tidyDescription", () => {
     expect(r.warnings).toBe("চোখে লাগবেন না\nIrritation হলে ব্যবহার বন্ধ করুন")
   })
 
-  it("drops writer's scaffolding and keyword lists, but keeps who it is for", () => {
+  it("drops writer's scaffolding and keyword lists, and gives who it is for its own field", () => {
     const r = tidyDescription(
       `${intro}\n\nWho Should Use\n\nAdults who want comfortable hair and skin care as part of a balanced routine every day.\n\nFocus Keywords\n\n- hair vitamins bangladesh\n\n- biotin price\n\nBangladesh SEO Boost Section\n\nBuy original biotin in Dhaka at the best price.\n\nKeywords Included:\n\n- one\n\n- two\n\nBest price in Bangladesh`
     )
-    expect(r.description).toContain("Who Should Use")
-    expect(r.description).toContain("Adults who want comfortable")
+    expect(r.who).toBe("Adults who want comfortable hair and skin care as part of a balanced routine every day.")
+    expect(r.description).not.toContain("Who Should Use")
     expect(r.description).not.toMatch(/keyword|seo boost|biotin price|Dhaka at the best|price in bangladesh/i)
     expect(r.notes.join(" ")).toMatch(/dropped "Focus Keywords"/)
   })
@@ -70,5 +70,29 @@ describe("tidyDescription", () => {
     const first = tidyDescription(`Product Description\n\n${intro}\n\nWho Should Use\n\nAdults who want comfortable hair and skin care as part of a balanced routine.\n\nKey Benefits\n\n- Strong nails\n\n- Healthy hair`)
     const again = tidyDescription(first.description)
     expect(again.description).toBe(first.description)
+  })
+
+  it("reads headings written as bullets, and drops the SEO section and the keyword lines at the top", () => {
+    const raw = `ketoconazole soap Bangladesh\n\nantifungal soap BD\n\nbest soap for fungal infection BD\n\n• Introduction\n\nKetoconazole 1% Soap is a medicated soap that helps with skin infection, dandruff and acne in humid weather.\n\n• Key Benefits\n• Reduces itching and irritation\n• Helps control dandruff\n• Deep cleansing effect\n• Key Ingredients\n\nKetoconazole 1%\n\nSoap base\n\n• How to Use\n\nWet the area\n\nLather for 2 to 3 minutes\n\nRinse with clean water\n\n• Bangladesh context (SEO Boost Section)\n\nHeat and humidity make fungal infection common here and this soap helps keep it under control.\n\n• Who Should Use\n\nPeople with fungal infection\n\nAcne prone skin\n\n• Warnings\n\nDo not use near the eyes\n\nFAQ Section\n\nQ1: Is it safe for daily use?👉 Yes, it can be used as needed, but ask a doctor.`
+    const r = tidyDescription(raw)
+    expect(r.highlights).toEqual(["Reduces itching and irritation", "Helps control dandruff", "Deep cleansing effect"]) // an item that mentions irritation is not a warning
+    expect(r.ingredients).toBe("Ketoconazole 1%\nSoap base")
+    expect(r.how).toBe("Wet the area\nLather for 2 to 3 minutes\nRinse with clean water") // short lines inside a bulleted section are its text, not new headings
+    expect(r.who).toBe("People with fungal infection\nAcne prone skin")
+    expect(r.warnings).toBe("Do not use near the eyes")
+    expect(r.description).toBe("Ketoconazole 1% Soap is a medicated soap that helps with skin infection, dandruff and acne in humid weather.")
+    expect(r.faq).toEqual([{ q: "Is it safe for daily use?", a: "Yes, it can be used as needed, but ask a doctor." }]) // a plain "FAQ Section" title still counts
+    expect(r.notes).toContain("keyword lines")
+  })
+
+  it("adds a repeated section (the same text in a second language) to the first, and reads Q and answer on one line", () => {
+    const raw = `${intro}\n\nWho Should Use\n\nযাদের ত্বকে সমস্যা আছে\n\nWho Should Use\n\nPeople with sensitive skin problems\n\nFAQ Section\n\nQ1: Is it safe for daily use?👉 Yes, it can be used as needed, but ask a doctor.\n\nQ2: Can it be used on the scalp?👉 Only if a doctor recommends it.`
+    const r = tidyDescription(raw)
+    expect(r.who).toBe("যাদের ত্বকে সমস্যা আছে\n\nPeople with sensitive skin problems")
+    expect(r.faq).toEqual([
+      { q: "Is it safe for daily use?", a: "Yes, it can be used as needed, but ask a doctor." },
+      { q: "Can it be used on the scalp?", a: "Only if a doctor recommends it." },
+    ])
+    expect(r.description).toBe(intro)
   })
 })
