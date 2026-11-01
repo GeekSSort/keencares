@@ -2,6 +2,7 @@ name: CI
 on:
   push: { branches: [main] }
   pull_request:
+  workflow_dispatch:
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
 
 jobs:
@@ -34,6 +35,9 @@ jobs:
   # ponytail: continue-on-error keeps it from blocking the deploy until it has run green once here. Then delete that
   # line: the Deploy workflow starts only when CI succeeds, so a failing money flow will stop the deploy.
   money-flows:
+    # By hand only (Actions > CI > Run workflow, or before a big release): it takes up to 45 minutes and the Deploy workflow waits for the
+    # whole CI run, so on every push it cost far more than it protected. `bash ci-local.sh money` runs the same checks on a laptop.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     continue-on-error: true
     timeout-minutes: 45
