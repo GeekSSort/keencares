@@ -1,9 +1,11 @@
 import { getBlogPost, listBlogPosts } from "@lib/data/blog"
+import { productsForPost } from "@lib/data/blog-products"
 import { getT } from "@lib/i18n/server"
 import { getBaseURL } from "@lib/util/env"
 import { renderMarkdown } from "@lib/util/markdown"
 import Breadcrumbs from "@modules/common/components/breadcrumbs"
 import PostCard, { PostRow, formatDate, minutesLabel, tagColour } from "@modules/blog/components/post-card"
+import PostProducts from "@modules/blog/components/post-products"
 import ReadingRail from "@modules/blog/components/reading-rail"
 import Share from "@modules/blog/components/share"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -48,6 +50,7 @@ export default async function BlogPostPage(props: Props) {
   const contents = tr("In this article", "এই লেখায়")
   const shareUrl = `${getBaseURL()}/${countryCode}/blog/${post.slug}`
   const firstTag = post.tags?.[0]
+  const products = await productsForPost(post, countryCode, 3)
   const related = (await listBlogPosts({ tag: firstTag, limit: 4 })).posts.filter((p) => p.id !== post.id).slice(0, 3)
   const fallback = related.length ? related : (await listBlogPosts({ limit: 4 })).posts.filter((p) => p.id !== post.id).slice(0, 3)
 
@@ -114,13 +117,18 @@ export default async function BlogPostPage(props: Props) {
 
       <div className="content-container mt-6 grid grid-cols-1 gap-x-12 small:mt-14 small:grid-cols-[240px_minmax(0,1fr)] medium:grid-cols-[240px_minmax(0,1fr)_64px]">
         <ReadingRail target="article-body" headings={headings} minutes={minutes} contentsLabel={contents}>
+          {products.length > 0 ? (
+            <PostProducts products={products} layout="rail" />
+          ) : (
           <div className="kc-light rounded-[24px] border-2 border-blk-ink bg-blk-lime p-5 text-blk-ink shadow-[4px_4px_0_rgb(var(--kc-shadow))]">
-            <p className="kc-shout text-[24px] leading-tight">{tr("Original products, delivered", "আসল পণ্য, বাড়ির দরজায়")}</p>
-            <p className="mt-2 text-[14px] leading-snug">{tr("Supplements, skincare and baby care from trusted importers.", "বিশ্বস্ত আমদানিকারকের সাপ্লিমেন্ট, স্কিন কেয়ার ও বেবি কেয়ার।")}</p>
-            <LocalizedClientLink href="/store" className="mt-4 inline-flex h-11 items-center rounded-full bg-blk-ink px-5 text-[14px] font-bold text-white">
-              {tr("Shop now", "কিনুন")}
-            </LocalizedClientLink>
-          </div>
+              <p className="kc-shout text-[24px] leading-tight">{tr("Original products, delivered", "আসল পণ্য, বাড়ির দরজায়")}</p>
+              <p className="mt-2 text-[14px] leading-snug">{tr("Supplements, skincare and baby care from trusted importers.", "বিশ্বস্ত আমদানিকারকের সাপ্লিমেন্ট, স্কিন কেয়ার ও বেবি কেয়ার।")}</p>
+              <LocalizedClientLink href="/store" className="mt-4 inline-flex h-11 items-center rounded-full bg-blk-ink px-5 text-[14px] font-bold text-white">
+                {tr("Shop now", "কিনুন")}
+              </LocalizedClientLink>
+            </div>
+          
+          )}
         </ReadingRail>
 
         <div className="mx-auto w-full min-w-0 max-w-[760px]">
@@ -140,6 +148,7 @@ export default async function BlogPostPage(props: Props) {
             </details>
           )}
           <div id="article-body" className={`kc-prose kc-read ${bn ? "kc-prose-bn" : ""}`} dangerouslySetInnerHTML={{ __html: html }} />
+          <PostProducts products={products} layout="strip" />
           <div className="mt-10 border-t-2 border-blk-ink pt-6 medium:hidden">
             <Share title={post.title} url={shareUrl} />
           </div>
