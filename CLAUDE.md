@@ -201,6 +201,7 @@ Without keys, SMS and e-mail are **logged**, not sent. Look for `[sms:dev]`, `[e
   - bottom sheets, tap press states, `env(safe-area-inset-bottom)`
   - check 390px width and avoid horizontal overflow (`min-w-0` / `minmax(0,1fr)` on grid children)
 - **Blog covers** come in every shape, so they use `modules/blog/components/cover-image.tsx`: the whole picture contained over a blurred copy of itself, never `object-cover` (it cut text out of posters). The list shows the eight tags most posts share, and a card shows two.
+- **The article reader** (`blog/[slug]/page.tsx`): centred headline and byline, a wide cover, then three columns from 1280px: `ReadingRail` (reading progress, a contents list that follows the scroll, a shop card), the text, and a stacked share rail (`Share layout="rail"`). Under 1024px the contents become a fold-out above the text and a thin progress bar sits across the top. Text styles are `.kc-read` in `globals.css`, kept apart from `.kc-prose` because the info pages share that. Posts are Markdown with real `##` headings and `-` lists; Shopify's plain-line headings and `•` bullets were converted when they were imported, and the contents list shows `##` headings only.
 - **Copy:** plain English with Bangla where it helps. SMS texts are Bangla and short (70-char segments).
 
 ## Code layout rules (checked by `lib/__tests__/layering.unit.spec.ts`)
