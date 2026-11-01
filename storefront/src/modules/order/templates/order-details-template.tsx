@@ -14,6 +14,7 @@ import { LargeTitle, ListGroup, ListRow } from "@modules/mobile/list"
 import Image from "next/image"
 import { useParams } from "next/navigation"
 import { useState } from "react"
+import { publicPath } from "@lib/util/country-path"
 
 const STEPS = ["Placed", "Confirmed", "On the way", "Delivered"]
 // orderStage() answers in English (the steps above are matched against it); this is what the shopper reads
@@ -131,7 +132,7 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
           onClick={again === "busy" ? undefined : buyAgain}
           chevron={false}
         />
-        <ListRow title={t("Invoice", "ইনভয়েস")} subtitle={t("Print or save as PDF", "প্রিন্ট করুন বা PDF সেভ করুন")} icon="receipt" tint="bg-blk-ink/10 text-blk-ink" href={`/${countryCode}/order/${order.id}/invoice`} external />
+        <ListRow title={t("Invoice", "ইনভয়েস")} subtitle={t("Print or save as PDF", "প্রিন্ট করুন বা PDF সেভ করুন")} icon="receipt" tint="bg-blk-ink/10 text-blk-ink" href={publicPath(countryCode, `/order/${order.id}/invoice`)} external />
         <ListRow title={t("Track this order", "অর্ডার ট্র্যাক করুন")} icon="pin" tint="bg-blk-green text-white" href="/track" />
         <ListRow title={t("Get help", "সাহায্য নিন")} icon="chat" tint="bg-blk-green text-white" href="/contact" />
       </ListGroup>
@@ -205,7 +206,7 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
         <button onClick={buyAgain} disabled={again === "busy"} className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-ink bg-blk-lime px-6 font-black shadow-[3px_3px_0_rgb(var(--kc-shadow))] transition-transform hover:-translate-y-0.5 disabled:opacity-60">
           {again === "busy" ? t("Adding…", "যোগ হচ্ছে…") : again === "done" ? <><Icon name="check" size={18} className="shrink-0" />{t("Added to bag", "ব্যাগে যোগ হয়েছে")}</> : <><Icon name="repeat" size={18} className="shrink-0" />{t("Buy again", "আবার কিনুন")}</>}
         </button>
-        <a href={`/${countryCode}/order/${order.id}/invoice`} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-ink bg-white px-6 font-bold"><Icon name="receipt" size={18} className="shrink-0" />{t("Invoice", "ইনভয়েস")}</a>
+        <a href={publicPath(countryCode, `/order/${order.id}/invoice`)} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-ink bg-white px-6 font-bold"><Icon name="receipt" size={18} className="shrink-0" />{t("Invoice", "ইনভয়েস")}</a>
         <LocalizedClientLink href="/track" className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-ink bg-white px-6 font-bold"><Icon name="pin" size={18} className="shrink-0" />{t("Track", "ট্র্যাক করুন")}</LocalizedClientLink>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { HttpTypes } from "@medusajs/types"
 import { NextRequest, NextResponse } from "next/server"
+import { DEFAULT_COUNTRY } from "@lib/util/country-path"
 
 const BACKEND_URL = process.env.MEDUSA_BACKEND_URL
 const PUBLISHABLE_API_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
@@ -104,63 +105,40 @@ async function getCountryCode(
  * Middleware to handle region selection and onboarding status.
  */
 export async function proxy(request: NextRequest) {
-  let redirectUrl = request.nextUrl.href
-
-  let response = NextResponse.redirect(redirectUrl, 307)
-
   const cacheIdCookie = request.cookies.get("_medusa_cache_id")
-
   const cacheId = cacheIdCookie?.value || crypto.randomUUID()
+  const pathname = request.nextUrl.pathname
+
+  // a static asset or a file (sitemap.xml, robots.txt, the manifest, images) is served as it is
+  if (pathname.includes(".")) return NextResponse.next()
 
   const regionMap = await getRegionMap(cacheId)
+  const first = pathname.split("/")[1]?.toLowerCase() ?? ""
+  const urlHasCountryCode = !!first && regionMap.has(first)
 
-  const countryCode = regionMap && (await getCountryCode(request, regionMap))
-
-  const urlHasCountryCode =
-    countryCode && request.nextUrl.pathname.split("/")[1].includes(countryCode)
-
-  // if one of the country codes is in the url and the cache id is set, return next
-  if (urlHasCountryCode && cacheIdCookie) {
-    return NextResponse.next()
+  // /bd/... is the same page as the plain address: send visitors, links and search engines to the one address
+  if (urlHasCountryCode && first === DEFAULT_COUNTRY) {
+    const plain = pathname.slice(first.length + 1) || "/"
+    return NextResponse.redirect(new URL(`${plain}${request.nextUrl.search}`, request.url), 308)
   }
 
-  // The country code is in the url but there is no cache id yet: serve the page and set the cookie on the way.
-  // This used to redirect to the same address to set the cookie first. Search engine crawlers do not keep
-  // cookies, so they were redirected for ever and no page could be indexed.
-  if (urlHasCountryCode && !cacheIdCookie) {
-    // the page being rendered now reads the cookie too, so hand it the new id with this request
-    const headers = new Headers(request.headers)
-    headers.set("cookie", [request.headers.get("cookie"), `_medusa_cache_id=${cacheId}`].filter(Boolean).join("; "))
-    const next = NextResponse.next({ request: { headers } })
-    next.cookies.set("_medusa_cache_id", cacheId, {
-      maxAge: 60 * 60 * 24,
-    })
-
-    return next
+  // another country in the address (the shop has only one, but the code supports more): serve it, set the cookie on the way
+  // (a redirect just to set the cookie would trap crawlers, which keep none, in a loop)
+  const countryCode = urlHasCountryCode ? first : await getCountryCode(request, regionMap)
+  if (!countryCode) {
+    // no valid country code exists (empty regions)
+    return new NextResponse("No valid regions configured. Please set up regions with countries in your Medusa Admin.", { status: 500 })
   }
 
-  // check if the url is a static asset
-  if (request.nextUrl.pathname.includes(".")) {
-    return NextResponse.next()
-  }
+  // the page being rendered now reads the cookie too, so hand it the new id with this request
+  const headers = new Headers(request.headers)
+  if (!cacheIdCookie) headers.set("cookie", [request.headers.get("cookie"), `_medusa_cache_id=${cacheId}`].filter(Boolean).join("; "))
 
-  const redirectPath =
-    request.nextUrl.pathname === "/" ? "" : request.nextUrl.pathname
-
-  const queryString = request.nextUrl.search ? request.nextUrl.search : ""
-
-  // If no country code is set, we redirect to the relevant region.
-  if (!urlHasCountryCode && countryCode) {
-    redirectUrl = `${request.nextUrl.origin}/${countryCode}${redirectPath}${queryString}`
-    response = NextResponse.redirect(`${redirectUrl}`, 307)
-  } else if (!urlHasCountryCode && !countryCode) {
-    // Handle case where no valid country code exists (empty regions)
-    return new NextResponse(
-      "No valid regions configured. Please set up regions with countries in your Medusa Admin.",
-      { status: 500 }
-    )
-  }
-
+  // the plain address is served from /<country>/..., without the visitor's address changing
+  const response = urlHasCountryCode
+    ? NextResponse.next({ request: { headers } })
+    : NextResponse.rewrite(new URL(`/${countryCode}${pathname === "/" ? "" : pathname}${request.nextUrl.search}`, request.url), { request: { headers } })
+  if (!cacheIdCookie) response.cookies.set("_medusa_cache_id", cacheId, { maxAge: 60 * 60 * 24 })
   return response
 }
 

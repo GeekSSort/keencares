@@ -21,6 +21,7 @@ import ProductTabs, { type HomeTab } from "@modules/home/components/product-tabs
 import PromoBanners from "@modules/home/components/promo-banners"
 import ReviewHighlights from "@modules/home/components/review-highlights"
 import WhyKeenCares, { QuickAnswers } from "@modules/home/components/why-keencares"
+import { publicPath } from "@lib/util/country-path"
 
 // Order: the hero, then the shop's shelves in one tabbed block (Trending, New arrivals, Best sellers, On sale), then the
 // categories, then proof (why us, reviews), then the two widest ranges, how it arrives, and the last objections (questions).
@@ -34,7 +35,7 @@ export const metadata: Metadata = {
   title: { absolute: "KeenCares | Original Healthcare, Supplements & Beauty in Bangladesh" },
   description:
     "Buy original imported supplements, healthcare, beauty and baby care products online in Bangladesh. Cash on delivery all over the country.",
-  alternates: { canonical: `/${process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"}` },
+  alternates: { canonical: "/" },
 }
 
 export default async function Home(props: { params: Promise<{ countryCode: string }> }) {
@@ -134,10 +135,10 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       "@context": "https://schema.org",
       "@type": "WebSite",
       "@id": `${base}/#website`,
-      url: `${base}/${countryCode}`,
+      url: `${base}${publicPath(countryCode, "")}`,
       name: SITE.name,
       publisher: { "@id": `${base}/#org` },
-      potentialAction: { "@type": "SearchAction", target: `${base}/${countryCode}/store?q={search_term_string}`, "query-input": "required name=search_term_string" },
+      potentialAction: { "@type": "SearchAction", target: `${base}${publicPath(countryCode, "/store")}?q={search_term_string}`, "query-input": "required name=search_term_string" },
     },
   ]
 

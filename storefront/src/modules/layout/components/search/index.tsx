@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState, useTransition } from "react"
 import { createPortal } from "react-dom"
 import { Icon } from "@modules/common/icons/kc-icons"
 import { useT } from "@lib/i18n/client"
+import { publicPath } from "@lib/util/country-path"
 
 const SearchGlyph = ({ className = "" }: { className?: string }) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden className={className}>
@@ -61,7 +62,7 @@ export function SearchBox({ autoFocus = false, onDone }: { autoFocus?: boolean; 
   const go = (href: string) => {
     setOpen(false)
     onDone?.()
-    router.push(`/${countryCode}${href}`)
+    router.push(publicPath(String(countryCode), href))
   }
 
   const submit = (e: React.FormEvent) => {
@@ -224,7 +225,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
 
   const go = (href: string) => {
     onClose()
-    router.push(`/${countryCode}${href}`)
+    router.push(publicPath(String(countryCode), href))
   }
 
   const submit = (e: React.FormEvent) => {

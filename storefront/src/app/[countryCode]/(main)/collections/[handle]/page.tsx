@@ -6,6 +6,7 @@ import { listRegions } from "@lib/data/regions"
 import { StoreCollection, StoreRegion } from "@medusajs/types"
 import CollectionTemplate from "@modules/collections/templates"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
+import { publicPath } from "@lib/util/country-path"
 
 type Props = {
   params: Promise<{ handle: string; countryCode: string }>
@@ -73,7 +74,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     // the site's title template adds "| KeenCares"
     title: collection.title,
     description: `Shop original ${collection.title} products online in Bangladesh at KeenCares, checked for authenticity. Cash on delivery all over the country.`,
-    alternates: { canonical: `/${params.countryCode}/collections/${params.handle}` },
+    alternates: { canonical: publicPath(params.countryCode, `/collections/${params.handle}`) },
   } as Metadata
 
   return metadata

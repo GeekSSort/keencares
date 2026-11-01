@@ -7,6 +7,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { Icon, type IconName } from "@modules/common/icons/kc-icons"
 import { useParams, usePathname } from "next/navigation"
 import { useTransition } from "react"
+import { publicPath } from "@lib/util/country-path"
 
 const LINKS = [
   { href: "/account", en: "Overview", bn: "একনজরে", icon: "home" as IconName, testid: "overview-link" },
@@ -24,7 +25,7 @@ const AccountNav = ({ customer: _customer }: { customer: HttpTypes.StoreCustomer
   const { countryCode } = useParams() as { countryCode: string }
   const [pending, start] = useTransition()
   const active = (href: string) => {
-    const full = `/${countryCode}${href}`
+    const full = publicPath(countryCode, href)
     return href === "/account" ? route === full : route.startsWith(full)
   }
   return (

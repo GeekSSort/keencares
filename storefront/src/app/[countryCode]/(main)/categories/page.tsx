@@ -13,7 +13,7 @@ import { LargeTitle, ListGroup, ListRow } from "@modules/mobile/list"
 
 export const metadata: Metadata = {
   title: "Categories",
-  alternates: { canonical: `/${process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"}/categories` },
+  alternates: { canonical: "/categories" },
   description:
     "Shop original supplements, healthcare, beauty, baby care and medical devices by category. Cash on delivery all over Bangladesh.",
 }

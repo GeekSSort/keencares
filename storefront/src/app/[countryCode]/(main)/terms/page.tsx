@@ -6,7 +6,7 @@ import { Metadata } from "next"
 
 export const metadata: Metadata = {
   title: "Terms & conditions",
-  alternates: { canonical: `/${process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"}/terms` },
+  alternates: { canonical: "/terms" },
   description: "The terms for using keencares.com and buying from KeenCares: orders, prices, payment, delivery, returns and your rights as a customer in Bangladesh.",
 }
 

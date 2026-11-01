@@ -9,7 +9,7 @@ import { Metadata } from "next"
 
 export const metadata: Metadata = {
   title: "Bundles & combo offers",
-  alternates: { canonical: `/${process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"}/bundles` },
+  alternates: { canonical: "/bundles" },
   description: "Save more when you buy supplements and care products together at KeenCares.",
 }
 

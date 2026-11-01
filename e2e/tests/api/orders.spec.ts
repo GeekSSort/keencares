@@ -107,7 +107,7 @@ test.describe("API: order tracking and the SMS confirm link", () => {
     test("the checkout browser keeps access to its confirmation and invoice after reload", async ({ placedOrder, orderConfirmed }) => {
       await orderConfirmed.goto(placedOrder.id)
       await orderConfirmed.expectThankYou(placedOrder.customer.name)
-      const invoice = await orderConfirmed.page.request.get(`${ENV.storefront}/${ENV.country}/order/${placedOrder.id}/invoice`)
+      const invoice = await orderConfirmed.page.request.get(`${ENV.storefront}/order/${placedOrder.id}/invoice`)
       expect(invoice.status()).toBe(200)
       expect(await invoice.text()).toContain(placedOrder.customer.address)
     })
@@ -116,7 +116,7 @@ test.describe("API: order tracking and the SMS confirm link", () => {
       const outsider = await playwright.request.newContext()
       try {
         for (const path of [`/order/${placedOrder.id}/confirmed`, `/order/${placedOrder.id}/invoice`]) {
-          const response = await outsider.get(`${ENV.storefront}/${ENV.country}${path}`)
+          const response = await outsider.get(`${ENV.storefront}${path}`)
           expect(await response.text()).not.toContain(placedOrder.customer.address)
           if (path.endsWith("/invoice")) expect(response.status()).toBe(404)
         }

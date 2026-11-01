@@ -5,6 +5,7 @@ import { getRegion, listRegions } from "@lib/data/regions"
 import { getBaseURL } from "@lib/util/env"
 import ProductTemplate from "@modules/products/templates"
 import { HttpTypes } from "@medusajs/types"
+import { publicPath } from "@lib/util/country-path"
 
 type Props = {
   params: Promise<{ countryCode: string; handle: string }>
@@ -100,7 +101,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return {
     title: product.title,
     description,
-    alternates: { canonical: `${getBaseURL()}/${params.countryCode}/products/${handle}` },
+    alternates: { canonical: `${getBaseURL()}${publicPath(params.countryCode, `/products/${handle}`)}` },
     openGraph: {
       title: product.title,
       description,

@@ -4,6 +4,7 @@ import PostCard, { PostRow, tagColour } from "@modules/blog/components/post-card
 import { LargeTitle } from "@modules/mobile/list"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Metadata } from "next"
+import { publicPath } from "@lib/util/country-path"
 
 const CC = process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"
 
@@ -16,7 +17,7 @@ export async function generateMetadata(props: { searchParams: Promise<{ tag?: st
       ? `KeenCares guides about ${tag}: what to buy, how to use it and how to check it is original.`
       : "Guides on supplements, skincare, baby care and everyday health from KeenCares.",
     // page 2, 3... are real pages so every post can be reached; a topic filter is a view of the same list
-    alternates: { canonical: `/${CC}/blog${!tag && n > 1 ? `?page=${n}` : ""}` },
+    alternates: { canonical: `${publicPath(CC, "/blog")}${!tag && n > 1 ? `?page=${n}` : ""}` },
     ...(tag ? { robots: { index: false, follow: true } } : {}),
   }
 }

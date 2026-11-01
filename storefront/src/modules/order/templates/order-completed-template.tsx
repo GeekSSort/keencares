@@ -8,6 +8,7 @@ import { ListGroup, ListRow } from "@modules/mobile/list"
 import { Track } from "@modules/layout/components/analytics"
 import Confetti from "@modules/order/components/confetti"
 import Image from "next/image"
+import { publicPath } from "@lib/util/country-path"
 
 export default async function OrderCompletedTemplate({ order }: { order: HttpTypes.StoreOrder }) {
   const t = await getT()
@@ -115,7 +116,7 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
         </div>
 
         <ListGroup>
-          <ListRow title={t("Invoice", "ইনভয়েস")} subtitle={t("Print or save as PDF", "প্রিন্ট করুন বা PDF সেভ করুন")} icon="receipt" tint="bg-blk-ink/10 text-blk-ink" href={`/${countryCode}/order/${order.id}/invoice`} external />
+          <ListRow title={t("Invoice", "ইনভয়েস")} subtitle={t("Print or save as PDF", "প্রিন্ট করুন বা PDF সেভ করুন")} icon="receipt" tint="bg-blk-ink/10 text-blk-ink" href={publicPath(countryCode, `/order/${order.id}/invoice`)} external />
           <ListRow title={t("Share KeenCares on WhatsApp", "WhatsApp এ KeenCares শেয়ার করুন")} icon="share" tint="bg-[#25D366] text-[#fff]" href={`https://wa.me/?text=${share}`} external />
         </ListGroup>
       </div>

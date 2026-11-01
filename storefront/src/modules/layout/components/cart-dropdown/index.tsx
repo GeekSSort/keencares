@@ -13,6 +13,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { useParams, usePathname, useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
+import { publicPath } from "@lib/util/country-path"
 
 /** The drawer is desktop-only: on phones the Bag tab goes to /cart instead. */
 const isPhone = () => typeof window !== "undefined" && !window.matchMedia("(min-width: 1024px)").matches
@@ -70,7 +71,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
     <>
       <button
         type="button"
-        onClick={() => (onCheckout || isPhone() ? router.push(`/${countryCode}/cart`) : setOpen(true))}
+        onClick={() => (onCheckout || isPhone() ? router.push(publicPath(String(countryCode), "/cart")) : setOpen(true))}
         className="relative flex h-11 items-center gap-x-2 rounded-full bg-blk-ink pl-3.5 pr-4 text-[16px] font-semibold text-white transition-colors hover:bg-blk-green"
         data-testid="nav-cart-link"
         data-cart-target

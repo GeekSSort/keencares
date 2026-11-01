@@ -7,6 +7,7 @@ import { getBaseURL } from "@lib/util/env"
 import { StoreRegion } from "@medusajs/types"
 import CategoryTemplate from "@modules/categories/templates"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
+import { publicPath } from "@lib/util/country-path"
 
 type Props = {
   params: Promise<{ category: string[]; countryCode: string }>
@@ -73,7 +74,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       description,
       alternates: {
         // page 2, 3... are real pages of their own, so crawlers can walk through them to every product
-        canonical: `${getBaseURL()}/${params.countryCode}/categories/${params.category.join("/")}${n > 1 ? `?page=${n}` : ""}`,
+        canonical: `${getBaseURL()}${publicPath(params.countryCode, `/categories/${params.category.join("/")}`)}${n > 1 ? `?page=${n}` : ""}`,
       },
       openGraph: { title, description },
     }

@@ -8,7 +8,7 @@ import { Metadata } from "next"
 
 export const metadata: Metadata = {
   title: "About us",
-  alternates: { canonical: `/${process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"}/about` },
+  alternates: { canonical: "/about" },
   description: "KeenCares brings original supplements, health care, beauty and baby care to every corner of Bangladesh - checked, fairly priced and delivered with cash on delivery.",
 }
 

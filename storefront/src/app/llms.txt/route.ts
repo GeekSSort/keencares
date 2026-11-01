@@ -1,6 +1,5 @@
 import { allowIndexing, getBaseURL } from "@lib/util/env"
 
-const cc = process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"
 
 export function GET() {
   if (!allowIndexing()) return new Response("Not found", { status: 404 })
@@ -10,16 +9,16 @@ export function GET() {
 > Bangladesh online store for original, imported healthcare products, supplements, beauty and baby care. Cash on delivery across Bangladesh, plus bKash and card payments. Prices in BDT (৳).
 
 ## Shop
-- [Home](${b}/${cc}): best sellers, categories and bundles
-- [All products](${b}/${cc}/store): search and browse the full catalogue
-- [Bundles & offers](${b}/${cc}/bundles)
+- [Home](${b}/): best sellers, categories and bundles
+- [All products](${b}/store): search and browse the full catalogue
+- [Bundles & offers](${b}/bundles)
 
 ## Policies & help
-- [Delivery](${b}/${cc}/delivery): inside and outside Dhaka fees and times
-- [Returns & refunds](${b}/${cc}/returns)
-- [FAQ](${b}/${cc}/faq)
-- [About us](${b}/${cc}/about)
-- [Contact](${b}/${cc}/contact)
+- [Delivery](${b}/delivery): inside and outside Dhaka fees and times
+- [Returns & refunds](${b}/returns)
+- [FAQ](${b}/faq)
+- [About us](${b}/about)
+- [Contact](${b}/contact)
 
 ## Machine-readable
 - [Sitemap](${b}/sitemap.xml)

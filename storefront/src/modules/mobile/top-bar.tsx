@@ -8,6 +8,7 @@ import LangToggle from "@modules/layout/components/theme/lang-toggle"
 import { useT } from "@lib/i18n/client"
 import { useParams, usePathname, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
+import { publicPath, relPath } from "@lib/util/country-path"
 
 /** Tab roots: no back button there. */
 const ROOTS = ["", "/categories", "/store", "/cart", "/account"]
@@ -29,7 +30,7 @@ const pageTitle = () =>
 export default function MobileTopBar({ bagCount }: { bagCount: number }) {
   const pathname = usePathname()
   const { countryCode } = useParams() as { countryCode: string }
-  const rel = pathname.slice(`/${countryCode}`.length).replace(/\/$/, "")
+  const rel = relPath(pathname, countryCode)
   useNavStack(pathname)
 
   if (rel === "") return <HomeBar />
@@ -60,7 +61,7 @@ function useBack() {
   return () => {
     navigator.vibrate?.(6)
     if (readStack().length > 1) router.back()
-    else router.push(`/${countryCode}`, { transitionTypes: ["nav-back"] })
+    else router.push(publicPath(countryCode, ""), { transitionTypes: ["nav-back"] })
   }
 }
 

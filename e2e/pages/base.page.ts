@@ -4,9 +4,9 @@ import { ENV } from "../config/env"
 export abstract class BasePage {
   constructor(readonly page: Page) {}
 
-  /** Absolute storefront URL under the country prefix, so page objects also work in the admin project. */
+  /** Absolute storefront URL. The shop has no country prefix in its public addresses (/bd redirects to the plain one). */
   protected path(p = ""): string {
-    return `${ENV.storefront}/${ENV.country}${p}`
+    return `${ENV.storefront}${p || "/"}`
   }
 
   /** Opens a storefront path (e.g. "/faq") and returns the navigation response. */

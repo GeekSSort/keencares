@@ -4,6 +4,7 @@ import { getBaseURL } from "@lib/util/env"
 import { listCategories } from "@lib/data/categories"
 import { listBlogPosts } from "@lib/data/blog"
 import { listCollections } from "@lib/data/collections"
+import { publicPath } from "@lib/util/country-path"
 
 export const revalidate = 3600
 
@@ -24,7 +25,7 @@ async function allProducts() {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = `${getBaseURL()}/${cc}`
+  const base = getBaseURL() + publicPath(cc, "").replace(/^\/$/, "")
   const [products, categories, blog, brands] = await Promise.all([
     allProducts(),
     listCategories({ fields: "handle,updated_at" }).catch(() => []),

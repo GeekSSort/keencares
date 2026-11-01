@@ -11,7 +11,7 @@ test.describe("Ads: where an order came from", () => {
   test.beforeEach(requireMocks)
 
   test("an order placed after a Facebook ad click carries the ad's source and shows under Facebook", async ({ page, product, productPage, checkout, orderConfirmed, request }) => {
-    await page.goto(`${ENV.storefront}/${ENV.country}?utm_source=facebook&utm_medium=paid&utm_campaign=E2E%20Eid&fbclid=E2Efb123`)
+    await page.goto(`${ENV.storefront}/?utm_source=facebook&utm_medium=paid&utm_campaign=E2E%20Eid&fbclid=E2Efb123`)
     // the cookie is written by the page's script once it has loaded
     await expect.poll(async () => (await page.context().cookies()).map((c) => c.name), { timeout: 30_000 }).toContain("kc_attr")
 

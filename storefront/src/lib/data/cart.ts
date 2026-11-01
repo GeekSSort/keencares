@@ -16,6 +16,7 @@ import {
 } from "./cookies"
 import { getRegion } from "./regions"
 import { getLocale } from "@lib/data/locale-actions"
+import { publicPath } from "@lib/util/country-path"
 
 /**
  * Retrieves a cart by its ID. If no ID is provided, it will use the cart ID from the cookies.
@@ -445,7 +446,7 @@ export async function placeOrder(cartId?: string) {
     revalidateTag(orderCacheTag, { expire: 0 })
 
     removeCartId()
-    redirect(`/${countryCode}/order/${cartRes?.order.id}/confirmed`)
+    redirect(publicPath(countryCode ?? "bd", `/order/${cartRes?.order.id}/confirmed`))
   }
 
   return cartRes.cart
@@ -476,7 +477,7 @@ export async function updateRegion(countryCode: string, currentPath: string) {
   const productsCacheTag = await getCacheTag("products")
   revalidateTag(productsCacheTag, { expire: 0 })
 
-  redirect(`/${countryCode}${currentPath}`)
+  redirect(publicPath(countryCode, currentPath))
 }
 
 export async function listCartOptions() {
