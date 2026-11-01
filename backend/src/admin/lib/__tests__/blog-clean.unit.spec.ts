@@ -39,6 +39,13 @@ describe("cleanMarkdown", () => {
     expect(out).not.toMatch(/\*\*\?|\*\*\*\*/)
   })
 
+  it("removes an empty heading and a bold mark left in front of a picture", () => {
+    const out = cleanMarkdown(`##\u00a0\n\n## Real heading\n\n${para}\n\n**![](https://x/y.webp)\n`)
+    expect(out.startsWith("## Real heading")).toBe(true)
+    expect(out).toContain("\n![](https://x/y.webp)")
+    expect(out).not.toContain("**")
+  })
+
   it("gives the same text when run twice", () => {
     const messy = `${para}\n\nMagnesium কেন গুরুত্বপূর্ণ?\n\n${para}\n\nউপকারিতা:\n\n•   এক\n\n•   দুই\n\n**Bold heading**\n\n${para}\n\n১. Numbered heading\n\n${para}\n`
     const once = cleanMarkdown(messy)
