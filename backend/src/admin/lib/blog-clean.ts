@@ -12,7 +12,7 @@
  *  - a sentence set as a heading goes back to being text
  *  - tables lose their empty columns
  *  - a short line ending in ":" right before a list is made bold, as the list's introduction
- *  - stray `**` marks, non-breaking spaces and runs of blank lines are removed
+ *  - empty headings, stray `**` marks, non-breaking spaces and runs of blank lines are removed
  */
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯"
 const END = /[।.!:;,—–\-”"”)\]]$/
@@ -44,8 +44,10 @@ export function cleanMarkdown(input: string): string {
   md = md.replace(/\*\*(\s*)\*\*/g, "$1") // two bold runs side by side become one
   md = md.replace(/\*\*\s*([?!:।.…]+)\s*\*\*/g, "$1") // bold around punctuation only
   md = md.replace(/^\\\*\s+/gm, "- ").replace(/\\\*\\\*/g, "**").replace(/\\\*/g, "*") // escaped asterisks
+  md = md.replace(/^#{1,6}[ \t]*$/gm, "").replace(/\*\*(!\[)/g, "$1") // an empty heading, and a bold mark left in front of a picture
 
   let lines = md.split("\n").map((l) => (isTable(l) ? l : cleanInline(l)))
+  lines = lines.map((l) => (/^#{1,6}$/.test(l) ? "" : l)) // an empty heading (it may only have shown its space after cleaning)
   lines = lines.map((l) => (BULLET.test(l) ? l.replace(/^[•·●▪◦‣]\s*/, "- ") : l)).map((l) => l.replace(/^\*\s+/, "- "))
   lines = lines.map((l) => {
     const m = l.match(/^([০-৯]+)[.)]\s+(.*)/)

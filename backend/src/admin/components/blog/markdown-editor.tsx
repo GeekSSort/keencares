@@ -16,7 +16,6 @@ const MD_CSS = `
 .kc-md h2{font-size:25px;line-height:1.3;font-weight:700;margin:2em 0 .5em}
 .kc-md h3{font-size:20px;line-height:1.35;font-weight:700;margin:1.6em 0 .4em}
 .kc-md h2+*,.kc-md h3+*{margin-top:.6em}
-.kc-md p{margin:0}
 .kc-md strong{font-weight:700}
 .kc-md ul{list-style:none;padding:0}
 .kc-md ul>li{position:relative;padding-left:1.5em}
@@ -31,7 +30,7 @@ const MD_CSS = `
 .kc-md table{display:block;overflow-x:auto;border-collapse:collapse;font-size:15px}.kc-md td,.kc-md th{border:1px solid var(--border-strong);padding:.5em .8em;text-align:left}.kc-md th{background:#e3f4e8;color:#10201a}
 `
 
-export default function MarkdownEditor({ value, onChange, lang = "en" }: { value: string; onChange: (v: string) => void; lang?: "en" | "bn" }) {
+export default function MarkdownEditor({ value, onChange, lang = "en", embedded = false }: { value: string; onChange: (v: string) => void; lang?: "en" | "bn"; embedded?: boolean }) {
   const [mode, setMode] = useState<Mode>("split")
   const [uploading, setUploading] = useState(false)
   const area = useRef<HTMLTextAreaElement>(null)
@@ -113,7 +112,7 @@ export default function MarkdownEditor({ value, onChange, lang = "en" }: { value
   ]
 
   return (
-    <div className="overflow-hidden rounded-lg border border-ui-border-base">
+    <div className={embedded ? "" : "overflow-hidden rounded-lg border border-ui-border-base"}>
       <style>{MD_CSS}</style>
       <div className="flex flex-wrap items-center gap-1 border-b border-ui-border-base bg-ui-bg-subtle px-2 py-1.5">
         {tools.map((t) => (

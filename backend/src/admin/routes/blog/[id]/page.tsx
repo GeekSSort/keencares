@@ -5,7 +5,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
-import MarkdownEditor from "../../../components/blog/markdown-editor"
+import ArticleEditor from "../../../components/blog/article-editor"
 import PublishChecklist from "../../../components/blog/publish-checklist"
 import { createPost, deletePost, getPost, Post, updatePost, uploadImage } from "../../../lib/blog"
 
@@ -217,7 +217,7 @@ const BlogEditorPage = () => {
               <Label>Article</Label>
               <Text size="xsmall" className="text-ui-fg-muted">{words} words · about {Math.max(1, Math.round(words / 200))} min read</Text>
             </div>
-            <MarkdownEditor value={form.content} onChange={(v) => set("content", v)} lang={form.lang} />
+            <ArticleEditor value={form.content} onChange={(v) => set("content", v)} lang={form.lang} />
           </div>
         </Container>
 
