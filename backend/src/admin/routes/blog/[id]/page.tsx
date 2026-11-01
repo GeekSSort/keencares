@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import MarkdownEditor from "../../../components/blog/markdown-editor"
+import PublishChecklist from "../../../components/blog/publish-checklist"
 import { createPost, deletePost, getPost, Post, updatePost, uploadImage } from "../../../lib/blog"
 
 type Form = {
@@ -216,7 +217,7 @@ const BlogEditorPage = () => {
               <Label>Article</Label>
               <Text size="xsmall" className="text-ui-fg-muted">{words} words · about {Math.max(1, Math.round(words / 200))} min read</Text>
             </div>
-            <MarkdownEditor value={form.content} onChange={(v) => set("content", v)} />
+            <MarkdownEditor value={form.content} onChange={(v) => set("content", v)} lang={form.lang} />
           </div>
         </Container>
 
@@ -248,6 +249,8 @@ const BlogEditorPage = () => {
               <Input id="author" size="small" value={form.author} onChange={(e) => set("author", e.target.value)} />
             </div>
           </Container>
+
+          <PublishChecklist post={form} />
 
           <Container className="flex flex-col gap-3 px-6 py-5">
             <Heading level="h2">Cover image</Heading>

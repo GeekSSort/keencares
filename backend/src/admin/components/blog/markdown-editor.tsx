@@ -1,28 +1,37 @@
 import { Button, Text, toast } from "@medusajs/ui"
 import { marked } from "marked"
 import { useMemo, useRef, useState } from "react"
+import { cleanMarkdown } from "../../lib/blog-clean"
 import { uploadImage } from "../../lib/blog"
 
 type Mode = "write" | "preview" | "split"
 
-// Preview styles (admin has no typography plugin)
+// Preview styles: close to the article page readers see (admin has no typography plugin)
 const MD_CSS = `
-.kc-md{font-size:15px;line-height:1.7;color:var(--fg-base)}
-.kc-md h1{font-size:28px;font-weight:700;margin:1.2em 0 .5em}
-.kc-md h2{font-size:22px;font-weight:700;margin:1.2em 0 .4em}
-.kc-md h3{font-size:18px;font-weight:600;margin:1em 0 .3em}
-.kc-md p{margin:.7em 0}
-.kc-md ul{list-style:disc;padding-left:1.4em;margin:.6em 0}
-.kc-md ol{list-style:decimal;padding-left:1.4em;margin:.6em 0}
-.kc-md blockquote{border-left:4px solid #00873F;padding:.2em 1em;margin:1em 0;color:var(--fg-subtle)}
-.kc-md a{color:#00733a;text-decoration:underline}
-.kc-md img{max-width:100%;border-radius:12px;margin:1em 0}
+.kc-md{max-width:720px;margin:0 auto;font-size:16px;line-height:1.85;color:var(--fg-base)}
+.kc-md[lang=bn]{line-height:2;font-size:17px}
+.kc-md>*+*{margin-top:1.1em}
+.kc-md>p:first-child{font-size:1.08em}
+.kc-md h1{font-size:28px;font-weight:700;margin:1.6em 0 .5em}
+.kc-md h2{font-size:25px;line-height:1.3;font-weight:700;margin:2em 0 .5em}
+.kc-md h3{font-size:20px;line-height:1.35;font-weight:700;margin:1.6em 0 .4em}
+.kc-md h2+*,.kc-md h3+*{margin-top:.6em}
+.kc-md p{margin:0}
+.kc-md strong{font-weight:700}
+.kc-md ul{list-style:none;padding:0}
+.kc-md ul>li{position:relative;padding-left:1.5em}
+.kc-md ul>li::before{content:"";position:absolute;left:.15em;top:.7em;width:.55em;height:.55em;border-radius:99px;background:#00873F}
+.kc-md ol{list-style:decimal;padding-left:1.5em}
+.kc-md li+li{margin-top:.5em}
+.kc-md blockquote{border:2px solid #10201a;background:#BDEB3B;color:#10201a;border-radius:16px;padding:.8em 1.1em;font-weight:600}
+.kc-md a{color:#00733a;text-decoration:underline;text-underline-offset:3px}
+.kc-md img{max-width:100%;border-radius:16px}
 .kc-md code{background:var(--bg-subtle);padding:.1em .35em;border-radius:4px;font-size:.9em}
-.kc-md hr{margin:1.5em 0;border-color:var(--border-base)}
-.kc-md table{border-collapse:collapse;margin:1em 0}.kc-md td,.kc-md th{border:1px solid var(--border-base);padding:.4em .7em}
+.kc-md hr{border-color:var(--border-base)}
+.kc-md table{display:block;overflow-x:auto;border-collapse:collapse;font-size:15px}.kc-md td,.kc-md th{border:1px solid var(--border-strong);padding:.5em .8em;text-align:left}.kc-md th{background:#e3f4e8;color:#10201a}
 `
 
-export default function MarkdownEditor({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export default function MarkdownEditor({ value, onChange, lang = "en" }: { value: string; onChange: (v: string) => void; lang?: "en" | "bn" }) {
   const [mode, setMode] = useState<Mode>("split")
   const [uploading, setUploading] = useState(false)
   const area = useRef<HTMLTextAreaElement>(null)
@@ -68,6 +77,29 @@ export default function MarkdownEditor({ value, onChange }: { value: string; onC
     }
   }
 
+  // Fix headings and lists pasted from Word, Google Docs or another site; the toast can put the old text back
+  const tidy = (before: string, after: string, apply: (v: string) => void, said: string) => {
+    if (after.trim() === before.trim()) return false
+    apply(after)
+    toast.success(said, { action: { label: "Undo", altText: "Put the text back as it was", onClick: () => onChange(value) } })
+    return true
+  }
+  const tidyAll = () => {
+    if (!tidy(value, cleanMarkdown(value), onChange, "Text tidied")) toast.info("Nothing to tidy", { description: "Headings and lists already look right." })
+  }
+  const onPasteText = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const text = e.clipboardData.getData("text/plain")
+    if (text.length < 300) return // a few words: paste as they are
+    const cleaned = cleanMarkdown(text)
+    if (cleaned.trim() === text.trim()) return
+    e.preventDefault()
+    const el = area.current
+    const s = el?.selectionStart ?? value.length
+    const end = el?.selectionEnd ?? value.length
+    onChange(value.slice(0, s) + cleaned.trimEnd() + "\n" + value.slice(end))
+    toast.success("Pasted text tidied", { description: "Headings and lists were fixed as you pasted.", action: { label: "Undo", altText: "Put the text back as it was", onClick: () => onChange(value) } })
+  }
+
   const tools: { label: string; title: string; run: () => void }[] = [
     { label: "H2", title: "Heading", run: () => prefixLines("## ") },
     { label: "H3", title: "Sub-heading", run: () => prefixLines("### ") },
@@ -98,6 +130,14 @@ export default function MarkdownEditor({ value, onChange }: { value: string; onC
         <Button size="small" variant="transparent" type="button" isLoading={uploading} onClick={() => fileInput.current?.click()}>
           Image
         </Button>
+        <button
+          type="button"
+          title="Fix headings and lists pasted from Word or Google Docs"
+          onClick={tidyAll}
+          className="flex h-8 items-center rounded px-2 text-[13px] font-semibold text-ui-fg-subtle outline-none hover:bg-ui-bg-base hover:text-ui-fg-base focus-visible:shadow-borders-focus"
+        >
+          Tidy
+        </button>
         <input ref={fileInput} type="file" accept="image/*" className="hidden" onChange={(e) => onImage(e.target.files?.[0] ?? undefined)} />
         <div className="ml-auto flex rounded-md bg-ui-bg-base p-0.5">
           {(["write", "split", "preview"] as Mode[]).map((m) => (
@@ -125,20 +165,21 @@ export default function MarkdownEditor({ value, onChange }: { value: string; onC
             }}
             onPaste={(e) => {
               const file = Array.from(e.clipboardData.files).find((f) => f.type.startsWith("image/"))
-              if (file) { e.preventDefault(); onImage(file) }
+              if (file) { e.preventDefault(); onImage(file); return }
+              onPasteText(e)
             }}
             onDrop={(e) => {
               const file = Array.from(e.dataTransfer.files).find((f) => f.type.startsWith("image/"))
               if (file) { e.preventDefault(); onImage(file) }
             }}
-            placeholder={"Write your post here, like an e-mail.\n\nTo make a heading, bold text, a list or a link, select the words and press a button above.\n\nPaste or drop pictures straight in."}
+            placeholder={"Write your post here, like an e-mail.\n\nTo make a heading, bold text, a list or a link, select the words and press a button above.\n\nPaste text from Word or Google Docs and the headings and lists are fixed for you. Paste or drop pictures straight in."}
             className="min-h-[520px] w-full resize-y bg-ui-bg-base p-4 font-mono text-[13px] leading-relaxed text-ui-fg-base outline-none"
           />
         )}
         {mode !== "write" && (
           <div className="max-h-[720px] min-h-[520px] overflow-y-auto bg-ui-bg-base p-5">
             {value.trim() ? (
-              <div className="kc-md" dangerouslySetInnerHTML={{ __html: html }} />
+              <div className="kc-md" lang={lang} dangerouslySetInnerHTML={{ __html: html }} />
             ) : (
               <Text size="small" className="text-ui-fg-muted">The preview appears here as you write.</Text>
             )}
