@@ -3,17 +3,32 @@ import { Badge, Container, Heading, Text } from "@medusajs/ui"
 import { useMemo } from "react"
 import { blogChecks, type PostDraft } from "../../lib/blog-check"
 
+/** The score alone ("9 of 11"), for the top bar. */
+export function useChecklistScore(post: PostDraft) {
+  const { checks } = useMemo(() => blogChecks(post), [post])
+  const done = checks.filter((c) => c.ok).length
+  return { done, total: checks.length, all: done === checks.length }
+}
+
 /** "Before you publish": what a good article has, worked out live from the post, and the contents list readers will see. */
 export default function PublishChecklist({ post }: { post: PostDraft }) {
+  return (
+    <Container className="flex flex-col gap-4 px-6 py-5">
+      <ChecklistBody post={post} />
+    </Container>
+  )
+}
+
+export function ChecklistBody({ post, title = "Before you publish" }: { post: PostDraft; title?: string }) {
   const { checks, words, minutes, outline } = useMemo(() => blogChecks(post), [post])
   const done = checks.filter((c) => c.ok).length
   const all = done === checks.length
   const h2 = outline.filter((o) => o.level === 2)
 
   return (
-    <Container className="flex flex-col gap-4 px-6 py-5">
+    <>
       <div className="flex items-center justify-between gap-2">
-        <Heading level="h2">Before you publish</Heading>
+        <Heading level="h2">{title}</Heading>
         <Badge size="2xsmall" color={all ? "green" : done >= checks.length - 3 ? "orange" : "grey"}>
           {done} of {checks.length}
         </Badge>
@@ -51,6 +66,6 @@ export default function PublishChecklist({ post }: { post: PostDraft }) {
           <Text size="xsmall" className="mt-1 text-ui-fg-muted">The list on the left of the article appears once the post has two H2 headings.</Text>
         )}
       </div>
-    </Container>
+    </>
   )
 }

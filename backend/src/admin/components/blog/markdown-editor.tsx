@@ -7,7 +7,7 @@ import { uploadImage } from "../../lib/blog"
 type Mode = "write" | "preview" | "split"
 
 // Preview styles: close to the article page readers see (admin has no typography plugin)
-const MD_CSS = `
+export const MD_CSS = `
 .kc-md{max-width:720px;margin:0 auto;font-size:16px;line-height:1.85;color:var(--fg-base)}
 .kc-md[lang=bn]{line-height:2;font-size:17px}
 .kc-md>*+*{margin-top:1.1em}
