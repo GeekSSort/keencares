@@ -1,0 +1,117 @@
+# KeenCares on a server that already runs a shared Traefik (the other apps on the Contabo VPS use it), under real domain names.
+# It is an add-on to docker-compose.yml, not a replacement: the same containers and volumes, plus Traefik routing and HTTPS.
+# Names, entry points and the certificate resolver were read from another app on that server (glaamora-client):
+# network `traefik_proxy`, entry points `web` / `websecure`, resolver `customdomains`.
+#
+# Turn it on in the server's .env (see deploy/DOMAIN.md):
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.traefik.yml
+#   PROXY_SERVICE=                      # empty: Caddy is not started (Traefik owns ports 80 and 443)
+#   SHOP_DOMAIN=new.keencares.com       # keencares.com on the day the shop moves
+#   API_DOMAIN=api.keencares.com        # the API, the admin (/app) and Swagger (/docs)
+#   ADMIN_DOMAIN=admin.keencares.com    # only a shortcut: opens the admin login on API_DOMAIN
+#   DOCS_DOMAIN=docs.keencares.com
+#   SHOP_WWW_DOMAIN=www.keencares.com   # optional, only once the shop is on keencares.com: www forwards to it
+# The URLs, CORS lists and image host in docker-compose.yml already follow SHOP_DOMAIN and API_DOMAIN.
+#
+# The old IP and port addresses keep working next to the domains (shop :3040, API and admin :4040, docs :5040, plain http): they are
+# the fallback if something is wrong with the domains, and what the deploy workflow checks after every deploy.
+#
+# Every router has a plain-http twin that forwards to https, except for the certificate checks (/.well-known/acme-challenge/).
+
+networks:
+  traefik_proxy:
+    external: true
+
+services:
+  storefront:
+    networks: [default, traefik_proxy]
+    ports:
+      - "${SHOP_PORT:-3040}:8000"
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik_proxy
+      - traefik.http.middlewares.kc-https.redirectscheme.scheme=https
+      - traefik.http.middlewares.kc-https.redirectscheme.permanent=true
+      - traefik.http.routers.kc-shop-http.rule=Host(`${SHOP_DOMAIN}`) && !PathPrefix(`/.well-known/acme-challenge/`)
+      - traefik.http.routers.kc-shop-http.entrypoints=web
+      - traefik.http.routers.kc-shop-http.middlewares=kc-https
+      - traefik.http.routers.kc-shop-http.priority=10
+      - traefik.http.routers.kc-shop-http.service=kc-shop
+      - traefik.http.routers.kc-shop.rule=Host(`${SHOP_DOMAIN}`)
+      - traefik.http.routers.kc-shop.entrypoints=websecure
+      - traefik.http.routers.kc-shop.tls=true
+      - traefik.http.routers.kc-shop.tls.certresolver=customdomains
+      - traefik.http.routers.kc-shop.service=kc-shop
+      - traefik.http.services.kc-shop.loadbalancer.server.port=8000
+      # www.<domain> forwards to the shop; with SHOP_WWW_DOMAIN unset it listens for a name nobody uses
+      - traefik.http.middlewares.kc-www.redirectregex.regex=^https?://[^/]+/(.*)
+      - traefik.http.middlewares.kc-www.redirectregex.replacement=https://${SHOP_DOMAIN}/$${1}
+      - traefik.http.middlewares.kc-www.redirectregex.permanent=true
+      - traefik.http.routers.kc-www-http.rule=Host(`${SHOP_WWW_DOMAIN:-www.invalid}`) && !PathPrefix(`/.well-known/acme-challenge/`)
+      - traefik.http.routers.kc-www-http.entrypoints=web
+      - traefik.http.routers.kc-www-http.middlewares=kc-www
+      - traefik.http.routers.kc-www-http.priority=10
+      - traefik.http.routers.kc-www-http.service=kc-shop
+      - traefik.http.routers.kc-www.rule=Host(`${SHOP_WWW_DOMAIN:-www.invalid}`)
+      - traefik.http.routers.kc-www.entrypoints=websecure
+      - traefik.http.routers.kc-www.tls=true
+      - traefik.http.routers.kc-www.tls.certresolver=customdomains
+      - traefik.http.routers.kc-www.middlewares=kc-www
+      - traefik.http.routers.kc-www.service=kc-shop
+
+  backend:
+    networks: [default, traefik_proxy]
+    ports:
+      - "${API_PORT:-4040}:9000"
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik_proxy
+      # the API, the admin at /app and Swagger at /docs
+      - traefik.http.routers.kc-api-http.rule=Host(`${API_DOMAIN}`) && !PathPrefix(`/.well-known/acme-challenge/`)
+      - traefik.http.routers.kc-api-http.entrypoints=web
+      - traefik.http.routers.kc-api-http.middlewares=kc-https
+      - traefik.http.routers.kc-api-http.priority=10
+      - traefik.http.routers.kc-api-http.service=kc-api
+      - traefik.http.routers.kc-api.rule=Host(`${API_DOMAIN}`)
+      - traefik.http.routers.kc-api.entrypoints=websecure
+      - traefik.http.routers.kc-api.tls=true
+      - traefik.http.routers.kc-api.tls.certresolver=customdomains
+      - traefik.http.routers.kc-api.middlewares=kc-api-root
+      - traefik.http.routers.kc-api.service=kc-api
+      - traefik.http.services.kc-api.loadbalancer.server.port=9000
+      # the bare address shows the API documentation instead of "Cannot GET /"
+      - traefik.http.middlewares.kc-api-root.replacepathregex.regex=^/$$
+      - traefik.http.middlewares.kc-api-root.replacepathregex.replacement=/docs
+      # admin.<domain> is a shortcut to the admin login
+      - traefik.http.middlewares.kc-admin-go.redirectregex.regex=^https?://[^/]+/.*
+      - traefik.http.middlewares.kc-admin-go.redirectregex.replacement=https://${API_DOMAIN}/app/login
+      - traefik.http.routers.kc-admin-http.rule=Host(`${ADMIN_DOMAIN}`) && !PathPrefix(`/.well-known/acme-challenge/`)
+      - traefik.http.routers.kc-admin-http.entrypoints=web
+      - traefik.http.routers.kc-admin-http.middlewares=kc-https
+      - traefik.http.routers.kc-admin-http.priority=10
+      - traefik.http.routers.kc-admin-http.service=kc-api
+      - traefik.http.routers.kc-admin.rule=Host(`${ADMIN_DOMAIN}`)
+      - traefik.http.routers.kc-admin.entrypoints=websecure
+      - traefik.http.routers.kc-admin.tls=true
+      - traefik.http.routers.kc-admin.tls.certresolver=customdomains
+      - traefik.http.routers.kc-admin.middlewares=kc-admin-go
+      - traefik.http.routers.kc-admin.service=kc-api
+
+  docs:
+    networks: [default, traefik_proxy]
+    ports:
+      - "${DOCS_PORT:-5040}:80"
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik_proxy
+      - traefik.http.routers.kc-docs-http.rule=Host(`${DOCS_DOMAIN}`) && !PathPrefix(`/.well-known/acme-challenge/`)
+      - traefik.http.routers.kc-docs-http.entrypoints=web
+      - traefik.http.routers.kc-docs-http.middlewares=kc-https
+      - traefik.http.routers.kc-docs-http.priority=10
+      - traefik.http.routers.kc-docs-http.service=kc-docs
+      - traefik.http.routers.kc-docs.rule=Host(`${DOCS_DOMAIN}`)
+      - traefik.http.routers.kc-docs.entrypoints=websecure
+      - traefik.http.routers.kc-docs.tls=true
+      - traefik.http.routers.kc-docs.tls.certresolver=customdomains
+      - traefik.http.routers.kc-docs.service=kc-docs
+      - traefik.http.services.kc-docs.loadbalancer.server.port=80
