@@ -114,10 +114,10 @@ export default async function PaginatedProducts({
         className="grid grid-cols-2 w-full small:grid-cols-3 medium:grid-cols-4 gap-x-3 gap-y-6 small:gap-x-6 small:gap-y-10"
         data-testid="products-list"
       >
-        {products.map((p) => {
+        {products.map((p, i) => {
           return (
             <li key={p.id} className="flex min-w-0">
-              <ProductPreview product={p} region={region} />
+              <ProductPreview product={p} region={region} eager={i < 4} />
             </li>
           )
         })}

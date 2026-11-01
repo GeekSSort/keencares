@@ -87,7 +87,8 @@ export default function MediaGallery({
                     src={it.url}
                     alt={i === 0 ? title : t(`${title} - photo ${i + 1}`, `${title} - ছবি ${i + 1}`)}
                     fill
-                    priority={i === 0}
+                    loading={i === 0 ? "eager" : undefined}
+                    fetchPriority={i === 0 ? "high" : undefined}
                     sizes="(max-width: 1024px) 100vw, 640px"
                     className="object-contain px-10 pb-12 pt-[calc(env(safe-area-inset-top)+60px)] small:p-14 mix-blend-multiply transition-transform duration-200 ease-out"
                     style={zoom && i === active ? { transform: "scale(2.2)", transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
