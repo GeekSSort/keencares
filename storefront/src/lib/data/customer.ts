@@ -63,11 +63,14 @@ export const updateCustomer = async (body: HttpTypes.StoreUpdateCustomer) => {
 
 export async function signup(_currentState: unknown, formData: FormData) {
   const password = formData.get("password") as string
+  // a single "name" box is split into first and last name; the starter's two boxes still work
+  const [firstOfName, ...restOfName] = ((formData.get("name") as string) || "").trim().split(/\s+/)
+  const phone = normalizeBdPhone((formData.get("phone") as string) || "")
   const customerForm = {
-    email: formData.get("email") as string,
-    first_name: formData.get("first_name") as string,
-    last_name: formData.get("last_name") as string,
-    phone: formData.get("phone") as string,
+    email: ((formData.get("email") as string) || "").trim().toLowerCase(),
+    first_name: ((formData.get("first_name") as string) || firstOfName || "").trim(),
+    last_name: ((formData.get("last_name") as string | null) ?? restOfName.join(" ")).trim(),
+    ...(phone ? { phone } : {}),
   }
 
   try {

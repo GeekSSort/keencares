@@ -1,8 +1,9 @@
 "use client"
 
-import { login, updateCustomer } from "@lib/data/customer"
+import { login, signup, updateCustomer } from "@lib/data/customer"
 import { phoneLogin, phoneRegister, phoneReset, requestOtp, verifyOtp } from "@lib/data/otp"
 import { normalizeBdPhone } from "@lib/util/bd-districts"
+import { SITE } from "@lib/site"
 import { T } from "@lib/i18n"
 import { useT } from "@lib/i18n/client"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -18,6 +19,13 @@ export enum LOGIN_VIEW {
 
 type View = "signin" | "register" | "otp" | "forgot" | "email"
 
+/**
+ * Sign in with an email and a password by default. The mobile-number sign-in (a number confirmed by an SMS code) needs an SMS provider,
+ * so it is switched off until NEXT_PUBLIC_PHONE_LOGIN=1; its code below is kept, not deleted. The shop is built with that setting
+ * in the server's .env (it is read when the storefront is built).
+ */
+const PHONE_LOGIN = process.env.NEXT_PUBLIC_PHONE_LOGIN === "1"
+
 // phones: 50px iOS fields with 16px text (no zoom on focus); desktop keeps the chunky 56px fields
 const input =
   "h-[50px] w-full rounded-xl border-2 border-blk-ink bg-white px-4 text-[16px] outline-none small:h-14 small:rounded-2xl small:text-[16px] transition-shadow focus:shadow-[0_0_0_4px_rgba(0,135,63,0.25)]"
@@ -26,13 +34,17 @@ const primary =
 const linkBtn = "font-bold text-blk-leaf underline underline-offset-4 hover:text-blk-ink"
 const Spinner = () => <span className="h-5 w-5 animate-spin rounded-full border-[3px] border-white/40 border-t-white" />
 
-const titles = (t: T): Record<View, [string, string]> => ({
-  signin: [t("Welcome back", "আবার স্বাগতম"), t("Sign in with your mobile number and password.", "মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করুন।")],
-  register: [t("Join KeenCares", "KeenCares-এ যোগ দিন"), t("Create your account with your mobile number.", "মোবাইল নম্বর দিয়ে অ্যাকাউন্ট খুলুন।")],
-  otp: [t("Sign in with a code", "কোড দিয়ে লগইন"), t("We'll text a 6-digit code to your number.", "আপনার নম্বরে 6 সংখ্যার একটি কোড SMS করা হবে।")],
-  forgot: [t("Reset password", "নতুন পাসওয়ার্ড দিন"), t("We'll text you a code to set a new password.", "নতুন পাসওয়ার্ড দিতে আপনার নম্বরে একটি কোড পাঠানো হবে।")],
-  email: [t("Email sign in", "ইমেইল দিয়ে লগইন"), t("For accounts created with an email address.", "যাঁরা ইমেইল দিয়ে অ্যাকাউন্ট খুলেছেন তাঁদের জন্য।")],
-})
+const titles = (t: T): Record<View, [string, string]> => {
+  const phone: Record<View, [string, string]> = {
+    signin: [t("Welcome back", "আবার স্বাগতম"), t("Sign in with your mobile number and password.", "মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করুন।")],
+    register: [t("Join KeenCares", "KeenCares-এ যোগ দিন"), t("Create your account with your mobile number.", "মোবাইল নম্বর দিয়ে অ্যাকাউন্ট খুলুন।")],
+    otp: [t("Sign in with a code", "কোড দিয়ে লগইন"), t("We'll text a 6-digit code to your number.", "আপনার নম্বরে 6 সংখ্যার একটি কোড SMS করা হবে।")],
+    forgot: [t("Reset password", "নতুন পাসওয়ার্ড দিন"), t("We'll text you a code to set a new password.", "নতুন পাসওয়ার্ড দিতে আপনার নম্বরে একটি কোড পাঠানো হবে।")],
+    email: [t("Email sign in", "ইমেইল দিয়ে লগইন"), t("For accounts created with an email address.", "যাঁরা ইমেইল দিয়ে অ্যাকাউন্ট খুলেছেন তাঁদের জন্য।")],
+  }
+  // by email (the default): only these two pages say something different
+  return PHONE_LOGIN ? phone : { ...phone, signin: [t("Welcome back", "আবার স্বাগতম"), t("Sign in with your email and password.", "ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।")], register: [t("Join KeenCares", "KeenCares-এ যোগ দিন"), t("Create your account with your email.", "ইমেইল দিয়ে অ্যাকাউন্ট খুলুন।")] }
+}
 
 /** Sign in / create account. Mobile number is the account; password or SMS code to get in. */
 const LoginTemplate = () => {
@@ -65,8 +77,8 @@ const LoginTemplate = () => {
           <p className="mt-2 hidden text-[16px] text-blk-ink/70 small:block">{TITLES[view][1]}</p>
 
           <div key={view} className="motion-safe:animate-kc-fade-up small:mt-7">
-            {view === "signin" && <PasswordLogin phone={phone} setPhone={setPhone} go={setView} />}
-            {view === "register" && <Register phone={phone} setPhone={setPhone} go={setView} />}
+            {view === "signin" && (PHONE_LOGIN ? <PasswordLogin phone={phone} setPhone={setPhone} go={setView} /> : <EmailSignIn />)}
+            {view === "register" && (PHONE_LOGIN ? <Register phone={phone} setPhone={setPhone} go={setView} /> : <EmailRegister />)}
             {view === "otp" && <OtpLogin phone={phone} setPhone={setPhone} />}
             {view === "forgot" && <Forgot phone={phone} setPhone={setPhone} />}
             {view === "email" && <EmailLogin />}
@@ -405,16 +417,76 @@ function Forgot({ phone, setPhone }: { phone: string; setPhone: (v: string) => v
   )
 }
 
+/** "Identity with email already exists" and the like come from Medusa in English; these are the ones a shopper can meet. */
+const emailError = (msg: unknown, t: ReturnType<typeof useT>): string | null => {
+  if (typeof msg !== "string") return null
+  const m = msg.replace(/^Error:\s*/, "")
+  if (/already exists/i.test(m)) return t("An account with this email already exists. Please sign in.", "এই ইমেইলে আগেই অ্যাকাউন্ট আছে। লগইন করুন।")
+  if (/invalid email or password/i.test(m)) return t("Wrong email or password", "ইমেইল বা পাসওয়ার্ড ভুল")
+  return m
+}
+
 function EmailLogin() {
   const t = useT()
+  const router = useRouter()
   const [msg, action, pending] = useActionState(login, null)
-  const clean = typeof msg === "string" ? msg.replace(/^Error:\s*/, "") : null
+  const clean = emailError(msg, t)
+  // controlled, because React empties a form's boxes after every submit, a wrong password included
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  useEffect(() => { if (msg === undefined) router.refresh() }, [msg, router]) // signed in: show the account
   return (
     <form action={action} className="grid gap-4" data-testid="login-page-form">
-      <input name="email" type="email" required placeholder={t("Email", "ইমেইল")} autoComplete="email" className={input} data-testid="email-input" />
-      <input name="password" type="password" required placeholder={t("Password", "পাসওয়ার্ড")} autoComplete="current-password" className={input} data-testid="password-input" />
+      <input name="email" type="email" required placeholder={t("Email", "ইমেইল")} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={input} data-testid="email-input" />
+      <input name="password" type="password" required placeholder={t("Password", "পাসওয়ার্ড")} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={input} data-testid="password-input" />
       <ErrorLine error={clean} />
       <button disabled={pending} className={primary} data-testid="sign-in-button">{pending ? <Spinner /> : t("Sign in", "লগইন")}</button>
+    </form>
+  )
+}
+
+/** Email sign in with a way back for a forgotten password (there is no SMS or e-mail reset yet, so people ask the shop). */
+function EmailSignIn() {
+  const t = useT()
+  return (
+    <div className="grid gap-4">
+      <EmailLogin />
+      <p className="text-center text-[14px] text-blk-ink/70">
+        {t("Forgot your password? Call or WhatsApp us on ", "পাসওয়ার্ড ভুলে গেছেন? কল বা হোয়াটসঅ্যাপ করুন ")}
+        <a href={`tel:${SITE.phone}`} className="font-bold text-blk-leaf underline underline-offset-4">{SITE.phoneDisplay}</a>
+      </p>
+    </div>
+  )
+}
+
+function EmailRegister() {
+  const t = useT()
+  const router = useRouter()
+  const [msg, action, pending] = useActionState(signup, null)
+  const [error, setError] = useState<string | null>(null)
+  const [password, setPassword] = useState("")
+  const [name, setName] = useState("")
+  const [email, setEmail] = useState("")
+  const [phone, setPhone] = useState("")
+  useEffect(() => { if (msg && typeof msg === "object") router.refresh() }, [msg, router]) // account made and signed in
+  const shown = error ?? emailError(msg, t)
+  return (
+    <form
+      action={action}
+      className="grid gap-4"
+      data-testid="register-page"
+      onSubmit={(e) => {
+        if (password.length < 6) { e.preventDefault(); setError(t("Password must be at least 6 characters", "পাসওয়ার্ড কমপক্ষে 6 অক্ষরের হতে হবে")); return }
+        setError(null)
+      }}
+    >
+      <label className="grid gap-1.5 text-[14px] font-bold">{t("Full name", "পুরো নাম")}<input name="name" required minLength={2} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={input} data-testid="first-name-input" /></label>
+      <label className="grid gap-1.5 text-[14px] font-bold">{t("Email", "ইমেইল")}<input name="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={input} data-testid="email-input" /></label>
+      <label className="grid gap-1.5 text-[14px] font-bold">{t("Mobile number", "মোবাইল নম্বর")} <span className="-mt-1 text-[12px] font-normal text-blk-ink/70">{t("Optional - for delivery calls", "ঐচ্ছিক - ডেলিভারির কলের জন্য")}</span><input name="phone" inputMode="tel" autoComplete="tel-national" placeholder="01XXXXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} className={input} data-testid="phone-input" /></label>
+      <PasswordField label={t("Create a password", "পাসওয়ার্ড দিন")} autoComplete="new-password" value={password} onChange={(v) => { setPassword(v); setError(null) }} />
+      <p className="-mt-2 text-[12px] text-blk-ink/70">{t("At least 6 characters.", "কমপক্ষে 6 অক্ষর।")}</p>
+      <ErrorLine error={shown} />
+      <button disabled={pending} className={primary} data-testid="register-button">{pending ? <Spinner /> : t("Create account", "অ্যাকাউন্ট খুলুন")}</button>
     </form>
   )
 }

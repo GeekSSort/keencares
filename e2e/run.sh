@@ -18,6 +18,8 @@ mkdir -p "$STATE"
 up() { curl -fs -m 3 "$1" >/dev/null 2>&1; }
 
 MOCK_ENV=(
+  # the shop signs in by email and password; the phone-number and SMS-code tests need the mobile-number sign-in switched on
+  NEXT_PUBLIC_PHONE_LOGIN=1
   # backend/.env may point at the LAN IP (to test on a phone); the admin then logs in against that host while the
   # tests browse localhost, so the session cookie never reaches localhost and every admin test sees the login page
   MEDUSA_BACKEND_URL=http://localhost:9000
