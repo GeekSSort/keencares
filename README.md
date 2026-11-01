@@ -697,6 +697,17 @@ The first run takes about 10 minutes. It:
 
 The live shop runs on one Contabo VPS (`13.140.141.131`) that **also hosts other apps**, so it sits behind the server's shared **Traefik** (automatic HTTPS) instead of its own Caddy. `docker-compose.traefik.yml` adds that routing on top of `docker-compose.yml` (same containers and data). The steps and the way back are in `deploy/DOMAIN.md`.
 
+**Live links**
+
+| What | Link | Login |
+|---|---|---|
+| Shop (test address; later `keencares.com`) | [new.keencares.com](https://new.keencares.com) | customers register on the Account page with an email and a password |
+| Admin | [api.keencares.com/app/login](https://api.keencares.com/app/login) (shortcut: [admin.keencares.com](https://admin.keencares.com)) | email `admin@keencares.com`; the password is in the owner's password manager |
+| API documentation (Swagger) | [api.keencares.com](https://api.keencares.com) | none |
+| This manual | [docs.keencares.com](https://docs.keencares.com) | user `keencares`; the password is `DOCS_PASSWORD` in the server's `.env` |
+
+Passwords are never written in this repository. To get the admin password back, see "Good to know" below.
+
 | Name | What | Address on the IP (fallback) |
 |---|---|---|
 | `new.keencares.com` (later `keencares.com`) | the shop | `http://13.140.141.131:3040` |
