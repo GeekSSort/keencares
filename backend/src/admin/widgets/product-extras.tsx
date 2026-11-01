@@ -7,6 +7,8 @@ import { useState } from "react"
 import { sdk } from "../lib/sdk"
 
 type Video = { url: string; title?: string }
+type Qa = { q: string; a: string }
+const MAX_QA = 10
 const TEXT_FIELDS = [
   { key: "kc_highlights", label: "Key benefits (one per line)", area: true, hint: "Shown as ticks under the price" },
   { key: "kc_how_to_use", label: "How to use / dosage", area: true },
@@ -31,6 +33,7 @@ const ProductExtras = ({ data: product }: DetailWidgetProps<AdminProduct>) => {
     Object.fromEntries([...TEXT_FIELDS, ...SHORT_FIELDS].map((f) => [f.key, m[f.key] != null ? String(m[f.key]) : ""]))
   )
   const [videos, setVideos] = useState<Video[]>(() => (Array.isArray(m.kc_videos) ? m.kc_videos : []))
+  const [faq, setFaq] = useState<Qa[]>(() => (Array.isArray(m.kc_faq) ? m.kc_faq.map((x: any) => ({ q: String(x?.q ?? ""), a: String(x?.a ?? "") })) : []))
   const [restricted, setRestricted] = useState<boolean>(m.kc_restricted === true || m.kc_restricted === "true")
 
   const save = useMutation({
@@ -38,6 +41,7 @@ const ProductExtras = ({ data: product }: DetailWidgetProps<AdminProduct>) => {
       const clean: Record<string, any> = {}
       for (const [k, v] of Object.entries(values)) clean[k] = v.trim() || null
       clean.kc_videos = videos.filter((v) => v.url.trim()).map((v) => ({ url: v.url.trim(), title: v.title?.trim() || "" }))
+      clean.kc_faq = faq.filter((x) => x.q.trim() && x.a.trim()).map((x) => ({ q: x.q.trim(), a: x.a.trim() }))
       clean.kc_restricted = restricted
       return sdk.admin.product.update(product.id, { metadata: { ...m, ...clean } })
     },
@@ -51,7 +55,7 @@ const ProductExtras = ({ data: product }: DetailWidgetProps<AdminProduct>) => {
       <div className="flex items-center justify-between px-6 py-4">
         <div>
           <Heading level="h2">Product page details</Heading>
-          <Text size="small" className="text-ui-fg-subtle">Facts, benefits and videos shown on the shop's product page.</Text>
+          <Text size="small" className="text-ui-fg-subtle">Facts, benefits, questions and videos shown on the shop's product page.</Text>
         </div>
         <Button size="small" isLoading={save.isPending} onClick={() => save.mutate()}>Save</Button>
       </div>
@@ -74,6 +78,31 @@ const ProductExtras = ({ data: product }: DetailWidgetProps<AdminProduct>) => {
             {"hint" in f && <Text size="xsmall" className="text-ui-fg-muted">{f.hint}</Text>}
           </div>
         ))}
+      </div>
+
+      <div className="flex flex-col gap-3 px-6 py-4">
+        <div>
+          <Label size="small">Questions and answers</Label>
+          <Text size="xsmall" className="text-ui-fg-muted">
+            Shown under "Questions about this product", before the standard ones. Write only what is special to this product (is it vegan? can children take it? how is it different from the 60 ml?). Is it original, the price, cash on delivery, delivery time, how to use it, its expiry and returns are answered for you.
+          </Text>
+        </div>
+        {faq.map((x, i) => (
+          <div key={i} className="flex gap-2">
+            <div className="flex flex-1 flex-col gap-2">
+              <Input size="small" placeholder="Question, for example: Can I take it with other vitamins?" value={x.q}
+                onChange={(e) => setFaq((s) => s.map((y, j) => (j === i ? { ...y, q: e.target.value } : y)))} />
+              <Textarea rows={2} placeholder="Answer" value={x.a}
+                onChange={(e) => setFaq((s) => s.map((y, j) => (j === i ? { ...y, a: e.target.value } : y)))} />
+            </div>
+            <Button size="small" variant="transparent" aria-label="Remove this question" onClick={() => setFaq((s) => s.filter((_, j) => j !== i))}><Trash /></Button>
+          </div>
+        ))}
+        {faq.length < MAX_QA && (
+          <Button size="small" variant="secondary" className="self-start" onClick={() => setFaq((s) => [...s, { q: "", a: "" }])}>
+            <Plus /> Add a question
+          </Button>
+        )}
       </div>
 
       <div className="flex flex-col gap-3 px-6 py-4">

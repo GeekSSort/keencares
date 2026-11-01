@@ -16,6 +16,7 @@ import BoughtTogetherServer from "@modules/products/components/pdp/bought-togeth
 import DeliveryBox from "@modules/products/components/pdp/delivery-box"
 import MediaGallery from "@modules/products/components/pdp/media-gallery"
 import ProductDetails from "@modules/products/components/pdp/product-details"
+import ProductFaq, { faqFor } from "@modules/products/components/pdp/product-faq"
 import ProductRails from "@modules/products/components/pdp/product-rails"
 import RecentlyViewed from "@modules/products/components/pdp/recently-viewed"
 import Reviews, { MobileReviews } from "@modules/products/components/pdp/reviews"
@@ -48,6 +49,7 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
   const videos = productVideos(product.metadata)
   const [reviews, together] = await Promise.all([getReviews(product.id, { limit: 5 }), getBoughtTogether(product.id)])
   const { cheapestPrice } = getProductPrice({ product })
+  const faq = await faqFor(product)
   const mrp = Number(product.metadata?.kc_mrp) || 0
   const pct =
     cheapestPrice?.price_type === "sale"
@@ -90,8 +92,15 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
       : {}),
   }
 
+  const faqLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faq.map((x) => ({ "@type": "Question", name: x.q, acceptedAnswer: { "@type": "Answer", text: x.a } })),
+  }
+
   const sections = [
     { id: "details", label: t("Details", "বিস্তারিত") },
+    ...(faq.length ? [{ id: "faq", label: t("Questions", "প্রশ্ন"), count: faq.length }] : []),
     ...(videos.length ? [{ id: "videos", label: t("Videos", "ভিডিও"), count: videos.length }] : []),
     { id: "reviews", label: t("Reviews", "রিভিউ"), count: reviews.summary.count },
   ]
@@ -100,6 +109,7 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
     <>
       <Track name="ViewContent" ids={[product.id]} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      {faq.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />}
       {/* phones: the app top bar floats over the photo — no breadcrumbs */}
       <div className="content-container hidden pt-5 small:block">
         <Breadcrumbs
@@ -158,6 +168,12 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
           <section id="details" className="scroll-mt-[calc(var(--kc-head)+16px)] pt-6 small:scroll-mt-[220px] small:pt-14">
             <ProductDetails product={product} />
           </section>
+
+          {faq.length > 0 && (
+            <section id="faq" className="scroll-mt-[calc(var(--kc-head)+16px)] pt-8 small:scroll-mt-[220px] small:pt-14">
+              <ProductFaq title={product.title} faq={faq} />
+            </section>
+          )}
 
           {videos.length > 0 && (
             <section id="videos" className="scroll-mt-[calc(var(--kc-head)+16px)] pt-8 small:scroll-mt-[220px] small:pt-14">
