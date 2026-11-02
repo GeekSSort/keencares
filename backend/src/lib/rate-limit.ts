@@ -15,12 +15,20 @@ internal.addSubnet("fc00::", 7, "ipv6")
 
 type IpSource = { headers: Record<string, string | string[] | undefined>; socket: { remoteAddress?: string } }
 
-/** The shopper's IP: X-Forwarded-For when an internal peer sent it, otherwise the socket address. */
+/**
+ * The shopper's IP when an internal peer sent it, otherwise the socket address. Behind Cloudflare the real visitor is in
+ * CF-Connecting-IP (X-Forwarded-For then starts with, or is rewritten to, a Cloudflare address), so that comes first.
+ * ponytail: CF-Connecting-IP is only as trustworthy as "the origin accepts traffic from Cloudflare only"; until the
+ * server firewall allows only Cloudflare's ranges, a direct caller could set it (same exposure XFF already had).
+ */
 export function clientIp(req: IpSource): string {
   const peer = (req.socket.remoteAddress || "").replace(/^::ffff:/, "")
   const family = isIP(peer)
   if (!family || !internal.check(peer, family === 6 ? "ipv6" : "ipv4")) return peer
-  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim()
+  const first = (name: string) => String(req.headers[name] || "").split(",")[0].trim()
+  const cf = first("cf-connecting-ip")
+  if (isIP(cf)) return cf
+  const forwarded = first("x-forwarded-for")
   return isIP(forwarded) ? forwarded : peer
 }
 

@@ -26,6 +26,13 @@ describe("rateLimit", () => {
     expect(hit(limiter, OUTSIDER, "198.51.100.2")).toBe(429)
   })
 
+  it("uses Cloudflare's CF-Connecting-IP over a rewritten X-Forwarded-For, only from an internal peer", () => {
+    const headers = { "cf-connecting-ip": "198.51.100.7", "x-forwarded-for": "104.21.81.193" }
+    expect(clientIp({ headers, socket: { remoteAddress: STOREFRONT } })).toBe("198.51.100.7")
+    expect(clientIp({ headers, socket: { remoteAddress: OUTSIDER } })).toBe(OUTSIDER)
+    expect(clientIp({ headers: { ...headers, "cf-connecting-ip": "junk" }, socket: { remoteAddress: STOREFRONT } })).toBe("104.21.81.193")
+  })
+
   it("falls back to the socket address when the forwarded value is missing or junk", () => {
     expect(clientIp({ headers: {}, socket: { remoteAddress: STOREFRONT } })).toBe("172.18.0.5")
     expect(clientIp({ headers: { "x-forwarded-for": "not-an-ip" }, socket: { remoteAddress: "127.0.0.1" } })).toBe("127.0.0.1")
