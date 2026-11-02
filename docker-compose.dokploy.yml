@@ -119,6 +119,8 @@ services:
         NEXT_PUBLIC_DEFAULT_REGION: ${DEFAULT_REGION:-bd}
         NEXT_PUBLIC_STRIPE_KEY: ${STRIPE_PUBLIC_KEY:-}
         MEDUSA_IMAGE_HOSTNAME: ${API_DOMAIN}
+        # the API's public address, for the agent-discovery files (/.well-known/api-catalog, ai-catalog.json)
+        NEXT_PUBLIC_API_URL: https://${API_DOMAIN}
         NEXT_PUBLIC_WHATSAPP_NUMBER: ${WHATSAPP_NUMBER:-}
         NEXT_PUBLIC_SUPPORT_PHONE: ${SUPPORT_PHONE:-}
         NEXT_PUBLIC_FREE_DELIVERY_OVER: ${FREE_DELIVERY_OVER:-0}

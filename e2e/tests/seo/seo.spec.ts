@@ -15,6 +15,18 @@ test.describe("SEO and crawlability", () => {
     expect(/Disallow: \/\s*$/m.test(body) || /Sitemap: .+\/sitemap\.xml/.test(body)).toBeTruthy()
   })
 
+  test("agent discovery: Link header on the home page, api-catalog and ai-catalog answer", async ({ request }) => {
+    const home = await request.get(`${ENV.storefront}/`)
+    expect(home.headers()["link"]).toContain('rel="api-catalog"')
+    const cat = await request.get(`${ENV.storefront}/.well-known/api-catalog`)
+    expect(cat.status()).toBe(200)
+    expect(cat.headers()["content-type"]).toContain("application/linkset+json")
+    expect(Array.isArray((await cat.json()).linkset)).toBe(true)
+    const ard = await request.get(`${ENV.storefront}/.well-known/ai-catalog.json`)
+    expect(ard.status()).toBe(200)
+    expect((await ard.json()).entries.length).toBeGreaterThan(0)
+  })
+
   test("sitemap.xml is XML and lists product URLs", async ({ request, product }) => {
     const res = await request.get(`${ENV.storefront}/sitemap.xml`)
     expect(res.status()).toBe(200)
