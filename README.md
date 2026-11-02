@@ -77,13 +77,13 @@ Passwords and keys are never written here. Where a login is needed, the table sa
 
 ### 🟡 Staging (private: Cloudflare Access login)
 
-The shop, the admin shortcut and the manual need a **one-time code sent by email**. Only the addresses in the Access policy get one: Cloudflare, Zero Trust, Access controls, Policies, **Owner emails**.
+The shop, the admin screens and the manual need a **one-time code sent by email**. Only the addresses in the Access policy get one: Cloudflare, Zero Trust, Access controls, Policies, **Owner emails**.
 
 | What | Link | Login |
 |---|---|---|
 | Shop | [staging.keencares.com](https://staging.keencares.com) | email code (Cloudflare Access) |
-| Admin | [api-staging.keencares.com/app/login](https://api-staging.keencares.com/app/login) (shortcut: [admin-staging.keencares.com](https://admin-staging.keencares.com), which asks for the email code) | the same staff login as production (staging is a copy of its data) |
-| API | [api-staging.keencares.com](https://api-staging.keencares.com) | open, because the staging phone apps call it |
+| Admin | [api-staging.keencares.com/app/login](https://api-staging.keencares.com/app/login) (shortcut: [admin-staging.keencares.com](https://admin-staging.keencares.com)) | email code first, then the same staff login as production (staging is a copy of its data) |
+| API | [api-staging.keencares.com](https://api-staging.keencares.com) (everything except `/app`) | open, because the staging phone apps call it; the admin screens under `/app` need the email code |
 | Manual | [docs-staging.keencares.com](https://docs-staging.keencares.com) | email code, then the docs login |
 
 ### 🛠 Where things are managed
