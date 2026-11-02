@@ -43,6 +43,7 @@ docker compose exec -T backend npx medusa exec ./src/scripts/sync-settings.js ||
 # database and never overwrites what the owner has changed; a failure here must not stop the shop from deploying.
 echo "==> One-time data: blog articles and product page sections"
 docker compose exec -T backend npx medusa exec ./src/scripts/seed-blog.js || true
+docker compose exec -T backend npx medusa exec ./src/scripts/seed-winter.js || true
 docker compose exec -T -e APPLY=1 -e ONCE=descriptions-2026-11 backend npx medusa exec ./src/scripts/tidy-descriptions.js || true
 
 if [ -n "${ADMIN_EMAIL:-}" ] && [ -n "${ADMIN_PASSWORD:-}" ]; then
