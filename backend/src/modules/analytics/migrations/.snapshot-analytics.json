@@ -8,103 +8,103 @@
       "columns": {
         "id": {
           "name": "id",
-          "type": "varchar(255)",
+          "type": "text",
           "unsigned": false,
           "autoincrement": false,
           "primary": true,
           "nullable": false,
           "unique": false,
-          "length": 255,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
-          "mappedType": "string"
+          "mappedType": "text"
         },
         "session_id": {
           "name": "session_id",
-          "type": "varchar(255)",
+          "type": "text",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
           "unique": false,
-          "length": 255,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
-          "mappedType": "string"
+          "mappedType": "text"
         },
         "type": {
           "name": "type",
-          "type": "varchar(255)",
+          "type": "text",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": false,
           "unique": false,
-          "length": 255,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
-          "mappedType": "string"
+          "mappedType": "text"
         },
         "product_id": {
           "name": "product_id",
-          "type": "varchar(255)",
+          "type": "text",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
           "unique": false,
-          "length": 255,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
-          "mappedType": "string"
+          "mappedType": "text"
         },
         "variant_id": {
           "name": "variant_id",
-          "type": "varchar(255)",
+          "type": "text",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
           "unique": false,
-          "length": 255,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
-          "mappedType": "string"
+          "mappedType": "text"
         },
         "order_id": {
           "name": "order_id",
-          "type": "varchar(255)",
+          "type": "text",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
           "unique": false,
-          "length": 255,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
-          "mappedType": "string"
+          "mappedType": "text"
         },
         "value": {
           "name": "value",
-          "type": "int",
+          "type": "integer",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
@@ -120,39 +120,39 @@
         },
         "country_code": {
           "name": "country_code",
-          "type": "varchar(2)",
+          "type": "text",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
           "unique": false,
-          "length": 2,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
-          "mappedType": "string"
+          "mappedType": "text"
         },
         "city": {
           "name": "city",
-          "type": "varchar(255)",
+          "type": "text",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
           "unique": false,
-          "length": 255,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
-          "mappedType": "string"
+          "mappedType": "text"
         },
         "lat": {
           "name": "lat",
-          "type": "double precision",
+          "type": "real",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
@@ -164,11 +164,11 @@
           "default": null,
           "comment": null,
           "enumItems": [],
-          "mappedType": "double"
+          "mappedType": "float"
         },
         "lng": {
           "name": "lng",
-          "type": "double precision",
+          "type": "real",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
@@ -180,71 +180,71 @@
           "default": null,
           "comment": null,
           "enumItems": [],
-          "mappedType": "double"
+          "mappedType": "float"
         },
         "referrer": {
           "name": "referrer",
-          "type": "varchar(255)",
+          "type": "text",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
           "unique": false,
-          "length": 255,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
-          "mappedType": "string"
+          "mappedType": "text"
         },
         "utm_source": {
           "name": "utm_source",
-          "type": "varchar(255)",
+          "type": "text",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
           "unique": false,
-          "length": 255,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
-          "mappedType": "string"
+          "mappedType": "text"
         },
         "utm_medium": {
           "name": "utm_medium",
-          "type": "varchar(255)",
+          "type": "text",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
           "unique": false,
-          "length": 255,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
-          "mappedType": "string"
+          "mappedType": "text"
         },
         "utm_campaign": {
           "name": "utm_campaign",
-          "type": "varchar(255)",
+          "type": "text",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
           "nullable": true,
           "unique": false,
-          "length": 255,
+          "length": null,
           "precision": null,
           "scale": null,
           "default": null,
           "comment": null,
           "enumItems": [],
-          "mappedType": "string"
+          "mappedType": "text"
         },
         "created_at": {
           "name": "created_at",
@@ -253,6 +253,38 @@
           "autoincrement": false,
           "primary": false,
           "nullable": false,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": "now()",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamptz",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": "now()",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamptz",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
           "unique": false,
           "length": 6,
           "precision": null,
@@ -267,44 +299,49 @@
       "schema": "public",
       "indexes": [
         {
-          "keyName": "kc_analytics_event_order_id_index",
-          "columnNames": [
-            "order_id"
-          ],
+          "keyName": "IDX_kc_analytics_event_deleted_at",
+          "columnNames": [],
           "composite": false,
           "constraint": false,
           "primary": false,
-          "unique": false
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_kc_analytics_event_deleted_at\" ON \"kc_analytics_event\" (\"deleted_at\") WHERE deleted_at IS NULL"
         },
         {
-          "keyName": "kc_analytics_event_type_index",
-          "columnNames": [
-            "type"
-          ],
+          "keyName": "IDX_kc_analytics_event_created_at",
+          "columnNames": [],
           "composite": false,
           "constraint": false,
           "primary": false,
-          "unique": false
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_kc_analytics_event_created_at\" ON \"kc_analytics_event\" (\"created_at\") WHERE deleted_at IS NULL"
         },
         {
-          "keyName": "kc_analytics_event_session_id_index",
-          "columnNames": [
-            "session_id"
-          ],
+          "keyName": "IDX_kc_analytics_event_session_id",
+          "columnNames": [],
           "composite": false,
           "constraint": false,
           "primary": false,
-          "unique": false
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_kc_analytics_event_session_id\" ON \"kc_analytics_event\" (\"session_id\") WHERE deleted_at IS NULL"
         },
         {
-          "keyName": "kc_analytics_event_created_at_index",
-          "columnNames": [
-            "created_at"
-          ],
+          "keyName": "IDX_kc_analytics_event_type",
+          "columnNames": [],
           "composite": false,
           "constraint": false,
           "primary": false,
-          "unique": false
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_kc_analytics_event_type\" ON \"kc_analytics_event\" (\"type\") WHERE deleted_at IS NULL"
+        },
+        {
+          "keyName": "IDX_kc_analytics_event_order_id",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_kc_analytics_event_order_id\" ON \"kc_analytics_event\" (\"order_id\") WHERE deleted_at IS NULL"
         },
         {
           "keyName": "kc_analytics_event_pkey",

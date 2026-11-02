@@ -63,7 +63,7 @@ export function PhoneDashboard({ d, thisMonth }: { d: Data; thisMonth: string })
           <Link to="/counter" className="block rounded-xl outline-none focus-visible:shadow-borders-focus">
             <Text size="small" className="text-ui-fg-subtle"><T en="Cash in the shop" bn="দোকানে নগদ" /></Text>
             <p className="mt-2 text-[30px] font-semibold leading-none tracking-tight tabular-nums">{taka(d.money.drawer)}</p>
-            <Text size="xsmall" className="mt-2 text-ui-fg-muted"><T en="Count it at Close the day" bn="“দিন শেষ” এ গুনুন" /></Text>
+            <Text size="xsmall" className="mt-2 text-ui-fg-muted"><T en="Counted when you close the day" bn="“দিন শেষ” করার সময় গুনে নেওয়া হয়" /></Text>
           </Link>
         </BTile>
       </div>
@@ -73,9 +73,9 @@ export function PhoneDashboard({ d, thisMonth }: { d: Data; thisMonth: string })
       <section aria-label={tt("Needs you", "আপনার অপেক্ষায়")}>
         <Text size="small" weight="plus" className="mb-2 px-1 text-ui-fg-subtle"><T en="Needs you" bn="আপনার অপেক্ষায়" /></Text>
         {needs.length ? (
-          <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none]">
+          <div className="flex flex-wrap gap-2">
             {needs.map((x) => (
-              <Link key={x.label} to={x.to} className="flex h-14 shrink-0 items-center gap-2.5 rounded-2xl bg-ui-bg-base px-4 shadow-elevation-card-rest outline-none focus-visible:shadow-borders-focus">
+              <Link key={x.label} to={x.to} className="flex h-14 min-w-[44%] grow items-center gap-2.5 rounded-2xl bg-ui-bg-base px-4 shadow-elevation-card-rest outline-none focus-visible:shadow-borders-focus">
                 <span className={`text-[24px] font-semibold tabular-nums ${x.bad ? "text-ui-fg-error" : "text-ui-tag-orange-text"}`}>{x.n}</span>
                 <Text size="small">{x.label}</Text>
               </Link>
@@ -114,7 +114,7 @@ export function PhoneDashboard({ d, thisMonth }: { d: Data; thisMonth: string })
         <div className="divide-y divide-ui-border-base [&>a]:!rounded-none">
           <MiniRow label={tt("Sales", "বিক্রি")} value={taka(d.month.total)} note={tt(`${d.month.orders} orders · average ${taka(average)}`, `${d.month.orders}টি অর্ডার · গড় ${taka(average)}`)} />
           {d.profit.costed && <MiniRow label={tt("Profit", "লাভ")} value={taka(d.profit.month.profit)} />}
-          {d.profit.costed && <MiniRow label={d.profit.net < 0 ? tt("Net loss", "খরচ বাদে লোকসান") : tt("Net profit", "খরচ বাদে লাভ")} value={taka(Math.abs(d.profit.net))} to="/expenses" alert={d.profit.net < 0} />}
+          {d.profit.costed && d.profit.net !== d.profit.month.profit && <MiniRow label={d.profit.net < 0 ? tt("Net loss", "খরচ বাদে লোকসান") : tt("Net profit", "খরচ বাদে লাভ")} value={taka(Math.abs(d.profit.net))} to="/expenses" alert={d.profit.net < 0} />}
         </div>
         {d.setup.without_cost > 0 && (
           <Link to="/stock" className="mx-2 mt-2 block rounded-xl bg-ui-bg-subtle px-3 py-2.5">

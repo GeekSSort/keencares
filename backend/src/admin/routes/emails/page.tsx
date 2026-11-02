@@ -25,10 +25,10 @@ const EmailsPage = () => {
         <Callout tone="orange" icon={<ExclamationCircle />}>If e-mails are not arriving, ask your developer to connect the shop e-mail account.</Callout>
       </div>
       <div className="px-6 py-3 max-md:px-4">
-        <div role="tablist" aria-label="E-mail" className="grid grid-cols-4 gap-3 max-md:flex max-md:snap-x max-md:overflow-x-auto max-md:pb-1 max-md:[scrollbar-width:none]">
+        <div role="tablist" aria-label="E-mail" className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
           {TEMPLATES.map((m) => (
             <button key={m.key} type="button" role="tab" aria-selected={t === m.key} onClick={() => setT(m.key)}
-              className={`flex min-w-0 items-center gap-3 rounded-2xl border p-3 text-left outline-none transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-elevation-card-hover focus-visible:shadow-borders-focus max-md:min-w-[190px] max-md:snap-start ${TONE[m.tone].box} ${t === m.key ? "ring-2 ring-ui-border-interactive" : ""}`}>
+              className={`flex min-w-0 items-center gap-3 rounded-2xl border p-3 text-left outline-none transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-elevation-card-hover focus-visible:shadow-borders-focus ${TONE[m.tone].box} ${t === m.key ? "ring-2 ring-ui-border-interactive" : ""}`}>
               <IconChip tone={m.tone} size={32}>{m.icon}</IconChip>
               <span className="txt-compact-small-plus text-ui-fg-base">{m.label}</span>
             </button>

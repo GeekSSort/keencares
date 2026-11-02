@@ -252,7 +252,7 @@ const BannersPage = () => {
               <Text size="xsmall" className="tabular-nums text-ui-fg-muted">
                 {PLACES[b.placement] ?? b.placement} · {when(b.starts_at) ? `from ${when(b.starts_at)}` : "from now"} · {when(b.ends_at) ? `until ${when(b.ends_at)}` : "no end date"}
               </Text>
-              {b.link && <Text size="xsmall" className="truncate text-ui-fg-subtle">→ {b.link}</Text>}
+              {b.link && <Text size="xsmall" className="truncate text-ui-fg-subtle max-md:whitespace-normal max-md:break-all">→ {b.link}</Text>}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <Switch checked={b.active} onCheckedChange={() => toggle.mutate(b)} aria-label={`${b.title}: switched on`} />

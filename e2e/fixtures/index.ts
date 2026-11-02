@@ -17,6 +17,7 @@ import { ContactPage } from "../pages/contact.page"
 import { NotFoundPage } from "../pages/not-found.page"
 import { AdminLoginPage, AdminOrderDeskPage, AdminOrderPage } from "../pages/admin-order.page"
 import { AdminShellPage } from "../pages/admin-shell.page"
+import { AdminPhonePage } from "../pages/admin-phone.page"
 
 export type PlacedOrder = { id: string; displayId: number; customer: Customer; product: Buyable; confirmUrl: string | null; token: string | null }
 export type Registered = { phone: string; password: string; name: string; token: string }
@@ -38,6 +39,7 @@ type Fixtures = {
   adminOrder: AdminOrderPage
   adminOrderDesk: AdminOrderDeskPage
   adminShell: AdminShellPage
+  adminPhone: AdminPhonePage
   // services
   mocks: Mocks
   /** Store API client with its own rate-limit bucket. */
@@ -69,6 +71,7 @@ export const test = base.extend<Fixtures>({
   adminOrder: async ({ page }, use) => use(new AdminOrderPage(page)),
   adminOrderDesk: async ({ page }, use) => use(new AdminOrderDeskPage(page)),
   adminShell: async ({ page }, use) => use(new AdminShellPage(page)),
+  adminPhone: async ({ page }, use) => use(new AdminPhonePage(page)),
 
   mocks: async ({ request }, use) => use(new Mocks(request)),
 
