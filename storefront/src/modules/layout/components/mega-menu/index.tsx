@@ -16,7 +16,18 @@ export type MegaCategory = {
   brands: { title: string; handle: string }[]
 }
 
-export default function MegaMenu({ categories }: { categories: MegaCategory[] }) {
+export type NavPill = { label: string; href: string }
+
+/** A promo pill (Winter, or one set up in Admin > Banners as a "menu pill"): lime, ahead of the categories. Another host opens in a new tab. */
+export function PillLink({ pill, className }: { pill: NavPill; className: string }) {
+  return /^https?:\/\//i.test(pill.href) ? (
+    <a href={pill.href} target="_blank" rel="noreferrer" className={className}>{pill.label}</a>
+  ) : (
+    <LocalizedClientLink href={pill.href.startsWith("/") ? pill.href : `/${pill.href}`} className={className}>{pill.label}</LocalizedClientLink>
+  )
+}
+
+export default function MegaMenu({ categories, pills = [] }: { categories: MegaCategory[]; pills?: NavPill[] }) {
   const [open, setOpen] = useState<number | null>(null)
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null)
   const items = useRef<(HTMLAnchorElement | null)[]>([])
@@ -70,6 +81,14 @@ export default function MegaMenu({ categories }: { categories: MegaCategory[] })
               background: theme.bg,
             }}
           />
+          {pills.map((p) => (
+            <li key={p.href} className="relative z-10 mr-1">
+              <PillLink
+                pill={p}
+                className="flex h-9 items-center whitespace-nowrap rounded-full border-2 border-blk-ink bg-blk-lime px-3.5 text-[14px] font-bold text-[#10201A] transition-transform hover:-translate-y-0.5 large:text-[16px]"
+              />
+            </li>
+          ))}
           {categories.map((c, i) => {
             const t = themeFor(c.handle)
             const on = open === i

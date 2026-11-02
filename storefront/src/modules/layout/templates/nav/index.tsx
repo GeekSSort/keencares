@@ -12,7 +12,9 @@ import { DeliveryVan } from "@modules/common/components/cartoons"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { BagIcon, UserIcon } from "@modules/common/icons/kc-icons"
 import CartButton from "@modules/layout/components/cart-button"
-import MegaMenu, { MegaCategory } from "@modules/layout/components/mega-menu"
+import MegaMenu, { MegaCategory, NavPill, PillLink } from "@modules/layout/components/mega-menu"
+import { getBanners } from "@lib/data/kc"
+import { getTagIds } from "@lib/data/tags"
 import { MobileSearch, SearchBox } from "@modules/layout/components/search"
 import SideMenu from "@modules/layout/components/side-menu"
 import HideOnScroll from "@modules/layout/components/app-shell/hide-on-scroll"
@@ -57,8 +59,26 @@ async function getMenu(): Promise<MegaCategory[]> {
   )
 }
 
+/** Promo pills ahead of the categories: Winter (when at least 3 products carry the `winter` tag), then up to 3 set in Admin > Banners. Never throws. */
+async function getPills(winterLabel: string): Promise<NavPill[]> {
+  try {
+    const [banners, tags] = await Promise.all([getBanners(), getTagIds(["winter"])])
+    const winter = tags.winter
+      ? await listProducts({ countryCode: COUNTRY, queryParams: { tag_id: [tags.winter], limit: 3 } })
+          .then(({ response }) => response.products.length >= 3)
+          .catch(() => false)
+      : false
+    const set = banners.filter((b) => b.placement === "pill" && b.title && b.link).slice(0, 3).map((b) => ({ label: b.title, href: b.link as string }))
+    const pills = [...(winter ? [{ label: winterLabel, href: "/winter" }] : []), ...set]
+    return pills.filter((p, i) => pills.findIndex((q) => q.href === p.href) === i)
+  } catch {
+    return []
+  }
+}
+
 export default async function Nav() {
-  const [menu, tr] = await Promise.all([getMenu(), getT()])
+  const tr = await getT()
+  const [menu, pills] = await Promise.all([getMenu(), getPills(tr("Winter", "শীত"))])
   const home = tr("KeenCares home", "KeenCares হোম")
 
   return (
@@ -122,13 +142,18 @@ export default async function Nav() {
 
         {/* Desktop: centered colour categories with mega menu */}
         <div className="hidden small:block border-t border-blk-ink/10">
-          <MegaMenu categories={menu} />
+          <MegaMenu categories={menu} pills={pills} />
         </div>
 
         {/* Phones: swipeable colour chips */}
         {menu.length > 0 && (
           <div className="small:hidden border-t border-blk-ink/10">
             <ul className="content-container flex items-center gap-2 h-12 overflow-x-auto no-scrollbar">
+              {pills.map((p) => (
+                <li key={p.href} className="shrink-0">
+                  <PillLink pill={p} className="block rounded-full border-2 border-blk-ink bg-blk-lime px-3.5 py-1 text-[14px] font-bold text-[#10201A]" />
+                </li>
+              ))}
               {menu.map((c) => {
                 const t = themeFor(c.handle)
                 return (
