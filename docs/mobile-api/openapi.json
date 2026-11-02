@@ -539,6 +539,28 @@
     ]
    }
   },
+  "/store/kc/app-home": {
+   "get": {
+    "tags": [
+     "Shop content"
+    ],
+    "summary": "The app's first screen in one request: live banners, top categories with a photo, the winter tag id and the Bangladesh region",
+    "description": "A part that cannot be read comes back empty. Cached for a short while (Cache-Control). Load the products with GET /store/products as before.\n\n**Returns:** `{ \"banners\": [ { \"id\", \"title\", \"image\", \"image_mobile\", \"link\", \"placement\" } ], \"categories\": [ { \"id\", \"name\", \"handle\", \"description\", \"image\" } ], \"winter_tag_id\": \"ptag_...\" | null, \"region\": { \"id\", \"currency_code\" } | null }`",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Missing or invalid input. Body: { message }"
+     }
+    },
+    "security": [
+     {
+      "publishableKey": []
+     }
+    ]
+   }
+  },
   "/store/popups": {
    "get": {
     "tags": [
