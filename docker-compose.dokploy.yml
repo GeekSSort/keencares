@@ -11,7 +11,7 @@
 # Dokploy Traefik (commonly `websecure` + the resolver Dokploy sets up), OR remove the labels and add the
 # domain from the Dokploy UI instead.
 #
-# Optional settings (UI env): ADMIN_DOMAIN (admin.<domain> forwards to the admin login), DOCS_DOMAIN + DOCS_PASSWORD +
+# Optional settings (UI env): ADMIN_DOMAIN (admin.<domain> forwards to the admin login), SHOP_WWW_DOMAIN (www.<domain> redirects to the plain address), DOCS_DOMAIN + DOCS_PASSWORD +
 # COMPOSE_PROFILES=docs (the manual). Two stacks (production and staging) can share one Dokploy: give each its own STACK
 # (default `kc`; staging `kcs`) so their Traefik router names never clash, and set ROBOTS_TAG="noindex, nofollow" on staging.
 
@@ -121,6 +121,10 @@ services:
         MEDUSA_IMAGE_HOSTNAME: ${API_DOMAIN}
         # the API's public address, for the agent-discovery files (/.well-known/api-catalog, ai-catalog.json)
         NEXT_PUBLIC_API_URL: https://${API_DOMAIN}
+        # search engines may index the shop only when ALLOW_INDEXING=true (set at go-live, together with removing ROBOTS_TAG)
+        NEXT_PUBLIC_ALLOW_INDEXING: ${ALLOW_INDEXING:-false}
+        # where "Staff login" in the phone app goes: this stack's own admin
+        NEXT_PUBLIC_ADMIN_URL: https://${API_DOMAIN}/app
         NEXT_PUBLIC_WHATSAPP_NUMBER: ${WHATSAPP_NUMBER:-}
         NEXT_PUBLIC_SUPPORT_PHONE: ${SUPPORT_PHONE:-}
         NEXT_PUBLIC_FREE_DELIVERY_OVER: ${FREE_DELIVERY_OVER:-0}
@@ -163,6 +167,20 @@ services:
       - traefik.http.routers.${STACK:-kc}-shop.middlewares=${STACK:-kc}-robots
       - traefik.http.routers.${STACK:-kc}-shop.service=${STACK:-kc}-shop
       - traefik.http.services.${STACK:-kc}-shop.loadbalancer.server.port=8000
+      # www.<domain> sends visitors to the plain address and keeps the path (with SHOP_WWW_DOMAIN unset it listens for a name nobody uses)
+      - traefik.http.middlewares.${STACK:-kc}-www.redirectregex.regex=^https?://[^/]+/(.*)
+      - traefik.http.middlewares.${STACK:-kc}-www.redirectregex.replacement=https://${SHOP_DOMAIN}/$${1}
+      - traefik.http.middlewares.${STACK:-kc}-www.redirectregex.permanent=true
+      - traefik.http.routers.${STACK:-kc}-www-http.rule=Host(`${SHOP_WWW_DOMAIN:-www.invalid}`) && !PathPrefix(`/.well-known/acme-challenge/`)
+      - traefik.http.routers.${STACK:-kc}-www-http.entrypoints=web
+      - traefik.http.routers.${STACK:-kc}-www-http.middlewares=${STACK:-kc}-https
+      - traefik.http.routers.${STACK:-kc}-www-http.priority=10
+      - traefik.http.routers.${STACK:-kc}-www-http.service=${STACK:-kc}-shop
+      - traefik.http.routers.${STACK:-kc}-www.rule=Host(`${SHOP_WWW_DOMAIN:-www.invalid}`)
+      - traefik.http.routers.${STACK:-kc}-www.entrypoints=websecure
+      - traefik.http.routers.${STACK:-kc}-www.tls.certresolver=letsencrypt
+      - traefik.http.routers.${STACK:-kc}-www.middlewares=${STACK:-kc}-www
+      - traefik.http.routers.${STACK:-kc}-www.service=${STACK:-kc}-shop
     networks: [default, dokploy-network]
 
   # The manual (docs/), behind one login. Off unless COMPOSE_PROFILES=docs and DOCS_PASSWORD are set (it refuses to start without a password).
