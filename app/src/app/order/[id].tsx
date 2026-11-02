@@ -1,10 +1,9 @@
 import { Ionicons } from '@expo/vector-icons'
 import { router, useLocalSearchParams } from 'expo-router'
-import { StatusBar } from 'expo-status-bar'
 import { useEffect, useState } from 'react'
 import { Animated, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Btn, Niche, Plank, Skeleton, T, useLoad } from '@/components/ui'
+import { Btn, Niche, Plank, ScreenStatusBar, Skeleton, T, useLoad } from '@/components/ui'
 import { retrieveOrder, taka } from '@/lib/api'
 import { C, M, S } from '@/lib/theme'
 
@@ -20,7 +19,7 @@ export default function OrderPlaced() {
   )
   return (
     <View style={{ flex: 1, backgroundColor: C.field, paddingTop: insets.top + S.xxxl, paddingBottom: insets.bottom + S.lg, paddingHorizontal: M, justifyContent: 'space-between' }}>
-      <StatusBar style="light" />
+      <ScreenStatusBar style="light" />
       <View>
         <Animated.View style={{ alignSelf: 'flex-start', transform: [{ scale: pop }] }}>
           <Niche style={{ width: 96, height: 116, justifyContent: 'center' }}><Ionicons name="checkmark" size={52} color={C.plank} /></Niche>
@@ -41,7 +40,7 @@ export default function OrderPlaced() {
         </View>
         <T size="s" field dim style={{ marginTop: S.lg }}>Keep your order number. With your mobile number it tracks the parcel in the You tab.</T>
       </View>
-      <Btn title="Keep shopping" kind="white" onPress={() => router.dismissTo('/shop')} />
+      <Btn title="Keep shopping" kind="white" onPress={() => router.dismissTo('/')} />
     </View>
   )
 }

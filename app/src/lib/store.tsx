@@ -27,6 +27,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false)
   const [cart, setCart] = useState<any | null>(null)
   const [signedIn, setSignedIn] = useState(false)
+  // pieces tapped into the bag whose answer has not come back yet: the count rises at once, the server's cart replaces it
+  const [pending, setPending] = useState(0)
 
   const reload = useCallback(async () => {
     const id = await AsyncStorage.getItem(CART)
@@ -60,20 +62,28 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     }
     return {
       ready, cart, signedIn, setCart, reload,
-      count: (cart?.items || []).reduce((n: number, i: any) => n + Number(i.quantity), 0),
+      count: (cart?.items || []).reduce((n: number, i: any) => n + Number(i.quantity), 0) + pending,
       add: async (variantId, quantity = 1) => {
-        const id = await ensure()
-        const res = await api(`/store/carts/${id}/line-items`, { body: { variant_id: variantId, quantity } })
-        setCart(res.cart)
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+        setPending((p) => p + quantity)
+        try {
+          const id = await ensure()
+          const res = await api(`/store/carts/${id}/line-items`, { body: { variant_id: variantId, quantity } })
+          setCart(res.cart)
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+        } finally { setPending((p) => p - quantity) } // on success the real cart already holds it; on failure the count falls back
       },
       setQty: async (lineId, quantity) => {
         if (!cart) return
-        const res = quantity > 0
-          ? await api(`/store/carts/${cart.id}/line-items/${lineId}`, { body: { quantity } })
-          : await api(`/store/carts/${cart.id}/line-items/${lineId}`, { method: 'DELETE' })
-        setCart(res.cart || res.parent)
-        Haptics.selectionAsync()
+        const before = cart
+        // the line changes at once; the server's answer (with the real totals) replaces it, and a failure puts it back
+        setCart({ ...cart, items: cart.items.flatMap((i: any) => (i.id !== lineId ? [i] : quantity > 0 ? [{ ...i, quantity }] : [])) })
+        try {
+          const res = quantity > 0
+            ? await api(`/store/carts/${cart.id}/line-items/${lineId}`, { body: { quantity } })
+            : await api(`/store/carts/${cart.id}/line-items/${lineId}`, { method: 'DELETE' })
+          setCart(res.cart || res.parent)
+          Haptics.selectionAsync()
+        } catch (e) { setCart(before); throw e }
       },
       reset: async () => { await AsyncStorage.removeItem(CART); setCart(null) },
       signIn: async (t) => {
@@ -86,7 +96,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       },
       signOut: async () => { await AsyncStorage.removeItem(TOKEN); setToken(null); setSignedIn(false) },
     }
-  }, [ready, cart, signedIn, reload])
+  }, [ready, cart, signedIn, reload, pending])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

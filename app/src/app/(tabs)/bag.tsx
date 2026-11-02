@@ -2,7 +2,7 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Btn, Niche, Notice, Plank, Skeleton, Stepper, T, TopBar } from '@/components/ui'
+import { Btn, Niche, Notice, Plank, ScreenStatusBar, Skeleton, Stepper, T, TopBar } from '@/components/ui'
 import { shelfSubtotal, taka } from '@/lib/api'
 import { useShop } from '@/lib/store'
 import { C, M, R, S, TAB_BAR } from '@/lib/theme'
@@ -23,18 +23,19 @@ export default function Bag() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <ScreenStatusBar style="dark" />
       <TopBar title="Bag" />
       {!ready ? (
         <View style={{ padding: M, gap: S.md }}><Skeleton height={84} radius={R.lg} /><Skeleton height={84} radius={R.lg} /></View>
       ) : !items.length ? (
         <Notice icon="bag-handle-outline" title="Your bag is empty" body="Add something you need and it will wait here for you.">
-          <Btn title="Go to the shop" onPress={() => router.navigate('/shop')} />
+          <Btn title="Go to the shop" onPress={() => router.navigate('/')} />
         </Notice>
       ) : (
         <>
           <ScrollView contentContainerStyle={{ paddingHorizontal: M, paddingBottom: S.xl }}>
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
-              {items.slice(0, 4).map((i) => <Niche key={i.id} source={i.thumbnail} style={{ width: 64, height: 82 }} />)}
+              {items.slice(0, 4).map((i) => <Niche key={i.id} source={i.thumbnail} w={128} style={{ width: 64, height: 82 }} />)}
               <T bold dim style={{ marginLeft: 'auto', paddingBottom: S.sm }}>{count} item{count === 1 ? '' : 's'}</T>
             </View>
             <Plank page />

@@ -1,5 +1,6 @@
 // Thin client for the Medusa store API (the same one the website uses).
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import { Image } from 'expo-image'
 const BASE = (process.env.EXPO_PUBLIC_MEDUSA_URL || 'http://localhost:9000').replace(/\/$/, '')
 const KEY = process.env.EXPO_PUBLIC_MEDUSA_KEY || ''
 
@@ -39,17 +40,72 @@ export async function retrieveOrder(orderId: string) {
 /** Uploaded pictures are stored with the backend's own address; on a phone "localhost" is the phone, so point them at BASE. */
 export const media = (url?: string | null) => (url ? url.replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/, BASE) : null)
 
-export type Banner = { id: string; title: string; image: string; image_mobile: string | null; link: string | null }
-/** Banners that are live now in admin Banners; none is not an error. */
-export const listBanners = () => api<{ banners: Banner[] }>('/store/banners').then((r) => r.banners, () => [] as Banner[])
+/**
+ * A product or poster picture at about the size it is drawn, through the website's image optimizer (a 500 KB original
+ * becomes a ~20 KB WebP). Only when EXPO_PUBLIC_IMAGE_OPT_URL is set; local addresses and an unset variable leave the
+ * picture as it is, so development and older builds keep working.
+ */
+const OPT = (process.env.EXPO_PUBLIC_IMAGE_OPT_URL || '').replace(/\/$/, '')
+const SIZES = [32, 48, 64, 96, 128, 256, 384, 640, 750, 828, 1080] // the widths the website's optimizer accepts
+export const thumb = (url: string | null | undefined, width: number) => {
+  if (!url || !OPT || !/^https?:\/\//.test(url) || /^https?:\/\/(localhost|127\.0\.0\.1)/.test(url)) return url ?? null
+  const w = SIZES.find((x) => x >= width) ?? SIZES[SIZES.length - 1]
+  return `${OPT}/_next/image?url=${encodeURIComponent(url)}&w=${w}&q=75`
+}
+/** Warm the picture cache for pictures that are about to scroll into view. Never throws. */
+export const prefetch = (urls: (string | null | undefined)[]) => { const list = urls.filter((u): u is string => !!u); if (list.length) Image.prefetch(list, 'disk').catch(() => {}) }
 
+/** The website's address: where a link that has no screen in the app opens. */
+export const SITE = (process.env.EXPO_PUBLIC_SITE_URL || 'https://keencares.com').replace(/\/$/, '')
+
+export type Banner = { id: string; title: string; image: string; image_mobile: string | null; link: string | null; placement?: string }
 export type Region = { id: string; currency_code: string }
+export type Category = { id: string; name: string; handle: string; description: string | null; image: string | null }
+export type Home = { banners: Banner[]; categories: Category[]; winter_tag_id: string | null; region: Region | null }
+
+const fetchRegion = () => api<{ regions: any[] }>('/store/regions').then((r) => (r.regions.find((x) => x.countries?.some((c: any) => c.iso_2 === 'bd')) || r.regions[0]) as Region)
+
+/**
+ * Everything the Shop screen needs before its first product, in one request (`/store/kc/app-home`): the live banners,
+ * the top categories with a picture, the `winter` tag and the region. A server without that route (404) is asked for the
+ * same things one by one, so an older server still works. One shared promise: the first caller starts it, a failure is
+ * not kept, so the next caller tries again.
+ */
+let home: Promise<Home> | null = null
+export const getHome = () =>
+  (home ??= api<Home>('/store/kc/app-home')
+    .catch(() => slowHome())
+    .then((h) => { if (h.region) AsyncStorage.setItem('kc-region', JSON.stringify(h.region)).catch(() => {}); return h })
+    .catch((e) => { home = null; throw e }))
+async function slowHome(): Promise<Home> {
+  const region = await fetchRegion()
+  const [banners, winter, cats] = await Promise.all([
+    api<{ banners: Banner[] }>('/store/banners').then((r) => r.banners, () => [] as Banner[]),
+    api<{ product_tags: { id: string }[] }>('/store/product-tags?value=winter&fields=id').then((r) => r.product_tags?.[0]?.id ?? null, () => null),
+    api<{ product_categories: any[] }>('/store/product-categories?limit=50&fields=id,name,handle,description,parent_category_id').then((r) => r.product_categories.filter((c) => !c.parent_category_id), () => [] as any[]),
+  ])
+  const categories = await Promise.all(cats.map(async (c): Promise<Category> => ({ id: c.id, name: c.name, handle: c.handle, description: c.description ?? null, image: (await listIn(region.id, { category_id: c.id, limit: 1 }, 'id,thumbnail').catch(() => null))?.products[0]?.thumbnail ?? null })))
+  return { banners, categories, winter_tag_id: winter, region }
+}
+
+/** Banners that are live now in admin Banners; none is not an error. */
+export const listBanners = () => getHome().then((h) => h.banners, () => [] as Banner[])
+/** Top-level categories, each with one of its product photos to show (categories have no picture of their own). */
+export const listCategories = () => getHome().then((h) => h.categories)
+
 let region: Promise<Region> | null = null
-/** The Bangladesh region; prices are calculated for it. */
+/**
+ * The Bangladesh region; prices are calculated for it. It never changes, so the last one is kept on the phone: the first
+ * product call does not wait for the network. Without a saved one it waits for the home request, which carries it.
+ */
 export const getRegion = () =>
-  (region ??= api<{ regions: any[] }>('/store/regions')
-    .then((r) => r.regions.find((x) => x.countries?.some((c: any) => c.iso_2 === 'bd')) || r.regions[0])
-    .catch((e) => { region = null; throw e }))
+  (region ??= (async () => {
+    const saved = await AsyncStorage.getItem('kc-region').catch(() => null)
+    if (saved) { try { const r = JSON.parse(saved) as Region; getHome().catch(() => {}); return r } catch {} }
+    const h = await getHome()
+    if (!h.region) throw new Error('No region')
+    return h.region
+  })().catch((e) => { region = null; throw e }))
 
 export type Variant = {
   id: string; title: string; manage_inventory?: boolean; allow_backorder?: boolean; inventory_quantity?: number
@@ -59,24 +115,21 @@ export type Product = {
   id: string; title: string; handle: string; thumbnail: string | null; description: string | null
   images?: { id: string; url: string }[]; metadata?: Record<string, any> | null; variants?: Variant[]
 }
-const FIELDS = 'id,title,handle,thumbnail,description,*images,+metadata,*variants.calculated_price,+variants.inventory_quantity'
+/** Everything a product page and the shelf read. */
+export const FIELDS = 'id,title,handle,thumbnail,description,*images,+metadata,*variants.calculated_price,+variants.inventory_quantity'
+/** What a grid of products needs: no description, no extra photos, no metadata. A third of the download. */
+const LIST = 'id,title,handle,thumbnail,*variants.calculated_price,+variants.inventory_quantity'
 
 /** A list value (`id: [a, b]`) is sent the way Medusa reads lists: `id[]=a&id[]=b`. */
-export async function listProducts(params: Record<string, string | number | string[] | undefined> = {}) {
-  const { id } = await getRegion()
-  const q = Object.entries({ region_id: id, fields: FIELDS, limit: 20, ...params })
+const listIn = (regionId: string, params: Record<string, string | number | string[] | undefined>, fields: string) => {
+  const q = Object.entries({ region_id: regionId, fields, limit: 20, ...params })
     .filter(([, v]) => v !== undefined && v !== '')
     .flatMap(([k, v]) => (Array.isArray(v) ? v.map((x) => `${k}[]=${encodeURIComponent(x)}`) : [`${k}=${encodeURIComponent(String(v))}`]))
     .join('&')
   return api<{ products: Product[]; count: number }>(`/store/products?${q}`)
 }
-
-export type Category = { id: string; name: string; handle: string; description: string | null; image: string | null }
-/** Top-level categories, each with one of its product photos to show (categories have no picture of their own). */
-export async function listCategories(): Promise<Category[]> {
-  const { product_categories } = await api<{ product_categories: any[] }>('/store/product-categories?limit=50&fields=id,name,handle,description,parent_category_id')
-  const top = product_categories.filter((c) => !c.parent_category_id)
-  return Promise.all(top.map(async (c) => ({ ...c, image: (await listProducts({ category_id: c.id, limit: 1 }).catch(() => null))?.products[0]?.thumbnail ?? null })))
+export async function listProducts(params: Record<string, string | number | string[] | undefined> = {}, fields = LIST) {
+  return listIn((await getRegion()).id, params, fields)
 }
 
 /**
