@@ -1,13 +1,13 @@
 import { allowIndexing, getBaseURL } from "@lib/util/env"
 import { Metadata, Viewport } from "next"
 import Analytics from "@modules/layout/components/analytics"
+import WebMcp from "@modules/layout/components/webmcp"
 import Pwa from "@modules/layout/components/app-shell/pwa"
 import { THEME_SCRIPT } from "@modules/layout/components/theme/theme-script"
 import { LangProvider } from "@lib/i18n/client"
 import { getLang, getT } from "@lib/i18n/server"
 // Self-hosted fonts (no Google request): Anek Bangla for the big headlines
 // (Bangla + Latin, variable width), Hind Siliguri for body text.
-import "@fontsource-variable/anek-bangla/wdth.css"
 import "@fontsource/hind-siliguri/400.css"
 import "@fontsource/hind-siliguri/500.css"
 import "@fontsource/hind-siliguri/600.css"
@@ -30,6 +30,7 @@ export const metadata: Metadata = {
     ],
     apple: "/apple-touch-icon.png",
   },
+  openGraph: { type: "website", siteName: "KeenCares" },
   appleWebApp: { capable: true, title: "KeenCares", statusBarStyle: "default" },
   formatDetection: { telephone: false },
 }
@@ -56,6 +57,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
           <main id="main" tabIndex={-1} className="relative outline-none">{props.children}</main>
           <Pwa />
           <Analytics />
+          <WebMcp />
         </LangProvider>
       </body>
     </html>

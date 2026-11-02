@@ -13,6 +13,7 @@ import { Metadata } from "next"
 import CoverImage from "@modules/blog/components/cover-image"
 import { notFound } from "next/navigation"
 import { publicPath } from "@lib/util/country-path"
+import { OG_IMAGE, ogCommon } from "@lib/util/seo"
 
 type Props = { params: Promise<{ slug: string; countryCode: string }> }
 
@@ -22,18 +23,20 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   if (!post) return { title: "Post not found" }
   const title = post.seo_title || post.title
   const description = post.seo_description || post.excerpt || undefined
+  const canonical = `${getBaseURL()}${publicPath(countryCode, `/blog/${post.slug}`)}`
   return {
     title,
     description,
-    alternates: { canonical: `${getBaseURL()}${publicPath(countryCode, `/blog/${post.slug}`)}` },
+    alternates: { canonical },
     openGraph: {
+      ...ogCommon(canonical),
       type: "article",
       title,
       description,
       publishedTime: post.published_at,
       modifiedTime: post.updated_at,
       // a post without its own cover still needs a picture when it is shared
-      images: [{ url: post.cover_image || "/opengraph-image.jpg" }],
+      images: post.cover_image ? [{ url: post.cover_image, alt: title }] : [OG_IMAGE],
       tags: post.tags ?? undefined,
     },
   }

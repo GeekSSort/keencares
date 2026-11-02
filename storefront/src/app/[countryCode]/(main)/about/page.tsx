@@ -25,7 +25,7 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
   const t = await getT()
   const hours = hoursLabel(await getLang())
   const PROMISES = [
-    { title: t("Original, or we don't sell it.", "অরিজিনাল না হলে আমরা বেচি না।"), text: t("We buy only from authorised importers and distributors. Every product page shows origin, importer, batch and expiry, so you can check for yourself.", "আমরা শুধু অনুমোদিত আমদানিকারক ও ডিস্ট্রিবিউটরের কাছ থেকে কিনি। প্রতিটি পণ্যের পেজে দেশ, আমদানিকারক, ব্যাচ ও মেয়াদ লেখা থাকে, নিজেই মিলিয়ে নিতে পারেন।") },
+    { title: t("Original, or we don't sell it.", "অরিজিনাল না হলে আমরা বেচি না।"), text: t("We buy only from authorised importers and distributors. Product pages show origin, importer, batch and expiry where the pack prints them, so you can check for yourself.", "আমরা শুধু অনুমোদিত আমদানিকারক ও ডিস্ট্রিবিউটরের কাছ থেকে কিনি। পণ্যের পেজে (প্যাকেটে ছাপা থাকলে) দেশ, আমদানিকারক, ব্যাচ ও মেয়াদ লেখা থাকে, নিজেই মিলিয়ে নিতে পারেন।") },
     { title: t("Fresh dates.", "মেয়াদ দেখে দিই।"), text: t("We check the expiry before packing. If it would run out soon after it reaches you, it doesn't leave the shop.", "প্যাক করার আগে মেয়াদ দেখি। হাতে পাওয়ার কিছুদিনের মধ্যেই মেয়াদ শেষ হবে, এমন পণ্য দোকান থেকে বের হয় না।") },
     { title: t("Pay when it arrives.", "হাতে পেয়ে টাকা দিন।"), text: t("Cash on delivery all over Bangladesh - or bKash, Nagad, Rocket or card if you'd rather pay now.", "সারা বাংলাদেশে ক্যাশ অন ডেলিভারি। আগে দিতে চাইলে বিকাশ, নগদ, রকেট বা কার্ডেও দেওয়া যায়।") },
     { title: t("A person picks up.", "ফোন ধরে মানুষ।"), text: t("Questions about a product or an order? Call or message us and someone who knows the shelf answers.", "পণ্য বা অর্ডার নিয়ে প্রশ্ন? কল বা মেসেজ করুন, যিনি পণ্য চেনেন তিনিই উত্তর দেবেন।") },
@@ -39,11 +39,11 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
   const why = t(
     <>
       <p>Buying supplements and skin care online in Bangladesh too often means fakes, old stock or prices that change by the hour. We started KeenCares to be the shop we wanted ourselves: honest labels, real stock, clear prices and someone you can call.</p>
-      <p>Every product we list shows where it comes from, who imported it, its batch and its expiry. Reviews come from people who bought it - we mark them as <b>verified buyer</b> - and we never hide honest criticism.</p>
+      <p>Where the pack prints them, a product page shows where it comes from, who imported it, and its batch and expiry. Reviews come from people who bought it - we mark them as <b>verified buyer</b> - and we never hide honest criticism.</p>
     </>,
     <>
       <p>বাংলাদেশে অনলাইনে সাপ্লিমেন্ট আর স্কিন কেয়ার কিনতে গেলে প্রায়ই নকল, পুরনো স্টক বা ঘণ্টায় ঘণ্টায় বদলানো দামের মুখে পড়তে হয়। নিজেরা যেমন দোকান চাইতাম, KeenCares তেমনই: সঠিক লেবেল, আসল স্টক, পরিষ্কার দাম আর কল করলে কথা বলার মানুষ।</p>
-      <p>প্রতিটি পণ্যে লেখা থাকে কোন দেশের, কে আমদানি করেছে, ব্যাচ ও মেয়াদ। রিভিউ দেন যাঁরা কিনেছেন তাঁরাই, আমরা তাঁদের <b>যাচাই করা ক্রেতা</b> হিসেবে চিহ্নিত করি। খারাপ রিভিউও আমরা লুকাই না।</p>
+      <p>পণ্যের গায়ে ছাপা থাকলে পাতায় লেখা থাকে কোন দেশের, কে আমদানি করেছে, ব্যাচ ও মেয়াদ। রিভিউ দেন যাঁরা কিনেছেন তাঁরাই, আমরা তাঁদের <b>যাচাই করা ক্রেতা</b> হিসেবে চিহ্নিত করি। খারাপ রিভিউও আমরা লুকাই না।</p>
     </>
   )
   return (

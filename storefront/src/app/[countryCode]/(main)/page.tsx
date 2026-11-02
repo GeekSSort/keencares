@@ -122,14 +122,21 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
   const ld = [
     {
       "@context": "https://schema.org",
-      "@type": "Organization",
+      // a shop with a street address and opening hours: a Store is an Organization that search engines can show as a local business
+      "@type": ["Organization", "Store"],
       "@id": `${base}/#org`,
       name: SITE.name,
       url: base,
       logo: `${base}/keencares-logo.svg`,
+      image: `${base}/opengraph-image.jpg`,
+      description: "Original imported healthcare, supplements, beauty and baby care in Bangladesh. Cash on delivery all over the country.",
+      currenciesAccepted: "BDT",
+      paymentAccepted: "Cash on delivery, bKash, Nagad, card",
+      areaServed: { "@type": "Country", name: "Bangladesh" },
+      openingHoursSpecification: [{ "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: SITE.openingHours.opens, closes: SITE.openingHours.closes }],
       sameAs: [SITE.facebook, SITE.instagram].filter(Boolean),
       contactPoint: [{ "@type": "ContactPoint", telephone: SITE.phone, email: SITE.email, contactType: "customer service", areaServed: "BD", availableLanguage: ["en", "bn"] }],
-      address: { "@type": "PostalAddress", streetAddress: SITE.address, addressCountry: "BD" },
+      address: { "@type": "PostalAddress", streetAddress: SITE.address, addressLocality: "Dhaka", addressCountry: "BD" },
     },
     {
       "@context": "https://schema.org",
@@ -162,11 +169,11 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
           subtitle={t("Trending, new and best-selling originals in one place", "জনপ্রিয়, নতুন ও বেস্ট সেলার আসল পণ্য এক জায়গায়")}
           tabs={shelves.map(({ products: _products, ...tab }) => tab)}
         >
-          {shelves.map((x) => (
+          {shelves.map((x, si) => (
             <ul key={x.key} className="-mx-4 flex scroll-px-4 snap-x gap-3 overflow-x-auto px-4 no-scrollbar xsmall:-mx-6 xsmall:scroll-px-6 xsmall:px-6 small:mx-0 small:grid small:grid-cols-4 small:gap-6 small:overflow-visible small:px-0 medium:grid-cols-5 small:max-medium:[&>li:nth-child(n+9)]:hidden">
-              {x.products.map((p) => (
+              {x.products.map((p, pi) => (
                 <li key={p.id} className="flex w-[44%] shrink-0 snap-start xsmall:w-[38%] small:w-auto">
-                  <ProductPreview product={p} />
+                  <ProductPreview product={p} eager={si === 0 && pi < 5} />
                 </li>
               ))}
             </ul>
