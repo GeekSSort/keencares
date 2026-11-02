@@ -1,6 +1,7 @@
 import { allowIndexing, getBaseURL } from "@lib/util/env"
 import { Metadata, Viewport } from "next"
 import Analytics from "@modules/layout/components/analytics"
+import WebMcp from "@modules/layout/components/webmcp"
 import Pwa from "@modules/layout/components/app-shell/pwa"
 import { THEME_SCRIPT } from "@modules/layout/components/theme/theme-script"
 import { LangProvider } from "@lib/i18n/client"
@@ -56,6 +57,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
           <main id="main" tabIndex={-1} className="relative outline-none">{props.children}</main>
           <Pwa />
           <Analytics />
+          <WebMcp />
         </LangProvider>
       </body>
     </html>

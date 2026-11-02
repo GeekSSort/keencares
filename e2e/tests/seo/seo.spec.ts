@@ -27,6 +27,26 @@ test.describe("SEO and crawlability", () => {
     expect((await ard.json()).entries.length).toBeGreaterThan(0)
   })
 
+  test("agents: Markdown on request, MCP search, skills index with matching digests", async ({ request, product }) => {
+    const md = await request.get(`${ENV.storefront}/products/${product.handle}`, { headers: { accept: "text/markdown" } })
+    expect(md.headers()["content-type"]).toContain("text/markdown")
+    expect(await md.text()).toContain(product.handle)
+    const html = await request.get(`${ENV.storefront}/products/${product.handle}`, { headers: { accept: "text/html" } })
+    expect(html.headers()["content-type"]).toContain("text/html")
+    const cart = await request.get(`${ENV.storefront}/cart`, { headers: { accept: "text/markdown" } })
+    expect(cart.headers()["content-type"]).toContain("text/html")
+
+    const rpc = await request.post(`${ENV.storefront}/mcp`, { data: { jsonrpc: "2.0", id: 1, method: "tools/list" } })
+    expect((await rpc.json()).result.tools.map((t: any) => t.name)).toEqual(["search_products", "get_product"])
+
+    const idx = await (await request.get(`${ENV.storefront}/.well-known/agent-skills/index.json`)).json()
+    expect(idx.skills.length).toBeGreaterThan(0)
+    for (const sk of idx.skills) {
+      const body = Buffer.from(await (await request.get(sk.url.replace(/^https?:\/\/[^/]+/, ENV.storefront))).body())
+      expect(sk.digest).toBe(`sha256:${require("node:crypto").createHash("sha256").update(body).digest("hex")}`)
+    }
+  })
+
   test("sitemap.xml is XML and lists product URLs", async ({ request, product }) => {
     const res = await request.get(`${ENV.storefront}/sitemap.xml`)
     expect(res.status()).toBe(200)
