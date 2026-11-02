@@ -87,7 +87,7 @@ const CodQueuePage = () => {
         <Button size="small" variant="secondary" isLoading={sync.isPending} onClick={() => sync.mutate()}><T en="Check courier updates" bn="কুরিয়ারের খবর দেখুন" /></Button>
       </Hero>
       <div className="px-6 py-4 max-md:px-4 max-md:py-3">
-        <div role="tablist" aria-label={tt("Order stage", "অর্ডারের ধাপ")} className="grid grid-cols-4 gap-3 max-md:flex max-md:snap-x max-md:overflow-x-auto max-md:pb-1 max-md:[scrollbar-width:none]">
+        <div role="tablist" aria-label={tt("Order stage", "অর্ডারের ধাপ")} className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
           {TABS.map((t) => <StatCard key={t.key} className="max-md:min-w-[150px] max-md:snap-start" tone={LOOK[t.key].tone} icon={LOOK[t.key].icon} label={tt(t.label, t.bn)} value={data?.[t.key]?.length ?? "–"} hint={tt(LOOK[t.key].short, LOOK[t.key].shortBn)} active={tab === t.key} onClick={() => { setTab(t.key); setPicked([]); setPage(0) }} />)}
         </div>
         <Callout tone={LOOK[tab].tone} icon={<InformationCircleSolid />} className="mt-3 max-md:hidden">{tt(current.hint, current.hintBn)}</Callout>

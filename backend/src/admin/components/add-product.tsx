@@ -25,6 +25,9 @@ export type Added = { product_id: string; variant_id: string; title: string; pri
  * `editId`: the same panel changes an existing product's name, photos, category, brand, barcode, old price and text instead of adding one.
  * Its prices, quantity and expiry are not shown then: those are edited in the Inventory row itself.
  */
+/** A phone or tablet: never pop the keyboard up on its own. */
+const touch = () => typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches
+
 export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null }: { open: boolean; onClose: () => void; onAdded: (p: Added) => void; barcode?: string; editId?: string | null }) {
   const t = useT()
   const [f, setF] = useState(EMPTY)
@@ -110,13 +113,13 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
           <div className="space-y-1">
             <Label htmlFor="ap-barcode" size="small"><T en="Barcode: scan the pack" bn="বারকোড: প্যাকেট স্ক্যান করুন" /></Label>
             <div className="flex items-center gap-2">
-              <div className="min-w-0 flex-1"><Input id="ap-barcode" autoFocus={!barcode} autoComplete="off" maxLength={64} placeholder={t("Scan now, or leave empty", "এখন স্ক্যান করুন, অথবা খালি রাখুন")} className="tabular-nums" value={f.barcode} onChange={(e) => setF({ ...f, barcode: e.target.value })}
+              <div className="min-w-0 flex-1"><Input id="ap-barcode" autoFocus={!touch() && !barcode} autoComplete="off" maxLength={64} placeholder={t("Scan now, or leave empty", "এখন স্ক্যান করুন, অথবা খালি রাখুন")} className="tabular-nums" value={f.barcode} onChange={(e) => setF({ ...f, barcode: e.target.value })}
                 /></div>
               <ScanButton onCode={(code) => { setF((x) => ({ ...x, barcode: code })); document.getElementById("ap-title")?.focus() }} />
             </div>
             {owner && <Text size="xsmall" className="text-ui-fg-error">{t(`Already in the shop: ${owner}. Find it on the Inventory page instead.`, `দোকানে আগে থেকেই আছে: ${owner}। স্টক পাতায় খুঁজে নিন।`)}</Text>}
           </div>
-          <div className="space-y-1"><Label htmlFor="ap-title" size="small"><T en="Name" bn="নাম" /></Label><Input id="ap-title" autoFocus={!!barcode} maxLength={200} placeholder="Vitamin C 1000 mg, 100 tablets" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></div>
+          <div className="space-y-1"><Label htmlFor="ap-title" size="small"><T en="Name" bn="নাম" /></Label><Input id="ap-title" autoFocus={!touch() && !!barcode} maxLength={200} placeholder="Vitamin C 1000 mg, 100 tablets" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></div>
           <PhotoStrip photos={f.images} busy={uploading} onAdd={addPhotos} onChange={(images) => setF({ ...f, images })} />
           <div className="flex items-center gap-3">
             <div className="flex-1 space-y-1">
@@ -135,10 +138,10 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
               </div>
           </div>
           {!editing && (<>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-3 max-md:grid-cols-2">
             <div className="space-y-1"><Label htmlFor="ap-price" size="small"><T en="Selling price (৳)" bn="বিক্রি দাম (৳)" /></Label><Input id="ap-price" type="number" min={1} step={1} inputMode="numeric" className="tabular-nums" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></div>
             <div className="space-y-1"><Label htmlFor="ap-cost" size="small"><T en="Cost price (৳)" bn="কেনা দাম (৳)" /></Label><Input id="ap-cost" type="number" min={0} step="any" inputMode="decimal" className="tabular-nums" value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} /></div>
-            <div className="space-y-1"><Label htmlFor="ap-qty" size="small"><T en="Quantity" bn="পরিমাণ" /></Label><Input id="ap-qty" type="number" min={0} step={1} inputMode="numeric" className="tabular-nums" value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value })} /></div>
+            <div className="space-y-1 max-md:col-span-2"><Label htmlFor="ap-qty" size="small"><T en="Quantity" bn="পরিমাণ" /></Label><Input id="ap-qty" type="number" min={0} step={1} inputMode="numeric" className="tabular-nums" value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value })} /></div>
           </div>
           {gain !== null && price !== null && price > 0 && (
             <Text size="small" className={`tabular-nums ${gain < 0 ? "text-ui-fg-error" : "text-ui-fg-subtle"}`}>{gain < 0 ? t(`Costs ${taka(-gain)} more than it sells for`, `বিক্রি দামের চেয়ে কেনা দাম ${taka(-gain)} বেশি`) : t(`${taka(gain)} profit on each (${Math.round((gain / price) * 100)}%)`, `প্রতিটিতে লাভ ${taka(gain)} (${Math.round((gain / price) * 100)}%)`)}</Text>

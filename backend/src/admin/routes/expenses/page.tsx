@@ -159,7 +159,7 @@ const ExpensesPage = () => {
             <Text size="small" className="text-ui-fg-subtle"><T en="Spent in" bn="যে মাসের খরচ" /></Text>
             <Input type="month" size="small" aria-label={t("Month", "মাস")} max={today().slice(0, 7)} value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
           </div>
-          <div className="grid grid-cols-3 gap-3 max-md:flex max-md:snap-x max-md:overflow-x-auto max-md:[scrollbar-width:none]">
+          <div className="grid grid-cols-3 gap-3 max-md:grid-cols-2">
             <StatCard className="max-md:min-w-[150px] max-md:snap-start" tone="orange" icon={<CurrencyDollar />} label={t("Spent", "খরচ")} value={data ? taka(data.total) : "–"} hint={t("this month, all kinds", "এই মাসে, সব মিলিয়ে")} />
             <StatCard className="max-md:min-w-[150px] max-md:snap-start" tone="blue" icon={<Receipt />} label={t("Entries", "এন্ট্রি")} value={data ? data.expenses.length : "–"} hint={t("lines entered", "তোলা লাইন")} />
             <StatCard className="max-md:min-w-[150px] max-md:snap-start" tone={groups[0] ? toneOf(groups[0][0]) : "grey"} icon={<Tag />} label={t("Biggest", "সবচেয়ে বেশি")} value={groups[0] ? label(groups[0][0]) : "–"} valueClass="!text-xl" hint={groups[0] ? taka(groups[0][1]) : undefined} />

@@ -57,7 +57,7 @@ const ReviewsPage = () => {
     <Container className="divide-y p-0">
       <Hero icon={<Star />} title="Reviews" hint="Verified buyers are published automatically. Others wait here for approval. Review text can't be edited, only approved, hidden or replied to." />
       {/* the cards are the status tabs: pending always shows its count, the open one shows how many match, the rest say where they lead */}
-      <div role="tablist" aria-label="Review status" className="grid grid-cols-4 gap-3 px-6 pb-2 max-md:flex max-md:snap-x max-md:overflow-x-auto max-md:px-4 max-md:[scrollbar-width:none]">
+      <div role="tablist" aria-label="Review status" className="grid grid-cols-4 gap-3 px-6 pb-2 max-md:grid-cols-2 max-md:px-4">
         {TABS.map((t) => {
           const known = t === "pending" ? data?.pending_count : tab === t ? count : undefined
           return <StatCard key={t} className="max-md:min-w-[140px] max-md:snap-start" tone={LOOK[t].tone} icon={LOOK[t].icon} label={LABEL[t]} active={tab === t}
