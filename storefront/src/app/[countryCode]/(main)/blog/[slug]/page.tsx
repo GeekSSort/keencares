@@ -78,7 +78,7 @@ export default async function BlogPostPage(props: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       <header className="content-container pt-1 text-center small:pt-12">
-        <Breadcrumbs countryCode={countryCode} items={[{ label: tr("Blog", "ব্লগ"), href: "/blog" }, { label: post.title }]} className="mb-4 [&_ol]:justify-center" />
+        <Breadcrumbs countryCode={countryCode} items={[{ label: tr("Blog", "ব্লগ"), href: "/blog" }, { label: post.title, href: `/blog/${post.slug}` }]} className="mb-4 [&_ol]:justify-center" />
         {!!post.tags?.length && (
           <div className="mt-2 flex flex-wrap justify-center gap-2">
             {post.tags.slice(0, 3).map((t) => (

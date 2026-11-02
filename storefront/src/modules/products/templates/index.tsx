@@ -121,7 +121,7 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
           countryCode={countryCode}
           items={[
             ...(category ? [{ label: category.name, href: `/categories/${category.handle}` }] : [{ label: t("Shop", "সব পণ্য"), href: "/store" }]),
-            { label: product.title },
+            { label: product.title, href: `/products/${product.handle}` },
           ]}
         />
       </div>
