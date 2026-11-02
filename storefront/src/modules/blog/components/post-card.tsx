@@ -45,7 +45,7 @@ export default function PostCard({ post, size = "md" }: { post: BlogPost; size?:
         {post.cover_image ? (
           <CoverImage
             src={post.cover_image}
-            sizes={big ? "(max-width: 1024px) 100vw, 60vw" : "(max-width: 1024px) 100vw, 33vw"}
+            sizes={big ? "(max-width: 1024px) 100vw, 60vw" : "(max-width: 640px) 85vw, (max-width: 1024px) 70vw, 33vw"}
             eager={big}
             className="absolute inset-0"
           />

@@ -7,7 +7,6 @@ import { LangProvider } from "@lib/i18n/client"
 import { getLang, getT } from "@lib/i18n/server"
 // Self-hosted fonts (no Google request): Anek Bangla for the big headlines
 // (Bangla + Latin, variable width), Hind Siliguri for body text.
-import "@fontsource-variable/anek-bangla/wdth.css"
 import "@fontsource/hind-siliguri/400.css"
 import "@fontsource/hind-siliguri/500.css"
 import "@fontsource/hind-siliguri/600.css"
