@@ -1,8 +1,8 @@
 import { MetadataRoute } from "next"
 import { allowIndexing, getBaseURL } from "@lib/util/env"
+import { PRIVATE_PATHS } from "@lib/util/private-paths"
 
-// ?page= is deliberately NOT blocked: page 2, 3... of the store and category lists are the only links to most products
-const PRIVATE = ["/*/cart", "/*/checkout", "/*/account", "/*/order", "/*/confirm", "/*/track", "/*?*sort="]
+const PRIVATE = PRIVATE_PATHS
 
 export default function robots(): MetadataRoute.Robots {
   const base = getBaseURL()
