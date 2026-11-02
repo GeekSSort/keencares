@@ -53,17 +53,17 @@ const api = async (route, body, token) => {
   if (!r.ok) throw new Error(`${route}: ${data.message || r.status}`)
   return data
 }
-const phone = process.env.E2E_PHONE
+const email = process.env.E2E_EMAIL
 const password = process.env.E2E_PASSWORD
-if (!phone || !password) throw new Error('Set E2E_PHONE and E2E_PASSWORD in e2e/mobile/.env.local (a dedicated local customer).')
-const { token } = await api('/store/phone-auth/login', { phone, password })
+if (!email || !password) throw new Error('Set E2E_EMAIL and E2E_PASSWORD in e2e/mobile/.env.local (a dedicated local customer).')
+const { token } = await api('/auth/customer/emailpass', { email, password })
 const { customer } = await api('/store/customers/me', undefined, token)
 const name = [customer.first_name, customer.last_name].filter(Boolean).join(' ')
 if (!name) throw new Error('The test customer needs a name for the signed-in assertion.')
 const flows = ['01-smoke.yaml', '02-login.yaml'].map((f) => path.join(testRoot, 'flows', f))
 const metro = process.env.METRO_URL || 'http://localhost:8081'
 const variables = {
-  LOGIN_PHONE: phone, LOGIN_PASSWORD: password, LOGIN_NAME: name,
+  LOGIN_EMAIL: email, LOGIN_PASSWORD: password, LOGIN_NAME: name,
   DEV_LINK: `com.keencares.shop://expo-development-client/?url=${encodeURIComponent(metro)}`,
 }
 if (process.env.E2E_MOCKS === '1') {

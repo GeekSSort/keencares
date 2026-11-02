@@ -1,5 +1,5 @@
 appId: com.keencares.shop
-name: Customer password login and session persistence
+name: Customer email login and session persistence
 ---
 - runFlow: ../helpers/launch.yaml
 - extendedWaitUntil:
@@ -8,14 +8,13 @@ name: Customer password login and session persistence
     timeout: 60000
 - tapOn:
     id: tab-account
-- tapOn: "Sign in with a password"
 - tapOn:
-    id: login-phone
-- inputText: ${LOGIN_PHONE}
+    id: login-email
+- inputText: ${LOGIN_EMAIL}
 - tapOn:
     id: login-password
 - inputText: ${LOGIN_PASSWORD}
-- tapOn: "Mobile number"
+- tapOn: "Email"
 - scrollUntilVisible:
     element:
       id: login-submit

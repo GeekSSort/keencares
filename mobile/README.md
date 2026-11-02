@@ -1,18 +1,21 @@
-# KeenCares Android app
+# KeenAdmin (Android)
 
-A small native app that opens the shop (`https://keencares.com`) in a web view. It has no pages of its own, so every
-change to the storefront shows up in the app without a new release. Built with [Capacitor](https://capacitorjs.com) 8.
+The staff app: a small native shell that opens the shop's admin (`<admin host>/app`) in a web view. It has no pages of its
+own, so every change to the admin shows up in the app without a new release. Built with [Capacitor](https://capacitorjs.com) 8.
+The customer app is `../app/` (Expo, "KeenCares"); the shop's own pages open from the admin's "Open the shop".
 
-## What the app adds over the website
-- An icon on the home screen and a splash screen (made from `storefront/public/icon-*.png`).
-- The phone's Back button goes back one page and leaves the app only from the first page (`MainActivity.java`).
-- Payment gateways (SSLCommerz, bKash) open inside the app so the buyer comes back to the order. Other links
-  (WhatsApp, Facebook, courier tracking, phone calls) open in their own apps. The list is `allowNavigation` in
-  `capacitor.config.js`.
-- A "No connection" screen (`www/index.html`) when the shop cannot be reached.
-- The web view's user agent ends in `KeenCaresApp`; the site uses it to hide its "install the app" card.
-- Haptics: a light tick on every tap and a stronger one when something goes in the bag. The site does this with
-  `navigator.vibrate` (`app-shell/pwa.tsx`, `fly-to-cart.ts`); the app only has to hold the `VIBRATE` permission.
+## What makes it feel like an app
+- **Launch:** a green splash with the K on a white disc (Android 12+ splash API in `styles.xml`, `drawable-nodpi/splash_icon.png`;
+  older phones show `drawable/splash.png`). `MainActivity` keeps it up until the admin has painted (4 s at most), and the web view
+  is green too, so there is no white flash.
+- **Icon:** lime background with the K, so it cannot be mistaken for the customer app. Long-press it for shortcuts to
+  **Counter, Orders, Inventory and Today** (`res/xml/shortcuts.xml`; each carries a `kc_path` the activity opens).
+- No stretch glow at the edges, the phone's font size does not resize the admin, Back goes up one page and leaves only from the first.
+- The web view's user agent ends in `KeenCaresApp`; the admin uses it to show the camera **Scan** button and to print.
+- A "No connection" screen (`www/index.html`) whose **Try again** goes back to the admin (`www/config.js` is written from
+  `KC_ADMIN_URL` by `capacitor.config.js`, and is not committed).
+- Haptics: the admin calls `navigator.vibrate`; the app only holds the `VIBRATE` permission.
+- Payment gateway and other links: the list is `allowNavigation` in `capacitor.config.js`.
 
 ## Staff: the admin in the same app
 One app, two logins. The shop's footer shows **Staff login** only inside this app (`storefront/.../app-shell/staff-link.tsx`,
@@ -25,29 +28,29 @@ admin's More sheet has **Open the shop** to go back. The admin host must be in `
   "It is a new product". The first scan on a phone may download Google's scanner module once.
 - **Printing:** the web view cannot print by itself. `MainActivity.java` exposes `KcPrint.print()` and the admin's print pages call it, so **Print** on a receipt or label opens Android's print dialog and sends it to a wifi printer the phone can see. Needs a build with this file (`npm run apk`).
 - Plain http (the shop's server before it has a domain) needs `cleartext`, which `capacitor.config.js` turns on whenever
-  `KC_APP_URL` or `KC_ADMIN_URL` starts with `http://`.
+  `KC_ADMIN_URL` starts with `http://`.
 
 ## Build
 Needs Node 20+, JDK 21 and the Android SDK (`ANDROID_HOME`).
 
 ```bash
 npm install
-npm run apk          # debug APK that opens https://keencares.com
+npm run apk          # debug APK that opens the admin on api.keencares.com (KC_ADMIN_URL=... for another server)
                      # -> android/app/build/outputs/apk/debug/app-debug.apk
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-To try it against the storefront on your own machine (emulator; `10.0.2.2` is the host computer):
+To try it against the admin on your own machine (emulator; `10.0.2.2` is the host computer):
 
 ```bash
-KC_APP_URL=http://10.0.2.2:8000 npm run apk
+KC_ADMIN_URL=http://10.0.2.2:9000 npm run apk
 ```
 
 On a real phone connected with `adb`, `npm run apk:local` does it all: it forwards the phone's `localhost:8000` and
-`:9000` to this computer (`adb reverse`), builds an APK that opens `http://localhost:8000`, and installs it. The
+`:9000` to this computer (`adb reverse`), builds an APK that opens the admin at `http://localhost:9000/app`, and installs it. The
 forwarding is lost when the phone disconnects; run `adb reverse tcp:8000 tcp:8000 && adb reverse tcp:9000 tcp:9000` again.
 
-Run `npm run apk` again without `KC_APP_URL` before sharing a build, or it will keep pointing at your machine.
+Run `npm run apk` again without `KC_ADMIN_URL` before sharing a build, or it will keep pointing at your machine.
 
 ## Release for the Play Store
 1. Create a signing key once and keep it safe (losing it means you can never update the app):
