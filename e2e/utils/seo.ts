@@ -10,3 +10,10 @@ export const canonicals = (html: string): string[] => [...html.matchAll(/rel="ca
 export const pageTitle = (html: string): string => html.match(/<title>(.*?)<\/title>/)?.[1] ?? ""
 
 export const isNoindex = (html: string): boolean => /name="robots" content="noindex/.test(html)
+
+/** The content of one <meta property="..."> or <meta name="...">. */
+export const metaContent = (html: string, key: string): string | undefined =>
+  [...html.matchAll(/<meta ([^>]*)>/g)]
+    .map((m) => m[1])
+    .find((a) => a.includes(`property="${key}"`) || a.includes(`name="${key}"`))
+    ?.match(/content="([^"]*)"/)?.[1]

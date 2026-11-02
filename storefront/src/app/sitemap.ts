@@ -5,6 +5,7 @@ import { listCategories } from "@lib/data/categories"
 import { listBlogPosts } from "@lib/data/blog"
 import { listCollections } from "@lib/data/collections"
 import { publicPath } from "@lib/util/country-path"
+import { UTILITY_PRODUCT_HANDLES, sitemapSlug } from "@lib/util/seo"
 
 export const revalidate = 3600
 
@@ -34,11 +35,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ])
   const info = ["about", "contact", "faq", "delivery", "returns", "terms", "privacy", "blog", "bundles", "store", "categories"]
   return [
-    { url: base, changeFrequency: "daily", priority: 1 },
-    ...info.map((p) => ({ url: `${base}/${p}`, changeFrequency: "monthly" as const, priority: 0.5 })),
-    ...categories.map((c) => ({ url: `${base}/categories/${c.handle}`, changeFrequency: "daily" as const, priority: 0.8 })),
-    ...brands.map((c) => ({ url: `${base}/collections/${c.handle}`, changeFrequency: "weekly" as const, priority: 0.6 })),
-    ...products.map((p) => ({ url: `${base}/products/${p.handle}`, lastModified: p.updated_at, changeFrequency: "weekly" as const, priority: 0.7 })),
-    ...blog.posts.map((p) => ({ url: `${base}/blog/${p.slug}`, lastModified: p.updated_at || p.published_at, changeFrequency: "monthly" as const, priority: 0.5 })),
+    // Google ignores changefreq and priority, so they are not written
+    { url: base },
+    ...info.map((p) => ({ url: `${base}/${p}` })),
+    ...categories.map((c) => ({ url: `${base}/categories/${c.handle}`, lastModified: c.updated_at })),
+    ...brands.map((c) => ({ url: `${base}/collections/${c.handle}` })),
+    ...products.filter((p) => !UTILITY_PRODUCT_HANDLES.includes(p.handle)).map((p) => ({ url: `${base}/products/${p.handle}`, lastModified: p.updated_at })),
+    ...blog.posts.map((p) => ({ url: `${base}/blog/${sitemapSlug(p.slug)}`, lastModified: p.updated_at || p.published_at })),
   ]
 }

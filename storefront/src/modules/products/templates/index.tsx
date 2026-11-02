@@ -3,6 +3,7 @@ import { listCartPaymentMethods } from "@lib/data/payment"
 import { onlinePaymentsLabel } from "@lib/util/payment-label"
 import { getBaseURL } from "@lib/util/env"
 import { SITE } from "@lib/site"
+import { cleanSnippet, priceValidUntil } from "@lib/util/seo"
 import { getT } from "@lib/i18n/server"
 import React, { Suspense } from "react"
 
@@ -61,7 +62,7 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
 
   const base = getBaseURL().replace(/\/$/, "")
   const inStock = product.variants?.some((v: any) => !v.manage_inventory || v.allow_backorder || (v.inventory_quantity ?? 0) > 0) ?? true
-  const desc = (product.description || "").split(/Keywords? Included:/i)[0].replace(/\s+/g, " ").trim()
+  const desc = cleanSnippet(product.description)
   const ld = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -69,7 +70,8 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
     description: desc || undefined,
     image: images.map((i) => i.url).filter(Boolean),
     sku: product.variants?.[0]?.sku || undefined,
-    brand: product.collection?.title ? { "@type": "Brand", name: product.collection.title } : { "@type": "Brand", name: "KeenCares" },
+    // the brand collection when there is one; no brand at all beats naming the shop as the maker of someone else's product
+    brand: product.collection?.title ? { "@type": "Brand", name: product.collection.title } : undefined,
     ...(reviews.summary.count
       ? { aggregateRating: { "@type": "AggregateRating", ratingValue: reviews.summary.average, reviewCount: reviews.summary.count } }
       : {}),
@@ -82,7 +84,9 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
             price: cheapestPrice.calculated_price_number,
             availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
             itemCondition: "https://schema.org/NewCondition",
-            seller: { "@type": "Organization", name: SITE.name },
+            seller: { "@type": "Organization", "@id": `${base}/#org`, name: SITE.name },
+            // how long this price is promised: a month ahead, so a sale that ends is not advertised for ever
+            priceValidUntil: priceValidUntil(),
             shippingDetails: [
               { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: SITE.delivery.insideFee, currency: "BDT" }, shippingDestination: { "@type": "DefinedRegion", addressCountry: "BD", addressRegion: "Dhaka" }, deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" }, transitTime: { "@type": "QuantitativeValue", minValue: SITE.delivery.insideDays[0], maxValue: SITE.delivery.insideDays[1], unitCode: "DAY" } } },
               { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: SITE.delivery.outsideFee, currency: "BDT" }, shippingDestination: { "@type": "DefinedRegion", addressCountry: "BD" }, deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" }, transitTime: { "@type": "QuantitativeValue", minValue: SITE.delivery.outsideDays[0], maxValue: SITE.delivery.outsideDays[1], unitCode: "DAY" } } },

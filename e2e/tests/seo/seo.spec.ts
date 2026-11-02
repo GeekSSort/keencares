@@ -1,6 +1,6 @@
 import { test, expect } from "../../fixtures"
 import { ENV } from "../../config/env"
-import { canonicals, isNoindex, jsonLdTypes, pageTitle } from "../../utils/seo"
+import { canonicals, isNoindex, jsonLdTypes, metaContent, pageTitle } from "../../utils/seo"
 
 /** Reads server-rendered HTML directly: this is what a crawler sees, before any JavaScript runs. */
 test.describe("SEO and crawlability", () => {
@@ -13,6 +13,38 @@ test.describe("SEO and crawlability", () => {
     const body = await res.text()
     // NEXT_PUBLIC_ALLOW_INDEXING off -> "Disallow: /" only; on -> private paths + sitemap
     expect(/Disallow: \/\s*$/m.test(body) || /Sitemap: .+\/sitemap\.xml/.test(body)).toBeTruthy()
+  })
+
+  test("agent discovery: Link header on the home page, api-catalog and ai-catalog answer", async ({ request }) => {
+    const home = await request.get(`${ENV.storefront}/`)
+    expect(home.headers()["link"]).toContain('rel="api-catalog"')
+    const cat = await request.get(`${ENV.storefront}/.well-known/api-catalog`)
+    expect(cat.status()).toBe(200)
+    expect(cat.headers()["content-type"]).toContain("application/linkset+json")
+    expect(Array.isArray((await cat.json()).linkset)).toBe(true)
+    const ard = await request.get(`${ENV.storefront}/.well-known/ai-catalog.json`)
+    expect(ard.status()).toBe(200)
+    expect((await ard.json()).entries.length).toBeGreaterThan(0)
+  })
+
+  test("agents: Markdown on request, MCP search, skills index with matching digests", async ({ request, product }) => {
+    const md = await request.get(`${ENV.storefront}/products/${product.handle}`, { headers: { accept: "text/markdown" } })
+    expect(md.headers()["content-type"]).toContain("text/markdown")
+    expect(await md.text()).toContain(product.handle)
+    const html = await request.get(`${ENV.storefront}/products/${product.handle}`, { headers: { accept: "text/html" } })
+    expect(html.headers()["content-type"]).toContain("text/html")
+    const cart = await request.get(`${ENV.storefront}/cart`, { headers: { accept: "text/markdown" } })
+    expect(cart.headers()["content-type"]).toContain("text/html")
+
+    const rpc = await request.post(`${ENV.storefront}/mcp`, { data: { jsonrpc: "2.0", id: 1, method: "tools/list" } })
+    expect((await rpc.json()).result.tools.map((t: any) => t.name)).toEqual(["search_products", "get_product"])
+
+    const idx = await (await request.get(`${ENV.storefront}/.well-known/agent-skills/index.json`)).json()
+    expect(idx.skills.length).toBeGreaterThan(0)
+    for (const sk of idx.skills) {
+      const body = Buffer.from(await (await request.get(sk.url.replace(/^https?:\/\/[^/]+/, ENV.storefront))).body())
+      expect(sk.digest).toBe(`sha256:${require("node:crypto").createHash("sha256").update(body).digest("hex")}`)
+    }
   })
 
   test("sitemap.xml is XML and lists product URLs", async ({ request, product }) => {
@@ -46,6 +78,25 @@ test.describe("SEO and crawlability", () => {
     const page = await html(request, `/categories/supplements`)
     expect(jsonLdTypes(page).filter((t) => t === "BreadcrumbList")).toHaveLength(1)
     expect(canonicals(page)[0]).toMatch(/\/categories\/supplements$/)
+  })
+
+  test("a shared link carries the shop name and a picture of its own, on home, product and category pages", async ({ request, product }) => {
+    for (const path of ["/", `/products/${product.handle}`, "/categories/supplements"]) {
+      const page = await html(request, path)
+      expect(metaContent(page, "og:site_name"), `${path} og:site_name`).toBe("KeenCares")
+      const image = metaContent(page, "og:image")
+      expect(image, `${path} og:image`).toBeTruthy()
+      // the starter template's "Next.js Starter Template" picture must never come back
+      expect(image).not.toMatch(/medusa|starter/i)
+    }
+    // the shared picture is 1200x630 (the 1.91:1 shape Facebook, WhatsApp and LinkedIn show whole)
+    const home = await html(request, "/")
+    expect(metaContent(home, "og:image:width")).toBe("1200")
+    expect(metaContent(home, "og:image:height")).toBe("630")
+    const picture = await request.get(`${ENV.storefront}/opengraph-image.jpg`)
+    expect(picture.status()).toBe(200)
+    expect(picture.headers()["content-type"]).toContain("image/jpeg")
+    expect((await picture.body()).length).toBeLessThan(300 * 1024) // WhatsApp ignores pictures over about 300 KB
   })
 
   test("home page has Organization and WebSite schema", async ({ request }) => {

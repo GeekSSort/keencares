@@ -60,8 +60,8 @@ export function productFaq(c: FaqContext): Faq[] {
   auto.push({
     q: t(`Is ${title} original?`, `${title} কি আসল?`),
     a: t(
-      "Yes. We buy only from authorised importers and distributors, check the expiry before packing, and show the batch and expiry on the product page. Open the parcel in front of the rider and refuse it if it is not what you ordered.",
-      "হ্যাঁ। আমরা শুধু অনুমোদিত আমদানিকারক ও পরিবেশকের কাছ থেকে কিনি, প্যাক করার আগে মেয়াদ দেখে নিই, এবং ব্যাচ ও মেয়াদ পণ্যের পাতায় দেখাই। রাইডারের সামনে পার্সেল খুলে দেখুন; অর্ডারের সঙ্গে না মিললে ফেরত দিন।"
+      "Yes. We buy only from authorised importers and distributors, check the expiry before packing, and show the batch and expiry on the product page where the pack prints them. Open the parcel in front of the rider and refuse it if it is not what you ordered.",
+      "হ্যাঁ। আমরা শুধু অনুমোদিত আমদানিকারক ও পরিবেশকের কাছ থেকে কিনি, প্যাক করার আগে মেয়াদ দেখে নিই, এবং ব্যাচ ও মেয়াদ (প্যাকেটে ছাপা থাকলে) পণ্যের পাতায় দেখাই। রাইডারের সামনে পার্সেল খুলে দেখুন; অর্ডারের সঙ্গে না মিললে ফেরত দিন।"
     ),
   })
   if (c.price) {
@@ -117,8 +117,8 @@ export function productFaq(c: FaqContext): Faq[] {
   auto.push({
     q: t("Can I return or replace it?", "ফেরত বা বদল করা যাবে কি?"),
     a: t(
-      `Yes. If it arrives damaged or wrong, tell us within ${r.damagedHours} hours and we replace it. Unused and sealed products can be returned within ${r.returnDays} days; refunds take up to ${r.refundBusinessDays} working days.`,
-      `হ্যাঁ। ক্ষতিগ্রস্ত বা ভুল পণ্য এলে ${r.damagedHours} ঘণ্টার মধ্যে জানান, আমরা বদলে দেব। অব্যবহৃত ও সিল করা পণ্য ${r.returnDays} দিনের মধ্যে ফেরত দেওয়া যায়; রিফান্ড হতে সর্বোচ্চ ${r.refundBusinessDays} কর্মদিবস লাগে।`
+      `Yes. If it arrives damaged or wrong, tell us within ${r.damagedHours} hours and we replace it. Unused and sealed products: tell us within ${r.requestDays} days of delivery and send them back within ${r.returnDays} days; refunds take up to ${r.refundBusinessDays} working days.`,
+      `হ্যাঁ। ক্ষতিগ্রস্ত বা ভুল পণ্য এলে ${r.damagedHours} ঘণ্টার মধ্যে জানান, আমরা বদলে দেব। অব্যবহৃত ও সিল করা পণ্য ডেলিভারির ${r.requestDays} দিনের মধ্যে জানান এবং ${r.returnDays} দিনের মধ্যে ফেরত পাঠান; রিফান্ড হতে সর্বোচ্চ ${r.refundBusinessDays} কর্মদিবস লাগে।`
     ),
   })
 

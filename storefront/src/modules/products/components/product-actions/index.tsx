@@ -4,7 +4,7 @@ import { addToCart } from "@lib/data/cart"
 import { must } from "@lib/util/must"
 import { createStockAlert } from "@lib/data/pdp"
 import { useT } from "@lib/i18n/client"
-import { SITE } from "@lib/site"
+import { SITE, returnsShort } from "@lib/site"
 import { flyToCart } from "@lib/util/fly-to-cart"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { convertToLocale } from "@lib/util/money"
@@ -152,8 +152,8 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
         {!restricted && (
           <p className="mt-1.5 text-[14px] leading-snug text-blk-ink/70">
             {t(
-              `Cash on delivery. Open the parcel before you pay. Returns within ${SITE.returns.requestDays} days.`,
-              `ক্যাশ অন ডেলিভারি। পার্সেল খুলে দেখে টাকা দিন। ${SITE.returns.requestDays} দিনের মধ্যে রিটার্ন।`
+              `Cash on delivery. Open the parcel before you pay. Returns: ${returnsShort("en")}.`,
+              `ক্যাশ অন ডেলিভারি। পার্সেল খুলে দেখে টাকা দিন। রিটার্ন: ${returnsShort("bn")}।`
             )}
           </p>
         )}

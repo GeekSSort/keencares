@@ -28,6 +28,14 @@ const nextConfig = {
   poweredByHeader: false,
   async headers() {
     return [
+      // fonts and logos live in public/ and never change under the same name
+      { source: "/fonts/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=2592000, immutable" }] },
+      { source: "/:file(keencares-logo.svg|keencares-logo-dark.svg|icon.svg)", headers: [{ key: "Cache-Control", value: "public, max-age=86400" }] },
+      // RFC 8288: tell agents where the machine-readable pieces are (the api-catalog file lists the API itself)
+      {
+        source: "/",
+        headers: [{ key: "Link", value: '</.well-known/api-catalog>; rel="api-catalog", </llms.txt>; rel="describedby"; type="text/plain", </sitemap.xml>; rel="sitemap"; type="application/xml", </.well-known/ai-catalog.json>; rel="describedby"; type="application/json"' }],
+      },
       {
         source: "/:path*",
         headers: [
@@ -52,6 +60,8 @@ const nextConfig = {
   images: {
     // Next 16 only allows quality 75 by default; the starter's thumbnails use 50
     qualities: [50, 75],
+    // product photos have a new file name whenever they change, so a resized copy can be kept for a month
+    minimumCacheTTL: 60 * 60 * 24 * 30,
     // Next 16 blocks optimising images from private IPs. Allow it in local
     // development only (backend uploads are served from http://localhost:9000).
     // Set ALLOW_LOCAL_IMAGES=true to test a production build on your own machine.

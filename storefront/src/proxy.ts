@@ -1,6 +1,8 @@
 import { HttpTypes } from "@medusajs/types"
 import { NextRequest, NextResponse } from "next/server"
 import { DEFAULT_COUNTRY } from "@lib/util/country-path"
+import { markdownEligible, wantsMarkdown } from "@lib/util/markdown-negotiation"
+import { PRIVATE_PATHS } from "@lib/util/private-paths"
 
 const BACKEND_URL = process.env.MEDUSA_BACKEND_URL
 const PUBLISHABLE_API_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
@@ -111,6 +113,17 @@ export async function proxy(request: NextRequest) {
 
   // a static asset or a file (sitemap.xml, robots.txt, the manifest, images) is served as it is
   if (pathname.includes(".")) return NextResponse.next()
+
+  // the shop's own endpoints for agents are not pages: no country, no region
+  if (pathname === "/mcp" || pathname === "/md") return NextResponse.next()
+
+  // an agent asking for Markdown gets the page's text as Markdown (app/md/route.ts); a browser never asks for it
+  if (request.method === "GET" && wantsMarkdown(request.headers.get("accept")) && markdownEligible(pathname, PRIVATE_PATHS)) {
+    // the page's path travels in a header: a rewrite shows the route handler the original address, not the new query
+    const headers = new Headers(request.headers)
+    headers.set("x-md-path", pathname + request.nextUrl.search)
+    return NextResponse.rewrite(new URL("/md", request.url), { request: { headers } })
+  }
 
   const regionMap = await getRegionMap(cacheId)
   const first = pathname.split("/")[1]?.toLowerCase() ?? ""

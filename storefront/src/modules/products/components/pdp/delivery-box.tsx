@@ -53,7 +53,7 @@ export default async function DeliveryBox({ price, online = "" }: { price?: numb
         <ListRow icon="pin" tint="bg-blk-lime text-blk-ink" title={t("Outside Dhaka", "ঢাকার বাইরে")} value={<>{arrival(loc, ...SITE.delivery.outsideDays, true)} · {fee(OUTSIDE)}</>} />
         <ListRow icon="cash" tint="bg-blk-lime text-blk-ink" title={t("Cash on delivery", "ক্যাশ অন ডেলিভারি")} value={online ? t(`or ${online}`, `অথবা ${online}`) : undefined} />
         <ListRow icon="box" tint="bg-blk-green text-white" title={t("Check before you pay", "দেখে নিয়ে টাকা দিন")} />
-        <ListRow icon="return" tint="bg-blk-lime text-blk-ink" title={t("Easy returns", "সহজ রিটার্ন")} value={t(`within ${SITE.returns.requestDays} days`, `${SITE.returns.requestDays} দিনের মধ্যে`)} />
+        <ListRow icon="return" tint="bg-blk-lime text-blk-ink" title={t("Easy returns", "সহজ রিটার্ন")} value={t(`${SITE.returns.requestDays} days to ask, ${SITE.returns.returnDays} to send back`, `জানাতে ${SITE.returns.requestDays} দিন, ফেরত পাঠাতে ${SITE.returns.returnDays} দিন`)} />
       </ListGroup>
     <div className="hidden overflow-hidden rounded-3xl border-2 border-blk-ink bg-white small:block">
       <div className="kc-light flex items-center justify-between bg-blk-ink px-5 py-3 text-white">
