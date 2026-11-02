@@ -1,8 +1,7 @@
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
-import { getCategoryByHandle, listCategories } from "@lib/data/categories"
-import { listRegions } from "@lib/data/regions"
+import { getCategoryByHandle } from "@lib/data/categories"
 import { getBaseURL } from "@lib/util/env"
 import { StoreRegion } from "@medusajs/types"
 import CategoryTemplate from "@modules/categories/templates"
@@ -16,44 +15,6 @@ type Props = {
     page?: string
     brand?: string
   }>
-}
-
-export async function generateStaticParams() {
-  // Tolerate a backend that is down at build time: return no params so these pages render on
-  // demand instead of failing the build.
-  try {
-    const product_categories = await listCategories()
-
-    if (!product_categories) {
-      return []
-    }
-
-    const countryCodes = await listRegions().then((regions: StoreRegion[]) =>
-      regions?.map((r) => r.countries?.map((c) => c.iso_2)).flat()
-    )
-
-    const categoryHandles = product_categories.map(
-      (category: any) => category.handle
-    )
-
-    const staticParams = countryCodes
-      ?.map((countryCode: string | undefined) =>
-        categoryHandles.map((handle: any) => ({
-          countryCode,
-          category: [handle],
-        }))
-      )
-      .flat()
-
-    return staticParams
-  } catch (error) {
-    console.error(
-      `Failed to generate static paths for category pages: ${
-        error instanceof Error ? error.message : "Unknown error"
-      }.`
-    )
-    return []
-  }
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {

@@ -10,6 +10,10 @@
 # Traefik labels use standard Traefik v2 conventions. Adjust `entrypoints` / `certresolver` to match your
 # Dokploy Traefik (commonly `websecure` + the resolver Dokploy sets up), OR remove the labels and add the
 # domain from the Dokploy UI instead.
+#
+# Optional settings (UI env): ADMIN_DOMAIN (admin.<domain> forwards to the admin login), DOCS_DOMAIN + DOCS_PASSWORD +
+# COMPOSE_PROFILES=docs (the manual). Two stacks (production and staging) can share one Dokploy: give each its own STACK
+# (default `kc`; staging `kcs`) so their Traefik router names never clash, and set ROBOTS_TAG="noindex, nofollow" on staging.
 
 services:
   postgres:
@@ -63,10 +67,39 @@ services:
       - uploads:/server/static
     labels:
       - traefik.enable=true
-      - traefik.http.routers.kc-api.rule=Host(`${API_DOMAIN}`)
-      - traefik.http.routers.kc-api.entrypoints=websecure
-      - traefik.http.routers.kc-api.tls.certresolver=letsencrypt
-      - traefik.http.services.kc-api.loadbalancer.server.port=9000
+      - traefik.docker.network=dokploy-network
+      # shared by every router below: plain http goes to https, and ROBOTS_TAG (staging: "noindex, nofollow") keeps search engines out
+      - traefik.http.middlewares.${STACK:-kc}-https.redirectscheme.scheme=https
+      - traefik.http.middlewares.${STACK:-kc}-https.redirectscheme.permanent=true
+      - traefik.http.middlewares.${STACK:-kc}-robots.headers.customresponseheaders.X-Robots-Tag=${ROBOTS_TAG:-all}
+      # the API, the admin at /app and Swagger at /docs
+      - traefik.http.routers.${STACK:-kc}-api-http.rule=Host(`${API_DOMAIN}`) && !PathPrefix(`/.well-known/acme-challenge/`)
+      - traefik.http.routers.${STACK:-kc}-api-http.entrypoints=web
+      - traefik.http.routers.${STACK:-kc}-api-http.middlewares=${STACK:-kc}-https
+      - traefik.http.routers.${STACK:-kc}-api-http.priority=10
+      - traefik.http.routers.${STACK:-kc}-api-http.service=${STACK:-kc}-api
+      - traefik.http.routers.${STACK:-kc}-api.rule=Host(`${API_DOMAIN}`)
+      - traefik.http.routers.${STACK:-kc}-api.entrypoints=websecure
+      - traefik.http.routers.${STACK:-kc}-api.tls.certresolver=letsencrypt
+      - traefik.http.routers.${STACK:-kc}-api.middlewares=${STACK:-kc}-api-root,${STACK:-kc}-robots
+      - traefik.http.routers.${STACK:-kc}-api.service=${STACK:-kc}-api
+      - traefik.http.services.${STACK:-kc}-api.loadbalancer.server.port=9000
+      # the bare address shows the API documentation instead of "Cannot GET /"
+      - traefik.http.middlewares.${STACK:-kc}-api-root.replacepathregex.regex=^/$$
+      - traefik.http.middlewares.${STACK:-kc}-api-root.replacepathregex.replacement=/docs
+      # admin.<domain> is a shortcut to the admin login (with ADMIN_DOMAIN unset it listens for a name nobody uses)
+      - traefik.http.middlewares.${STACK:-kc}-admin-go.redirectregex.regex=^https?://[^/]+/.*
+      - traefik.http.middlewares.${STACK:-kc}-admin-go.redirectregex.replacement=https://${API_DOMAIN}/app/login
+      - traefik.http.routers.${STACK:-kc}-admin-http.rule=Host(`${ADMIN_DOMAIN:-admin.invalid}`) && !PathPrefix(`/.well-known/acme-challenge/`)
+      - traefik.http.routers.${STACK:-kc}-admin-http.entrypoints=web
+      - traefik.http.routers.${STACK:-kc}-admin-http.middlewares=${STACK:-kc}-https
+      - traefik.http.routers.${STACK:-kc}-admin-http.priority=10
+      - traefik.http.routers.${STACK:-kc}-admin-http.service=${STACK:-kc}-api
+      - traefik.http.routers.${STACK:-kc}-admin.rule=Host(`${ADMIN_DOMAIN:-admin.invalid}`)
+      - traefik.http.routers.${STACK:-kc}-admin.entrypoints=websecure
+      - traefik.http.routers.${STACK:-kc}-admin.tls.certresolver=letsencrypt
+      - traefik.http.routers.${STACK:-kc}-admin.middlewares=${STACK:-kc}-admin-go
+      - traefik.http.routers.${STACK:-kc}-admin.service=${STACK:-kc}-api
     networks: [default, dokploy-network]
 
   storefront:
@@ -110,10 +143,44 @@ services:
       REVALIDATE_SECRET: ${REVALIDATE_SECRET}
     labels:
       - traefik.enable=true
-      - traefik.http.routers.kc-shop.rule=Host(`${SHOP_DOMAIN}`)
-      - traefik.http.routers.kc-shop.entrypoints=websecure
-      - traefik.http.routers.kc-shop.tls.certresolver=letsencrypt
-      - traefik.http.services.kc-shop.loadbalancer.server.port=8000
+      - traefik.docker.network=dokploy-network
+      - traefik.http.routers.${STACK:-kc}-shop-http.rule=Host(`${SHOP_DOMAIN}`) && !PathPrefix(`/.well-known/acme-challenge/`)
+      - traefik.http.routers.${STACK:-kc}-shop-http.entrypoints=web
+      - traefik.http.routers.${STACK:-kc}-shop-http.middlewares=${STACK:-kc}-https
+      - traefik.http.routers.${STACK:-kc}-shop-http.priority=10
+      - traefik.http.routers.${STACK:-kc}-shop-http.service=${STACK:-kc}-shop
+      - traefik.http.routers.${STACK:-kc}-shop.rule=Host(`${SHOP_DOMAIN}`)
+      - traefik.http.routers.${STACK:-kc}-shop.entrypoints=websecure
+      - traefik.http.routers.${STACK:-kc}-shop.tls.certresolver=letsencrypt
+      - traefik.http.routers.${STACK:-kc}-shop.middlewares=${STACK:-kc}-robots
+      - traefik.http.routers.${STACK:-kc}-shop.service=${STACK:-kc}-shop
+      - traefik.http.services.${STACK:-kc}-shop.loadbalancer.server.port=8000
+    networks: [default, dokploy-network]
+
+  # The manual (docs/), behind one login. Off unless COMPOSE_PROFILES=docs and DOCS_PASSWORD are set (it refuses to start without a password).
+  docs:
+    profiles: [docs]
+    build:
+      context: .
+      dockerfile: docs/Dockerfile
+    restart: unless-stopped
+    environment:
+      DOCS_USER: ${DOCS_USER:-keencares}
+      DOCS_PASSWORD: ${DOCS_PASSWORD:-}
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=dokploy-network
+      - traefik.http.routers.${STACK:-kc}-docs-http.rule=Host(`${DOCS_DOMAIN:-docs.invalid}`) && !PathPrefix(`/.well-known/acme-challenge/`)
+      - traefik.http.routers.${STACK:-kc}-docs-http.entrypoints=web
+      - traefik.http.routers.${STACK:-kc}-docs-http.middlewares=${STACK:-kc}-https
+      - traefik.http.routers.${STACK:-kc}-docs-http.priority=10
+      - traefik.http.routers.${STACK:-kc}-docs-http.service=${STACK:-kc}-docs
+      - traefik.http.routers.${STACK:-kc}-docs.rule=Host(`${DOCS_DOMAIN:-docs.invalid}`)
+      - traefik.http.routers.${STACK:-kc}-docs.entrypoints=websecure
+      - traefik.http.routers.${STACK:-kc}-docs.tls.certresolver=letsencrypt
+      - traefik.http.routers.${STACK:-kc}-docs.middlewares=${STACK:-kc}-robots
+      - traefik.http.routers.${STACK:-kc}-docs.service=${STACK:-kc}-docs
+      - traefik.http.services.${STACK:-kc}-docs.loadbalancer.server.port=80
     networks: [default, dokploy-network]
 
 volumes:
