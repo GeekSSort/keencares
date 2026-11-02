@@ -22,7 +22,7 @@ const CartTemplate = async ({ cart, online = "" }: { cart: HttpTypes.StoreCart |
       <LargeTitle title={t("Bag", "ব্যাগ")} sub={count > 0 ? t(`${count} ${count === 1 ? "item" : "items"}`, `${count}টি পণ্য`) : undefined} />
       <section className="hidden border-b-2 border-blk-ink bg-blk-lime small:block">
         <div className="content-container py-8 small:py-12">
-          <Breadcrumbs countryCode={cart?.region?.countries?.[0]?.iso_2 || "bd"} items={[{ label: t("Bag", "ব্যাগ") }]} className="mb-4" />
+          <Breadcrumbs countryCode={cart?.region?.countries?.[0]?.iso_2 || "bd"} items={[{ label: t("Bag", "ব্যাগ"), href: "/cart" }]} className="mb-4" />
           <h1 className="kc-shout text-[64px] small:text-[112px] leading-[0.85]">
             {t("Your bag", "আপনার ব্যাগ")} {count > 0 && <span className="text-blk-leaf">({count})</span>}
           </h1>

@@ -65,7 +65,7 @@ export default async function CategoryTemplate({
   return (
     <>
     <div className="content-container pt-3 small:hidden [&_ol]:justify-center">
-      <Breadcrumbs countryCode={countryCode} items={[...[...parents].reverse().map((p) => ({ label: p.name, href: `/categories/${p.handle}` })), { label: category.name }]} />
+      <Breadcrumbs countryCode={countryCode} items={[...[...parents].reverse().map((p) => ({ label: p.name, href: `/categories/${p.handle}` })), { label: category.name, href: `/categories/${category.handle}` }]} />
     </div>
     {/* Phone: large title (the top bar has the back button) */}
     <LargeTitle
@@ -75,7 +75,7 @@ export default async function CategoryTemplate({
     {/* Desktop: colour-block banner in the category's colour */}
     <section className="hidden border-b-2 border-blk-ink small:block" style={{ background: theme.bg, color: theme.fg }}>
       <div className="content-container py-12 small:py-16">
-        <Breadcrumbs schema={false} className="mb-3 !text-inherit [&_[aria-current]]:!text-inherit [&_a:hover]:!text-inherit" countryCode={countryCode} items={[...[...parents].reverse().map((p) => ({ label: p.name, href: `/categories/${p.handle}` })), { label: category.name }]} />
+        <Breadcrumbs schema={false} className="mb-3 !text-inherit [&_[aria-current]]:!text-inherit [&_a:hover]:!text-inherit" countryCode={countryCode} items={[...[...parents].reverse().map((p) => ({ label: p.name, href: `/categories/${p.handle}` })), { label: category.name, href: `/categories/${category.handle}` }]} />
         {/* not an <h1>: the phone title above is the page's one <h1>; this is the same title for wide screens */}
         <p role="heading" aria-level={1} className="kc-shout text-[64px] small:text-[128px] motion-safe:animate-kc-fade-up" data-testid="category-page-title">
           {category.name}
