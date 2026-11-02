@@ -93,9 +93,8 @@ export default defineMiddlewares({
     { matcher: "/store/reviews", method: "POST", middlewares: [rateLimit(5, 10 * 60_000), authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }), validateAndTransformBody(ReviewBody)] },
     { matcher: "/store/reviews/:id/helpful", method: "POST", middlewares: [rateLimit(30, 10 * 60_000)] },
     { matcher: "/store/stock-alerts", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), validateAndTransformBody(StockAlertBody)] },
-    // analytics: the storefront posts visitor events (public, capped against flooding); the live stream is for the admin map only
+    // analytics: the storefront posts visitor events (public, capped against flooding); the live stream for the admin map is /admin/kc/analytics-stream
     { matcher: "/store/analytics", method: "POST", middlewares: [rateLimit(120, 60_000)] },
-    { matcher: "/store/analytics", method: "GET", middlewares: [authenticate("admin", ["session", "bearer"])] },
     { matcher: "/store/carts/:id/line-items", method: "POST", middlewares: [blockRestricted] },
     { matcher: "/store/carts", method: "POST", middlewares: [blockRestricted] },
     { matcher: "/store/carts/:id/line-items/:line_id", method: "POST", middlewares: [lockBundleQuantity] },

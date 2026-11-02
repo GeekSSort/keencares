@@ -49,8 +49,7 @@ export const ActivityMap = () => {
   const eventSourceRef = useRef<EventSource | null>(null)
 
   useEffect(() => {
-    const backendUrl = process.env.MEDUSA_BACKEND_URL || "http://localhost:9000"
-    const es = new EventSource(`${backendUrl}/store/analytics`, {
+    const es = new EventSource("/admin/kc/analytics-stream", {
       withCredentials: true,
     })
     eventSourceRef.current = es
