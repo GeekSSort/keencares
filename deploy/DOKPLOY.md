@@ -3,6 +3,23 @@
 > **অবস্থা: এখন করা হয়নি — পরে করব।** এই নোটটা শুধু যেন পরে পুরো প্ল্যান মনে থাকে।
 > লক্ষ্য: একটা **ফ্রেশ (আলাদা) VPS**-এ **Dokploy** দিয়ে KeenCares হোস্ট করা।
 
+## Quick setup in English (production and staging on one Dokploy)
+
+`docker-compose.dokploy.yml` is the file Dokploy builds. In Dokploy: Create Project, Create Service > Compose, provider GitHub `GeekSSort/keencares`, compose path `./docker-compose.dokploy.yml`, then the env vars below, the domains' A records, Deploy.
+
+| Env var | Production | Staging |
+|---|---|---|
+| `STACK` | (unset, `kc`) | `kcs`: keeps Traefik router names apart on one server |
+| `SHOP_DOMAIN` / `API_DOMAIN` | `keencares.com` / `api.keencares.com` | `staging.keencares.com` / `api-staging.keencares.com` |
+| `ADMIN_DOMAIN` (optional) | `admin.keencares.com` | unset |
+| `ROBOTS_TAG` | unset | `noindex, nofollow` |
+| `POSTGRES_PASSWORD`, `JWT_SECRET`, `COOKIE_SECRET`, `REVALIDATE_SECRET` | new random values | different new random values |
+| `MEDUSA_PUBLISHABLE_KEY` | from the restored database (admin > Settings > Publishable API keys) | from its own database |
+| Payment / SMS / courier / Telegram keys | real | empty or sandbox: nothing real is sent |
+| Manual (optional) | `COMPOSE_PROFILES=docs`, `DOCS_DOMAIN`, `DOCS_PASSWORD` | leave out |
+
+Staging builds from a `staging` branch. Its own database means a stack never touches the other's data. Run `sync-settings` once from the Dokploy terminal after the first deploy (the seed scripts only on an empty database).
+
 ## Dokploy কী, আর কেন
 
 Dokploy একটা self-hosted PaaS — নিজের সার্ভারে বসানো "mini Vercel/Heroku"। যা দেয়:
