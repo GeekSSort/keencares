@@ -19,6 +19,7 @@ import ProductSection from "@modules/home/components/product-section"
 import ProductPreview from "@modules/products/components/product-preview"
 import ProductTabs, { type HomeTab } from "@modules/home/components/product-tabs"
 import PromoBanners from "@modules/home/components/promo-banners"
+import WinterShelf from "@modules/home/components/winter-shelf"
 import ReviewHighlights from "@modules/home/components/review-highlights"
 import WhyKeenCares, { QuickAnswers } from "@modules/home/components/why-keencares"
 import { publicPath } from "@lib/util/country-path"
@@ -50,7 +51,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       .catch(() => ({ products: [], count: 0 }))
 
   const [tagIds, categories] = await Promise.all([
-    getTagIds(["best-seller", "trending"]),
+    getTagIds(["best-seller", "trending", "winter"]),
     listCategories({ fields: "id,name,handle,description,rank,parent_category_id" }),
   ])
 
@@ -76,8 +77,9 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       ps.filter(showable).length ? ps : bySales(await getPopularIds(fallbackDays, 24))
     )
 
-  const [bestSellers, trending, newest, onSalePool, perCategory, bundles, highlights, banners] = await Promise.all([
+  const [bestSellers, winterPool, trending, newest, onSalePool, perCategory, bundles, highlights, banners] = await Promise.all([
     tagged("best-seller", 90),
+    tagIds.winter ? list({ tag_id: [tagIds.winter], limit: 24 }).then((r) => r.products) : Promise.resolve([] as HttpTypes.StoreProduct[]),
     tagged("trending", 14),
     list({ limit: 30, order: "-created_at" }).then((r) => r.products),
     list({ limit: 100, order: "-created_at" }).then((r) => r.products),
@@ -104,6 +106,9 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
   const { deal } = pickHero(heroPool, heroLead)
   const inHero = new Set([deal?.handle])
   const shelf = (ps: HttpTypes.StoreProduct[]) => ps.filter((p) => showable(p) && !inHero.has(p.handle)).slice(0, TAB_SIZE)
+
+  // the Winter section is only the products tagged `winter` (admin > Products > Tags); no tag, or fewer than a shelf's worth, and it is left out
+  const winter = winterPool.filter(showable).slice(0, 10)
 
   const onSale = onSalePool
     .map((p) => ({ p, price: getProductPrice({ product: p }).cheapestPrice }))
@@ -162,6 +167,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
         bundles={bundles}
       />
       {slot("after_hero")}
+      {winter.length >= MIN_TAB && <WinterShelf products={winter} />}
       {shelves.length > 0 && (
         <ProductTabs
           id="best-sellers"
