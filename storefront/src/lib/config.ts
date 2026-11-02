@@ -32,7 +32,9 @@ sdk.client.fetch = async <T>(
   // Writes only: request headers are part of Next's fetch-cache key, so GETs must stay identical for everyone.
   if ((init?.method ?? "GET").toUpperCase() !== "GET") {
     try {
-      const forwardedFor = (await nextHeaders()).get("x-forwarded-for")
+      const incoming = await nextHeaders()
+      // behind Cloudflare the real visitor is in cf-connecting-ip; x-forwarded-for then names a Cloudflare edge
+      const forwardedFor = incoming.get("cf-connecting-ip") || incoming.get("x-forwarded-for")
       if (forwardedFor) headers["x-forwarded-for"] ??= forwardedFor
     } catch {} // no request in scope (build time, scripts)
   }
