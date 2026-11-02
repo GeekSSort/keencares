@@ -8,7 +8,7 @@ const blocked = (path: string) =>
   PRIVATE_PATHS.some((rule) => new RegExp("^" + rule.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\\\?/g, "\\?").replace(/\*/g, ".*")).test(path))
 
 // every private page, at the address people really have (no country code), is blocked, and so is what is under it
-for (const page of ["/cart", "/checkout", "/account", "/account/orders", "/order/ord_1", "/confirm/abc", "/track", "/store?sortBy=price_asc&sort=1"]) {
+for (const page of ["/cart", "/checkout", "/account", "/account/orders", "/order/ord_1", "/confirm/abc", "/track", "/store?sortBy=price_asc", "/categories/beauty?page=2&sortBy=price_desc"]) {
   assert.ok(blocked(page), `${page} must be disallowed`)
 }
 // public pages, and the pages of a list, must stay crawlable

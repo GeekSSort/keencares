@@ -69,7 +69,8 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
     description: desc || undefined,
     image: images.map((i) => i.url).filter(Boolean),
     sku: product.variants?.[0]?.sku || undefined,
-    brand: product.collection?.title ? { "@type": "Brand", name: product.collection.title } : { "@type": "Brand", name: "KeenCares" },
+    // the brand collection when there is one; no brand at all beats naming the shop as the maker of someone else's product
+    brand: product.collection?.title ? { "@type": "Brand", name: product.collection.title } : undefined,
     ...(reviews.summary.count
       ? { aggregateRating: { "@type": "AggregateRating", ratingValue: reviews.summary.average, reviewCount: reviews.summary.count } }
       : {}),
