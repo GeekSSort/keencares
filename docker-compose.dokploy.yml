@@ -100,14 +100,20 @@ services:
       - traefik.http.routers.${STACK:-kc}-admin.tls.certresolver=letsencrypt
       - traefik.http.routers.${STACK:-kc}-admin.middlewares=${STACK:-kc}-admin-go
       - traefik.http.routers.${STACK:-kc}-admin.service=${STACK:-kc}-api
-    networks: [default, dokploy-network]
+    # `backend` also exists in every other stack on dokploy-network (production and staging would answer to each other's name),
+    # so the storefront reaches its own backend by a name that carries the stack
+    networks:
+      default:
+        aliases:
+          - backend-${STACK:-kc}
+      dokploy-network: {}
 
   storefront:
     build:
       context: ./storefront
       args:
         # build no longer needs a reachable backend; this is the runtime URL, baked for completeness
-        MEDUSA_BACKEND_URL: http://backend:9000
+        MEDUSA_BACKEND_URL: http://backend-${STACK:-kc}:9000
         NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${MEDUSA_PUBLISHABLE_KEY}
         NEXT_PUBLIC_BASE_URL: https://${SHOP_DOMAIN}
         NEXT_PUBLIC_DEFAULT_REGION: ${DEFAULT_REGION:-bd}
@@ -136,7 +142,7 @@ services:
     restart: unless-stopped
     depends_on: [backend]
     environment:
-      MEDUSA_BACKEND_URL: http://backend:9000
+      MEDUSA_BACKEND_URL: http://backend-${STACK:-kc}:9000
       NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY: ${MEDUSA_PUBLISHABLE_KEY}
       NEXT_PUBLIC_BASE_URL: https://${SHOP_DOMAIN}
       NEXT_PUBLIC_DEFAULT_REGION: ${DEFAULT_REGION:-bd}
