@@ -68,7 +68,8 @@ SHOP=$(val SHOP_DOMAIN); API=$(val API_DOMAIN); PK=$(val MEDUSA_PUBLISHABLE_KEY)
 get() { curl -sk -m 40 --resolve "$1:443:127.0.0.1" -o /tmp/kc-check.$$ -w '%{http_code}' "https://$1$2" -H "x-publishable-api-key: $PK"; }
 ok=1
 check() { # <label> <host> <path>
-  for _ in $(seq 1 12); do [ "$(get "$2" "$3")" = 200 ] && { echo "    ok   $1  https://$2$3"; return 0; }; sleep 5; done
+  # the backend answers only after its health check passes (up to ~90 s start period plus migrations), and Traefik hides it until then
+  for _ in $(seq 1 40); do [ "$(get "$2" "$3")" = 200 ] && { echo "    ok   $1  https://$2$3"; return 0; }; sleep 5; done
   echo "    FAIL $1  https://$2$3 (HTTP $(get "$2" "$3"))"; ok=0
 }
 check "API  " "$API"  /health
