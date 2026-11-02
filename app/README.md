@@ -9,7 +9,7 @@ website in a web view.)
 - **Shop and Search:** categories as pills, products standing on shelves of three. Search shows recent searches and popular products, never a blank page.
 - **Product:** photos, price, saving, how long it lasts, stock, variants, add to bag. Prescription-only items cannot be ordered.
 - **Bag and checkout:** cash on delivery, with the delivery fee set by district (Inside Dhaka / Outside Dhaka).
-- **You:** sign in with an SMS code, see your orders, track a parcel, and reach the help pages.
+- **You:** sign in or create an account with an email and password (as on the website), see your orders, track a parcel, and reach the help pages.
 
 Not built yet: bKash and SSLCommerz payments, reviews, bundles (a bundle already in the bag can be removed), blog,
 promo codes and banners, dark mode, Bangla, the new app icon and splash screen.
@@ -28,8 +28,8 @@ For an iPhone: `npx expo run:ios --device` (needs Xcode and your Apple developer
 `localhost`, so set `EXPO_PUBLIC_MEDUSA_URL` to this computer's Wi-Fi address, e.g. `http://192.168.0.142:9000`.
 `plugins/with-ios-scenes.js` switches on the scene life cycle that iOS 27 requires; without it the app stops at launch.
 
-After the first build, `npx expo start` is enough unless a native dependency changes. In development the SMS code for
-sign-in is printed in the backend log (`[otp:dev] <phone> -> <code>`).
+After the first build, `npx expo start` is enough unless a native dependency changes. Mobile-number sign-in (SMS code, phone + password) is switched off, as on the website; set
+`EXPO_PUBLIC_PHONE_LOGIN=1` to bring it back (the SMS code is then printed in the backend log, `[otp:dev] <phone> -> <code>`).
 
 ## Where things are
 - `src/app/` screens (Expo Router): `(tabs)/` holds Home, Categories, Search, Bag, Account; plus `product/[handle]`,
@@ -57,7 +57,7 @@ They use accessibility labels and stable test IDs, with automatic waits rather t
    the official release checksum and leaves global tools unchanged; the runner prefers this local version.
 2. Set the local API URL and publishable key in `.env.local`. Expo gives `.env.development.local` precedence if it exists.
    The Android runner forwards ports 8081 and 9000 with `adb reverse`; iOS Simulator can reach the Mac at `localhost`.
-3. Copy `../e2e/mobile/.env.example` to `../e2e/mobile/.env.local` and fill in a dedicated local customer's phone/password.
+3. Copy `../e2e/mobile/.env.example` to `../e2e/mobile/.env.local` and fill in a dedicated local customer's email/password.
    The runner verifies that login and reads the customer's name before testing. Credentials and reports stay ignored
    outside the app's Metro bundle tree. Never put test credentials inside app source files or route folders.
 4. Boot an Android emulator and/or iOS simulator. Build/install once with `npm run android` or `npm run ios`.

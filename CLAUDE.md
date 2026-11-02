@@ -114,6 +114,8 @@ Without keys, SMS and e-mail are **logged**, not sent. Look for `[sms:dev]`, `[e
 ## One-time data that ships with the code (seed on deploy)
 - Merging to `main` deploys straight to the VPS, and the VPS database is separate from the one on your Mac, so anything that is *data* (articles, product page sections) has to travel as a script. `deploy/deploy.sh` runs two of them after `sync-settings`, inside the `backend` container; a failure there never stops the deploy (`|| true`).
 - `seed-blog` (`src/scripts/seed-blog.ts`, the 38 articles in `src/scripts/data/blog-posts.ts`, a TypeScript module so the build always compiles it): adds the articles whose web address is not there yet and leaves every existing post alone.
+- `seed-posters` (`src/scripts/seed-posters.ts`, the six images as base64 in `src/scripts/data/posters.ts`): three placeholder banners after the hero (original, supplements, beauty), uploaded like an admin upload so they are served from the API address. The owner replaces them in admin Banners; the step runs once per database.
+- **On the Dokploy stacks `deploy.sh` does not run** (the backend container only migrates and starts), so each seed is run by hand once per stack after a deploy: `docker exec <stack>-backend-1 npx medusa exec ./src/scripts/seed-posters.js` (production `keencares-stack-stdb5v`, staging `keencares-stackstaging-2jzfli`). Idempotent, so running it twice is harmless.
 - `tidy-descriptions` with `APPLY=1 ONCE=descriptions-2026-11`: tidies product descriptions into their page sections (see the next section).
 - **Each step runs once per database.** `lib/seed-marks.ts` records the step name in `store.metadata.kc_seeded`, so a post the owner deletes later does not come back and a description they edit is not tidied again. `FORCE=1` runs `seed-blog` again. The deploy's database copy (`ci-receive.sh`) is the safety net.
 - A new one-time step is a script that checks `alreadySeeded()`, does its work, calls `markSeeded()`, plus a line in `deploy.sh`. Local-only data (demo tags, test products, stock set to 1, cleared orders) is deliberately not seeded.
@@ -254,6 +256,7 @@ Without keys, SMS and e-mail are **logged**, not sent. Look for `[sms:dev]`, `[e
 - **Don't commit `storefront/next-env.d.ts` changes** made by `next dev` (it points at `.next/dev/types`).
 
 ## Testing approach
+- **The SQA loop (`bash sqaloop.sh`, skill `.claude/skills/sqaloop`) is the gate to `main`.** After every new feature: build, smoke, unit, functional, quality, then the full e2e suite, stopping at the first failure; fix, re-run from that stage, and only a fully green run goes staging, then main. Use `--fix-stock` on a laptop (the checkout tests need a product with stock above 2; Medusa reads `raw_stocked_quantity`).
 - **Gateways:** run `node tools/mock-gateways/server.js` and set the `*_BASE_URL` overrides (see its README). Use `curl localhost:4010/_log?path=sms` to read sent SMS.
 - **End-to-end:** the Playwright suite lives in `e2e/` (see `e2e/README.md`). `bash e2e/run.sh` starts the mocks and the stack with the mock env, runs everything, and stops what it started.
   - It covers COD checkout (validation, totals, tracking, SMS confirm link), phone sign-up / sign-in / reset, Store API edge cases, the admin order desk (confirm → book courier → delivered), SEO, accessibility (axe), visual snapshots and the 390px layout.

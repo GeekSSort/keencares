@@ -16,7 +16,12 @@
     </style>
 
 
+    <!-- Launch: a green screen with the K on a white disc (Android 12+ splash API; older phones show drawable/splash.png).
+         MainActivity keeps it up until the admin page has painted, so there is no white flash. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">@color/kc_green</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>

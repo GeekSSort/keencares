@@ -24,7 +24,7 @@ export default async function WinterShelf({ products }: { products: HttpTypes.St
             {t("See all winter care", "সব শীতের পণ্য দেখুন")}
           </LocalizedClientLink>
         </div>
-        <ul className="relative -mx-4 mt-5 flex scroll-px-4 snap-x gap-3 overflow-x-auto px-4 pb-1 no-scrollbar small:mx-0 small:mt-7 small:grid small:grid-cols-4 small:gap-6 small:overflow-visible small:px-0 medium:grid-cols-5 small:max-medium:[&>li:nth-child(n+9)]:hidden">
+        <ul className="relative mt-5 flex scroll-px-4 snap-x gap-3 overflow-x-auto rounded-[22px] bg-white p-3 pb-4 text-blk-ink no-scrollbar small:mt-7 small:grid small:grid-cols-4 small:gap-6 small:overflow-visible small:p-5 medium:grid-cols-5 small:max-medium:[&>li:nth-child(n+9)]:hidden">
           {products.map((p) => (
             <li key={p.id} className="flex w-[44%] shrink-0 snap-start xsmall:w-[38%] small:w-auto">
               <ProductPreview product={p} />

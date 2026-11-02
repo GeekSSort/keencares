@@ -156,6 +156,8 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
 
   // Promotional banners (Admin > Banners) can go after any section. There is deliberately no slot above the hero.
   const slot = (name: string) => <PromoBanners banners={banners.filter((b) => b.placement === name)} />
+  // the other layouts: a thin strip, and headed grids of tiles (placements `app` and `pill` are for the phone app and the menu, never the page body)
+  const only = (name: string) => banners.filter((b) => b.placement === name)
 
   return (
     <>
@@ -167,6 +169,8 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
         bundles={bundles}
       />
       {slot("after_hero")}
+      <PromoBanners banners={only("strip")} layout="strip" />
+      <PromoBanners banners={only("deals").slice(0, 4)} layout="grid" cols={4} scroll title={t("Deals you cannot miss", "এই অফারগুলো মিস করবেন না")} />
       {winter.length >= MIN_TAB && <WinterShelf products={winter} />}
       {shelves.length > 0 && (
         <ProductTabs
@@ -189,6 +193,8 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       {slot("after_best_sellers")}
       {slot("after_trending")}
       {slot("after_new_arrivals")}
+      <PromoBanners banners={only("brands").slice(0, 6)} layout="grid" cols={3} phone={1} scroll tile="poster" title={t("Top brands and offers", "সেরা ব্র্যান্ড ও অফার")} />
+      <PromoBanners banners={only("offers").slice(0, 4)} layout="grid" cols={4} scroll title={t("Limited time offers", "সীমিত সময়ের অফার")} />
       <CategoryBento
         categories={perCategory
           .filter((c) => c.count > 0)
@@ -200,6 +206,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
           }))}
       />
       {slot("after_categories")}
+      <PromoBanners banners={only("concerns").slice(0, 8)} layout="grid" cols={only("concerns").length <= 6 ? 6 : 4} scroll title={t("Shop by concern", "সমস্যা অনুযায়ী কিনুন")} />
       <WhyKeenCares />
       {slot("after_why")}
       <ReviewHighlights reviews={highlights.reviews} videos={highlights.videos} />

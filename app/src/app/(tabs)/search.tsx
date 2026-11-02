@@ -1,9 +1,8 @@
 import { Ionicons } from '@expo/vector-icons'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { StatusBar } from 'expo-status-bar'
 import { useEffect, useState } from 'react'
-import { Pressable, TextInput, View } from 'react-native'
-import { GridSkeleton, Notice, ShelfGrid, T, TopBar, useLoad, useTabPad } from '@/components/ui'
+import { Keyboard, Pressable, TextInput, View } from 'react-native'
+import { GridSkeleton, Notice, ScreenStatusBar, ShelfGrid, T, TopBar, useLoad, useTabPad } from '@/components/ui'
 import { listProducts } from '@/lib/api'
 import { C, F, FONT, R, S } from '@/lib/theme'
 
@@ -19,7 +18,7 @@ export default function Search() {
   useEffect(() => { const t = setTimeout(() => setQ(text.trim()), 350); return () => clearTimeout(t) }, [text])
 
   // with nothing typed the screen shows popular products, never a blank page
-  const { data, loading, error } = useLoad(() => listProducts(q ? { q, limit: 30 } : { limit: 9 }), String(q))
+  const { data, loading, error } = useLoad(() => listProducts(q ? { q, limit: 30 } : { limit: 9 }), String(q), q ? undefined : 'search')
   const remember = () => {
     if (q.length < 2) return
     const next = [q, ...recent.filter((r) => r.toLowerCase() !== q.toLowerCase())].slice(0, 6)
@@ -28,17 +27,22 @@ export default function Search() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.field }}>
-      <StatusBar style="light" />
-      <TopBar field title="Search">
-        <View style={{ minHeight: 54, borderRadius: R.pill, backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: S.sm, paddingLeft: S.xl, paddingRight: S.lg }}>
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <ScreenStatusBar style="dark" />
+      <TopBar title="Search">
+        <View style={{ minHeight: 54, borderRadius: R.pill, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: C.line, flexDirection: 'row', alignItems: 'center', gap: S.sm, paddingLeft: S.xl, paddingRight: S.sm }}>
           <TextInput accessibilityLabel="Search products" placeholder="Vitamin D, sunscreen, a brand" placeholderTextColor={C.ink60} value={text} onChangeText={setText} onSubmitEditing={remember}
             returnKeyType="search" autoCorrect={false} style={{ flex: 1, fontFamily: FONT.body, fontSize: F.b, color: C.ink, minHeight: 44 }} />
-          {text ? (
+          {!!text && (
             <Pressable accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={12} onPress={() => setText('')}>
               <Ionicons name="close-circle" size={22} color={C.ink} />
             </Pressable>
-          ) : <Ionicons name="search" size={22} color={C.ink60} />}
+          )}
+          {/* a visible button next to the box, not only the keyboard's own key */}
+          <Pressable accessibilityRole="button" accessibilityLabel="Search" onPress={() => { Keyboard.dismiss(); setQ(text.trim()); remember() }}
+            style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="search" size={22} color="#FFFFFF" />
+          </Pressable>
         </View>
       </TopBar>
       <ShelfGrid
@@ -46,25 +50,25 @@ export default function Search() {
         bottom={pad}
         onScrollBeginDrag={remember}
         header={
-          q ? <T field dim size="m" style={{ marginBottom: S.sm }}>{loading ? 'Searching' : `${data?.count ?? 0} result${data?.count === 1 ? '' : 's'} for "${q}"`}</T> : (
+          q ? <T dim size="m" style={{ marginBottom: S.sm }}>{loading ? 'Searching' : `${data?.count ?? 0} result${data?.count === 1 ? '' : 's'} for "${q}"`}</T> : (
             <View style={{ gap: S.lg, marginBottom: S.sm }}>
               {recent.length > 0 && (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S.sm }}>
                   {recent.map((r) => (
                     <Pressable key={r} accessibilityRole="button" accessibilityLabel={`Search again for ${r}`} onPress={() => setText(r)}
-                      style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: S.sm, paddingHorizontal: S.lg, borderRadius: R.pill, backgroundColor: C.plank }}>
-                      <Ionicons name="time-outline" size={16} color="#FFFFFF" />
-                      <T field bold size="m">{r}</T>
+                      style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: S.sm, paddingHorizontal: S.lg, borderRadius: R.pill, backgroundColor: C.paper }}>
+                      <Ionicons name="time-outline" size={16} color={C.ink} />
+                      <T bold size="m">{r}</T>
                     </Pressable>
                   ))}
                 </View>
               )}
-              <T field heavy size="t">Popular now</T>
+              <T heavy size="t">Popular now</T>
             </View>
           )
         }
-        empty={loading ? <GridSkeleton /> : error ? <Notice field icon="cloud-offline-outline" title="Search is not working" body={error} /> : (
-          <Notice field icon="search-outline" title="Nothing found" body={`No products match "${q}". Check the spelling or try a shorter word, such as the brand or the vitamin.`} />
+        empty={loading ? <GridSkeleton /> : error ? <Notice icon="cloud-offline-outline" title="Search is not working" body={error} /> : (
+          <Notice icon="search-outline" title="Nothing found" body={`No products match "${q}". Check the spelling or try a shorter word, such as the brand or the vitamin.`} />
         )}
       />
     </View>

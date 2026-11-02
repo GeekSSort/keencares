@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>KeenCares</title>
+    <title>KeenAdmin</title>
+    <script src="config.js"></script>
     <style>
       :root { color-scheme: light dark; }
       body { margin: 0; min-height: 100vh; display: grid; place-items: center; font: 16px/1.5 system-ui, sans-serif; background: #f3f6f1; color: #10201a; text-align: center; }
@@ -17,9 +18,9 @@
   <body>
     <main>
       <h1>No connection</h1>
-      <p>KeenCares needs the internet to show products and prices. Check your connection and try again.</p>
+      <p>KeenAdmin needs the internet to reach the shop admin. Check your connection and try again.</p>
       <p lang="bn">ইন্টারনেট সংযোগ নেই। সংযোগ দেখে আবার চেষ্টা করুন।</p>
-      <button type="button" onclick="location.href = 'https://keencares.com'">Try again</button>
+      <button type="button" onclick="location.href = window.KC_URL || 'https://api.keencares.com/app'">Try again</button>
     </main>
   </body>
 </html>

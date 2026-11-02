@@ -15,23 +15,36 @@ type Banner = {
 }
 type Form = Omit<Banner, "id" | "starts_at" | "ends_at"> & { id?: string; starts_at: string; ends_at: string }
 
-// home page slots, top to bottom (the same list as the API validator); a banner shows after the named section
+// where a banner shows, top to bottom (the same list as the API validator): a home page section it follows, or a layout of its own
 const PLACES = {
-  after_hero: "Near the top, under the big slider",
+  after_hero: "Near the top, under the big slider: up to 5 posters (also the poster at the top of the phone app)",
+  strip: "Thin strip under the big slider (1600 × 160)",
+  deals: "Deals row: 4 square posters side by side, with a heading (800 × 800)",
   after_best_sellers: "Under Best sellers",
-  after_why: "Under Why KeenCares",
-  after_categories: "Under Shop by category",
-  after_reviews: "Under Reviews",
   after_trending: "Under Trending now",
+  after_new_arrivals: "Under New arrivals",
+  brands: "Brand posters: 3 or 6 wide posters (1200 × 520)",
+  offers: "Offer tiles: 4 squares as 2 by 2, with a heading (800 × 800)",
+  after_categories: "Under Shop by category",
+  concerns: "Shop by concern: 6 to 8 square tiles (600 × 600)",
+  after_why: "Under Why KeenCares",
+  after_reviews: "Under Reviews",
   after_shelves: "Under the category shelves",
   after_order_story: "Under the order story",
-  after_new_arrivals: "Under New arrivals",
   after_faq: "Under Quick answers",
   after_blog: "At the bottom, above the footer",
+  app: "Phone app only: its own slider, up to 5 posters (800 × 400)",
+  pill: "Menu pill: a coloured word in the menu, up to 3 (no picture)",
 } as const
 type Place = keyof typeof PLACES
 // the places most banners go; the full list opens with "more places"
-const COMMON: Place[] = ["after_hero", "after_best_sellers", "after_categories", "after_trending", "after_new_arrivals", "after_blog"]
+const COMMON: Place[] = ["after_hero", "strip", "deals", "offers", "brands", "concerns", "app", "pill", "after_best_sellers", "after_categories", "after_trending", "after_new_arrivals", "after_blog"]
+// the picture each place wants; anything not listed is a wide 1600 × 400 poster
+const SIZE: Partial<Record<Place, { w: number; h: number }>> = { strip: { w: 1600, h: 160 }, deals: { w: 800, h: 800 }, brands: { w: 1200, h: 520 }, offers: { w: 800, h: 800 }, concerns: { w: 600, h: 600 }, app: { w: 800, h: 400 } }
+const sizeOf = (p: Place) => SIZE[p] ?? { w: 1600, h: 400 }
+const sizeHint = (p: Place) => { const { w, h } = sizeOf(p); return `${w === h ? "A square" : "A wide"} picture works best (about ${w} × ${h}).` }
+// these show one picture for every screen, so a separate phone picture is not offered
+const NO_PHONE: Place[] = ["strip", "deals", "offers", "concerns", "app", "pill"]
 const tap = "outline-none transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
 const choice = (on: boolean) => `rounded-xl px-4 py-3 text-left ${tap} ${on ? "bg-ui-bg-highlight shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`
 const EMPTY: Form = { title: "", image: "", image_mobile: null, link: "", placement: "after_hero", active: true, starts_at: "", ends_at: "", rank: 0 }
@@ -65,7 +78,7 @@ const BannersPage = () => {
       sdk.client.fetch(id ? `/admin/kc/banners/${id}` : "/admin/kc/banners", {
         method: "POST",
         // only the fields the server accepts: an edited banner also carries id and dates, which it refuses
-        body: { title: f.title, image: f.image, image_mobile: f.image_mobile || null, link: f.link || null, placement: f.placement, active: f.active, starts_at: toIso(f.starts_at), ends_at: toIso(f.ends_at), rank: Number(f.rank) || 0 },
+        body: { title: f.title, image: f.placement === "pill" ? "" : f.image, image_mobile: f.image_mobile || null, link: f.link || null, placement: f.placement, active: f.active, starts_at: toIso(f.starts_at), ends_at: toIso(f.ends_at), rank: Number(f.rank) || 0 },
       }),
     onSuccess: () => { done("Banner saved"); setForm(null) },
     onError: (e: any) => toast.error(e.message),
@@ -97,7 +110,7 @@ const BannersPage = () => {
       {label && <Label>{label}</Label>}
       {form?.[field] ? (
         <div className="relative overflow-hidden rounded-md border">
-          <img src={form[field]!} alt="" className={`w-full object-cover ${field === "image" ? "aspect-[4/1]" : "aspect-[4/3]"}`} />
+          <img src={form[field]!} alt="" style={{ aspectRatio: field === "image" ? `${sizeOf(form.placement).w} / ${sizeOf(form.placement).h}` : "2 / 1" }} className={`object-cover ${field === "image" && sizeOf(form.placement).w === sizeOf(form.placement).h ? "mx-auto max-h-64" : "w-full"}`} />
           <Button size="small" variant="secondary" className="absolute right-2 top-2" aria-label="Remove image" onClick={() => set(field, field === "image" ? "" : null)}><Trash /></Button>
         </div>
       ) : (
@@ -118,11 +131,12 @@ const BannersPage = () => {
   const banners = data?.banners ?? []
   const badDates = !!form?.starts_at && !!form?.ends_at && new Date(form.ends_at) <= new Date(form.starts_at)
   // the one thing still missing, said in plain words beside the Save button
-  const missing = !form ? "" : !form.image ? "Choose the picture first" : !form.title.trim() ? "Say what the picture shows" : goes === "other" && link.trim().length < 2 ? "Type where a tap goes" : badDates ? "Check the dates" : ""
+  const pill = form?.placement === "pill"
+  const missing = !form ? "" : !pill && !form.image ? "Choose the picture first" : !form.title.trim() ? (pill ? "Type the pill's word" : "Say what the picture shows") : pill && goes === "none" ? "Choose where the pill goes" : goes === "other" && link.trim().length < 2 ? "Type where a tap goes" : badDates ? "Check the dates" : ""
 
   return (
     <Container className="divide-y p-0">
-      <Hero icon={<Photo />} title="Banners" hint="Big pictures on the shop's home page for your offers. Changes show in the shop within a minute.">
+      <Hero icon={<Photo />} title="Banners" hint="Pictures for the shop's home page and the phone app, and coloured words in the menu. Changes show within a minute.">
         {!form && <Button size="small" variant="secondary" onClick={() => { setMore(false); setForm(EMPTY) }}>Add banner</Button>}
       </Hero>
       {!form && !!banners.length && (
@@ -135,18 +149,35 @@ const BannersPage = () => {
 
       {form && (
         <div className="space-y-7 px-6 py-6">
-                    <Steps items={[
-            { title: <T en="Choose the picture" bn="ছবি দিন" />, body: (
+          <Steps items={[
+            { title: <T en="Where does it show?" bn="কোথায় দেখাবে?" />, body: (
+              <div className="space-y-3">
+            <div role="radiogroup" aria-label="Where it shows" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {(more ? Object.entries(PLACES) : Object.entries(PLACES).filter(([k]) => COMMON.includes(k as Place) || k === form.placement)).map(([k, v]) => (
+                <button key={k} type="button" role="radio" aria-checked={form.placement === k} onClick={() => set("placement", k as Place)} className={choice(form.placement === k)}>
+                  <span className="txt-compact-small-plus text-ui-fg-base">{v}</span>
+                </button>
+              ))}
+            </div>
+              </div>
+            ) },
+            pill
+              ? { title: <T en="What does the pill say?" bn="পিলে কী লেখা থাকবে?" />, body: (
+                <div className="max-w-[360px] space-y-1.5">
+                  <Input id="b-title" value={form.title} onChange={(e) => set("title", e.target.value)} placeholder="Winter" />
+                  <Text size="xsmall" className="text-ui-fg-muted">One or two words. It shows as a coloured pill in the menu.</Text>
+                </div>
+              ) }
+              : { title: <T en="Choose the picture" bn="ছবি দিন" />, body: (
               <div className="space-y-3">
             <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              {picker("image", "", "A wide picture works best (about 1600 × 400).")}
+              {picker("image", "", sizeHint(form.placement))}
               <div className="space-y-1.5">
                 <Label htmlFor="b-title">What does it say?</Label>
                 <Input id="b-title" value={form.title} onChange={(e) => set("title", e.target.value)} placeholder="Eid sale: 20% off supplements" />
                 <Text size="xsmall" className="text-ui-fg-muted">A short name for the picture, so you can find it in the list.</Text>
               </div>
             </div>
-          
               </div>
             ) },
             { title: <T en="Where does a tap take the shopper?" bn="ট্যাপ করলে কোথায় যাবে?" />, body: (
@@ -170,26 +201,13 @@ const BannersPage = () => {
                 <Text size="xsmall" className="text-ui-fg-muted">Open the product or page on the website and copy the end of its address, from the / onwards. A full https:// address also works.</Text>
               </div>
             )}
-          
-              </div>
-            ) },
-            { title: <T en="Where on the home page?" bn="হোম পেজের কোথায়?" />, body: (
-              <div className="space-y-3">
-            <div role="radiogroup" aria-label="Place on the home page" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {(more ? Object.entries(PLACES) : Object.entries(PLACES).filter(([k]) => COMMON.includes(k as Place) || k === form.placement)).map(([k, v]) => (
-                <button key={k} type="button" role="radio" aria-checked={form.placement === k} onClick={() => set("placement", k as Place)} className={choice(form.placement === k)}>
-                  <span className="txt-compact-small-plus text-ui-fg-base">{v}</span>
-                </button>
-              ))}
-            </div>
-          
               </div>
             ) },
           ]} />
 
 {/* the rest is rarely needed: dates, a separate phone picture, the order among banners in the same place */}
           {!more ? (
-            <Callout tone="blue" icon={<InformationCircleSolid />}>Shows from now until you switch it off. <button type="button" className="text-ui-fg-interactive outline-none hover:underline focus-visible:underline" onClick={() => setMore(true)}>Set dates, a phone picture or more places</button></Callout>
+            <Callout tone="blue" icon={<InformationCircleSolid />}>Shows from now until you switch it off. <button type="button" className="text-ui-fg-interactive outline-none hover:underline focus-visible:underline" onClick={() => setMore(true)}>Set dates{NO_PHONE.includes(form.placement) ? "" : ", a phone picture"} or see more places</button></Callout>
           ) : (
             <section className="space-y-4 rounded-2xl border border-ui-tag-blue-border bg-ui-tag-blue-bg p-4">
               <div className="grid gap-3 sm:grid-cols-3">
@@ -198,7 +216,7 @@ const BannersPage = () => {
                 <div className="space-y-1.5"><Label htmlFor="b-rank">Position among banners here</Label><Input id="b-rank" type="number" size="small" value={form.rank} onChange={(e) => set("rank", Number(e.target.value))} /><Text size="xsmall" className="text-ui-fg-muted">1 shows first.</Text></div>
               </div>
               {badDates && <Text size="small" className="text-ui-fg-error">The stop time must be after the start time.</Text>}
-              <div className="max-w-[320px]">{picker("image_mobile", "A different picture for phones (optional)", "About 800 × 600. Without it, phones show the wide picture, smaller.")}</div>
+              {!NO_PHONE.includes(form.placement) && <div className="max-w-[320px]">{picker("image_mobile", "A different picture for phones (optional)", "About 800 × 400. Without it, phones show the wide picture, smaller.")}</div>}
             </section>
           )}
 
@@ -223,7 +241,9 @@ const BannersPage = () => {
         const s = state(b)
         return (
           <div key={b.id} className="flex flex-wrap items-center gap-4 px-6 py-4">
-            <img src={b.image} alt="" className="aspect-[4/1] w-48 shrink-0 rounded-md border border-ui-border-base object-cover" />
+            {b.image
+              ? <img src={b.image} alt="" className="h-14 max-w-48 shrink-0 rounded-md border border-ui-border-base object-cover" />
+              : <span className="inline-flex h-8 shrink-0 items-center rounded-full border border-ui-border-base bg-[#BDEB3B] px-4 text-[13px] font-medium text-[#10201A]">{b.title}</span>}
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <Text size="small" weight="plus">{b.title}</Text>

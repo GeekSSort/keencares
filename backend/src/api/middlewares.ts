@@ -27,6 +27,7 @@ import { WriteOffBody } from "./admin/kc/writeoffs/validators"
 import { SaleBody, SaleUpdateBody } from "./admin/kc/sales/validators"
 import { auditNative } from "../lib/activity"
 import { cashierGuard } from "../lib/roles"
+import { publicCache } from "../lib/cache-headers"
 import { ReviewBody, StockAlertBody } from "./store/reviews/validators"
 import { TicketBody, TicketUpdateBody } from "./store/support-tickets/validators"
 import { CounterLoyaltyBody, LoyaltyAdjustBody, LoyaltyBody } from "./admin/kc/loyalty/validators"
@@ -82,6 +83,9 @@ export default defineMiddlewares({
     { matcher: "/admin/kc/counter/closing", method: "POST", middlewares: [validateAndTransformBody(CashClosingBody)] },
     { matcher: "/admin/blog-posts", method: "POST", middlewares: [validateAndTransformBody(PostBody)] },
     { matcher: "/admin/blog-posts/:id", method: "POST", middlewares: [validateAndTransformBody(PostUpdateBody)] },
+
+    // the public catalogue lists may be kept for a short while (phone, browser, CDN); see lib/cache-headers.ts
+    ...["/store/products", "/store/product-categories", "/store/banners", "/store/kc/app-home", "/store/product-tags", "/store/regions"].map((matcher) => ({ matcher, method: "GET" as const, middlewares: [publicCache] })),
 
     // Reviews: photo upload, posting, helpful votes (rate-limited per IP)
     { matcher: "/store/reviews/uploads", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), photos.array("files", 4)] },

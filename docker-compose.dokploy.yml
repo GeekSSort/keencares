@@ -72,6 +72,8 @@ services:
       - traefik.http.middlewares.${STACK:-kc}-https.redirectscheme.scheme=https
       - traefik.http.middlewares.${STACK:-kc}-https.redirectscheme.permanent=true
       - traefik.http.middlewares.${STACK:-kc}-robots.headers.customresponseheaders.X-Robots-Tag=${ROBOTS_TAG:-all}
+      # the API answers uncompressed (a 60-product list is 63 KB): gzip it at the proxy
+      - traefik.http.middlewares.${STACK:-kc}-gzip.compress=true
       # the API, the admin at /app and Swagger at /docs
       - traefik.http.routers.${STACK:-kc}-api-http.rule=Host(`${API_DOMAIN}`) && !PathPrefix(`/.well-known/acme-challenge/`)
       - traefik.http.routers.${STACK:-kc}-api-http.entrypoints=web
@@ -81,7 +83,7 @@ services:
       - traefik.http.routers.${STACK:-kc}-api.rule=Host(`${API_DOMAIN}`)
       - traefik.http.routers.${STACK:-kc}-api.entrypoints=websecure
       - traefik.http.routers.${STACK:-kc}-api.tls.certresolver=letsencrypt
-      - traefik.http.routers.${STACK:-kc}-api.middlewares=${STACK:-kc}-api-root,${STACK:-kc}-robots
+      - traefik.http.routers.${STACK:-kc}-api.middlewares=${STACK:-kc}-api-root,${STACK:-kc}-robots,${STACK:-kc}-gzip
       - traefik.http.routers.${STACK:-kc}-api.service=${STACK:-kc}-api
       - traefik.http.services.${STACK:-kc}-api.loadbalancer.server.port=9000
       # the bare address shows the API documentation instead of "Cannot GET /"

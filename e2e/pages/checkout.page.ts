@@ -109,6 +109,11 @@ export class CheckoutPage extends BasePage {
 
   /** Parts of the page that depend on the live catalogue (masked in visual tests). */
   get catalogueDrivenRegions() {
+    // On a phone only three things show the product: the summary toggle (the total), the total in the sticky bar and the
+    // Place order button, which is as wide as that total. The collapsed summary below (aside, product-row, cart-totals)
+    // is not on screen, but its box overlaps the form and grows with the product's name, so masking it made the
+    // picture differ from run to run (the catalogue's tie order picks a different first product).
+    if (this.isPhone) return [this.page.getByRole("button", { name: /order summary/i }), this.page.getByTestId("checkout-bar-total"), this.page.getByTestId("submit-order-button")]
     return [this.page.getByTestId("cart-totals"), this.page.getByTestId("product-row"), this.page.getByTestId("checkout-bar-total"), this.page.locator("aside")]
   }
 

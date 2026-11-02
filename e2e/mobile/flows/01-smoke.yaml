@@ -4,10 +4,10 @@ name: Shop navigation and empty bag
 - runFlow: ../helpers/launch.yaml
 - extendedWaitUntil:
     visible:
-      id: tab-shop
+      id: tab-index
     timeout: 60000
 - tapOn:
-    id: tab-shop
+    id: tab-index
 - assertVisible: "Shop"
 - tapOn:
     id: tab-search

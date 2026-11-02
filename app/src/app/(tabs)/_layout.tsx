@@ -10,13 +10,13 @@ import { C, M, TAB_BAR } from '@/lib/theme'
 type Glyph = keyof typeof Ionicons.glyphMap
 // the four tabs in the capsule; Search is its own round button beside it
 const TABS: { name: string; label: string; on: Glyph; off: Glyph }[] = [
-  { name: 'index', label: 'Shelf', on: 'file-tray-stacked', off: 'file-tray-stacked-outline' },
-  { name: 'shop', label: 'Shop', on: 'storefront', off: 'storefront-outline' },
+  { name: 'index', label: 'Shop', on: 'storefront', off: 'storefront-outline' }, // the app opens here
+  { name: 'shelf', label: 'Shelf', on: 'file-tray-stacked', off: 'file-tray-stacked-outline' },
   { name: 'bag', label: 'Bag', on: 'bag-handle', off: 'bag-handle-outline' },
   { name: 'account', label: 'You', on: 'person', off: 'person-outline' },
 ]
-// screens that sit on the green field; the others sit on the pale page
-const FIELD = ['index', 'shop', 'search']
+// screens that sit on the green field (only the Shelf now); the others sit on the pale page
+const FIELD = ['shelf']
 
 type BarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0]
 
@@ -71,11 +71,11 @@ function Bar({ state, emitter, navigateToTab }: BarProps) {
 export default function TabsLayout() {
   return (
     <Tabs tabBar={(props) => <Bar {...props} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: C.bg } }}>
-      <Tabs.Screen name="index" options={{ title: 'Shelf', sceneStyle: { backgroundColor: C.field } }} />
-      <Tabs.Screen name="shop" options={{ title: 'Shop', sceneStyle: { backgroundColor: C.field } }} />
+      <Tabs.Screen name="index" options={{ title: 'Shop' }} />
+      <Tabs.Screen name="shelf" options={{ title: 'Shelf', sceneStyle: { backgroundColor: C.field } }} />
       <Tabs.Screen name="bag" options={{ title: 'Bag' }} />
       <Tabs.Screen name="account" options={{ title: 'You' }} />
-      <Tabs.Screen name="search" options={{ title: 'Search', sceneStyle: { backgroundColor: C.field } }} />
+      <Tabs.Screen name="search" options={{ title: 'Search' }} />
     </Tabs>
   )
 }
