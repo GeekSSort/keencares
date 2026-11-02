@@ -18,6 +18,15 @@
 | Payment / SMS / courier / Telegram keys | real | empty or sandbox: nothing real is sent |
 | Manual (optional) | `COMPOSE_PROFILES=docs`, `DOCS_DOMAIN`, `DOCS_PASSWORD` | leave out |
 
+## Automatic deploys (merge and it updates)
+
+Merge into **`staging`** and the staging stack rebuilds; merge into **`main`** and production rebuilds. Flow: pull request, CI, merge, `.github/workflows/deploy-dokploy.yml` (runs after CI passes), then the server script `deploy/dokploy-deploy.sh`, which asks Dokploy to rebuild that branch's stack, waits for Dokploy's verdict (`running` > `done` / `error`), and checks the API, admin, shop, one product page and one category page. The workflow is red when any of that fails. Run it by hand: Actions > Deploy (Dokploy) > Run workflow.
+
+- The workflow's one secret is `DOKPLOY_SSH_KEY`. Its public half is in the server's `~/.ssh/authorized_keys` as `restrict,command="/usr/local/bin/keencares-dokploy-deploy" ssh-ed25519 AAAA... keencares-github-actions`: that key can run the script and nothing else. After changing the script, install it again by hand (`install -m 755 deploy/dokploy-deploy.sh /usr/local/bin/keencares-dokploy-deploy`).
+- Each Dokploy stack must have **Autodeploy on** and its branch set (production `main`, staging `staging`): Dokploy refuses the trigger otherwise. The script finds the stacks by Dokploy's app names (`production`, `staging` at the top of the script); if a stack is recreated, change the name there.
+- The trigger is Dokploy's own deploy webhook, called on the server (`localhost:3000`), so its token never leaves the machine.
+- Until the shop moves off the old VPS, `main` also deploys there through `deploy.yml`; delete that workflow after the move.
+
 Staging builds from a `staging` branch. Its own database means a stack never touches the other's data. Run `sync-settings` once from the Dokploy terminal after the first deploy (the seed scripts only on an empty database).
 
 ## Dokploy কী, আর কেন

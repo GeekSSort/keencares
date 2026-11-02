@@ -1,0 +1,70 @@
+name: Deploy (Dokploy)
+# After CI passes: a push to `staging` rebuilds the staging stack, a push to `main` rebuilds the production stack, both on the
+# Dokploy server. The job waits for Dokploy's verdict and the shop checks (deploy/dokploy-deploy.sh), so a failed deploy shows
+# red on the commit. The one secret is DOKPLOY_SSH_KEY; on the server that key can only run that script, never a shell.
+# (The old VPS keeps its own workflow, deploy.yml, until the shop moves.)
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [main, staging]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which stack to rebuild from its branch
+        type: choice
+        options: [staging, production]
+        required: true
+# one deploy per stack at a time; a second push waits for the first instead of cutting it off
+concurrency:
+  group: dokploy-${{ github.event.workflow_run.head_branch == 'staging' && 'staging' || inputs.target || 'production' }}
+  cancel-in-progress: false
+
+env:
+  DOKPLOY_HOST: 169.58.227.117
+  # The server's own key, so the runner only ever talks to this machine.
+  # If the server is rebuilt: cat /etc/ssh/ssh_host_ed25519_key.pub
+  DOKPLOY_HOST_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFVMVMH8MVylG3+0JYY3hjY6nPBUJt1lyy2j4BuqnRj6
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Work out which stack
+        id: t
+        env:
+          EVENT: ${{ github.event_name }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          INPUT: ${{ inputs.target }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then target="$INPUT"; elif [ "$BRANCH" = staging ]; then target=staging; else target=production; fi
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Set up the deploy key
+        env:
+          KEY: ${{ secrets.DOKPLOY_SSH_KEY }}
+        run: |
+          [ -n "$KEY" ] || { echo "::error::Add the deploy key as the repository secret DOKPLOY_SSH_KEY (Settings > Secrets and variables > Actions)."; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          install -m 600 /dev/null ~/.ssh/dokploy
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/dokploy
+          echo "$DOKPLOY_HOST $DOKPLOY_HOST_KEY" > ~/.ssh/known_hosts
+
+      - name: Rebuild ${{ steps.t.outputs.target }} and check it
+        env:
+          TARGET: ${{ steps.t.outputs.target }}
+          SHA: ${{ steps.t.outputs.sha }}
+        run: |
+          ssh -i ~/.ssh/dokploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -o ServerAliveInterval=30 -o ServerAliveCountMax=20 \
+              "root@$DOKPLOY_HOST" "$TARGET $SHA"
+
+      - name: Remove the key
+        if: always()
+        run: rm -f ~/.ssh/dokploy
