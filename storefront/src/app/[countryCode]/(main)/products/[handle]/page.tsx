@@ -6,6 +6,7 @@ import { getBaseURL } from "@lib/util/env"
 import ProductTemplate from "@modules/products/templates"
 import { HttpTypes } from "@medusajs/types"
 import { publicPath } from "@lib/util/country-path"
+import { OG_IMAGE, ogCommon } from "@lib/util/seo"
 
 type Props = {
   params: Promise<{ countryCode: string; handle: string }>
@@ -55,16 +56,21 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   }
 
   const description = metaDescription(product.title, product.description)
+  const canonical = `${getBaseURL()}${publicPath(params.countryCode, `/products/${handle}`)}`
 
   return {
     title: product.title,
     description,
-    alternates: { canonical: `${getBaseURL()}${publicPath(params.countryCode, `/products/${handle}`)}` },
+    alternates: { canonical },
     openGraph: {
+      ...ogCommon(canonical),
+      type: "website",
       title: product.title,
       description,
-      images: product.thumbnail ? [product.thumbnail] : [],
+      images: product.thumbnail ? [{ url: product.thumbnail, alt: product.title }] : [OG_IMAGE],
     },
+    // without this a shared product shows the shop picture on X / Telegram instead of the product
+    twitter: { card: "summary_large_image", title: product.title, description, images: [product.thumbnail || OG_IMAGE.url] },
   }
 }
 

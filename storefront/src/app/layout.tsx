@@ -30,6 +30,7 @@ export const metadata: Metadata = {
     ],
     apple: "/apple-touch-icon.png",
   },
+  openGraph: { type: "website", siteName: "KeenCares" },
   appleWebApp: { capable: true, title: "KeenCares", statusBarStyle: "default" },
   formatDetection: { telephone: false },
 }

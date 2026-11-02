@@ -1,6 +1,6 @@
 import { test, expect } from "../../fixtures"
 import { ENV } from "../../config/env"
-import { canonicals, isNoindex, jsonLdTypes, pageTitle } from "../../utils/seo"
+import { canonicals, isNoindex, jsonLdTypes, metaContent, pageTitle } from "../../utils/seo"
 
 /** Reads server-rendered HTML directly: this is what a crawler sees, before any JavaScript runs. */
 test.describe("SEO and crawlability", () => {
@@ -46,6 +46,25 @@ test.describe("SEO and crawlability", () => {
     const page = await html(request, `/categories/supplements`)
     expect(jsonLdTypes(page).filter((t) => t === "BreadcrumbList")).toHaveLength(1)
     expect(canonicals(page)[0]).toMatch(/\/categories\/supplements$/)
+  })
+
+  test("a shared link carries the shop name and a picture of its own, on home, product and category pages", async ({ request, product }) => {
+    for (const path of ["/", `/products/${product.handle}`, "/categories/supplements"]) {
+      const page = await html(request, path)
+      expect(metaContent(page, "og:site_name"), `${path} og:site_name`).toBe("KeenCares")
+      const image = metaContent(page, "og:image")
+      expect(image, `${path} og:image`).toBeTruthy()
+      // the starter template's "Next.js Starter Template" picture must never come back
+      expect(image).not.toMatch(/medusa|starter/i)
+    }
+    // the shared picture is 1200x630 (the 1.91:1 shape Facebook, WhatsApp and LinkedIn show whole)
+    const home = await html(request, "/")
+    expect(metaContent(home, "og:image:width")).toBe("1200")
+    expect(metaContent(home, "og:image:height")).toBe("630")
+    const picture = await request.get(`${ENV.storefront}/opengraph-image.jpg`)
+    expect(picture.status()).toBe(200)
+    expect(picture.headers()["content-type"]).toContain("image/jpeg")
+    expect((await picture.body()).length).toBeLessThan(300 * 1024) // WhatsApp ignores pictures over about 300 KB
   })
 
   test("home page has Organization and WebSite schema", async ({ request }) => {
