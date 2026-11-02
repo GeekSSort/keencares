@@ -9,6 +9,8 @@ export const SITE = {
   name: "KeenCares",
   tagline: "সুস্থতার সঙ্গী",
   hours: or(process.env.NEXT_PUBLIC_STORE_HOURS, "9 AM – 9 PM, every day"),
+  // the same hours as the text above, in the form search engines read (24 h, every day)
+  openingHours: { opens: "09:00", closes: "21:00" },
   hoursBn: or(process.env.NEXT_PUBLIC_STORE_HOURS_BN, "সকাল 9টা – রাত 9টা, প্রতিদিন"),
   phone: or(process.env.NEXT_PUBLIC_STORE_PHONE, "+8801621020044"),
   phoneDisplay: or(process.env.NEXT_PUBLIC_STORE_PHONE_DISPLAY, "+88 016210-20044"),
@@ -40,6 +42,11 @@ export const SITE = {
 
 export const daysLabel = ([a, b]: [number, number], lang: "en" | "bn" = "en") =>
   lang === "bn" ? `${a === b ? a : `${a}-${b}`} দিন` : a === b ? `${a} day${a === 1 ? "" : "s"}` : `${a}-${b} days`
+/** the whole return rule in one phrase, so the buy box, FAQs and structured data cannot drift apart */
+export const returnsShort = (lang: "en" | "bn" = "en") =>
+  lang === "bn"
+    ? `ডেলিভারির ${SITE.returns.requestDays} দিনের মধ্যে জানান, ${SITE.returns.returnDays} দিনের মধ্যে ফেরত পাঠান`
+    : `tell us within ${SITE.returns.requestDays} days of delivery, send it back within ${SITE.returns.returnDays}`
 /** opening hours in the shopper's language */
 export const hoursLabel = (lang: "en" | "bn" = "en") => (lang === "bn" ? SITE.hoursBn : SITE.hours)
 /** the bare range ("1-2"), for text that brings its own unit, e.g. Bangla */
