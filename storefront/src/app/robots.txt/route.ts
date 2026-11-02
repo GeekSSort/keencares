@@ -13,12 +13,15 @@ const group = (agents: string[]) =>
  * answer in AI search, yes; used to train AI models, no.
  */
 export function GET() {
+  const base = getBaseURL()
+  // the pointers for agents and crawlers go in both modes; only the Allow/Disallow part changes
+  const pointers = `Sitemap: ${base}/sitemap.xml\nAgentmap: ${base}/.well-known/ai-catalog.json`
   const body = !allowIndexing()
-    ? "User-Agent: *\nDisallow: /\n"
+    ? `User-Agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nDisallow: /\n\n${pointers}\n`
     : [
         `User-Agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nAllow: /\n${PRIVATE_PATHS.map((p) => `Disallow: ${p}`).join("\n")}`,
         group(AI_BOTS),
-        `Sitemap: ${getBaseURL()}/sitemap.xml`,
+        pointers,
       ].join("\n\n") + "\n"
   return new Response(body, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } })
 }
