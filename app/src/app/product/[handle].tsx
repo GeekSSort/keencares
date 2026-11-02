@@ -1,12 +1,11 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Image } from 'expo-image'
 import { router, Stack, useLocalSearchParams } from 'expo-router'
-import { StatusBar } from 'expo-status-bar'
 import { useState } from 'react'
 import { Platform, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Block, Btn, Niche, Notice, Plank, Skeleton, Stepper, T, useLoad } from '@/components/ui'
-import { inStock, listProducts, priceOf, taka } from '@/lib/api'
+import { Block, Btn, Niche, Notice, Plank, ScreenStatusBar, Skeleton, Stepper, T, useLoad } from '@/components/ui'
+import { FIELDS, inStock, listProducts, priceOf, taka, thumb } from '@/lib/api'
 import { useShop } from '@/lib/store'
 import { C, M, R, S } from '@/lib/theme'
 
@@ -24,7 +23,7 @@ export default function ProductScreen() {
   const { handle } = useLocalSearchParams<{ handle: string }>()
   const insets = useSafeAreaInsets()
   const { add, count } = useShop()
-  const { data, loading, error, reload } = useLoad(() => listProducts({ handle, limit: 1 }).then((r) => r.products[0]), String(handle))
+  const { data, loading, error, reload } = useLoad(() => listProducts({ handle, limit: 1 }, FIELDS).then((r) => r.products[0]), String(handle), 'product', 60_000) // price and stock: fresh for a minute, not five
   const [variantId, setVariantId] = useState<string>()
   const [qty, setQty] = useState(1)
   const [busy, setBusy] = useState(false)
@@ -42,7 +41,7 @@ export default function ProductScreen() {
       )}
     </Pressable>
   )
-  const header = <><StatusBar style="light" /><Stack.Screen options={{ headerRight: () => bagButton }} /></>
+  const header = <><ScreenStatusBar style="light" /><Stack.Screen options={{ headerRight: () => bagButton }} /></>
 
   if (loading && !data) return <View style={{ flex: 1, backgroundColor: C.bg }}>{header}<View style={{ height: 330 + insets.top, backgroundColor: C.field }} /><View style={{ padding: M, gap: S.lg }}><Skeleton height={34} width="80%" /><Skeleton height={24} width="40%" /></View></View>
   if (error || !data) return <View style={{ flex: 1, paddingTop: insets.top + 60, backgroundColor: C.field }}>{header}<Notice field icon="cloud-offline-outline" title="Could not load this product" body={error}><Btn title="Try again" kind="white" onPress={reload} /></Notice></View>
@@ -78,7 +77,7 @@ export default function ProductScreen() {
         <View style={{ backgroundColor: C.field, paddingTop: insets.top + 56, alignItems: 'center' }}>
           <Niche style={{ width: NICHE_W, height: NICHE_H }}>
             <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ width: NICHE_W }}>
-              {images.map((u) => <View key={u} style={{ width: NICHE_W, height: NICHE_H, alignItems: 'center', justifyContent: 'flex-end' }}><Image source={u} contentFit="contain" transition={150} accessibilityLabel={p.title} style={{ width: '78%', height: '74%', marginBottom: '8%' }} /></View>)}
+              {images.map((u) => <View key={u} style={{ width: NICHE_W, height: NICHE_H, alignItems: 'center', justifyContent: 'flex-end' }}><Image source={thumb(u, 750)} contentFit="contain" transition={150} accessibilityLabel={p.title} style={{ width: '78%', height: '74%', marginBottom: '8%' }} /></View>)}
             </ScrollView>
           </Niche>
           {images.length > 1 && <T field dim size="s" style={{ position: 'absolute', right: M, bottom: S.md }}>{images.length} photos, swipe</T>}

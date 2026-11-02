@@ -81,6 +81,10 @@ ol li,ul li{margin:4px 0}@media(max-width:820px){.wrap{grid-template-columns:1fr
 <p class="sum">Promotional banners that are live now, in display order</p>
 <p class="ret"><b>Returns</b> <code>{ &quot;banners&quot;: [ { &quot;id&quot;, &quot;title&quot;, &quot;image&quot;, &quot;image_mobile&quot;, &quot;link&quot;, &quot;placement&quot; } ] }</code></p>
 <details><summary>Example request</summary><pre>curl -X GET &#x27;http://13.140.141.131:4040/store/banners&#x27; \
+  -H &#x27;x-publishable-api-key: pk_...&#x27;</pre></details></article><article class="ep" id="GET/store/kc/app-home"><header><span class="m GET">GET</span><code class="path">/store/kc/app-home</code><span class="auth pub">Public</span></header>
+<p class="sum">The app&#x27;s first screen in one request: live banners, top categories with a photo, the winter tag id and the Bangladesh region</p>
+<p class="ret"><b>Returns</b> <code>{ &quot;banners&quot;: [ { &quot;id&quot;, &quot;title&quot;, &quot;image&quot;, &quot;image_mobile&quot;, &quot;link&quot;, &quot;placement&quot; } ], &quot;categories&quot;: [ { &quot;id&quot;, &quot;name&quot;, &quot;handle&quot;, &quot;description&quot;, &quot;image&quot; } ], &quot;winter_tag_id&quot;: &quot;ptag_...&quot; | null, &quot;region&quot;: { &quot;id&quot;, &quot;currency_code&quot; } | null }</code></p><p class="note">A part that cannot be read comes back empty. Cached for a short while (Cache-Control). Load the products with GET /store/products as before.</p>
+<details><summary>Example request</summary><pre>curl -X GET &#x27;http://13.140.141.131:4040/store/kc/app-home&#x27; \
   -H &#x27;x-publishable-api-key: pk_...&#x27;</pre></details></article><article class="ep" id="GET/store/popups"><header><span class="m GET">GET</span><code class="path">/store/popups</code><span class="auth pub">Public</span></header>
 <p class="sum">Promo popups that are live now</p>
 <p class="ret"><b>Returns</b> <code>{ &quot;popups&quot;: [ ... ] }</code></p><p class="note">The app decides which one to show and how often.</p>

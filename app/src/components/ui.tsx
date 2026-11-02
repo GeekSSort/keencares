@@ -1,11 +1,21 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { Ionicons } from '@expo/vector-icons'
 import { Image } from 'expo-image'
-import { router } from 'expo-router'
+import { router, useIsFocused } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { inStock, priceOf, taka, type Product } from '@/lib/api'
+import { inStock, priceOf, taka, thumb, type Product, type Variant } from '@/lib/api'
 import { C, F, FONT, M, R, S, TAB_BAR } from '@/lib/theme'
+
+/**
+ * The status bar for the screen on top. Screens stay mounted under each other (tabs, the stack), and the last bar
+ * mounted wins, so only the focused screen may set it: `light` icons on the green field, `dark` on the pale page.
+ */
+export function ScreenStatusBar({ style }: { style: 'light' | 'dark' }) {
+  return useIsFocused() ? <StatusBar style={style} /> : null
+}
 
 type Size = Exclude<keyof typeof F, 'hero'>
 /**
@@ -95,11 +105,11 @@ export function TopBar({ title, sub, field, children }: { title: string; sub?: s
 export const useTabPad = () => TAB_BAR + useSafeAreaInsets().bottom + S.xxl
 
 /** A niche: the white arch a product stands in, feet on the shelf. Half a capsule, standing up. */
-export function Niche({ source, children, dashed, style }: { source?: string | null; children?: ReactNode; dashed?: boolean; style?: StyleProp<ViewStyle> }) {
+export function Niche({ source, children, dashed, style, w = 384 }: { source?: string | null; children?: ReactNode; dashed?: boolean; style?: StyleProp<ViewStyle>; /** the width the picture is drawn at, to ask the optimizer for about that many pixels */ w?: number }) {
   return (
     <View style={[{ borderTopLeftRadius: 999, borderTopRightRadius: 999, borderBottomLeftRadius: R.md, borderBottomRightRadius: R.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
       dashed ? { borderWidth: 2, borderBottomWidth: 0, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.45)' } : { backgroundColor: C.well }, style]}>
-      {source ? <Image source={source} contentFit="contain" transition={150} style={{ width: '80%', height: '78%', marginBottom: '7%' }} /> : children}
+      {source ? <Image source={thumb(source, w)} contentFit="contain" transition={150} style={{ width: '80%', height: '78%', marginBottom: '7%' }} /> : children}
     </View>
   )
 }
@@ -120,6 +130,17 @@ export function Plank({ page, style }: { page?: boolean; style?: StyleProp<ViewS
 const openProduct = (p: Product) => router.push({ pathname: '/product/[handle]', params: { handle: p.handle } })
 const COLS = 3
 
+/** "26% OFF" over a niche's top-left corner when the price is below the old one and the product is in stock. */
+function Ribbon({ v }: { v?: Variant }) {
+  const { now, was } = priceOf(v)
+  if (!inStock(v) || was <= now) return null
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 4, top: 6, transform: [{ rotate: '-6deg' }], backgroundColor: '#BDEB3B', borderWidth: 1.5, borderColor: C.ink, borderRadius: 10, paddingHorizontal: 6 }}>
+      <T size="s" heavy color={C.ink} style={{ fontSize: 11, lineHeight: 15 }}>{Math.round(((was - now) / was) * 100)}% OFF</T>
+    </View>
+  )
+}
+
 /** One shelf of the shop: three products standing in niches on a plank, with price and name beneath. */
 function ShelfRow({ products }: { products: Product[] }) {
   const cells = [...products, ...Array<Product | null>(COLS - products.length).fill(null)]
@@ -128,11 +149,12 @@ function ShelfRow({ products }: { products: Product[] }) {
       <View style={{ flexDirection: 'row', gap: S.md, alignItems: 'flex-end' }}>
         {cells.map((p, i) => p ? (
           <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${p.title}, ${taka(priceOf(p.variants?.[0]).now)}`} onPress={() => openProduct(p)} style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.8 : 1 })}>
-            <Niche source={p.thumbnail} style={{ aspectRatio: 1 / 1.2 }} />
+            <Niche source={p.thumbnail} style={{ aspectRatio: 1 / 1.2, borderWidth: 1, borderColor: C.line }} />
+            <Ribbon v={p.variants?.[0]} />
           </Pressable>
         ) : <View key={i} style={{ flex: 1 }} />)}
       </View>
-      <Plank />
+      <Plank page />
       <View style={{ flexDirection: 'row', gap: S.md, marginTop: -S.xs }}>
         {cells.map((p, i) => {
           if (!p) return <View key={i} style={{ flex: 1 }} />
@@ -143,12 +165,12 @@ function ShelfRow({ products }: { products: Product[] }) {
               {inStock(v)
                 ? (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 }}>
-                    <T field heavy style={{ fontVariant: ['tabular-nums'] }}>{taka(now)}</T>
-                    {was > now && <T field dim size="s" style={{ textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] }}>{taka(was)}</T>}
+                    <T heavy style={{ fontVariant: ['tabular-nums'] }}>{taka(now)}</T>
+                    {was > now && <T dim size="s" style={{ textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] }}>{taka(was)}</T>}
                   </View>
                 )
-                : <T field bold dim size="m">Out of stock</T>}
-              <T field size="s" bold numberOfLines={2}>{p.title}</T>
+                : <T bold dim size="m">Out of stock</T>}
+              <T size="s" bold numberOfLines={2}>{p.title}</T>
             </Pressable>
           )
         })}
@@ -157,7 +179,7 @@ function ShelfRow({ products }: { products: Product[] }) {
   )
 }
 
-/** Products as shelves of three, on the green field. Used by Shop, Search and a category. */
+/** Products as shelves of three, on the pale page (so the posters and tiles above them stand out). Used by Shop, Search and a category. */
 export function ShelfGrid({ products, header, empty, bottom = S.xxl, onRefresh, refreshing, onScrollBeginDrag }: {
   products: Product[]; header?: ReactElement | null; empty?: ReactElement | null; bottom?: number; onRefresh?: () => void; refreshing?: boolean; onScrollBeginDrag?: () => void
 }) {
@@ -166,7 +188,7 @@ export function ShelfGrid({ products, header, empty, bottom = S.xxl, onRefresh, 
     <FlatList
       data={rows}
       keyExtractor={(r) => r[0].id}
-      style={{ backgroundColor: C.field }}
+      style={{ backgroundColor: C.bg }}
       contentContainerStyle={{ paddingHorizontal: M, gap: S.xl, paddingBottom: bottom }}
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={header ?? undefined}
@@ -204,8 +226,8 @@ export const GridSkeleton = () => (
   <View accessibilityLabel="Loading" style={{ gap: S.xl, paddingTop: S.lg }}>
     {[0, 1].map((r) => (
       <View key={r}>
-        <View style={{ flexDirection: 'row', gap: S.md }}>{[0, 1, 2].map((i) => <Niche key={i} style={{ flex: 1, aspectRatio: 1 / 1.2, backgroundColor: 'rgba(255,255,255,0.16)' }} />)}</View>
-        <Plank />
+        <View style={{ flexDirection: 'row', gap: S.md }}>{[0, 1, 2].map((i) => <Niche key={i} style={{ flex: 1, aspectRatio: 1 / 1.2, backgroundColor: C.paper }} />)}</View>
+        <Plank page />
       </View>
     ))}
   </View>
@@ -226,17 +248,42 @@ export function Notice({ icon, title, body, field, children }: { icon: keyof typ
 }
 
 /** Runs an async loader. `key` says when its inputs changed; `reload` runs it again. The last result stays visible while the next one loads. */
-export function useLoad<D>(fn: () => Promise<D>, key = '') {
+const memo = new Map<string, { t: number; d: unknown }>()
+const FRESH_MS = 5 * 60_000
+/** What is saved on the phone: `{ t, d }` (when, and the data). An older save that is just the data counts as stale (t = 0). */
+const entryOf = (raw: string | null) => {
+  if (!raw) return undefined
+  try { const v = JSON.parse(raw); return v && typeof v === 'object' && typeof v.t === 'number' && 'd' in v ? (v as { t: number; d: unknown }) : { t: 0, d: v } } catch { return undefined }
+}
+/**
+ * Runs `fn` when the screen opens or `key` changes. With `ns`, public catalogue data is also kept (in memory and on the
+ * phone): the next visit paints that at once, with no skeleton. A copy younger than `ttl` (5 minutes) is not asked for again
+ * at all; an older one is replaced quietly when the fresh answer arrives. `reload()` always asks. Never use `ns` for a
+ * customer's own data.
+ */
+export function useLoad<D>(fn: () => Promise<D>, key = '', ns?: string, ttl = FRESH_MS) {
   const [tick, setTick] = useState(0)
   const id = `${key}:${tick}`
-  const [res, setRes] = useState<{ id: string; data?: D; error?: string }>({ id: '' })
+  const ck = ns ? `kc-cache:${ns}:${key}` : undefined
+  const [res, setRes] = useState<{ id: string; data?: D; error?: string; cached?: boolean }>(() => { const e = ck ? memo.get(ck) : undefined; return e ? { id: '', data: e.d as D, cached: true } : { id: '' } })
   useEffect(() => {
     let live = true
-    fn().then((data) => live && setRes({ id, data }), (e) => live && setRes((r) => ({ id, data: r.data, error: e.message })))
+    const load = () => fn().then(
+      (data) => { if (ck) { const e = { t: Date.now(), d: data }; memo.set(ck, e); AsyncStorage.setItem(ck, JSON.stringify(e)).catch(() => {}) } if (live) setRes({ id, data }) },
+      (e) => live && setRes((r) => ({ id, data: r.data, error: r.cached ? undefined : e.message })),
+    )
+    if (!ck) { load(); return () => { live = false } }
+    const saved = memo.has(ck) ? Promise.resolve(memo.get(ck)) : AsyncStorage.getItem(ck).then(entryOf).catch(() => undefined)
+    saved.then((e) => {
+      if (!live) return
+      if (e) { memo.set(ck, e); setRes((r) => (r.id === id ? r : { ...r, data: e.d as D, cached: true })) }
+      if (e && tick === 0 && Date.now() - e.t < ttl) return // fresh enough, and nobody asked to reload: no request
+      load()
+    })
     return () => { live = false }
     // fn is a new function on every render; id carries what it depends on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
-  const loading = res.id !== id
+  const loading = res.id !== id && !(res.cached && res.data !== undefined)
   return { data: res.data, error: loading ? undefined : res.error, loading, reload: () => setTick((t) => t + 1) }
 }

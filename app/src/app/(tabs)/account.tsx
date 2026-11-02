@@ -1,31 +1,45 @@
 import { Ionicons } from '@expo/vector-icons'
 import * as Haptics from 'expo-haptics'
-import { useState } from 'react'
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, View } from 'react-native'
-import { Btn, Field, Skeleton, T, TopBar, useLoad, useTabPad } from '@/components/ui'
-import { api, normalizeBdPhone, taka } from '@/lib/api'
+import { router } from 'expo-router'
+import { useState, type ReactNode } from 'react'
+import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Btn, Field, ScreenStatusBar, Skeleton, T, TopBar, useLoad, useTabPad } from '@/components/ui'
+import { SITE, api, normalizeBdPhone, taka } from '@/lib/api'
 import { useShop } from '@/lib/store'
 import { C, M, R, S } from '@/lib/theme'
 
 const card = [{ backgroundColor: C.paper, borderRadius: R.lg, padding: S.lg, gap: S.lg }]
 
 export default function Account() {
-  const { signedIn } = useShop()
+  const { signedIn, signOut } = useShop()
   const pad = useTabPad()
+  const [tracking, setTracking] = useState(false)
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScreenStatusBar style="dark" />
       <TopBar title="You" />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: M, paddingTop: S.sm, gap: S.lg, paddingBottom: pad }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: M, paddingTop: S.sm, gap: S.xl, paddingBottom: pad }}>
         {signedIn ? <Profile /> : <SignIn />}
-        <Track />
-        <Help />
+        <View style={{ gap: S.md }}>
+          <SectionLabel>Help</SectionLabel>
+          <Group>
+            <ListRow icon="locate-outline" label="Track an order" onPress={() => setTracking(true)} />
+            {HELP.map(([icon, label, path]) => <ListRow key={path} icon={icon} label={label} onPress={() => Linking.openURL(SITE + path)} />)}
+          </Group>
+        </View>
+        {signedIn && (
+          <Group>
+            <ListRow icon="log-out-outline" label="Sign out" danger onPress={signOut} />
+          </Group>
+        )}
       </ScrollView>
+      <TrackSheet visible={tracking} onClose={() => setTracking(false)} />
     </KeyboardAvoidingView>
   )
 }
 
 // What the website keeps in its footer lives here, as a short list. The pages themselves open from the website.
-const SITE = (process.env.EXPO_PUBLIC_SITE_URL || 'https://keencares.com').replace(/\/$/, '')
 const HELP: [keyof typeof Ionicons.glyphMap, string, string][] = [
   ['bicycle-outline', 'Delivery information', '/delivery'],
   ['refresh-outline', 'Returns and refunds', '/returns'],
@@ -33,23 +47,121 @@ const HELP: [keyof typeof Ionicons.glyphMap, string, string][] = [
   ['chatbubbles-outline', 'Contact us', '/contact'],
   ['document-text-outline', 'Terms and privacy', '/terms'],
 ]
-function Help() {
+
+/** Small grey caption above a list, as phone settings screens do it. */
+const SectionLabel = ({ children }: { children: string }) => (
+  <T size="s" bold dim style={{ letterSpacing: 0.8, marginLeft: S.sm, marginBottom: -S.sm }}>{children.toUpperCase()}</T>
+)
+
+/** One rounded panel holding rows; the rows draw their own hairlines. */
+const Group = ({ children }: { children: ReactNode }) => (
+  <View style={{ backgroundColor: C.paper, borderRadius: R.lg, overflow: 'hidden' }}>{children}</View>
+)
+
+/** A tappable row: icon in a chip, label, chevron. 56px tall, so a thumb finds it. */
+function ListRow({ icon, label, sub, value, onPress, danger, first }: { icon: keyof typeof Ionicons.glyphMap; label: string; sub?: string; value?: string; onPress: () => void; danger?: boolean; first?: boolean }) {
   return (
-    <View style={[...card, { gap: 0, paddingVertical: S.sm }]}>
-      {HELP.map(([icon, label, path], i) => (
-        <Pressable key={path} accessibilityRole="link" onPress={() => Linking.openURL(SITE + path)}
-          style={({ pressed }) => ({ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: S.md, borderTopWidth: i ? 1 : 0, borderTopColor: C.line, opacity: pressed ? 0.6 : 1 })}>
-          <Ionicons name={icon} size={20} color={C.ink} />
-          <T bold style={{ flex: 1 }}>{label}</T>
-          <Ionicons name="arrow-forward" size={18} color={C.ink} />
-        </Pressable>
-      ))}
+    <Pressable accessibilityRole="button" onPress={() => { Haptics.selectionAsync(); onPress() }}
+      style={({ pressed }) => ({ minHeight: 60, paddingHorizontal: S.lg, flexDirection: 'row', alignItems: 'center', gap: S.md, backgroundColor: pressed ? 'rgba(18,38,27,0.06)' : 'transparent', borderTopWidth: first ? 0 : 0.5, borderTopColor: C.line })}>
+      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: danger ? 'rgba(180,35,24,0.12)' : '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={icon} size={19} color={danger ? C.red : C.greenText} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <T bold color={danger ? C.red : C.ink}>{label}</T>
+        {!!sub && <T size="s" dim>{sub}</T>}
+      </View>
+      {!!value && <T bold style={{ fontVariant: ['tabular-nums'] }}>{value}</T>}
+      {!danger && <Ionicons name="chevron-forward" size={18} color={C.ink60} />}
+    </Pressable>
+  )
+}
+
+/** Track an order opens as a sheet, so the You screen stays a list. */
+function TrackSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const insets = useSafeAreaInsets()
+  return (
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: Platform.OS === 'android' ? insets.top : 0 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: S.lg }}>
+          <T size="t" heavy>Track an order</T>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} onPress={onClose}><Ionicons name="close" size={24} color={C.ink} /></Pressable>
+        </View>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: M, paddingBottom: insets.bottom + S.xxl }}>
+          <Track />
+        </ScrollView>
+      </View>
+    </Modal>
+  )
+}
+
+// Mobile-number sign-in (SMS code, phone + password) is kept but switched off, as on the website: EXPO_PUBLIC_PHONE_LOGIN=1 turns it on.
+const PHONE_LOGIN = process.env.EXPO_PUBLIC_PHONE_LOGIN === '1'
+
+function SignIn() {
+  const [byPhone, setByPhone] = useState(false)
+  if (!PHONE_LOGIN) return <EmailSignIn />
+  return (
+    <>
+      {byPhone ? <PhoneSignIn /> : <EmailSignIn />}
+      <Btn title={byPhone ? 'Use email and password' : 'Use a mobile number instead'} kind="ghost" onPress={() => setByPhone(!byPhone)} />
+    </>
+  )
+}
+
+/** Sign in or create an account with an email and a password, as on the website (Medusa's emailpass). */
+function EmailSignIn() {
+  const { signIn } = useShop()
+  const [register, setRegister] = useState(false)
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState('')
+  const mail = email.trim().toLowerCase()
+  const login = () => api<{ token: string }>('/auth/customer/emailpass', { body: { email: mail, password } }).then((r) => r.token)
+  const submit = async () => {
+    setBusy(true)
+    setProblem('')
+    try {
+      if (register) {
+        if (password.length < 6) throw new Error('The password needs at least 6 characters')
+        const mobile = phone.trim() ? normalizeBdPhone(phone) : ''
+        if (phone.trim() && !mobile) throw new Error('Enter a valid 11-digit mobile number (01XXXXXXXXX), or leave it empty')
+        const { token: first } = await api<{ token: string }>('/auth/customer/emailpass/register', { body: { email: mail, password } })
+        const [first_name, ...rest] = name.trim().split(/\s+/)
+        await api('/store/customers', {
+          body: { email: mail, first_name: first_name || '', last_name: rest.join(' '), ...(mobile ? { phone: mobile } : {}) },
+          headers: { authorization: `Bearer ${first}` },
+        })
+      }
+      await signIn(await login())
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    } catch (e: any) {
+      setProblem(e.message)
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+    } finally { setBusy(false) }
+  }
+  return (
+    <View style={card}>
+      <View style={{ gap: S.xs }}>
+        <T size="t" heavy>{register ? 'Create an account' : 'Sign in'}</T>
+        <T dim>{register ? 'Your orders and your shelf stay with this email.' : 'Use the email and password you set on keencares.com.'}</T>
+      </View>
+      {register && <Field testID="register-name" label="Name" value={name} onChangeText={setName} autoComplete="name" textContentType="name" />}
+      <Field testID="login-email" label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress" />
+      {register && <Field testID="register-phone" label="Mobile number (optional)" value={phone} onChangeText={setPhone} placeholder="01XXXXXXXXX" keyboardType="phone-pad" autoComplete="tel" />}
+      <Field testID="login-password" label="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete={register ? 'new-password' : 'current-password'} textContentType={register ? 'newPassword' : 'password'} onSubmitEditing={submit} />
+      {!!problem && <T size="s" bold color={C.red}>{problem}</T>}
+      <Btn testID="login-submit" title={register ? 'Create account' : 'Sign in'} loading={busy} disabled={!mail || !password || (register && !name.trim())} onPress={submit} />
+      {!register && <T size="s" dim>Forgot your password? Call or WhatsApp the shop (Contact us, below) and we will reset it.</T>}
+      <Btn title={register ? 'I already have an account' : 'Create an account'} kind="ghost" onPress={() => { setRegister(!register); setProblem('') }} />
     </View>
   )
 }
 
 /** Sign in with a code sent by SMS, or with the account's password, as on the website. The phone number is the account. */
-function SignIn() {
+function PhoneSignIn() {
   const { signIn } = useShop()
   const [phone, setPhone] = useState('')
   const [code, setCode] = useState('')
@@ -111,36 +223,38 @@ function SignIn() {
 }
 
 function Profile() {
-  const { signOut } = useShop()
   const me = useLoad(() => api<{ customer: any }>('/store/customers/me').then((r) => r.customer))
   const orders = useLoad(() => api<{ orders: any[] }>('/store/orders?limit=10&order=-created_at').then((r) => r.orders))
   const name = [me.data?.first_name, me.data?.last_name].filter(Boolean).join(' ')
+  const mail = me.data?.email && !/@phone\.invalid$/.test(me.data.email) ? me.data.email : ''
   return (
     <>
-      <View style={[...card, { flexDirection: 'row', alignItems: 'center' }]}>
-        <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}>
-          <T size="t" heavy color="#FFFFFF">{(name || 'K').charAt(0).toUpperCase()}</T>
+      <View style={{ alignItems: 'center', gap: S.sm, paddingVertical: S.md }}>
+        <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: C.green, alignItems: 'center', justifyContent: 'center' }}>
+          <T size="h" heavy color="#FFFFFF" style={{ lineHeight: 44 }}>{(name || 'K').charAt(0).toUpperCase()}</T>
         </View>
-        <View style={{ flex: 1 }}>
-          {me.loading ? <Skeleton width="60%" /> : <T size="t" heavy>{name || 'Signed in'}</T>}
-          <T dim style={{ fontVariant: ['tabular-nums'] }}>{me.data?.phone || ''}</T>
-        </View>
+        {me.loading ? <Skeleton width={160} /> : <T size="t" heavy>{name || 'Signed in'}</T>}
+        <T dim style={{ fontVariant: ['tabular-nums'] }}>{[mail, me.data?.phone].filter(Boolean).join(' · ')}</T>
       </View>
-      <View style={card}>
-        <T size="t" heavy>Your orders</T>
-        {orders.loading ? <><Skeleton /><Skeleton width="70%" /></> : orders.error ? <T dim>{orders.error}</T> : !orders.data?.length ? (
-          <T dim>No orders yet. Your first one will show up here.</T>
-        ) : orders.data.map((o) => (
-          <View key={o.id} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <View>
-              <T bold style={{ fontVariant: ['tabular-nums'] }}>#{o.display_id}</T>
-              <T size="s" dim>{new Date(o.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</T>
-            </View>
-            <T bold style={{ fontVariant: ['tabular-nums'] }}>{taka(o.total)}</T>
+      <View style={{ gap: S.md }}>
+        <SectionLabel>Your orders</SectionLabel>
+        {orders.loading ? (
+          <View style={[card, { gap: S.md }]}><Skeleton /><Skeleton width="70%" /></View>
+        ) : orders.error ? <T dim>{orders.error}</T> : !orders.data?.length ? (
+          <View style={[card, { alignItems: 'center', gap: S.sm }]}>
+            <Ionicons name="receipt-outline" size={28} color={C.ink60} />
+            <T dim style={{ textAlign: 'center' }}>No orders yet. Your first one will show up here.</T>
           </View>
-        ))}
+        ) : (
+          <Group>
+            {orders.data.map((o, i) => (
+              <ListRow key={o.id} first={!i} icon="receipt-outline" label={`Order #${o.display_id}`} value={taka(o.total)}
+                sub={new Date(o.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                onPress={() => router.push({ pathname: '/order/[id]', params: { id: o.id } })} />
+            ))}
+          </Group>
+        )}
       </View>
-      <Btn title="Sign out" kind="ghost" onPress={signOut} />
     </>
   )
 }

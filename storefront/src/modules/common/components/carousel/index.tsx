@@ -10,6 +10,7 @@ export default function Carousel({
   label,
   header,
   autoplay = false,
+  controls = false,
 }: {
   children: React.ReactNode
   tone?: "light" | "dark"
@@ -17,11 +18,14 @@ export default function Carousel({
   header?: React.ReactNode
   /** advance one card every few seconds; pauses on hover / focus / touch and while off-screen */
   autoplay?: boolean
+  /** arrows and a "2 / 4" count drawn on top of the row (for poster rows, which have no header) */
+  controls?: boolean
 }) {
   const t = useT()
   const track = useRef<HTMLUListElement>(null)
   const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null)
   const [edges, setEdges] = useState({ start: true, end: false })
+  const [pos, setPos] = useState({ i: 0, n: 0 })
 
   const update = () => {
     const el = track.current
@@ -30,6 +34,9 @@ export default function Carousel({
       start: el.scrollLeft < 8,
       end: el.scrollLeft + el.clientWidth > el.scrollWidth - 8,
     })
+    const [a, b] = [el.children[0] as HTMLElement | undefined, el.children[1] as HTMLElement | undefined]
+    const step = a && b ? b.offsetLeft - a.offsetLeft : a?.offsetWidth || 1
+    setPos({ i: Math.min(el.children.length - 1, Math.round(el.scrollLeft / step)), n: el.children.length })
   }
 
   useEffect(() => {
@@ -44,7 +51,8 @@ export default function Carousel({
 
   useEffect(() => {
     const el = track.current
-    if (!autoplay || !el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    // no auto-advance on a touch screen: people scroll past before it moves (Nielsen Norman Group), and it slows the page
+    if (!autoplay || !el || window.matchMedia("(prefers-reduced-motion: reduce)").matches || window.matchMedia("(pointer: coarse)").matches) return
     const io = new IntersectionObserver(([e]) => (visible.current = e.isIntersecting), { threshold: 0.3 })
     io.observe(el)
     const id = setInterval(() => {
@@ -108,6 +116,7 @@ export default function Carousel({
     <div
       role="region"
       aria-label={label}
+      className={controls ? "relative" : undefined}
       onPointerEnter={(e) => e.pointerType === "mouse" && hold(true)}
       onPointerLeave={(e) => e.pointerType === "mouse" && hold(false)}
       onFocusCapture={() => hold(true)}
@@ -150,6 +159,27 @@ export default function Carousel({
       >
         {children}
       </ul>
+      {controls && pos.n > 1 && (
+        <>
+          {([-1, 1] as const).map((dir) => (
+            <button
+              key={dir}
+              type="button"
+              onClick={() => page(dir)}
+              disabled={dir === -1 ? edges.start : edges.end}
+              aria-label={dir === -1 ? t("Previous poster", "আগের পোস্টার") : t("Next poster", "পরের পোস্টার")}
+              className={`absolute top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-blk-ink shadow-[3px_3px_0_#10201A] transition-opacity disabled:pointer-events-none disabled:opacity-0 small:flex ${dir === -1 ? "left-3" : "right-3"}`}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className={dir === -1 ? "rotate-180" : ""}>
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </button>
+          ))}
+          <span aria-hidden className="pointer-events-none absolute bottom-3 right-6 rounded-full border-2 border-blk-ink bg-white px-3 py-0.5 text-[14px] font-bold text-blk-ink small:right-8">
+            {pos.i + 1} / {pos.n}
+          </span>
+        </>
+      )}
     </div>
   )
 }

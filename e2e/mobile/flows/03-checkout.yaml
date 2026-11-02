@@ -4,7 +4,7 @@ name: Guest COD checkout and retained order access
 - runFlow: ../helpers/launch.yaml
 - extendedWaitUntil:
     visible:
-      id: tab-shop
+      id: tab-index
     timeout: 60000
 - openLink: keencares://product/${PRODUCT_HANDLE}
 - extendedWaitUntil:

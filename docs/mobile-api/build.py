@@ -41,6 +41,9 @@ ep("POST", "/store/phone-auth/reset", "Mobile-number sign-in (off until an SMS p
 
 # ---- Shop content ------------------------------------------------------------------------------------------------------
 ep("GET", "/store/banners", "Shop content", "public", "Promotional banners that are live now, in display order", returns='{ "banners": [ { "id", "title", "image", "image_mobile", "link", "placement" } ] }')
+ep("GET", "/store/kc/app-home", "Shop content", "public", "The app's first screen in one request: live banners, top categories with a photo, the winter tag id and the Bangladesh region",
+   returns='{ "banners": [ { "id", "title", "image", "image_mobile", "link", "placement" } ], "categories": [ { "id", "name", "handle", "description", "image" } ], "winter_tag_id": "ptag_..." | null, "region": { "id", "currency_code" } | null }',
+   notes="A part that cannot be read comes back empty. Cached for a short while (Cache-Control). Load the products with GET /store/products as before.")
 ep("GET", "/store/popups", "Shop content", "public", "Promo popups that are live now", returns='{ "popups": [ ... ] }', notes="The app decides which one to show and how often.")
 ep("GET", "/store/home-highlights", "Shop content", "public", "Newest 4 and 5 star reviews and newest product videos for the home screen", returns='{ "reviews": [ { review fields + "product": { id, title, handle, thumbnail } } ], "videos": [ { "product": { id, title, handle, thumbnail }, "video": { "url", "title" } } ] }')
 ep("GET", "/store/kc/popular", "Shop content", "public", "Best-selling product ids in the last N days",

@@ -1,7 +1,11 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">KeenCares</string>
-    <string name="title_activity_main">KeenCares</string>
+    <string name="app_name">KeenAdmin</string>
+    <string name="title_activity_main">KeenAdmin</string>
+    <string name="shortcut_counter">Counter</string>
+    <string name="shortcut_orders">Orders</string>
+    <string name="shortcut_stock">Inventory</string>
+    <string name="shortcut_today">Today</string>
     <string name="package_name">com.keencares.app</string>
     <string name="custom_url_scheme">com.keencares.app</string>
 </resources>

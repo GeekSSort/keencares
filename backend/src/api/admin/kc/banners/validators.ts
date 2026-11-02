@@ -1,14 +1,21 @@
 import { z } from "@medusajs/framework/zod"
 
-/** Home page slots, top to bottom. A banner goes after the named section; there is no slot above the hero. */
+/**
+ * Where a banner goes. The `after_*` slots are home page sections (a banner follows the named section; there is no slot above the
+ * hero). The rest are layouts: `strip` (thin, 1600x160), `deals` and `offers` (4 squares, 800x800), `brands` (wide posters, 1200x520),
+ * `concerns` (squares, 600x600), `app` (the phone app's own slider, 800x400) and `pill` (a text pill in the menu: the title is its
+ * text, the link its target, no picture).
+ */
 export const BANNER_SLOTS = [
   "after_hero", "after_best_sellers", "after_why", "after_categories", "after_reviews", "after_trending", "after_shelves",
   "after_order_story", "after_new_arrivals", "after_faq", "after_blog",
+  "strip", "deals", "brands", "offers", "concerns", "app", "pill",
 ] as const
 
-export const BannerBody = z.object({
+const BannerFields = z.object({
   title: z.string().min(1),
-  image: z.string().min(1),
+  // a pill has no picture; every other place needs one (checked below), and it is stored as "" for a pill
+  image: z.string().optional(),
   image_mobile: z.string().nullish(),
   link: z.string().nullish(),
   placement: z.enum(BANNER_SLOTS).optional(),
@@ -17,14 +24,16 @@ export const BannerBody = z.object({
   ends_at: z.string().nullish(),
   rank: z.number().int().optional(),
 })
+export const BannerBody = BannerFields.refine((b) => b.placement === "pill" || !!b.image?.trim(), { message: "A picture is required", path: ["image"] })
 export type BannerBodyType = z.infer<typeof BannerBody>
 
-export const BannerUpdateBody = BannerBody.partial()
+export const BannerUpdateBody = BannerFields.partial()
 export type BannerUpdateBodyType = z.infer<typeof BannerUpdateBody>
 
 /** Dates arrive as ISO strings (or empty to clear); the link is trimmed and an empty one stored as null. */
 export const bannerFields = (b: BannerUpdateBodyType) => ({
   ...b,
+  ...(b.placement === "pill" && b.image === undefined ? { image: "" } : {}),
   ...(b.link !== undefined ? { link: b.link?.trim() || null } : {}),
   ...(b.image_mobile !== undefined ? { image_mobile: b.image_mobile || null } : {}),
   ...(b.starts_at !== undefined ? { starts_at: b.starts_at ? new Date(b.starts_at) : null } : {}),
