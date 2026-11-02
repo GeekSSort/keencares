@@ -7,16 +7,24 @@ export function GET() {
   const api = publicApiURL()
   const entries = [
     {
-      id: `urn:air:${host}:docs:site-guide`,
+      identifier: `urn:air:${host}:docs:site-guide`,
       displayName: "KeenCares site guide",
       description: "A plain-text guide to the shop: products, delivery, returns, help pages and the sitemap.",
       type: "text/plain",
       url: `${base}/llms.txt`,
       representativeQueries: ["What does KeenCares sell?", "How does delivery work in Bangladesh?", "Does KeenCares offer cash on delivery?"],
     },
+    {
+      identifier: `urn:air:${host}:server:catalogue`,
+      displayName: "KeenCares catalogue (MCP server)",
+      description: "Read-only MCP server: search the catalogue and read a product.",
+      type: "application/mcp-server-card+json",
+      url: `${base}/.well-known/mcp/server-card.json`,
+      representativeQueries: ["Search KeenCares for magnesium supplements", "What does this product cost in BDT?", "Is this product in stock?"],
+    },
     ...(api
       ? [{
-          id: `urn:air:${host}:api:store-api`,
+          identifier: `urn:air:${host}:api:store-api`,
           displayName: "KeenCares store API",
           description: "Public store API (OpenAPI): browse products and categories, read reviews, track an order, sign in a customer.",
           type: "application/vnd.oai.openapi+json",
