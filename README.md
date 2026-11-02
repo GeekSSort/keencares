@@ -54,6 +54,52 @@
 | 💾 [10. Updates, backups and restore](#backups) | 🎨 [11. Customising](#customising) | 🛠 [12. Troubleshooting](#troubleshooting) |
 | 👩‍💻 [13. For developers](#developers) | 🧭 [14. Still to build](#roadmap) | 🏷 [15. Versions](#versions) |
 
+🔗 **[All access links](#links)**: the live shop, admin, staging and the dashboards, in one place.
+
+---
+
+<a id="links"></a>
+
+## 🔗 Access links
+
+Passwords and keys are never written here. Where a login is needed, the table says where it comes from.
+
+### 🟢 Production (public, through Cloudflare)
+
+| What | Link | Login |
+|---|---|---|
+| Shop | [keencares.com](https://keencares.com) (`www.` redirects here) | customers register with an email and a password |
+| Admin | [api.keencares.com/app/login](https://api.keencares.com/app/login) (shortcut: [admin.keencares.com](https://admin.keencares.com)) | staff email and password (owner's password manager) |
+| API documentation (Swagger) | [api.keencares.com/docs](https://api.keencares.com/docs) | none |
+| API health check | [api.keencares.com/health](https://api.keencares.com/health) | none |
+| This manual | [docs.keencares.com](https://docs.keencares.com) | user `keencares`; the password is `DOCS_PASSWORD` in the server's `.env` |
+| Sitemap and robots | [sitemap.xml](https://keencares.com/sitemap.xml), [robots.txt](https://keencares.com/robots.txt) | none (search engines and AI crawlers are allowed) |
+
+### 🟡 Staging (private: Cloudflare Access login)
+
+The shop, the admin screens and the manual need a **one-time code sent by email**. Only the addresses in the Access policy get one: Cloudflare, Zero Trust, Access controls, Policies, **Owner emails**.
+
+| What | Link | Login |
+|---|---|---|
+| Shop | [staging.keencares.com](https://staging.keencares.com) | email code (Cloudflare Access) |
+| Admin | [api-staging.keencares.com/app/login](https://api-staging.keencares.com/app/login) (shortcut: [admin-staging.keencares.com](https://admin-staging.keencares.com)) | email code first, then the same staff login as production (staging is a copy of its data) |
+| API | [api-staging.keencares.com](https://api-staging.keencares.com) (everything except `/app`) | open, because the staging phone apps call it; the admin screens under `/app` need the email code |
+| Manual | [docs-staging.keencares.com](https://docs-staging.keencares.com) | email code, then the docs login |
+
+### 🛠 Where things are managed
+
+| What | Link | Notes |
+|---|---|---|
+| Code, pull requests, Actions | [github.com/GeekSSort/keencares](https://github.com/GeekSSort/keencares) | `staging` and `main` deploy on merge (section 10) |
+| Server panel (Dokploy) | `http://169.58.227.117:3000` | shared VPS; the KeenCares project has a `production` and a `staging` stack |
+| DNS, SSL, cache, bots | [dash.cloudflare.com](https://dash.cloudflare.com) | account "GeekSSort Service", site keencares.com (SSL Full strict, bots never blocked) |
+| Staging login and who may enter | [dash.cloudflare.com](https://dash.cloudflare.com), Zero Trust | Access controls, Applications, **Staging (private)**; login methods: email code |
+| Domain registrar and mail | [hostinger.com](https://www.hostinger.com) | the name servers point to Cloudflare; the mailboxes and MX records stay on Hostinger |
+
+### 🌐 How the addresses reach the server
+
+All nine names (`@`, `www`, `api`, `admin`, `docs`, `staging`, `api-staging`, `admin-staging`, `docs-staging`) are proxied through Cloudflare to the one VPS, so the server's own IP is not visible in DNS. The mail records are not proxied.
+
 ---
 
 <a id="what"></a>
@@ -634,7 +680,7 @@ The first run takes about 10 minutes. It:
 
 The live shop runs on one Contabo VPS (`13.140.141.131`) that **also hosts other apps**, so it sits behind the server's shared **Traefik** (automatic HTTPS) instead of its own Caddy. `docker-compose.traefik.yml` adds that routing on top of `docker-compose.yml` (same containers and data). The steps and the way back are in `deploy/DOMAIN.md`.
 
-**Live links**
+**Live links (old Contabo server, kept for history; current addresses are in [Access links](#links))**
 
 | What | Link | Login |
 |---|---|---|

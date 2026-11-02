@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 
 // README sections the site does not show: the solution pages cover them, in plainer words.
-const SKIP = ["what", "features", "roadmap"]
+// "links" is the un-numbered address table at the top of the README, not a guide page.
+const SKIP = ["links", "what", "features", "roadmap"]
 
 // The set-up and developer pages are the root README, one page per numbered section, so the manual
 // is written once. A section starts at `<a id="slug"></a>` followed by `## `.
