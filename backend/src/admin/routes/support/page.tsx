@@ -63,7 +63,7 @@ const SupportPage = () => {
         <div className="w-full sm:w-[260px]"><Input size="small" type="search" className="!bg-white !text-[#10201A] placeholder:!text-[#5b6b64]" placeholder="Ticket, name, phone, order" aria-label="Search tickets" value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
       </Hero>
       <div className="px-6 pb-3 max-md:px-4">
-        <div role="tablist" aria-label="Ticket status" className="grid grid-cols-4 gap-3 max-md:flex max-md:snap-x max-md:overflow-x-auto max-md:pb-1 max-md:[scrollbar-width:none]">
+        <div role="tablist" aria-label="Ticket status" className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
           {TABS.map((t) => <StatCard key={t} className="max-md:min-w-[150px] max-md:snap-start" tone={LOOK[t].tone} icon={LOOK[t].icon} label={LABEL[t]} hint={LOOK[t].hint}
             value={t === "open" ? data?.open_count ?? "–" : t === "overdue" ? data?.overdue_count ?? "–" : tab === t ? count : "–"} active={tab === t} onClick={() => { setTab(t); setPage(0) }} />)}
         </div>

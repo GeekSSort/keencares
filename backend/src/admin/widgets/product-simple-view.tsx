@@ -46,7 +46,7 @@ const ProductSimpleView = () => {
   }, [])
 
   return (
-    <div style={{ order: -1 }} className="flex items-center justify-between gap-3 rounded-lg bg-ui-bg-subtle px-4 py-2.5 shadow-borders-base">
+    <div style={{ order: -1 }} className="flex items-center justify-between gap-3 rounded-lg bg-ui-bg-subtle px-4 py-2.5 shadow-borders-base max-md:flex-col max-md:items-stretch">
       <Text size="small" className="text-ui-fg-subtle">
         {all ? "Showing every setting, including the ones this shop does not use." : "Showing what this shop uses. Channels, shipping, options and the technical cards are hidden."}
       </Text>

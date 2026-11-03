@@ -41,14 +41,6 @@ const TYPE_ICON: Record<string, string> = {
   order_complete: "✅",
 }
 
-function getBackendUrl(): string {
-  // In the admin UI, the backend is at the same origin
-  if (typeof window !== "undefined") {
-    return window.location.origin
-  }
-  return process.env.MEDUSA_BACKEND_URL || "http://localhost:9000"
-}
-
 export const ActivityMapRoute = () => {
   const [events, setEvents] = useState<LiveEvent[]>([])
   const [visitorCount, setVisitorCount] = useState(0)
@@ -59,8 +51,7 @@ export const ActivityMapRoute = () => {
   const eventSourceRef = useRef<EventSource | null>(null)
 
   useEffect(() => {
-    const backendUrl = getBackendUrl()
-    const es = new EventSource(`${backendUrl}/store/analytics`, {
+    const es = new EventSource("/admin/kc/analytics-stream", {
       withCredentials: true,
     })
     eventSourceRef.current = es

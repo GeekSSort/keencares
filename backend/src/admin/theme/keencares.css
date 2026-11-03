@@ -425,7 +425,32 @@ div:has(> div > .kc-login) > :nth-child(2) { display: none !important; }
   html.kc-shell #medusa main .kc-rows td:nth-child(2) form { justify-content: space-between; }
   html.kc-shell #medusa main .kc-rows td:nth-child(2) form button { min-width: 52px; }
   html.kc-shell #medusa main .kc-rows td:nth-child(2) form input { flex: 1; width: auto; }
+
+  /* a side drawer (Add product, Medusa's edit drawers) starts below the app top bar, so its title is not hidden under it */
+  html.kc-shell:not(.kc-cashier) [role="dialog"][class*="inset-y-2"] { top: calc(60px + env(safe-area-inset-top)) !important; bottom: 8px !important; }
+
+  /* touch targets: Medusa's small buttons, check boxes and switches are 18-28px, which is too little for a finger */
+  html.kc-shell #medusa main :is(button, a).transition-fg:not([role="checkbox"]):not([role="switch"]) { min-height: 40px; }
+  html.kc-shell #medusa main :is(button, a).transition-fg:not(:has(*:not(svg))):not(:has(span)) { min-width: 40px; }
+  html.kc-shell #medusa main :is([role="checkbox"], [role="switch"]) { position: relative; }
+  html.kc-shell #medusa main :is([role="checkbox"], [role="switch"])::after { content: ""; position: absolute; inset: -11px; }
+  html.kc-shell #medusa main a[href^="tel:"], html.kc-shell #medusa main .kc-cards td:first-child a { display: inline-block; padding-block: 8px; }
+
+  /* Medusa's own lists (Orders, Products, Customers, Inventory, Settings): each row is a card, so no column sits off-screen.
+     mobile-shell.js gives every cell its column's heading as data-label and marks empty cells. */
+  html.kc-shell #medusa main .kc-cards, html.kc-shell #medusa main .kc-cards tbody { display: block; width: 100%; }
+  html.kc-shell #medusa main .kc-cards thead { display: none; }
+  html.kc-shell #medusa main .kc-cards tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; height: auto; padding: 12px 16px; border-bottom: 1px solid rgba(16, 32, 26, .1); }
+  html.kc-shell #medusa main .kc-cards td { display: block; min-width: 0; height: auto; padding: 0 !important; border: 0; position: static !important; background: transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html.kc-shell #medusa main .kc-cards td.kc-empty { display: none; }
+  html.kc-shell #medusa main .kc-cards td:first-child { grid-column: 1 / -1; font-size: 15px; font-weight: 600; white-space: normal; }
+  html.kc-shell #medusa main .kc-cards td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 500; color: #5b6b63; }
+  html.kc-shell #medusa main .kc-cards td:first-child::before { display: none; }
+  /* the value sits in a link and a flex box that are 100% high: let them take their own height, or the label pushes the value out of the cell */
+  html.kc-shell #medusa main .kc-cards td > a, html.kc-shell #medusa main .kc-cards td > div { display: block; height: auto !important; width: 100%; }
+  html.kc-shell #medusa main .kc-cards td > a > div, html.kc-shell #medusa main .kc-cards td > div > div { height: auto !important; width: 100%; min-height: 20px; padding-inline: 0 !important; justify-content: flex-start !important; }
 }
+html.dark.kc-shell #medusa main .kc-cards td[data-label]::before { color: #a1a1aa; }
 html.dark.kc-shell #medusa main .kc-rows td[data-label]::before, html.dark.kc-shell #medusa main .kc-orders thead th:first-child::after { color: #a1a1aa; }
 
 /* product page in simple view (widgets/product-simple-view.tsx): the cards this shop does not use are hidden until "Show everything" */

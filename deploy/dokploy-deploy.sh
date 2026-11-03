@@ -28,7 +28,10 @@ ROW=$(q "select \"composeId\"||'|'||\"refreshToken\"||'|'||coalesce(\"customGitB
 IFS='|' read -r CID TOK BRANCH <<<"$ROW"
 [ -n "$CID" ] && [ -n "$TOK" ] && [ -n "$BRANCH" ] || { echo "Dokploy has no $TARGET stack ($APP) with a branch set."; exit 1; }
 
-before=$(q "select count(*) from deployment where \"composeId\"='$CID'")
+latest() { q "select \"deploymentId\" from deployment where \"composeId\"='$CID' order by \"createdAt\" desc limit 1"; }
+# Dokploy keeps only the last few deployment records per stack, so the COUNT can stay the same when a new one is added:
+# a new deployment is a different newest id, not a bigger count
+before=$(latest)
 echo "==> $TARGET: asking Dokploy to deploy branch $BRANCH${SHA:+ (commit ${SHA:0:7})}"
 # Dokploy only accepts the trigger as a push event for the branch it tracks, and only with autodeploy on
 body=$(mktemp); trap 'rm -f "$body"' EXIT
@@ -37,13 +40,13 @@ code=$(curl -s -m 30 -o "$body" -w '%{http_code}' -X POST "http://localhost:3000
   --data "{\"ref\":\"refs/heads/$BRANCH\",\"head_commit\":{\"message\":\"GitHub Actions ${SHA:0:7}\"}}")
 [ "$code" = 200 ] || { echo "Dokploy refused the deploy (HTTP $code): $(cut -c1-200 "$body")"; echo "Is Autodeploy switched on for the $TARGET stack?"; exit 1; }
 
-# the new deployment record appears a moment after the trigger
-for _ in $(seq 1 30); do
-  [ "$(q "select count(*) from deployment where \"composeId\"='$CID'")" -gt "$before" ] && break
+# the new deployment record appears a moment after the trigger (or later, when another stack is building)
+for _ in $(seq 1 60); do
+  [ "$(latest)" != "$before" ] && break
   sleep 2
 done
-DEP=$(q "select \"deploymentId\" from deployment where \"composeId\"='$CID' order by \"createdAt\" desc limit 1")
-[ "$(q "select count(*) from deployment where \"composeId\"='$CID'")" -gt "$before" ] || { echo "Dokploy did not start a deployment."; exit 1; }
+DEP=$(latest)
+[ -n "$DEP" ] && [ "$DEP" != "$before" ] || { echo "Dokploy did not start a deployment."; exit 1; }
 
 # wait for Dokploy's verdict (a build is 1 to 15 minutes); a line every 30 s keeps the ssh session alive
 status=running

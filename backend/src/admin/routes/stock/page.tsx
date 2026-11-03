@@ -332,7 +332,7 @@ const StockPage = () => {
         <Button size="small" variant="secondary" onClick={() => setAdding("")}><T en="Add product" bn="পণ্য যোগ করুন" /></Button>
       </Hero>
       <div className="px-6 pb-2 max-md:px-4">
-        <div role="tablist" aria-label={t("Show", "দেখান")} className="grid grid-cols-4 gap-3 max-md:flex max-md:snap-x max-md:overflow-x-auto max-md:pb-1 max-md:[scrollbar-width:none]">
+        <div role="tablist" aria-label={t("Show", "দেখান")} className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
           {FILTERS.map((f) => <StatCard key={f.key} className="max-md:min-w-[150px] max-md:snap-start" tone={LOOK[f.key].tone} icon={LOOK[f.key].icon} label={t(f.label, f.bn)} value={c?.[f.key] ?? "–"} hint={t(LOOK[f.key].hint, LOOK[f.key].bn)} active={filter === f.key} onClick={() => { setFilter(f.key); setPage(0) }} />)}
         </div>
         <Callout tone="blue" icon={<LightBulb />} className="mt-3 max-md:hidden">{t("Type a number and press Enter: it saves and moves to the next product. Quantity, cost price and selling price all save the same way.", "সংখ্যা লিখে Enter চাপুন: সেভ হয়ে পরের পণ্যে যাবে। স্টক, কেনা দাম ও বিক্রি দাম সবই একইভাবে সেভ হয়।")}</Callout>

@@ -214,11 +214,36 @@
     document.addEventListener("focusout", function () { root.classList.remove("kc-typing") });
   }
 
+  // A table of rows (Medusa's Orders, Products, Customers, Inventory and Settings lists, and any list built the same way) reads
+  // as a list of cards on a phone: every cell gets its column's heading as data-label, and the phone CSS (.kc-cards) does the
+  // rest. Tables that already have their own phone layout (kc-rows, kc-orders) and tables with fewer than 3 columns are left alone.
+  function cardTables() {
+    document.querySelectorAll("#medusa main table").forEach(function (t) {
+      if (t.classList.contains("kc-rows") || t.classList.contains("kc-orders") || t.closest("[data-kc-nocards]")) return;
+      if (!t.dataset.kcHeads) {
+        var heads = [].map.call(t.querySelectorAll("thead th"), function (th) { return th.textContent.replace(/\s+/g, " ").trim() });
+        if (heads.length < 3) { t.dataset.kcHeads = "[]"; return }
+        t.dataset.kcHeads = JSON.stringify(heads); t.classList.add("kc-cards");
+      }
+      var hs = JSON.parse(t.dataset.kcHeads);
+      if (!hs.length) return;
+      t.querySelectorAll("tbody tr").forEach(function (tr) {
+        if (tr.dataset.kcL) return;
+        tr.dataset.kcL = "1";
+        [].forEach.call(tr.children, function (td, i) {
+          if (hs[i]) td.setAttribute("data-label", hs[i]);
+          if (!td.textContent.trim() && !td.querySelector("img, button, input, svg, [role=checkbox]")) td.classList.add("kc-empty");
+        });
+      });
+    });
+  }
+
   function tick() {
     var p = location.pathname;
     var show = !AUTH.test(p);
     root.classList.toggle("kc-shell", show);
     if (!show) return;
+    cardTables();
     var b = bn();
     updateBar(p, b);
     var key = p + "|" + b;
