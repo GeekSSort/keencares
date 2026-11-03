@@ -38,31 +38,15 @@ class AnalyticsModuleService extends MedusaService({
     await this.createAnalyticsEvents(enriched)
   }
 
+  /**
+   * The visitor's country comes from Cloudflare's cf-ipcountry header, which is free and sent with every request. No IP address
+   * is sent to a third party and none is stored: the event keeps the country code only (no city and no map point).
+   */
   async enrichWithGeoIP(event: AnalyticsEventInput, headers: HeaderBag): Promise<AnalyticsEventInput> {
     if (event.country_code) return event
-
-    // behind Cloudflare the visitor is in cf-connecting-ip (x-forwarded-for then names a Cloudflare edge) and the country is free in cf-ipcountry
     const cc = header(headers, "cf-ipcountry")
-    if (cc && /^[A-Za-z]{2}$/.test(cc) && !["XX", "T1"].includes(cc.toUpperCase())) event = { ...event, country_code: cc.toLowerCase() }
-
-    const ip = header(headers, "cf-connecting-ip") || header(headers, "x-forwarded-for")?.split(",")[0]?.trim() || header(headers, "x-real-ip")
-    if (!ip || ip.startsWith("127.") || ip.startsWith("192.168.") || ip.startsWith("10.")) {
-      return event
-    }
-
-    try {
-      const res = await fetch(`https://ipapi.co/${ip}/json/`, { signal: AbortSignal.timeout(2000) })
-      const geo = await res.json()
-      return {
-        ...event,
-        country_code: geo.country_code?.toLowerCase() ?? event.country_code,
-        city: geo.city,
-        lat: geo.latitude,
-        lng: geo.longitude,
-      }
-    } catch {
-      return event
-    }
+    if (cc && /^[A-Za-z]{2}$/.test(cc) && !["XX", "T1"].includes(cc.toUpperCase())) return { ...event, country_code: cc.toLowerCase() }
+    return event
   }
 
   async getLiveEvents(since: Date): Promise<LiveEvent[]> {
