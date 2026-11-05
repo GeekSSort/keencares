@@ -155,7 +155,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
   ]
 
   // Promotional banners (Admin > Banners) can go after any section. There is deliberately no slot above the hero.
-  const slot = (name: string) => <PromoBanners banners={banners.filter((b) => b.placement === name)} />
+  const slot = (name: string, priority = false) => <PromoBanners banners={banners.filter((b) => b.placement === name)} priority={priority} />
   // the other layouts: a thin strip, and headed grids of tiles (placements `app` and `pill` are for the phone app and the menu, never the page body)
   const only = (name: string) => banners.filter((b) => b.placement === name)
 
@@ -168,7 +168,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
         categories={perCategory}
         bundles={bundles}
       />
-      {slot("after_hero")}
+      {slot("after_hero", true)}
       <PromoBanners banners={only("strip")} layout="strip" />
       <PromoBanners banners={only("deals").slice(0, 4)} layout="grid" cols={4} scroll title={t("Deals you cannot miss", "এই অফারগুলো মিস করবেন না")} />
       {winter.length >= MIN_TAB && <WinterShelf products={winter} />}
