@@ -1,7 +1,9 @@
 import { PromoBanner } from "@lib/data/kc"
 import { getT } from "@lib/i18n/server"
+import { canOptimise } from "@lib/util/banner-image"
 import Carousel from "@modules/common/components/carousel"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import Image, { getImageProps } from "next/image"
 
 const COLS = { 2: "small:grid-cols-2", 3: "small:grid-cols-3", 4: "small:grid-cols-4", 6: "small:grid-cols-6" } as const
 
@@ -13,6 +15,8 @@ const COLS = { 2: "small:grid-cols-2", 3: "small:grid-cols-3", 4: "small:grid-co
  * - `grid`: a headed grid of equal tiles (`cols` across on a computer, `phone` across on a phone; `scroll` makes it a swipeable row on
  *   a phone). Tiles are `square` or `poster` (1200x520) and are cropped to fit.
  * Renders nothing when no banner is live for this spot.
+ * Pictures on an allowed host go through /_next/image (resized, WebP / AVIF, cached at Cloudflare for 30 days); a picture from any
+ * other address is shown as it is (see lib/util/banner-image.ts).
  */
 export default async function PromoBanners({
   banners,
@@ -50,8 +54,7 @@ export default async function PromoBanners({
             {wrap(
               b,
               "block overflow-hidden rounded-2xl small:rounded-[28px]",
-              // eslint-disable-next-line @next/next/no-img-element -- uploaded to any host
-              <img src={b.image} alt={b.title} loading="lazy" draggable={false} className="h-auto w-full" />
+              <WideImage src={b.image} alt={b.title} w={1600} h={160} />
             )}
           </div>
         ))}
@@ -60,7 +63,9 @@ export default async function PromoBanners({
   }
 
   if (layout === "grid") {
-    const frame = `block overflow-hidden rounded-2xl border-2 border-blk-ink bg-blk-paper small:rounded-[28px] ${tile === "square" ? "aspect-square" : "aspect-[1200/520]"}`
+    // what the browser should download: the tile's width on a computer (one column of `cols`), on a phone a swipe-row tile or half the screen
+    const tileSizes = `(min-width: 1024px) ${Math.round(100 / cols)}vw, ${scroll ? (tile === "poster" ? "82vw" : "44vw") : phone === 1 ? "100vw" : "50vw"}`
+    const frame = `relative block overflow-hidden rounded-2xl border-2 border-blk-ink bg-blk-paper small:rounded-[28px] ${tile === "square" ? "aspect-square" : "aspect-[1200/520]"}`
     return (
       <section aria-label={title || offers} className="content-container py-5 small:py-8">
         {title && <h2 className="kc-shout mb-4 text-[32px] leading-none small:mb-6 small:text-[44px]">{title}</h2>}
@@ -76,8 +81,12 @@ export default async function PromoBanners({
               {wrap(
                 b,
                 frame,
-                // eslint-disable-next-line @next/next/no-img-element -- uploaded to any host
-                <img src={b.image} alt={b.title} loading="lazy" draggable={false} className="h-full w-full object-cover" />
+                canOptimise(b.image) ? (
+                  <Image src={b.image} alt={b.title} fill sizes={tileSizes} draggable={false} className="object-cover" />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element -- an address next/image is not set up for
+                  <img src={b.image} alt={b.title} loading="lazy" draggable={false} className="h-full w-full object-cover" />
+                )
               )}
               {/* a visible label, so it is clear where the tile leads (Baymard) */}
               <span className="mt-2 block truncate text-[14px] font-bold small:text-[16px]">{b.title}</span>
@@ -90,17 +99,7 @@ export default async function PromoBanners({
 
   const frame = "block overflow-hidden rounded-2xl border-2 border-blk-ink bg-blk-paper small:rounded-[28px]"
   const picture = (b: PromoBanner) => (
-    <picture>
-      {b.image_mobile && <source media="(max-width: 1023px)" srcSet={b.image_mobile} />}
-      {/* eslint-disable-next-line @next/next/no-img-element -- art-directed <picture>, uploaded to any host */}
-      <img
-        src={b.image}
-        alt={b.title}
-        loading="lazy"
-        draggable={false}
-        className="h-auto w-full [aspect-ratio:auto_4/1]"
-      />
-    </picture>
+    <WideImage src={b.image} alt={b.title} w={1600} h={400} phoneSrc={b.image_mobile} />
   )
   return (
     <section aria-label={offers} className="content-container py-3 small:py-5">
@@ -114,5 +113,34 @@ export default async function PromoBanners({
         </Carousel>
       )}
     </section>
+  )
+}
+
+/**
+ * A picture shown whole at its own shape (never cropped): the wide poster, the thin strip. `phoneSrc` is the optional separate picture
+ * for screens under 1024px. The 4:1 (or 10:1) width and height only reserve the space before it loads; the picture keeps its own shape.
+ */
+function WideImage({ src, alt, w, h, phoneSrc }: { src: string; alt: string; w: number; h: number; phoneSrc?: string | null }) {
+  const common = { alt, sizes: "(min-width: 1440px) 1392px, 100vw", quality: 75 }
+  if (!canOptimise(src)) {
+    return (
+      <picture>
+        {phoneSrc && <source media="(max-width: 1023px)" srcSet={phoneSrc} />}
+        {/* eslint-disable-next-line @next/next/no-img-element -- an address next/image is not set up for */}
+        <img src={src} alt={alt} loading="lazy" draggable={false} className="h-auto w-full" style={{ aspectRatio: `auto ${w} / ${h}` }} />
+      </picture>
+    )
+  }
+  const {
+    props: { srcSet, ...img },
+  } = getImageProps({ ...common, src, width: w, height: h })
+  const phone = phoneSrc && canOptimise(phoneSrc) ? getImageProps({ ...common, src: phoneSrc, width: 800, height: 400 }).props.srcSet : null
+  return (
+    <picture>
+      {phone && <source media="(max-width: 1023px)" srcSet={phone} sizes={common.sizes} />}
+      {phoneSrc && !phone && <source media="(max-width: 1023px)" srcSet={phoneSrc} />}
+      {/* eslint-disable-next-line @next/next/no-img-element -- the props come from getImageProps, so the picture is resized by /_next/image */}
+      <img {...img} srcSet={srcSet} alt={alt} loading="lazy" draggable={false} className="h-auto w-full" />
+    </picture>
   )
 }
