@@ -90,8 +90,8 @@ module.exports = {
         "3xl": "2rem",
       },
       fontFamily: {
-        sans: ['"Hind Siliguri"', "system-ui", "sans-serif"],
-        display: ['"Anek Bangla Variable"', '"Hind Siliguri"', "system-ui", "sans-serif"],
+        sans: ['"Hind Siliguri"', '"Hind Siliguri Fallback"', "system-ui", "sans-serif"],
+        display: ['"Anek Bangla Variable"', '"Anek Bangla Fallback"', '"Hind Siliguri"', '"Hind Siliguri Fallback"', "system-ui", "sans-serif"],
       },
       keyframes: {
         // KeenCares motion
