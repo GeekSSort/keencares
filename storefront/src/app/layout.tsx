@@ -7,9 +7,9 @@ import { THEME_SCRIPT } from "@modules/layout/components/theme/theme-script"
 import { LangProvider } from "@lib/i18n/client"
 import { getLang, getT } from "@lib/i18n/server"
 // Self-hosted fonts (no Google request): Anek Bangla for the big headlines
-// (Bangla + Latin, variable width), Hind Siliguri for body text.
+// (Bangla + Latin, variable width), Hind Siliguri for body text. Weight 500 is not shipped: font-medium
+// (about 27 places) falls back to 400, which saves about 85 KB on a page that shows Bangla.
 import "@fontsource/hind-siliguri/400.css"
-import "@fontsource/hind-siliguri/500.css"
 import "@fontsource/hind-siliguri/600.css"
 import "@fontsource/hind-siliguri/700.css"
 import "../styles/globals.css"
@@ -49,6 +49,8 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
     // suppressHydrationWarning: THEME_SCRIPT may add class="dark" before React hydrates
     <html lang={lang} data-mode="light" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
+        {/* the headline font's Latin file is used on every page; finding it late made the headlines jump when it arrived */}
+        <link rel="preload" href="/fonts/anek-bangla-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="font-sans text-blk-ink bg-white antialiased" suppressHydrationWarning>
