@@ -349,3 +349,10 @@ Without keys, SMS and e-mail are **logged**, not sent. Look for `[sms:dev]`, `[e
 ## Still to build (as of Oct 2026)
 - **Cart recovery link:** the abandoned-cart SMS links to `/cart`, which only shows the bag on the device that made it.
 - **bKash / SSLCommerz and courier booking** have never run with real keys.
+
+<!-- team-rules:start -->
+## Team rules (GeekSSort)
+Before any git, branch, commit, pull request, issue or project board action, read and follow:
+- @GIT_RULES.md
+- @TEAM_BOARD.md
+<!-- team-rules:end -->
