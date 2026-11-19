@@ -42,6 +42,17 @@
   descent-override: 52%;
   line-gap-override: 0%;
 }
+/* Asap Condensed (home page and footer headings): Arial Bold scaled to its width and line metrics, measured in Chromium against
+   the shipped woff2 (700 and 800 measure the same) */
+@font-face {
+  font-family: 'Asap Condensed Fallback';
+  font-weight: 700 900;
+  src: local('Arial Bold'), local('Helvetica Neue Bold'), local('Roboto Bold');
+  size-adjust: 74.8%;
+  ascent-override: 124.3%;
+  descent-override: 28.1%;
+  line-gap-override: 0%;
+}
 @font-face {
   font-family: 'Anek Bangla Fallback';
   font-weight: 600 900;
@@ -200,6 +211,16 @@ html {
   line-height: 0.88;
   letter-spacing: -0.035em;
   word-spacing: 0.16em;
+}
+/* Home page / footer headings (Figma "KeenCares — Home"): Asap Condensed, Bangla falls back to Anek Bangla */
+.kc-head {
+  font-family: "Asap Condensed", "Asap Condensed Fallback", "Anek Bangla Variable", "Anek Bangla Fallback", "Hind Siliguri", system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.kc-head:lang(bn) {
+  font-stretch: 90%;
+  line-height: 1.12;
 }
 /* Bangla needs room for vowel signs above the line and a little less squeeze */
 .kc-shout:lang(bn),

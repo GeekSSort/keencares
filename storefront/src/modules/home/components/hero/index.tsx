@@ -1,10 +1,15 @@
 import { Bundle } from "@lib/data/bundles"
+import { getT } from "@lib/i18n/server"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import MobileHero from "./mobile-hero"
 import { themeFor } from "@lib/util/category-theme"
-import HeroStage, { BundleTileData, CatSlide, DealTileData, HeroProduct } from "./hero-stage"
+import { BundleTileData, CatSlide, DealTileData, HeroProduct } from "./hero-stage"
+import HomeHero, { HeroSlide } from "./home-hero"
+
+/** the banner colour of a slide (Figma: Baby & Mom Care is #DCEFF8); other categories use their pale tint */
+const HERO_BG: Record<string, string> = { "baby-mom": "#DCEFF8", brand: "#E3F4E8" }
 
 /** The product with the biggest discount right now (single-variant products can be added straight from the tile). */
 function pickDeal(products: HttpTypes.StoreProduct[]): DealTileData | null {
@@ -20,6 +25,7 @@ function pickDeal(products: HttpTypes.StoreProduct[]): DealTileData | null {
     const inStock = p.variants?.some((v: any) => !v.manage_inventory || v.allow_backorder || (v.inventory_quantity ?? 0) > 0)
     if (!inStock || (best && off <= best.percent)) continue
     best = {
+      id: p.id,
       handle: p.handle,
       title: p.title,
       brand: p.collection?.title || null,
@@ -79,7 +85,7 @@ export function pickHero(pool: HttpTypes.StoreProduct[], lead = 0) {
   return { deal, featured }
 }
 
-export default function Hero({
+export default async function Hero({
   pool,
   lead = 0,
   categories,
@@ -92,9 +98,10 @@ export default function Hero({
   categories: { handle: string; name: string; description?: string | null; products: HttpTypes.StoreProduct[] }[]
   bundles: Bundle[]
 }) {
+  const t = await getT()
   const { deal, featured } = pickHero(pool, lead)
   const bun = pickBundle(bundles)
-  // every category that has photos gets a banner; the desktop stage shows the first four
+  // every category that has photos gets a banner; the desktop hero shows the first four
   const allCats: CatSlide[] = categories
     .filter((c) => c.handle !== "sexual-wellness" && c.products.filter((p) => p.thumbnail).length >= 2)
     .map((c) => ({
@@ -105,6 +112,61 @@ export default function Hero({
       products: c.products.filter((p) => p.thumbnail).slice(0, 3).map(heroProduct),
     }))
   const cats = allCats.filter((c) => c.handle !== "supplements" && c.products.length >= 3).slice(0, 4)
+
+  // the biggest discount in a category, for the pill above its headline
+  const bestOff = (handle: string) =>
+    Math.max(
+      0,
+      ...(categories.find((c) => c.handle === handle)?.products ?? []).map((p) => {
+        const price = getProductPrice({ product: p }).cheapestPrice
+        return price?.price_type === "sale" ? Math.round(Number(price.percentage_diff) || 0) : 0
+      })
+    )
+  // the desktop hero (Figma frame "Hero"): the Figma slide first (Baby & Mom Care, its own artwork), then the slides the shop already
+  // had (its own slide and one per category, with their product photos), sliding on by themselves
+  const babyMom = categories.find((c) => c.handle === "baby-mom")
+  const slides: HeroSlide[] = [
+    ...(babyMom
+      ? [
+          {
+            key: "baby-mom-figma",
+            kicker: t("New season · Up to 30% off", "নতুন সিজন · 30% পর্যন্ত ছাড়"),
+            lines: [t("Baby &", "বেবি &"), t("Mom Care", "মম কেয়ার")],
+            sub: t("Gentle care for mothers and little ones.", "মা ও ছোট্ট সোনামণিদের জন্য কোমল যত্ন।"),
+            href: "/categories/baby-mom",
+            cta: t(`Shop ${babyMom.name}`, `${babyMom.name} কিনুন`),
+            bg: HERO_BG["baby-mom"],
+            images: [],
+            image: "/home/hero-baby-mom.png",
+          },
+        ]
+      : []),
+    {
+      key: "brand",
+      kicker: t("100% original · Cash on delivery", "100% অরিজিনাল · ক্যাশ অন ডেলিভারি"),
+      lines: t(["Right product,", "right care"], ["সঠিক পণ্য,", "সঠিক যত্ন"]),
+      sub: t("Original supplements, health care and beauty from the USA, UK and Korea.", "আমেরিকা, ইংল্যান্ড ও কোরিয়ার অরিজিনাল সাপ্লিমেন্ট, হেলথকেয়ার ও বিউটি পণ্য।"),
+      href: "#best-sellers",
+      cta: t("Shop best sellers", "বেস্ট সেলার কিনুন"),
+      bg: HERO_BG.brand,
+      images: featured.map((p) => p.thumbnail),
+    },
+    ...cats.filter((c) => c.handle !== "baby-mom").map((c) => {
+      const parts = c.name.split(" & ")
+      const off = bestOff(c.handle)
+      return {
+        key: c.handle,
+        kicker: off > 0 ? t(`New season · Up to ${off}% off`, `নতুন সিজন · ${off}% পর্যন্ত ছাড়`) : t("Original products · Cash on delivery", "আসল পণ্য · ক্যাশ অন ডেলিভারি"),
+        lines: parts.length > 1 ? [parts[0] + " &", parts[1]] : [c.name],
+        sub: c.description || "",
+        href: `/categories/${c.handle}`,
+        cta: t(`Shop ${c.name}`, `${c.name} কিনুন`),
+        bg: HERO_BG[c.handle] || themeFor(c.handle).tint,
+        images: c.products.map((p) => p.thumbnail),
+      }
+    }),
+  ].filter((x) => x.image || x.images.length > 0)
+
   return (
     <>
       <MobileHero
@@ -118,7 +180,7 @@ export default function Hero({
         })}
       />
       <div className="hidden small:block">
-        <HeroStage featured={featured} cats={cats} deal={deal} bundle={bun} />
+        <HomeHero slides={slides} />
       </div>
     </>
   )

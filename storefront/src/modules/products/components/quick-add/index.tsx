@@ -9,7 +9,11 @@ import { useState, useTransition } from "react"
 
 // Adds a single-variant product straight from a product card, with the product
 // photo flying into the cart icon.
-export default function QuickAdd({ variantId, title }: { variantId: string; title: string }) {
+const LOOK =
+  "kc-light inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-blk-ink px-0 text-[14px] xsmall:px-4 font-bold text-white small:shadow-[3px_3px_0_rgba(16,32,26,0.25)] transition-all duration-300 hover:bg-blk-green disabled:opacity-80"
+
+/** `className` replaces the button's look (the home page's cards use the Figma one); behaviour is the same. */
+export default function QuickAdd({ variantId, title, className = LOOK, iconSize = 16 }: { variantId: string; title: string; className?: string; iconSize?: number }) {
   const { countryCode } = useParams() as { countryCode: string }
   const [pending, startTransition] = useTransition()
   const [done, setDone] = useState(false)
@@ -35,16 +39,16 @@ export default function QuickAdd({ variantId, title }: { variantId: string; titl
       onClick={onClick}
       disabled={pending}
       aria-label={t(`Add ${title} to cart`, `${title} ব্যাগে যোগ করুন`)}
-      className="kc-light inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full bg-blk-ink px-0 text-[14px] xsmall:px-4 font-bold text-white small:shadow-[3px_3px_0_rgba(16,32,26,0.25)] transition-all duration-300 hover:bg-blk-green disabled:opacity-80"
+      className={className}
     >
       {pending ? (
         <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
       ) : done ? (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
+        <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
           <path d="m5 12 5 5 9-10" />
         </svg>
       ) : (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
+        <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
           <path d="M12 5v14M5 12h14" />
         </svg>
       )}

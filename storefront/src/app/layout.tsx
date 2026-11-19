@@ -12,6 +12,9 @@ import { getLang, getT } from "@lib/i18n/server"
 import "@fontsource/hind-siliguri/400.css"
 import "@fontsource/hind-siliguri/600.css"
 import "@fontsource/hind-siliguri/700.css"
+// Asap Condensed: the home page and footer headings (Figma "KeenCares — Home"); Bangla falls back to Anek Bangla
+import "@fontsource/asap-condensed/700.css"
+import "@fontsource/asap-condensed/800.css"
 import "../styles/globals.css"
 
 export const metadata: Metadata = {
