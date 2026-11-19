@@ -22,6 +22,47 @@
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
+/* Stand-in fonts shown until the real ones arrive. Each is Arial scaled to the real font's width and line height (measured from the
+   font files), so the headline and body text do not jump when the real font replaces it (CLS). */
+@font-face {
+  font-family: 'Hind Siliguri Fallback';
+  font-weight: 400 600;
+  src: local('Arial'), local('Helvetica Neue'), local('Roboto');
+  size-adjust: 98.9%;
+  ascent-override: 112.8%;
+  descent-override: 50.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Hind Siliguri Fallback';
+  font-weight: 700 900;
+  src: local('Arial Bold'), local('Helvetica Neue Bold'), local('Roboto Bold');
+  size-adjust: 96.3%;
+  ascent-override: 115.9%;
+  descent-override: 52%;
+  line-gap-override: 0%;
+}
+/* Asap Condensed (home page and footer headings): Arial Bold scaled to its width and line metrics, measured in Chromium against
+   the shipped woff2 (700 and 800 measure the same) */
+@font-face {
+  font-family: 'Asap Condensed Fallback';
+  font-weight: 700 900;
+  src: local('Arial Bold'), local('Helvetica Neue Bold'), local('Roboto Bold');
+  size-adjust: 74.8%;
+  ascent-override: 124.3%;
+  descent-override: 28.1%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Anek Bangla Fallback';
+  font-weight: 600 900;
+  src: local('Arial Bold'), local('Helvetica Neue Bold'), local('Roboto Bold');
+  size-adjust: 76.3%;
+  ascent-override: 163.9%;
+  descent-override: 80.8%;
+  line-gap-override: 0%;
+}
+
 
 @layer utilities {
   /* Chrome, Safari and Opera */
@@ -164,12 +205,22 @@ html {
 }
 /* Tall, tight headline style for the colour-block sections */
 .kc-shout {
-  font-family: "Anek Bangla Variable", "Hind Siliguri", system-ui, sans-serif;
+  font-family: "Anek Bangla Variable", "Anek Bangla Fallback", "Hind Siliguri", "Hind Siliguri Fallback", system-ui, sans-serif;
   font-weight: 800;
   font-stretch: 80%;
   line-height: 0.88;
   letter-spacing: -0.035em;
   word-spacing: 0.16em;
+}
+/* Home page / footer headings (Figma "KeenCares — Home"): Asap Condensed, Bangla falls back to Anek Bangla */
+.kc-head {
+  font-family: "Asap Condensed", "Asap Condensed Fallback", "Anek Bangla Variable", "Anek Bangla Fallback", "Hind Siliguri", system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.kc-head:lang(bn) {
+  font-stretch: 90%;
+  line-height: 1.12;
 }
 /* Bangla needs room for vowel signs above the line and a little less squeeze */
 .kc-shout:lang(bn),

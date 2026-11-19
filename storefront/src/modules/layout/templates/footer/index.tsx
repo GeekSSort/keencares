@@ -43,9 +43,10 @@ export default async function Footer() {
   const lastOfRest = contact.indexOf(rest[rest.length - 1])
 
   return (
-    <footer className="overflow-hidden border-t-2 border-blk-ink bg-white text-blk-ink small:flex small:min-h-[calc(100dvh-var(--kc-head))] small:flex-col small:justify-between">
+    // Figma "KeenCares — Home", frame Footer: contact cards, brand / shop / help / company columns, payments and delivery, the wordmark
+    <footer className="overflow-hidden border-t border-blk-ink bg-white text-blk-ink">
       {/* contact cards */}
-      <div className="content-container w-full pt-8 small:pt-[clamp(20px,4vh,64px)]">
+      <div className="content-container w-full pt-8 small:pt-[26px]">
         <ul className={`grid grid-cols-2 gap-2.5 small:gap-3 ${contact.length === 4 ? "medium:grid-cols-4" : "medium:grid-cols-3"}`}>
           {contact.map((c, i) => (
             // phones: the long e-mail address gets its own full-width row; the rest pair up (an odd one out spans both columns)
@@ -70,10 +71,10 @@ export default async function Footer() {
         </ul>
       </div>
 
-      <div className="content-container grid w-full grid-cols-1 gap-7 pt-8 small:grid-cols-12 small:gap-10 small:pt-[clamp(20px,4vh,64px)]">
+      <div className="content-container grid w-full grid-cols-1 gap-7 pt-8 small:grid-cols-12 small:gap-10 small:pt-6">
         <div className="text-center small:col-span-4 small:text-left">
-          <p className="kc-shout text-balance text-[36px] text-blk-green small:text-[clamp(40px,6vh,60px)]">{tr("Right product, right care", "সঠিক পণ্য, সঠিক যত্ন")}</p>
-          <p className="mx-auto mt-3 max-w-sm text-[16px] small:mx-0 small:mt-4 small:text-[16px] font-medium leading-relaxed">
+          <p className="kc-head text-balance text-[36px] leading-[1] tracking-[-0.2px] text-blk-green small:text-[44px] small:leading-[48px]">{tr("Right product, right care", "সঠিক পণ্য, সঠিক যত্ন")}</p>
+          <p className="mx-auto mt-3 max-w-sm text-[16px] small:mx-0 small:mt-4 small:max-w-[427px] small:text-[16px] font-medium leading-[26px]">
             {tr(
               "Original supplements, health care, beauty and baby care - imported, checked and delivered across Bangladesh with cash on delivery.",
               "অরিজিনাল সাপ্লিমেন্ট, হেলথকেয়ার, বিউটি ও বেবি কেয়ার পণ্য - ইমপোর্ট করা, যাচাই করা, সারা দেশে ক্যাশ অন ডেলিভারিতে।"
@@ -130,7 +131,8 @@ export default async function Footer() {
       </div>
 
       {/* payments + delivery */}
-      <div className="content-container mt-8 flex w-full flex-col gap-6 border-t border-blk-ink/15 pt-6 small:mt-[clamp(16px,3vh,32px)] small:pt-[clamp(12px,2vh,24px)] medium:flex-row medium:items-center medium:justify-between">
+      <div className="mt-8 border-t border-blk-ink/15 small:mt-[18px]">
+      <div className="content-container flex w-full flex-col gap-6 pt-6 small:pt-4 medium:flex-row medium:items-center medium:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 basis-full text-[14px] font-bold uppercase tracking-wide medium:basis-auto">{tr("We accept", "পেমেন্ট")}</span>
           <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border-2 border-blk-ink bg-blk-lime px-2 small:h-11 small:px-3 text-[12px] font-black text-blk-ink">
@@ -169,14 +171,19 @@ export default async function Footer() {
         </div>
       </div>
 
+      </div>
+
       {/* giant wordmark */}
-      <p aria-hidden lang="en" className="kc-shout mt-6 select-none whitespace-nowrap text-center text-[22vw] leading-[0.78] small:mt-[clamp(8px,2vh,40px)] small:text-[min(22vw,17vh)] text-blk-green">
+      <p aria-hidden lang="en" className="kc-head mt-6 select-none whitespace-nowrap text-center text-[22vw] leading-[0.88] tracking-[-0.8px] text-blk-green small:mt-4 small:text-[min(13vw,153px)] small:leading-[135px]">
         keencares
       </p>
-      <div className="border-t border-blk-ink/15">
-        <div className="content-container flex flex-col items-center gap-2 py-5 text-center text-[14px] small:py-[clamp(10px,1.6vh,20px)] medium:flex-row medium:justify-between medium:text-left">
+      <div className="mt-4 border-t border-blk-ink/15 small:mt-0">
+        <div className="content-container flex flex-col items-center gap-2 py-5 text-center text-[14px] medium:grid medium:grid-cols-[1fr_auto_1fr] medium:text-left">
           <span>© {new Date().getFullYear()} KeenCares. {tr("All rights reserved.", "সর্বস্বত্ব সংরক্ষিত।")}{licences.length ? ` · ${licences.join(" · ")}` : ""}</span>
-          <span className="flex flex-wrap justify-center gap-x-4 gap-y-1">
+          <a href="https://geekssort.com" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">
+            {tr("Developed by geekssort.com", "ডেভেলপ করেছে geekssort.com")}
+          </a>
+          <span className="flex flex-wrap justify-center gap-x-4 gap-y-1 medium:justify-end">
             <LocalizedClientLink href="/privacy" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">{tr("Privacy", "প্রাইভেসি")}</LocalizedClientLink>
             <LocalizedClientLink href="/terms" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">{tr("Terms", "শর্তাবলি")}</LocalizedClientLink>
             <LocalizedClientLink href="/returns" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">{tr("Returns", "রিটার্ন")}</LocalizedClientLink>

@@ -60,6 +60,9 @@ const nextConfig = {
   images: {
     // Next 16 only allows quality 75 by default; the starter's thumbnails use 50
     qualities: [50, 75],
+    // widths a picture may be resized to: a phone (393 wide at 2.75x is about 1080, an iPhone at 3x about 1170), a laptop and a wide screen.
+    // Next's default list has 8 (up to 3840), and every picture's srcset repeated all of them: about 260 KB of the 1.1 MB home page.
+    deviceSizes: [640, 828, 1080, 1200, 1440],
     // product photos have a new file name whenever they change, so a resized copy can be kept for a month
     minimumCacheTTL: 60 * 60 * 24 * 30,
     // Next 16 blocks optimising images from private IPs. Allow it in local
