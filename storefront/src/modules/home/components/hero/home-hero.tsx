@@ -101,7 +101,7 @@ export default function HomeHero({ figma, live }: { figma: FigmaSlide | null; li
           <>
             {/* words */}
             <div key={s.key} className="relative z-10 flex max-w-[52%] flex-col items-start gap-6" aria-live="polite">
-              <span className={`inline-flex rounded-full bg-white px-3.5 py-1 text-[14px] font-semibold leading-5 ${anim}`}>{s.kicker}</span>
+              {s.kicker && <span className={`inline-flex rounded-full bg-white px-3.5 py-1 text-[14px] font-semibold leading-5 ${anim}`}>{s.kicker}</span>}
               {/* not an <h1>: the phone hero carries the page's one <h1>; this is the same title for wide screens */}
               <p role="heading" aria-level={1} className={`kc-head text-[clamp(64px,7.2vw,104px)] leading-[0.923] tracking-[-0.5px] text-[#0f3a22] ${anim}`}>
                 {s.lines.map((line, n) => (
