@@ -6,12 +6,10 @@ import { HttpTypes } from "@medusajs/types"
 import MobileHero from "./mobile-hero"
 import { themeFor } from "@lib/util/category-theme"
 import { BundleTileData, CatSlide, DealTileData, HeroProduct } from "./hero-stage"
-import HomeHero, { FigmaSlide, LiveSlide } from "./home-hero"
+import HomeHero, { FigmaSlide } from "./home-hero"
 
 /** the banner colour of a slide (Figma: Baby & Mom Care is #DCEFF8); other categories use their pale tint */
 const HERO_BG: Record<string, string> = { "baby-mom": "#DCEFF8" }
-/** the shop's own slide, as it has always been: brand green with lime */
-const BRAND = { bg: "#00873F", fg: "#FFFFFF", accent: "#BDEB3B" }
 
 /** The product with the biggest discount right now (single-variant products can be added straight from the tile). */
 function pickDeal(products: HttpTypes.StoreProduct[]): DealTileData | null {
@@ -113,49 +111,20 @@ export default async function Hero({
       theme: themeFor(c.handle),
       products: c.products.filter((p) => p.thumbnail).slice(0, 3).map(heroProduct),
     }))
-  const cats = allCats.filter((c) => c.handle !== "supplements" && c.products.length >= 3).slice(0, 4)
 
-  // the desktop hero: the Figma frame "Hero" as the first slide (Baby & Mom Care, its own artwork), then the slides the shop
-  // already had, drawn exactly as before (its own green slide with a product to buy, then one per category)
+  // the desktop hero: only the Figma frame "Hero" (Baby & Mom Care, its own artwork) for now. HomeHero can still show the shop's
+  // own slides after it (`live`), drawn as they always were; pass them again to bring them back.
   const babyMom = categories.find((c) => c.handle === "baby-mom")
-  const figma: FigmaSlide | null = babyMom
-    ? {
-        key: "baby-mom-figma",
-        kicker: t("New season · Up to 30% off", "নতুন সিজন · 30% পর্যন্ত ছাড়"),
-        lines: [t("Baby &", "বেবি &"), t("Mom Care", "মম কেয়ার")],
-        sub: t("Gentle care for mothers and little ones.", "মা ও ছোট্ট সোনামণিদের জন্য কোমল যত্ন।"),
-        href: "/categories/baby-mom",
-        cta: t(`Shop ${babyMom.name}`, `${babyMom.name} কিনুন`),
-        bg: HERO_BG["baby-mom"],
-        image: "/home/hero-baby-mom.png",
-      }
-    : null
-  const live: LiveSlide[] = [
-    {
-      key: "brand",
-      label: "KeenCares",
-      theme: BRAND,
-      lines: t(["Right product,", "right care"], ["সঠিক পণ্য,", "সঠিক যত্ন"]),
-      sub: t("Original supplements, health care and beauty from the USA, UK and Korea.", "আমেরিকা, ইংল্যান্ড ও কোরিয়ার অরিজিনাল সাপ্লিমেন্ট, হেলথকেয়ার ও বিউটি পণ্য।"),
-      href: "#best-sellers",
-      cta: t("Shop best sellers", "বেস্ট সেলার কিনুন"),
-      buy: featured.find((p) => p.variantId),
-      products: featured,
-    },
-    ...cats.map((c) => {
-      const parts = c.name.split(" & ")
-      return {
-        key: c.handle,
-        label: c.name,
-        theme: c.theme,
-        lines: parts.length > 1 ? [parts[0] + " &", parts[1]] : [c.name],
-        sub: c.description || "",
-        href: `/categories/${c.handle}`,
-        cta: t(`Shop ${c.name}`, `${c.name} কিনুন`),
-        products: c.products,
-      }
-    }),
-  ].filter((x) => x.products.length > 0)
+  const figma: FigmaSlide = {
+    key: "baby-mom-figma",
+    kicker: t("New season · Up to 30% off", "নতুন সিজন · 30% পর্যন্ত ছাড়"),
+    lines: [t("Baby &", "বেবি &"), t("Mom Care", "মম কেয়ার")],
+    sub: t("Gentle care for mothers and little ones.", "মা ও ছোট্ট সোনামণিদের জন্য কোমল যত্ন।"),
+    href: "/categories/baby-mom",
+    cta: t(`Shop ${babyMom?.name ?? "Baby & Mom Care"}`, `${babyMom?.name ?? "বেবি ও মম কেয়ার"} কিনুন`),
+    bg: HERO_BG["baby-mom"],
+    image: "/home/hero-baby-mom.png",
+  }
 
   return (
     <>
@@ -170,7 +139,7 @@ export default async function Hero({
         })}
       />
       <div className="hidden small:block">
-        <HomeHero figma={figma} live={live} />
+        <HomeHero figma={figma} live={[]} />
       </div>
     </>
   )
