@@ -6,10 +6,12 @@ import { HttpTypes } from "@medusajs/types"
 import MobileHero from "./mobile-hero"
 import { themeFor } from "@lib/util/category-theme"
 import { BundleTileData, CatSlide, DealTileData, HeroProduct } from "./hero-stage"
-import HomeHero, { HeroSlide } from "./home-hero"
+import HomeHero, { FigmaSlide, LiveSlide } from "./home-hero"
 
 /** the banner colour of a slide (Figma: Baby & Mom Care is #DCEFF8); other categories use their pale tint */
-const HERO_BG: Record<string, string> = { "baby-mom": "#DCEFF8", brand: "#E3F4E8" }
+const HERO_BG: Record<string, string> = { "baby-mom": "#DCEFF8" }
+/** the shop's own slide, as it has always been: brand green with lime */
+const BRAND = { bg: "#00873F", fg: "#FFFFFF", accent: "#BDEB3B" }
 
 /** The product with the biggest discount right now (single-variant products can be added straight from the tile). */
 function pickDeal(products: HttpTypes.StoreProduct[]): DealTileData | null {
@@ -113,59 +115,47 @@ export default async function Hero({
     }))
   const cats = allCats.filter((c) => c.handle !== "supplements" && c.products.length >= 3).slice(0, 4)
 
-  // the biggest discount in a category, for the pill above its headline
-  const bestOff = (handle: string) =>
-    Math.max(
-      0,
-      ...(categories.find((c) => c.handle === handle)?.products ?? []).map((p) => {
-        const price = getProductPrice({ product: p }).cheapestPrice
-        return price?.price_type === "sale" ? Math.round(Number(price.percentage_diff) || 0) : 0
-      })
-    )
-  // the desktop hero (Figma frame "Hero"): the Figma slide first (Baby & Mom Care, its own artwork), then the slides the shop already
-  // had (its own slide and one per category, with their product photos), sliding on by themselves
+  // the desktop hero: the Figma frame "Hero" as the first slide (Baby & Mom Care, its own artwork), then the slides the shop
+  // already had, drawn exactly as before (its own green slide with a product to buy, then one per category)
   const babyMom = categories.find((c) => c.handle === "baby-mom")
-  const slides: HeroSlide[] = [
-    ...(babyMom
-      ? [
-          {
-            key: "baby-mom-figma",
-            kicker: t("New season · Up to 30% off", "নতুন সিজন · 30% পর্যন্ত ছাড়"),
-            lines: [t("Baby &", "বেবি &"), t("Mom Care", "মম কেয়ার")],
-            sub: t("Gentle care for mothers and little ones.", "মা ও ছোট্ট সোনামণিদের জন্য কোমল যত্ন।"),
-            href: "/categories/baby-mom",
-            cta: t(`Shop ${babyMom.name}`, `${babyMom.name} কিনুন`),
-            bg: HERO_BG["baby-mom"],
-            images: [],
-            image: "/home/hero-baby-mom.png",
-          },
-        ]
-      : []),
+  const figma: FigmaSlide | null = babyMom
+    ? {
+        key: "baby-mom-figma",
+        kicker: t("New season · Up to 30% off", "নতুন সিজন · 30% পর্যন্ত ছাড়"),
+        lines: [t("Baby &", "বেবি &"), t("Mom Care", "মম কেয়ার")],
+        sub: t("Gentle care for mothers and little ones.", "মা ও ছোট্ট সোনামণিদের জন্য কোমল যত্ন।"),
+        href: "/categories/baby-mom",
+        cta: t(`Shop ${babyMom.name}`, `${babyMom.name} কিনুন`),
+        bg: HERO_BG["baby-mom"],
+        image: "/home/hero-baby-mom.png",
+      }
+    : null
+  const live: LiveSlide[] = [
     {
       key: "brand",
-      kicker: t("100% original · Cash on delivery", "100% অরিজিনাল · ক্যাশ অন ডেলিভারি"),
+      label: "KeenCares",
+      theme: BRAND,
       lines: t(["Right product,", "right care"], ["সঠিক পণ্য,", "সঠিক যত্ন"]),
       sub: t("Original supplements, health care and beauty from the USA, UK and Korea.", "আমেরিকা, ইংল্যান্ড ও কোরিয়ার অরিজিনাল সাপ্লিমেন্ট, হেলথকেয়ার ও বিউটি পণ্য।"),
       href: "#best-sellers",
       cta: t("Shop best sellers", "বেস্ট সেলার কিনুন"),
-      bg: HERO_BG.brand,
-      images: featured.map((p) => p.thumbnail),
+      buy: featured.find((p) => p.variantId),
+      products: featured,
     },
-    ...cats.filter((c) => c.handle !== "baby-mom").map((c) => {
+    ...cats.map((c) => {
       const parts = c.name.split(" & ")
-      const off = bestOff(c.handle)
       return {
         key: c.handle,
-        kicker: off > 0 ? t(`New season · Up to ${off}% off`, `নতুন সিজন · ${off}% পর্যন্ত ছাড়`) : t("Original products · Cash on delivery", "আসল পণ্য · ক্যাশ অন ডেলিভারি"),
+        label: c.name,
+        theme: c.theme,
         lines: parts.length > 1 ? [parts[0] + " &", parts[1]] : [c.name],
         sub: c.description || "",
         href: `/categories/${c.handle}`,
         cta: t(`Shop ${c.name}`, `${c.name} কিনুন`),
-        bg: HERO_BG[c.handle] || themeFor(c.handle).tint,
-        images: c.products.map((p) => p.thumbnail),
+        products: c.products,
       }
     }),
-  ].filter((x) => x.image || x.images.length > 0)
+  ].filter((x) => x.products.length > 0)
 
   return (
     <>
@@ -180,7 +170,7 @@ export default async function Hero({
         })}
       />
       <div className="hidden small:block">
-        <HomeHero slides={slides} />
+        <HomeHero figma={figma} live={live} />
       </div>
     </>
   )
