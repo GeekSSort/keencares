@@ -9,6 +9,7 @@ import Image from "next/image"
 import { useCallback, useEffect, useRef, useState } from "react"
 
 export type DealTileData = {
+  id: string
   handle: string
   title: string
   brand: string | null

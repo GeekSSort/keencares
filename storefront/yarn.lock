@@ -431,6 +431,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@fontsource/asap-condensed@npm:5.2.6":
+  version: 5.2.6
+  resolution: "@fontsource/asap-condensed@npm:5.2.6"
+  checksum: 10/e50ae776c5f7f7ab102b6214f82b29f8d2262ac3da3f88a4fee67def00704fd9e482374635078ee8db07e438fbe03690f33fe32ee58ee58c5487810971f97185
+  languageName: node
+  linkType: hard
+
 "@fontsource/hind-siliguri@npm:^5.3.0":
   version: 5.3.0
   resolution: "@fontsource/hind-siliguri@npm:5.3.0"
@@ -5211,6 +5218,7 @@ __metadata:
   resolution: "medusa-next@workspace:."
   dependencies:
     "@fontsource-variable/anek-bangla": "npm:^5.3.0"
+    "@fontsource/asap-condensed": "npm:5.2.6"
     "@fontsource/hind-siliguri": "npm:^5.3.0"
     "@headlessui/react": "npm:^2.2.10"
     "@medusajs/icons": "npm:2.22.2"
