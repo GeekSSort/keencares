@@ -117,7 +117,8 @@ export default async function Hero({
   const babyMom = categories.find((c) => c.handle === "baby-mom")
   const figma: FigmaSlide = {
     key: "baby-mom-figma",
-    kicker: t("New season · Up to 30% off", "নতুন সিজন · 30% পর্যন্ত ছাড়"),
+    // no pill above the headline (the owner asked to drop "New season · Up to 30% off")
+    kicker: "",
     lines: [t("Baby &", "বেবি &"), t("Mom Care", "মম কেয়ার")],
     sub: t("Gentle care for mothers and little ones.", "মা ও ছোট্ট সোনামণিদের জন্য কোমল যত্ন।"),
     href: "/categories/baby-mom",
