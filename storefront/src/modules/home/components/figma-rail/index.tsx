@@ -4,7 +4,26 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import QuickAdd from "@modules/products/components/quick-add"
 import Image from "next/image"
 import type { HomeItem } from "../../figma-sync"
-import { H2, WRAP } from "../home-ui"
+import { ArrowRight, CardData, H2, HomeCard, VIEW_ALL, WRAP } from "../home-ui"
+
+/** a rail product as the home card, for the phone row */
+const asCard = (p: HomeItem, i: number): CardData => ({
+  id: `${p.handle}-${i}`,
+  handle: p.handle,
+  title: p.title,
+  thumbnail: p.image || null,
+  price: p.price || null,
+  original: p.old,
+  priceNumber: Number((p.price || "").replace(/[^0-9.]/g, "")) || 0,
+  variantId: p.variantId,
+  soldOut: false,
+  tint: p.tint,
+  categories: [],
+  created: 0,
+  art: !p.real,
+  href: p.href,
+  rating: p.rating ?? null,
+})
 
 const ADD =
   "kc-light inline-flex h-11 items-center gap-1.5 rounded-full bg-[#10201a] px-4 text-[14px] font-bold leading-[21px] text-white shadow-[3px_3px_0_rgba(16,32,26,0.25)] transition-colors hover:bg-blk-green disabled:opacity-80"
@@ -19,6 +38,24 @@ export default async function FigmaRail({ title, href, seeAll, products }: { tit
   return (
     <section className="kc-light pb-10 text-[#10201a]" aria-label={title}>
       <div className={WRAP}>
+        {/* phones: the heading with "View all", then a swipe row of the compact cards */}
+        <div className="small:hidden">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className={H2}>{title}</h2>
+            <LocalizedClientLink href={href} className={VIEW_ALL}>
+              {t("View all", "সব দেখুন")} <ArrowRight size={16} />
+            </LocalizedClientLink>
+          </div>
+          <ul className="mt-4 grid grid-cols-2 gap-3 [&>li:nth-child(n+5)]:hidden">
+            {products.map((p, i) => (
+              <li key={p.handle + i} className="flex min-w-0">
+                <HomeCard card={asCard(p, i)} soldOutLabel={t("Sold out", "স্টক শেষ")} addLabel={t("Add to bag", "ব্যাগে যোগ করুন")} viewLabel={t("View", "দেখুন")} offLabel={t("OFF", "ছাড়")} />
+              </li>
+            ))}
+          </ul>
+        </div>
+        {/* wide screens: the Figma rail, unchanged */}
+        <div className="max-small:hidden">
         <Carousel label={title} header={<h2 className={H2} style={{ paddingBottom: 23 }}>{title}</h2>}>
           {products.map((p, i) => {
             const variantId = p.variantId
@@ -61,6 +98,7 @@ export default async function FigmaRail({ title, href, seeAll, products }: { tit
           <LocalizedClientLink href={href} className="inline-flex h-12 items-center justify-center gap-2 rounded-full border-2 border-[#10201a] px-8 text-[16px] font-bold text-[#10201a] transition-colors hover:bg-[#10201a] hover:text-white">
             {seeAll} <span aria-hidden>→</span>
           </LocalizedClientLink>
+        </div>
         </div>
       </div>
     </section>

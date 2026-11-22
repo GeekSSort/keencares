@@ -4,8 +4,7 @@ import { Mascot } from "@modules/common/components/cartoons"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon, IconName } from "@modules/common/icons/kc-icons"
 import { faqGroups } from "@modules/info/faq-data"
-import { SectionHead } from "@modules/mobile/list"
-import { ArrowRight, H2, SECTION, WRAP } from "../home-ui"
+import { ArrowRight, H2, SECTION, VIEW_ALL, WRAP } from "../home-ui"
 
 const D = SITE.delivery
 
@@ -23,11 +22,10 @@ export default async function WhyKeenCares() {
   return (
     <section className={`${SECTION} max-small:pt-7`}>
       <div className={WRAP}>
-        <div className="small:hidden"><SectionHead title={t("Why KeenCares", "কেন KeenCares")} /></div>
-        <h2 className={`${H2} hidden small:block`}>{t("Why KeenCares", "কেন KeenCares")}</h2>
-        <ul tabIndex={0} aria-label={t("Why shop with KeenCares", "কেন KeenCares থেকে কিনবেন")} className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 xsmall:-mx-6 xsmall:scroll-px-6 xsmall:px-6 small:mx-0 small:mt-[62px] small:grid small:grid-cols-3 small:gap-4 small:overflow-visible small:px-0 small:pb-0">
+        <h2 className={H2}>{t("Why KeenCares", "কেন KeenCares")}</h2>
+        <ul tabIndex={0} aria-label={t("Why shop with KeenCares", "কেন KeenCares থেকে কিনবেন")} className="mt-4 grid grid-cols-2 gap-3 small:mt-[62px] small:grid-cols-3 small:gap-4">
           {POINTS.map((p) => (
-            <li key={p.title} className={`w-[62%] shrink-0 snap-start small:w-auto rounded-2xl border-2 border-blk-ink p-3.5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-1 small:min-h-[199px] small:rounded-[28px] small:p-6 ${p.bg}`}>
+            <li key={p.title} className={`rounded-2xl border-2 border-blk-ink p-3.5 motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-1 small:min-h-[199px] small:rounded-[28px] small:p-6 ${p.bg}`}>
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-blk-ink small:h-12 small:w-12" aria-hidden><Icon name={p.icon} size={20} /></span>
               <p className="mt-3 text-[16px] font-bold leading-tight small:text-[28px] small:leading-[35px]">{p.title}</p>
               <p className="mt-1 text-[14px] font-medium leading-snug small:mt-2 small:text-[16px] small:leading-[22px]">{p.text}</p>
@@ -49,7 +47,10 @@ export async function QuickAnswers() {
       <div className={WRAP}>
         <div className="grid gap-4 small:grid-cols-[minmax(0,505fr)_minmax(0,807fr)] small:gap-12">
           <div>
-            <div className="small:hidden"><SectionHead title={t("Quick answers", "চটজলদি উত্তর")} href="/faq" action={t("See all", "সব দেখুন")} /></div>
+            <div className="flex items-center justify-between gap-3 small:hidden">
+              <h2 className={H2}>{t("Quick answers", "চটজলদি উত্তর")}</h2>
+              <LocalizedClientLink href="/faq" className={VIEW_ALL}>{t("View all", "সব দেখুন")} <ArrowRight size={16} /></LocalizedClientLink>
+            </div>
             <h2 className={`${H2} hidden small:block`}>{t("Quick answers", "চটজলদি উত্তর")}</h2>
             <LocalizedClientLink href="/faq" className="mt-6 hidden h-12 items-center gap-2 rounded-full border-2 border-[#10201a] px-6 text-[16px] font-bold leading-6 text-[#10201a] transition-colors hover:bg-[#10201a] hover:text-white small:inline-flex">
               {t("All questions", "সব প্রশ্ন")} <ArrowRight size={16} />
