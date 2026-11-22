@@ -49,7 +49,7 @@ export default async function FigmaRail({ title, href, seeAll, products }: { tit
           <ul className="mt-4 grid grid-cols-2 gap-3 [&>li:nth-child(n+5)]:hidden">
             {products.map((p, i) => (
               <li key={p.handle + i} className="flex min-w-0">
-                <HomeCard card={asCard(p, i)} soldOutLabel={t("Sold out", "স্টক শেষ")} addLabel={t("Add to bag", "ব্যাগে যোগ করুন")} viewLabel={t("View", "দেখুন")} offLabel={t("OFF", "ছাড়")} />
+                <HomeCard card={asCard(p, i)} soldOutLabel={t("Sold out", "স্টক শেষ")} addLabel={t("Add to bag", "ব্যাগে যোগ করুন")} viewLabel={t("View", "দেখুন")} />
               </li>
             ))}
           </ul>

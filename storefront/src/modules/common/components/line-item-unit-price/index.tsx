@@ -17,10 +17,6 @@ const LineItemUnitPrice = ({
   const original_total = item.original_total ?? 0
   const hasReducedPrice = total < original_total
 
-  const percentage_diff = original_total
-    ? Math.round(((original_total - total) / original_total) * 100)
-    : 0
-
   return (
     <div className="flex flex-col text-ui-fg-muted justify-center h-full">
       {hasReducedPrice && (
@@ -39,9 +35,6 @@ const LineItemUnitPrice = ({
               })}
             </span>
           </p>
-          {style === "default" && (
-            <span className="text-ui-fg-interactive">{percentage_diff}% Off</span>
-          )}
         </>
       )}
       <span
