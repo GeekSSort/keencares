@@ -2,7 +2,8 @@
 
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { useEffect, useId, useRef, useState } from "react"
-import { ArrowRight, CardData, chip, H2, HomeCard, OUTLINE, SECTION, WRAP } from "../home-ui"
+import { useT } from "@lib/i18n/client"
+import { ArrowRight, CardData, chip, H2, HomeCard, OUTLINE, SECTION, VIEW_ALL, WRAP } from "../home-ui"
 
 export type HomeTab = { key: string; label: string; href: string; seeAll: string; hash?: string }
 
@@ -12,6 +13,7 @@ export type HomeTab = { key: string; label: string; href: string; seeAll: string
  * `#best-sellers` opens the matching tab. Arrow keys move between tabs.
  */
 export default function ProductTabs({ id, title, tabs, soldOutLabel }: { id?: string; title: string; tabs: (HomeTab & { cards: CardData[] })[]; soldOutLabel: string }) {
+  const tr = useT()
   const [active, setActive] = useState(tabs[0]?.key)
   const uid = useId()
   const refs = useRef<(HTMLButtonElement | null)[]>([])
@@ -41,8 +43,13 @@ export default function ProductTabs({ id, title, tabs, soldOutLabel }: { id?: st
     <section id={id} className={`${SECTION} scroll-mt-40`} aria-label={title}>
       <div className={WRAP}>
         <div className="flex flex-col gap-4 small:flex-row small:items-center small:justify-between">
-          <h2 className={H2}>{tabs.length === 1 ? current.label : title}</h2>
-          <div role="tablist" aria-label={title} hidden={tabs.length === 1} className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 xsmall:-mx-6 xsmall:px-6 small:mx-0 small:overflow-visible small:px-0">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className={H2}>{tabs.length === 1 ? current.label : title}</h2>
+            <LocalizedClientLink href={current.href} className={VIEW_ALL}>
+              {tr("View all", "সব দেখুন")} <ArrowRight size={16} />
+            </LocalizedClientLink>
+          </div>
+          <div role="tablist" aria-label={title} hidden={tabs.length === 1} className="grid grid-cols-2 gap-2 small:flex small:gap-2.5">
             {tabs.map((t, i) => {
               const on = t.key === current.key
               return (
@@ -57,7 +64,7 @@ export default function ProductTabs({ id, title, tabs, soldOutLabel }: { id?: st
                   tabIndex={on ? 0 : -1}
                   onClick={() => setActive(t.key)}
                   onKeyDown={(e) => onKey(e, i)}
-                  className={chip(on)}
+                  className={`${chip(on)} max-small:h-10 max-small:justify-center max-small:px-3`}
                 >
                   {t.label}
                 </button>
@@ -70,10 +77,10 @@ export default function ProductTabs({ id, title, tabs, soldOutLabel }: { id?: st
           {tabs.map((t, ti) => (
             <div key={t.key} role="tabpanel" id={`${uid}-panel-${t.key}`} aria-labelledby={`${uid}-tab-${t.key}`} hidden={t.key !== current.key}>
               {/* phones: a swipe row; wide screens: one row of five */}
-              <ul className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 xsmall:-mx-6 xsmall:px-6 small:mx-0 small:grid small:grid-cols-5 small:gap-6 small:overflow-visible small:px-0 small:[&>li:nth-child(n+6)]:hidden">
+              <ul className="grid grid-cols-2 gap-3 max-small:[&>li:nth-child(n+5)]:hidden small:grid-cols-5 small:gap-6 small:[&>li:nth-child(n+6)]:hidden">
                 {t.cards.map((c, ci) => (
-                  <li key={c.id} className="flex w-[44%] shrink-0 snap-start xsmall:w-[30%] small:w-auto">
-                    <HomeCard card={c} eager={ti === 0 && ci < 5} soldOutLabel={soldOutLabel} />
+                  <li key={c.id} className="flex min-w-0">
+                    <HomeCard card={c} eager={ti === 0 && ci < 5} soldOutLabel={soldOutLabel} addLabel={tr("Add to bag", "ব্যাগে যোগ করুন")} viewLabel={tr("View", "দেখুন")} offLabel={tr("OFF", "ছাড়")} />
                   </li>
                 ))}
               </ul>
@@ -81,7 +88,7 @@ export default function ProductTabs({ id, title, tabs, soldOutLabel }: { id?: st
           ))}
         </div>
 
-        <div className="mt-6 flex justify-center">
+        <div className="mt-6 flex justify-center max-small:hidden">
           <LocalizedClientLink href={current.href} className={OUTLINE}>
             {current.seeAll} <ArrowRight />
           </LocalizedClientLink>

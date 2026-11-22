@@ -42,28 +42,31 @@ function HomePostCard({ post, readLabel = "Read article" }: { post: BlogPost; re
   return (
     <LocalizedClientLink
       href={`/blog/${post.slug}`}
-      className="group flex h-full flex-col overflow-hidden rounded-[24px] border-[1.5px] border-[#1a2b21]/15 bg-white text-[#10261a] transition-all duration-300 hover:-translate-y-1 hover:border-[#1a2b21]/40 hover:shadow-[0_12px_28px_rgba(16,32,26,0.10)]"
+      className="group flex h-full flex-col overflow-hidden max-small:rounded-none max-small:border-0 max-small:bg-transparent max-small:hover:translate-y-0 max-small:hover:shadow-none rounded-[24px] border-[1.5px] border-[#1a2b21]/15 bg-white text-[#10261a] transition-all duration-300 hover:-translate-y-1 hover:border-[#1a2b21]/40 hover:shadow-[0_12px_28px_rgba(16,32,26,0.10)]"
       lang={post.lang}
     >
-      <div className="relative aspect-[16/10] shrink-0 overflow-hidden bg-blk-paper">
+      <div className="relative aspect-[16/10] shrink-0 overflow-hidden bg-blk-paper max-small:rounded-2xl">
         {post.cover_image ? (
-          <CoverImage src={post.cover_image} sizes="(max-width: 512px) 80vw, (max-width: 1280px) 45vw, 340px" className="absolute inset-0 transition-transform duration-500 group-hover:scale-[1.03]" />
+          <CoverImage src={post.cover_image} sizes="(max-width: 512px) 46vw, (max-width: 1280px) 45vw, 340px" className="absolute inset-0 transition-transform duration-500 group-hover:scale-[1.03]" />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center bg-blk-green">
             <span className="kc-shout text-[48px] text-blk-lime">keencares</span>
           </div>
         )}
       </div>
-      <div className="flex flex-1 flex-col p-4 small:p-5">
-        <p className="flex min-w-0 items-center gap-2 text-[12px] font-semibold leading-5 text-[#10261a]/60">
+      <div className="flex flex-1 flex-col pt-2.5 small:p-5">
+        {/* phones (two cards side by side): topic, a three-line title, the date and "Read article" */}
+        {topic && <p className="truncate text-[12px] leading-5 text-[#10261a]/60 small:hidden">{topic}</p>}
+        <p className="flex min-w-0 items-center gap-2 max-small:hidden text-[12px] font-semibold leading-5 text-[#10261a]/60">
           {topic && <span className="kc-light min-w-0 truncate rounded-full bg-[#edf3df] px-2.5 py-0.5 text-[#0f3a22]">{topic}</span>}
           <span className="shrink-0">{formatDate(post.published_at, post.lang)}</span>
           <span aria-hidden className="shrink-0">·</span>
           <span className="shrink-0">{minutesLabel(post.reading_minutes, post.lang)}</span>
         </p>
-        <h3 className="mt-2.5 line-clamp-2 text-[16px] font-semibold leading-[1.45] small:text-[17px]">{post.title}</h3>
-        {post.excerpt && <p className="mt-2 line-clamp-2 text-[14px] leading-6 text-[#10261a]/70 small:text-[16px]">{post.excerpt}</p>}
-        <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-[14px] font-bold text-[#0f3a22] group-hover:underline group-hover:underline-offset-4">
+        <h3 className="mt-0.5 line-clamp-3 text-[14px] font-semibold leading-5 small:mt-2.5 small:line-clamp-2 small:text-[17px] small:leading-[1.45]">{post.title}</h3>
+        <p className="mt-1.5 text-[12px] leading-5 text-[#10261a]/60 small:hidden">{formatDate(post.published_at, post.lang)}</p>
+        {post.excerpt && <p className="max-small:hidden mt-2 line-clamp-2 text-[14px] leading-6 text-[#10261a]/70 small:text-[16px]">{post.excerpt}</p>}
+        <span className="mt-auto inline-flex items-center gap-1.5 pt-2 small:pt-4 text-[14px] font-bold text-[#0f3a22] group-hover:underline group-hover:underline-offset-4">
           {readLabel} <span aria-hidden className="transition-transform duration-300 group-hover:translate-x-1">→</span>
         </span>
       </div>

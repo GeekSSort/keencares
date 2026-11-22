@@ -185,6 +185,20 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       : designed.map((d) => ({ ...asDesigned(d), ...(sync.has(d.handle) ? {} : { href: searchHref(d.title) }) }))
   }
 
+  // the product cards and rails, with each real product's reviews (phones show the stars when there are any)
+  const allCards0 = allLive ? allLive.map(slotCard(F.all)) : F.all.map(designedCard)
+  const supp0 = rail(F.supplements, "supplements")
+  const beauty0 = rail(F.beauty, "beauty")
+  const realIds = [
+    ...new Set([...tabs.flatMap((x) => x.cards), ...allCards0].map((c) => c.id).concat([...supp0, ...beauty0].map((i) => i.id ?? "")).filter((id) => id.startsWith("prod_"))),
+  ]
+  const ratings = realIds.length ? await getRatingSummaries(realIds).catch(() => ({}) as Awaited<ReturnType<typeof getRatingSummaries>>) : ({} as Awaited<ReturnType<typeof getRatingSummaries>>)
+  const rated = <T extends { id?: string }>(x: T) => ({ ...x, rating: (x.id && ratings[x.id]) || null })
+  const tabsRated = tabs.map((x) => ({ ...x, cards: x.cards.map(rated) }))
+  const allCards = allCards0.map(rated)
+  const suppItems = supp0.map(rated)
+  const beautyItems = beauty0.map(rated)
+
   const base = getBaseURL()
   const ld = [
     {
@@ -222,18 +236,18 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
-      <Hero pool={heroPool} lead={heroLead} categories={perCategory} bundles={bundles} />
+      <Hero pool={heroPool} lead={heroLead} categories={perCategory} bundles={bundles} tiles={categoryCards} />
       {dealItem && <DealRow deal={dealItem} />}
       {slot("after_hero", true)}
       <CategoryBento categories={categoryCards} />
       {slot("after_categories")}
-      <ProductTabs id="best-sellers" title={t("Top Products", "সেরা পণ্য")} soldOutLabel={t("Sold out", "স্টক শেষ")} tabs={tabs} />
+      <ProductTabs id="best-sellers" title={t("Top Products", "সেরা পণ্য")} soldOutLabel={t("Sold out", "স্টক শেষ")} tabs={tabsRated} />
       {slot("after_best_sellers")}
       {slot("after_trending")}
       {slot("after_new_arrivals")}
-      <AllProducts cards={allLive ? allLive.map(slotCard(F.all)) : F.all.map(designedCard)} categories={allChips} total={allLive ? everything.count : F.all.length} />
-      <FigmaRail title={t("Supplements", "সাপ্লিমেন্ট")} href="/categories/supplements" seeAll={t("See all supplements", "সব সাপ্লিমেন্ট দেখুন")} products={rail(F.supplements, "supplements")} />
-      <FigmaRail title={t("Beauty", "বিউটি")} href="/categories/beauty" seeAll={t("See all beauty", "সব বিউটি দেখুন")} products={rail(F.beauty, "beauty")} />
+      <AllProducts cards={allCards} categories={allChips} total={allLive ? everything.count : F.all.length} />
+      <FigmaRail title={t("Supplements", "সাপ্লিমেন্ট")} href="/categories/supplements" seeAll={t("See all supplements", "সব সাপ্লিমেন্ট দেখুন")} products={suppItems} />
+      <FigmaRail title={t("Beauty", "বিউটি")} href="/categories/beauty" seeAll={t("See all beauty", "সব বিউটি দেখুন")} products={beautyItems} />
       {slot("after_shelves")}
       <WhyKeenCares />
       {slot("after_why")}

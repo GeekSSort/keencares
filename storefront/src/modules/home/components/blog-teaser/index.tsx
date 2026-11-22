@@ -21,9 +21,9 @@ export default async function BlogTeaser() {
             {t("All articles", "সব লেখা")} <ArrowRight />
           </LocalizedClientLink>
         </div>
-        <ul className="no-scrollbar -mx-4 mt-5 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 xsmall:-mx-6 xsmall:scroll-px-6 xsmall:px-6 small:mx-0 small:mt-6 small:grid small:grid-cols-2 small:gap-6 small:overflow-visible small:px-0 small:pb-0 medium:grid-cols-4">
+        <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-5 small:mt-6 small:gap-6 medium:grid-cols-4 max-small:[&>li:nth-child(n+3)]:hidden">
           {posts.map((p) => (
-            <li key={p.id} className="flex w-[80%] shrink-0 snap-start xsmall:w-[46%] small:w-auto">
+            <li key={p.id} className="flex">
               <PostCard post={p} size="home" readLabel={t("Read article", "পুরোটা পড়ুন")} />
             </li>
           ))}
