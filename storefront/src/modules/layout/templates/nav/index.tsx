@@ -1,7 +1,6 @@
 import { Suspense } from "react"
 
 import BrandLogo from "@modules/layout/components/theme/brand-logo"
-import ThemeToggle from "@modules/layout/components/theme/theme-toggle"
 import LangToggle from "@modules/layout/components/theme/lang-toggle"
 import { getT } from "@lib/i18n/server"
 import { listCategories } from "@lib/data/categories"
@@ -118,7 +117,6 @@ export default async function Nav() {
               {tr("Blog", "ব্লগ")}
             </LocalizedClientLink>
             <LangToggle />
-            <ThemeToggle />
             <LocalizedClientLink
               className="group hidden small:flex items-center gap-x-2 py-2 text-[16px] font-semibold hover:text-blk-leaf relative after:absolute after:inset-x-0 after:bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-blk-green after:transition-transform after:duration-300 hover:after:scale-x-100"
               href="/account"

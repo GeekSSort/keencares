@@ -2,24 +2,10 @@
 
 import { signout } from "@lib/data/customer"
 import { ListGroup, ListRow } from "@modules/mobile/list"
-import { applyTheme } from "@modules/layout/components/theme/theme-toggle"
 import { useSwitchLang } from "@modules/layout/components/theme/lang-toggle"
 import { useT } from "@lib/i18n/client"
 import { useParams } from "next/navigation"
-import { useEffect, useState, useTransition } from "react"
-
-type Mode = "light" | "dark"
-const KEY = "kc-theme"
-
-const readSaved = (): Mode | null => {
-  try {
-    const v = localStorage.getItem(KEY)
-    return v === "dark" || v === "light" ? v : null
-  } catch {
-    return null
-  }
-}
-const deviceMode = (): Mode => (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+import { useTransition } from "react"
 
 /** iOS switch (51 x 31). */
 export function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: (v: boolean) => void }) {
@@ -39,46 +25,11 @@ export function Switch({ on, label, onChange }: { on: boolean; label: string; on
   )
 }
 
-/** Dark mode switch + "Use device setting" — same storage and <html> class as the desktop ThemeToggle. */
+/** The language switch for the Account screens (the shop is light mode only, so there is no Appearance group any more). */
 export function ThemeRows() {
   const t = useT()
   const { lang, pending, switchLang } = useSwitchLang()
   const toBn = lang === "en"
-  const [dark, setDark] = useState(false)
-  const [device, setDevice] = useState(true)
-
-  useEffect(() => {
-    setDark(document.documentElement.classList.contains("dark"))
-    setDevice(readSaved() === null)
-    const mq = window.matchMedia("(prefers-color-scheme: dark)")
-    const onChange = () => {
-      if (readSaved()) return
-      const next = deviceMode()
-      applyTheme(next)
-      setDark(next === "dark")
-    }
-    mq.addEventListener("change", onChange)
-    return () => mq.removeEventListener("change", onChange)
-  }, [])
-
-  const setMode = (on: boolean) => {
-    const next: Mode = on ? "dark" : "light"
-    applyTheme(next)
-    try { localStorage.setItem(KEY, next) } catch {}
-    setDark(on)
-    setDevice(false)
-  }
-  const followDevice = (on: boolean) => {
-    if (on) {
-      try { localStorage.removeItem(KEY) } catch {}
-      const next = deviceMode()
-      applyTheme(next)
-      setDark(next === "dark")
-    } else {
-      try { localStorage.setItem(KEY, dark ? "dark" : "light") } catch {}
-    }
-    setDevice(on)
-  }
 
   return (
     <>
@@ -102,10 +53,6 @@ export function ThemeRows() {
             </button>
           }
         />
-      </ListGroup>
-      <ListGroup title={t("Appearance", "ডিসপ্লে")} footer={device ? t("Follows your phone's light or dark setting.", "ফোনের লাইট বা ডার্ক সেটিং অনুযায়ী চলবে।") : undefined}>
-        <ListRow title={t("Dark mode", "ডার্ক মোড")} icon="moon" tint="bg-blk-green text-white" trailing={<Switch on={dark} label={t("Dark mode", "ডার্ক মোড")} onChange={setMode} />} />
-        <ListRow title={t("Use device setting", "ফোনের সেটিং অনুযায়ী")} icon="mobile" tint="bg-blk-ink/10 text-blk-ink" trailing={<Switch on={device} label={t("Use device setting", "ফোনের সেটিং অনুযায়ী")} onChange={followDevice} />} />
       </ListGroup>
     </>
   )
