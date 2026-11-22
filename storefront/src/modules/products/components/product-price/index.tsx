@@ -42,9 +42,6 @@ export default function ProductPrice({
             {!onSale && <span className="mr-1 text-[12px] font-bold uppercase no-underline small:text-[14px]">MRP</span>}
             <span className="line-through">{wasText}</span>
           </span>
-          <span className="rounded-full bg-blk-lime px-2.5 py-0.5 text-[14px] font-extrabold text-blk-ink small:-rotate-3 small:border-2 small:border-blk-ink small:px-3 small:text-[14px] small:motion-safe:animate-kc-wiggle">
-            {t(`Save ${pct}%`, `${pct}% ছাড়`)}
-          </span>
         </>
       )}
     </div>

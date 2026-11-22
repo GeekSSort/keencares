@@ -29,8 +29,6 @@ export default async function ProductPreview({
   const { cheapestPrice } = getProductPrice({ product })
   const image = product.thumbnail || product.images?.[0]?.url
   const soldOut = isSoldOut(product)
-  const discount =
-    cheapestPrice?.price_type === "sale" ? Number(cheapestPrice.percentage_diff) : 0
 
   const singleVariant = product.variants?.length === 1 ? product.variants[0] : null
   const theme = themeFor(product.categories?.[0]?.handle)
@@ -64,11 +62,6 @@ export default async function ProductPreview({
             <div className="absolute inset-0 flex items-center justify-center">
               <PlaceholderImage size={24} />
             </div>
-          )}
-          {discount > 0 && !soldOut && (
-            <span className="absolute left-2.5 top-2.5 small:left-3 small:top-3 -rotate-6 rounded-full border-2 border-blk-ink bg-blk-lime px-2 small:px-2.5 py-0.5 text-[12px] small:text-[14px] font-extrabold text-blk-ink transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110">
-              {t(`${discount}% Off`, `${discount}% ছাড়`)}
-            </span>
           )}
           {soldOut && (
             <span className="absolute left-2.5 top-2.5 small:left-3 small:top-3 rounded-full bg-blk-ink px-2.5 py-0.5 text-[12px] font-bold text-white">
