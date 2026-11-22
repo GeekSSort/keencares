@@ -47,15 +47,15 @@ export default async function Footer() {
     <footer className="overflow-hidden border-t border-blk-ink bg-white text-blk-ink">
       {/* contact cards */}
       <div className="content-container w-full pt-8 small:pt-[26px]">
-        <ul className={`grid grid-cols-2 gap-2.5 small:gap-3 ${contact.length === 4 ? "medium:grid-cols-4" : "medium:grid-cols-3"}`}>
+        <ul className={`grid grid-cols-2 max-small:grid-cols-1 gap-2.5 small:gap-3 ${contact.length === 4 ? "medium:grid-cols-4" : "medium:grid-cols-3"}`}>
           {contact.map((c, i) => (
             // phones: the long e-mail address gets its own full-width row; the rest pair up (an odd one out spans both columns)
-            <li key={c.label} className={`medium:order-none medium:col-span-1 ${"email" in c ? "order-last col-span-2" : i === lastOfRest && restCount % 2 === 1 ? "col-span-2" : ""}`}>
+            <li key={c.label} className={`medium:order-none medium:col-span-1 max-small:!col-span-1 ${"email" in c ? "order-last col-span-2" : i === lastOfRest && restCount % 2 === 1 ? "col-span-2" : ""}`}>
               <a
                 href={c.href}
                 target={c.href.startsWith("http") ? "_blank" : undefined}
                 rel={c.href.startsWith("http") ? "noreferrer" : undefined}
-                className="group flex h-full flex-col items-start gap-2 rounded-[20px] border-2 border-blk-ink bg-white p-3 text-blk-ink shadow-[3px_3px_0_rgb(var(--kc-shadow))] xsmall:flex-row xsmall:gap-3 xsmall:rounded-[24px] xsmall:p-4 xsmall:shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-transform duration-300 hover:-translate-y-1"
+                className="group flex h-full flex-col items-start gap-2 max-small:flex-row max-small:items-center max-small:gap-3 rounded-[20px] border-2 border-blk-ink bg-white p-3 text-blk-ink shadow-[3px_3px_0_rgb(var(--kc-shadow))] xsmall:flex-row xsmall:gap-3 xsmall:rounded-[24px] xsmall:p-4 xsmall:shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-transform duration-300 hover:-translate-y-1"
               >
                 <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink xsmall:h-11 xsmall:w-11 ${c.bg} transition-transform duration-300 group-hover:-rotate-12`}>
                   <Icon name={c.icon} size={20} />
@@ -72,15 +72,15 @@ export default async function Footer() {
       </div>
 
       <div className="content-container grid w-full grid-cols-1 gap-7 pt-8 small:grid-cols-12 small:gap-10 small:pt-6">
-        <div className="text-center small:col-span-4 small:text-left">
+        <div className="small:col-span-4">
           <p className="kc-head text-balance text-[36px] leading-[1] tracking-[-0.2px] text-blk-green small:text-[44px] small:leading-[48px]">{tr("Right product, right care", "সঠিক পণ্য, সঠিক যত্ন")}</p>
-          <p className="mx-auto mt-3 max-w-sm text-[16px] small:mx-0 small:mt-4 small:max-w-[427px] small:text-[16px] font-medium leading-[26px]">
+          <p className="mt-3 max-w-sm text-[16px] small:mx-0 small:mt-4 small:max-w-[427px] small:text-[16px] font-medium leading-[26px]">
             {tr(
               "Original supplements, health care, beauty and baby care - imported, checked and delivered across Bangladesh with cash on delivery.",
               "অরিজিনাল সাপ্লিমেন্ট, হেলথকেয়ার, বিউটি ও বেবি কেয়ার পণ্য - ইমপোর্ট করা, যাচাই করা, সারা দেশে ক্যাশ অন ডেলিভারিতে।"
             )}
           </p>
-          <div className="mt-4 flex justify-center gap-2 small:mt-6 small:justify-start">
+          <div className="mt-4 flex gap-2 small:mt-6">
             <a href={SITE.facebook} target="_blank" rel="noreferrer" aria-label={tr("KeenCares on Facebook", "ফেসবুকে KeenCares")} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink/30 transition-colors hover:border-blk-ink hover:bg-blk-ink hover:text-white">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M14 8h3V4h-3c-2.8 0-4 1.8-4 4.5V11H7v4h3v9h4v-9h3l1-4h-4V8.5c0-.3.2-.5.5-.5z" /></svg>
             </a>
@@ -90,16 +90,16 @@ export default async function Footer() {
           </div>
         </div>
 
-        <div className="text-center small:col-span-4 small:text-left">
+        <div className="small:col-span-4">
           <p className="mb-3 text-[14px] font-bold uppercase tracking-wide">{tr("Shop", "কেনাকাটা")}</p>
-          <ul className="flex flex-wrap justify-center gap-2 small:justify-start" data-testid="footer-categories">
+          <ul className="flex flex-wrap gap-2 max-small:grid max-small:grid-cols-2" data-testid="footer-categories">
             {categories.map((c) => {
               const t = themeFor(c.handle)
               return (
                 <li key={c.id}>
                   <LocalizedClientLink
                     href={`/categories/${c.handle}`}
-                    className="inline-flex h-11 items-center gap-2 rounded-full bg-blk-paper px-3.5 small:h-9 text-[14px] font-semibold transition-colors hover:bg-blk-ink hover:text-white"
+                    className="inline-flex h-11 items-center gap-2 rounded-full bg-blk-paper px-3.5 max-small:h-auto max-small:min-h-11 max-small:w-full max-small:rounded-2xl max-small:py-1.5 max-small:leading-tight small:h-9 text-[14px] font-semibold transition-colors hover:bg-blk-ink hover:text-white"
                     data-testid="category-link"
                   >
                     <span aria-hidden className="h-2.5 w-2.5 rounded-full ring-1 ring-blk-ink/30" style={{ background: t.bg === "#00873F" ? "#BDEB3B" : t.bg }} />
@@ -133,9 +133,9 @@ export default async function Footer() {
       {/* payments + delivery */}
       <div className="mt-8 border-t border-blk-ink/15 small:mt-[18px]">
       <div className="content-container flex w-full flex-col gap-6 pt-6 small:pt-4 medium:flex-row medium:items-center medium:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 basis-full text-[14px] font-bold uppercase tracking-wide medium:basis-auto">{tr("We accept", "পেমেন্ট")}</span>
-          <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border-2 border-blk-ink bg-blk-lime px-2 small:h-11 small:px-3 text-[12px] font-black text-blk-ink">
+        <div className="flex flex-wrap items-center gap-2 max-small:grid max-small:grid-cols-5">
+          <span className="mr-1 basis-full max-small:col-span-5 text-[14px] font-bold uppercase tracking-wide medium:basis-auto">{tr("We accept", "পেমেন্ট")}</span>
+          <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border-2 border-blk-ink bg-blk-lime px-2 max-small:col-span-5 max-small:h-11 max-small:justify-center max-small:text-[14px] small:h-11 small:px-3 text-[12px] font-black text-blk-ink">
             <Icon name="cash" size={16} /> {tr("Cash on delivery", "ক্যাশ অন ডেলিভারি")}
           </span>
           {[
@@ -147,11 +147,11 @@ export default async function Footer() {
           ].map(([label, file]) => (
             // official brand marks (80x80 SVG tiles), served from /public/payments
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={file} src={`/payments/${file}.svg`} alt={label} width={44} height={44} loading="lazy" className="h-9 w-9 rounded-lg border-2 border-blk-ink bg-[#fff] small:h-11 small:w-11" />
+            <img key={file} src={`/payments/${file}.svg`} alt={label} width={44} height={44} loading="lazy" className="h-9 w-9 rounded-lg border-2 border-blk-ink bg-[#fff] object-contain max-small:h-11 max-small:w-full small:h-11 small:w-11" />
           ))}
         </div>
         {/* delivery fees as three pills, same language as the payment tiles */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-small:grid max-small:grid-cols-1">
           <span className="mr-1 flex basis-full items-center gap-1.5 text-[14px] font-bold uppercase tracking-wide medium:basis-auto">
             <Icon name="truck" size={18} className="shrink-0" /> {tr("Delivery", "ডেলিভারি")}
           </span>
@@ -159,12 +159,12 @@ export default async function Footer() {
             { where: tr("Inside Dhaka", "ঢাকার ভিতরে"), fee: `৳${SITE.delivery.insideFee}`, cls: "bg-white text-blk-ink" },
             { where: tr("Outside Dhaka", "ঢাকার বাইরে"), fee: `৳${SITE.delivery.outsideFee}`, cls: "bg-white text-blk-ink" },
           ].map((d) => (
-            <span key={d.where} className={`inline-flex h-10 items-center gap-2 rounded-lg border-2 border-blk-ink px-3 text-[14px] font-semibold small:h-11 ${d.cls}`}>
+            <span key={d.where} className={`inline-flex h-10 items-center gap-2 rounded-lg border-2 border-blk-ink px-3 max-small:h-11 max-small:justify-between max-small:gap-1 text-[14px] font-semibold small:h-11 ${d.cls}`}>
               {d.where} <b className="text-[16px] font-black tabular-nums">{d.fee}</b>
             </span>
           ))}
           {SITE.delivery.freeOver > 0 && (
-            <span className="inline-flex h-10 items-center gap-1.5 rounded-lg border-2 border-blk-ink bg-blk-lime px-3 small:h-11 text-[14px] font-semibold text-blk-ink">
+            <span className="inline-flex h-10 items-center gap-1.5 rounded-lg border-2 border-blk-ink bg-blk-lime px-3 max-small:h-11 max-small:justify-between small:h-11 text-[14px] font-semibold text-blk-ink">
               {tr("Free over", "ফ্রি ডেলিভারি")} <b className="text-[16px] font-black tabular-nums">৳{SITE.delivery.freeOver.toLocaleString("en-IN")}</b>{tr("", "+ অর্ডারে")}
             </span>
           )}
