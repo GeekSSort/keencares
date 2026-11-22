@@ -46,9 +46,9 @@ export default async function FigmaRail({ title, href, seeAll, products }: { tit
               {t("View all", "সব দেখুন")} <ArrowRight size={16} />
             </LocalizedClientLink>
           </div>
-          <ul className="no-scrollbar -mx-4 mt-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 xsmall:-mx-6 xsmall:scroll-px-6 xsmall:px-6">
+          <ul className="mt-4 grid grid-cols-2 gap-3 [&>li:nth-child(n+5)]:hidden">
             {products.map((p, i) => (
-              <li key={p.handle + i} className="flex w-[46%] shrink-0 snap-start xsmall:w-[31%]">
+              <li key={p.handle + i} className="flex min-w-0">
                 <HomeCard card={asCard(p, i)} soldOutLabel={t("Sold out", "স্টক শেষ")} addLabel={t("Add to bag", "ব্যাগে যোগ করুন")} viewLabel={t("View", "দেখুন")} offLabel={t("OFF", "ছাড়")} />
               </li>
             ))}

@@ -49,7 +49,7 @@ export default function ProductTabs({ id, title, tabs, soldOutLabel }: { id?: st
               {tr("View all", "সব দেখুন")} <ArrowRight size={16} />
             </LocalizedClientLink>
           </div>
-          <div role="tablist" aria-label={title} hidden={tabs.length === 1} className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 xsmall:-mx-6 xsmall:px-6 small:mx-0 small:overflow-visible small:px-0">
+          <div role="tablist" aria-label={title} hidden={tabs.length === 1} className="grid grid-cols-2 gap-2 small:flex small:gap-2.5">
             {tabs.map((t, i) => {
               const on = t.key === current.key
               return (
@@ -64,7 +64,7 @@ export default function ProductTabs({ id, title, tabs, soldOutLabel }: { id?: st
                   tabIndex={on ? 0 : -1}
                   onClick={() => setActive(t.key)}
                   onKeyDown={(e) => onKey(e, i)}
-                  className={chip(on)}
+                  className={`${chip(on)} max-small:h-10 max-small:justify-center max-small:px-3`}
                 >
                   {t.label}
                 </button>

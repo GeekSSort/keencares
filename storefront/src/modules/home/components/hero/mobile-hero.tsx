@@ -264,14 +264,14 @@ export default function MobileHero({
               {t("View all", "সব দেখুন")} <span aria-hidden>→</span>
             </LocalizedClientLink>
           </div>
-          <ul className={`${bleed} flex gap-3 overflow-x-auto no-scrollbar`}>
+          <ul className="grid grid-cols-4 gap-x-2 gap-y-4 [&>li:nth-child(n+9)]:hidden">
             {categories.map((c) => (
-              <li key={c.handle} className="w-[78px] shrink-0">
+              <li key={c.handle} className="min-w-0">
                 <LocalizedClientLink href={`/categories/${c.handle}`} className="group block text-center active:opacity-70">
                   <span className="relative mx-auto block h-[72px] w-[72px] overflow-hidden rounded-full transition-transform group-active:scale-95" style={{ background: c.tint }}>
                     <Image src={c.thumbnail} alt="" fill sizes="72px" className="object-contain p-2.5 mix-blend-multiply" />
                   </span>
-                  <span className="mt-1.5 line-clamp-2 block text-[13px] font-semibold leading-tight text-[#10261a]">{c.name}</span>
+                  <span className="mt-1.5 line-clamp-2 block text-[12px] font-semibold leading-tight text-[#10261a]">{c.name}</span>
                 </LocalizedClientLink>
               </li>
             ))}
