@@ -7,6 +7,7 @@ import QuickAdd from "@modules/products/components/quick-add"
 import Image from "next/image"
 import { ReactNode, useEffect, useRef, useState } from "react"
 import type { BundleTileData, CatSlide, DealTileData, HeroProduct } from "./hero-stage"
+import type { FigmaSlide } from "./home-hero"
 
 const bleed = "-mx-4 px-4 xsmall:-mx-6 xsmall:px-6 scroll-px-4 xsmall:scroll-px-6"
 const GAP = 12
@@ -52,7 +53,10 @@ export default function MobileHero({
   bundle,
   categories,
   cats = [],
+  figma,
 }: {
+  /** the Figma hero slide: when given, the phone shows only this one (the same slide wide screens show) */
+  figma?: FigmaSlide | null
   /** category banners: the same slides the desktop hero shows */
   cats?: CatSlide[]
   featured: HeroProduct[]
@@ -180,27 +184,55 @@ export default function MobileHero({
     })
   }
 
+  // the Figma slide alone, drawn for a phone: words on the left, the Figma artwork on the right
+  const shown: { key: string; node: ReactNode }[] = figma
+    ? [
+        {
+          key: figma.key,
+          node: (
+            <div role="group" aria-roledescription="slide" aria-label={figma.lines.join(" ")} className="kc-light relative grid h-[196px] grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-center gap-1 overflow-hidden rounded-[24px] p-4 text-[#10261a]" style={{ background: figma.bg }}>
+              <div className="flex min-w-0 flex-col items-start">
+                <h1 className="kc-head text-[30px] leading-[0.95] text-[#0f3a22]">
+                  {figma.lines.map((line, n) => (
+                    <span key={n} className="block">{line}</span>
+                  ))}
+                </h1>
+                {figma.sub && <p className="mt-1.5 line-clamp-2 text-[14px] font-medium leading-snug">{figma.sub}</p>}
+                <LocalizedClientLink href={figma.href} className="relative z-10 mt-3 inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#0f3a22] pl-3.5 pr-1.5 text-[14px] font-semibold text-white active:translate-y-0.5">
+                  {figma.cta}
+                  <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full bg-[#ddf55c] text-[#10261a]">→</span>
+                </LocalizedClientLink>
+              </div>
+              <div aria-hidden className="relative h-full">
+                <Image src={figma.image} alt="" fill sizes="180px" priority className="object-contain object-bottom" />
+              </div>
+            </div>
+          ),
+        },
+      ]
+    : slides
+
   const step = () => {
     const first = track.current?.children[0] as HTMLElement | undefined
     return first ? first.offsetWidth + GAP : 1
   }
   const onScroll = () => {
     const el = track.current
-    if (el) setIdx(Math.min(slides.length - 1, Math.max(0, Math.round(el.scrollLeft / step()))))
+    if (el) setIdx(Math.min(shown.length - 1, Math.max(0, Math.round(el.scrollLeft / step()))))
   }
 
   // autoplay until the visitor touches the carousel; off for reduced motion
   useEffect(() => {
-    if (slides.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (shown.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     const id = setInterval(() => {
       const el = track.current
       if (!el || paused.current) return
       const s = step()
-      el.scrollTo({ left: ((Math.round(el.scrollLeft / s) + 1) % slides.length) * s, behavior: "smooth" })
+      el.scrollTo({ left: ((Math.round(el.scrollLeft / s) + 1) % shown.length) * s, behavior: "smooth" })
     }, 6000)
     return () => clearInterval(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slides.length])
+  }, [shown.length])
 
   // Phone home, laid out like a shopping app: a short banner carousel, the categories as a row of round
   // tiles, then the page's product rails, so something to buy is on the first screen.
@@ -213,13 +245,13 @@ export default function MobileHero({
           onTouchStart={() => (paused.current = true)}
           className={`${bleed} flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory pr-4`}
         >
-          {slides.map((s) => (
-            <li key={s.key} className="w-[calc(100%-20px)] shrink-0 snap-center">{s.node}</li>
+          {shown.map((s) => (
+            <li key={s.key} className={`${shown.length > 1 ? "w-[calc(100%-20px)]" : "w-full"} shrink-0 snap-center`}>{s.node}</li>
           ))}
         </ul>
-        {slides.length > 1 && (
+        {shown.length > 1 && (
           <div className="mt-2.5 flex justify-center gap-1" aria-hidden>
-            {slides.map((s, n) => (
+            {shown.map((s, n) => (
               <span key={s.key} className={`block h-1.5 rounded-full transition-all duration-300 ${n === idx ? "w-5 bg-blk-ink" : "w-1.5 bg-blk-ink/25"}`} />
             ))}
           </div>

@@ -33,42 +33,46 @@ export function PostRow({ post }: { post: BlogPost }) {
   )
 }
 
-/** The home page's card (Figma frame "From the blog"): every tag, the whole title and summary, nothing cut short. */
-function HomePostCard({ post }: { post: BlogPost }) {
+/**
+ * The home page's card: a white card like the shop's other cards. Picture, one topic with the date and reading time, a two-line
+ * title, a two-line summary and "Read article" at the foot, so every card in the row lines up whatever its text.
+ */
+function HomePostCard({ post, readLabel = "Read article" }: { post: BlogPost; readLabel?: string }) {
+  const topic = post.tags?.[0]
   return (
-    <LocalizedClientLink href={`/blog/${post.slug}`} className="group flex h-full flex-col" lang={post.lang}>
-      <div className="relative aspect-[322/206] overflow-hidden rounded-2xl border-2 border-blk-ink bg-blk-paper transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-[6px_6px_0_rgb(var(--kc-shadow))] small:rounded-[28px]">
+    <LocalizedClientLink
+      href={`/blog/${post.slug}`}
+      className="group flex h-full flex-col overflow-hidden rounded-[24px] border-[1.5px] border-[#1a2b21]/15 bg-white text-[#10261a] transition-all duration-300 hover:-translate-y-1 hover:border-[#1a2b21]/40 hover:shadow-[0_12px_28px_rgba(16,32,26,0.10)]"
+      lang={post.lang}
+    >
+      <div className="relative aspect-[16/10] shrink-0 overflow-hidden bg-blk-paper">
         {post.cover_image ? (
-          <CoverImage src={post.cover_image} sizes="(max-width: 640px) 85vw, (max-width: 1024px) 70vw, 330px" className="absolute inset-0" />
+          <CoverImage src={post.cover_image} sizes="(max-width: 512px) 80vw, (max-width: 1280px) 45vw, 340px" className="absolute inset-0 transition-transform duration-500 group-hover:scale-[1.03]" />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center bg-blk-green">
-            <span className="kc-shout text-[64px] text-blk-lime">keencares</span>
+            <span className="kc-shout text-[48px] text-blk-lime">keencares</span>
           </div>
         )}
       </div>
-      <div className="flex flex-1 flex-col pt-4">
-        <div className="flex min-h-[68px] flex-wrap content-start gap-2 pb-2">
-          {(post.tags || []).slice(0, 2).map((t) => (
-            <span key={t} className="kc-light h-fit rounded-full border-2 border-blk-ink px-2.5 py-0.5 text-[12px] font-bold leading-[18px]" style={{ background: tagColour(t) }}>
-              {t}
-            </span>
-          ))}
-        </div>
-        <h3 className="text-[24px] font-extrabold leading-8 tracking-[-0.1px] text-blk-ink decoration-4 underline-offset-4 group-hover:underline" style={{ fontFamily: '"Anek Bangla Variable", "Hind Siliguri", sans-serif', minHeight: 128 }}>
-          {post.title}
-        </h3>
-        {post.excerpt && <p className="pt-2 text-[16px] leading-6 text-blk-ink/70">{post.excerpt}</p>}
-        <p className="mt-auto flex gap-4 pt-3 text-[14px] font-semibold leading-[21px] text-blk-ink/70">
-          <span>{formatDate(post.published_at, post.lang)}</span>
-          <span>{minutesLabel(post.reading_minutes, post.lang)}</span>
+      <div className="flex flex-1 flex-col p-4 small:p-5">
+        <p className="flex min-w-0 items-center gap-2 text-[12px] font-semibold leading-5 text-[#10261a]/60">
+          {topic && <span className="kc-light min-w-0 truncate rounded-full bg-[#edf3df] px-2.5 py-0.5 text-[#0f3a22]">{topic}</span>}
+          <span className="shrink-0">{formatDate(post.published_at, post.lang)}</span>
+          <span aria-hidden className="shrink-0">·</span>
+          <span className="shrink-0">{minutesLabel(post.reading_minutes, post.lang)}</span>
         </p>
+        <h3 className="mt-2.5 line-clamp-2 text-[16px] font-semibold leading-[1.45] small:text-[17px]">{post.title}</h3>
+        {post.excerpt && <p className="mt-2 line-clamp-2 text-[14px] leading-6 text-[#10261a]/70 small:text-[16px]">{post.excerpt}</p>}
+        <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-[14px] font-bold text-[#0f3a22] group-hover:underline group-hover:underline-offset-4">
+          {readLabel} <span aria-hidden className="transition-transform duration-300 group-hover:translate-x-1">→</span>
+        </span>
       </div>
     </LocalizedClientLink>
   )
 }
 
-export default function PostCard({ post, size = "md" }: { post: BlogPost; size?: "md" | "lg" | "home" }) {
-  if (size === "home") return <HomePostCard post={post} />
+export default function PostCard({ post, size = "md", readLabel }: { post: BlogPost; size?: "md" | "lg" | "home"; readLabel?: string }) {
+  if (size === "home") return <HomePostCard post={post} readLabel={readLabel} />
   const big = size === "lg"
   return (
     <LocalizedClientLink
