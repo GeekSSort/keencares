@@ -236,7 +236,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
-      <Hero pool={heroPool} lead={heroLead} categories={perCategory} bundles={bundles} />
+      <Hero pool={heroPool} lead={heroLead} categories={perCategory} bundles={bundles} tiles={categoryCards} />
       {dealItem && <DealRow deal={dealItem} />}
       {slot("after_hero", true)}
       <CategoryBento categories={categoryCards} />

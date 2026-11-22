@@ -90,7 +90,10 @@ export default async function Hero({
   lead = 0,
   categories,
   bundles,
+  tiles,
 }: {
+  /** the phone's category tiles: the design's category pictures (the same set as the desktop "Shop by category") */
+  tiles?: { handle: string; name: string; image: string; fill: string }[]
   /** how many products at the front of the pool are best sellers / trending */
   lead?: number
   /** every product loaded for the home page, used to find today's deal */
@@ -135,7 +138,7 @@ export default async function Hero({
         deal={deal}
         bundle={bun}
         cats={allCats}
-        categories={categories.flatMap((c) => {
+        categories={tiles?.length ? tiles.map((c) => ({ handle: c.handle, name: c.name, thumbnail: c.image, tint: c.fill })) : categories.flatMap((c) => {
           const thumbnail = c.products.find((p) => p.thumbnail)?.thumbnail
           return thumbnail ? [{ handle: c.handle, name: c.name, thumbnail, tint: themeFor(c.handle).tint }] : []
         })}
