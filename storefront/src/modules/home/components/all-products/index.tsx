@@ -120,7 +120,7 @@ export default function AllProducts({ cards, categories, total }: { cards: CardD
           <ul className="mt-4 grid grid-cols-2 gap-3 xsmall:grid-cols-3 small:mt-6 small:grid-cols-5 small:gap-6" aria-live="polite">
             {list.slice(0, shown).map((c) => (
               <li key={c.id} className="flex">
-                <HomeCard card={c} soldOutLabel={t("Sold out", "স্টক শেষ")} addLabel={t("Add to bag", "ব্যাগে যোগ করুন")} viewLabel={t("View", "দেখুন")} offLabel={t("OFF", "ছাড়")} />
+                <HomeCard card={c} soldOutLabel={t("Sold out", "স্টক শেষ")} addLabel={t("Add to bag", "ব্যাগে যোগ করুন")} viewLabel={t("View", "দেখুন")} />
               </li>
             ))}
           </ul>

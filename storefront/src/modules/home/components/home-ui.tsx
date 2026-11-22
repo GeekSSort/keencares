@@ -53,11 +53,6 @@ export type CardData = {
   rating?: { average: number; count: number } | null
 }
 
-/** the sale as a percentage, worked out from the two prices; 0 when there is no sale */
-export const percentOff = (price: number, original: string | null) => {
-  const was = original ? Number(original.replace(/[^0-9.]/g, "")) : 0
-  return was > price && price > 0 ? Math.round(((was - price) / was) * 100) : 0
-}
 
 /** A Figma product as a card; `variants` maps a handle to its variant when the product is in this shop (then Add works). */
 export const figmaCard = (p: FigmaProduct, i: number, variants: Record<string, string>): CardData => ({
@@ -102,8 +97,7 @@ const ADD =
   "inline-flex h-10 items-center gap-1.5 rounded-full bg-[#0f3a22] pl-4 pr-[18px] text-[16px] font-semibold leading-6 text-white shadow-[0_4px_10px_rgba(0,0,0,0.12)] transition-colors hover:bg-blk-green disabled:opacity-80"
 
 /** The product card of Top Products and All products: a tinted photo with an Add button on its corner, the name, the price. */
-export function HomeCard({ card, eager = false, soldOutLabel, addLabel = "Add to bag", viewLabel = "View", offLabel = "OFF" }: { card: CardData; eager?: boolean; soldOutLabel: string; addLabel?: string; viewLabel?: string; offLabel?: string }) {
-  const off = percentOff(card.priceNumber, card.original)
+export function HomeCard({ card, eager = false, soldOutLabel, addLabel = "Add to bag", viewLabel = "View" }: { card: CardData; eager?: boolean; soldOutLabel: string; addLabel?: string; viewLabel?: string }) {
   // phones: a compact white card with a full-width button; wide screens: the Figma card (the phone-only pieces are small:hidden)
   const phoneBtn = "flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#0f3a22] text-[14px] font-semibold text-white transition-colors active:bg-blk-green disabled:opacity-80"
   return (
@@ -137,7 +131,6 @@ export function HomeCard({ card, eager = false, soldOutLabel, addLabel = "Add to
           <p className="mt-2.5 flex items-baseline gap-2.5 whitespace-nowrap max-small:mx-3 max-small:mt-1.5 max-small:items-center max-small:gap-1.5">
             <span className="text-[20px] font-bold leading-7 small:text-[22px] max-small:text-[16px] max-small:leading-6">{card.price}</span>
             {card.original && <span className="truncate text-[15px] leading-5 text-[#8a938d] max-small:text-[12px] max-small:line-through">{card.original}</span>}
-            {off > 0 && <span className="ml-auto shrink-0 rounded-full bg-[#E6F4D7] px-1.5 py-0.5 text-[12px] font-bold leading-4 text-[#0f3a22] small:hidden">{off}% {offLabel}</span>}
           </p>
         )}
       </LocalizedClientLink>

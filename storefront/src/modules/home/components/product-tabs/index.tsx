@@ -80,7 +80,7 @@ export default function ProductTabs({ id, title, tabs, soldOutLabel }: { id?: st
               <ul className="grid grid-cols-2 gap-3 max-small:[&>li:nth-child(n+5)]:hidden small:grid-cols-5 small:gap-6 small:[&>li:nth-child(n+6)]:hidden">
                 {t.cards.map((c, ci) => (
                   <li key={c.id} className="flex min-w-0">
-                    <HomeCard card={c} eager={ti === 0 && ci < 5} soldOutLabel={soldOutLabel} addLabel={tr("Add to bag", "ব্যাগে যোগ করুন")} viewLabel={tr("View", "দেখুন")} offLabel={tr("OFF", "ছাড়")} />
+                    <HomeCard card={c} eager={ti === 0 && ci < 5} soldOutLabel={soldOutLabel} addLabel={tr("Add to bag", "ব্যাগে যোগ করুন")} viewLabel={tr("View", "দেখুন")} />
                   </li>
                 ))}
               </ul>
