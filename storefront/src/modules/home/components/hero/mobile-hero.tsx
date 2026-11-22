@@ -2,7 +2,6 @@
 
 import { useT } from "@lib/i18n/client"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { Icon } from "@modules/common/icons/kc-icons"
 import QuickAdd from "@modules/products/components/quick-add"
 import Image from "next/image"
 import { ReactNode, useEffect, useRef, useState } from "react"
@@ -190,17 +189,16 @@ export default function MobileHero({
         {
           key: figma.key,
           node: (
-            <div role="group" aria-roledescription="slide" aria-label={figma.lines.join(" ")} className="kc-light relative grid h-[196px] grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] items-center gap-1 overflow-hidden rounded-[24px] p-4 text-[#10261a]" style={{ background: figma.bg }}>
+            <div role="group" aria-roledescription="slide" aria-label={figma.lines.join(" ")} className="kc-light relative grid h-[200px] grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-center gap-1 overflow-hidden rounded-[22px] p-4 text-[#10261a]" style={{ background: figma.bg }}>
               <div className="flex min-w-0 flex-col items-start">
-                <h1 className="kc-head text-[30px] leading-[0.95] text-[#0f3a22]">
+                <h1 className="text-[24px] font-bold leading-[1.1] text-[#0f3a22]">
                   {figma.lines.map((line, n) => (
                     <span key={n} className="block">{line}</span>
                   ))}
                 </h1>
                 {figma.sub && <p className="mt-1.5 line-clamp-2 text-[14px] font-medium leading-snug">{figma.sub}</p>}
-                <LocalizedClientLink href={figma.href} className="relative z-10 mt-3 inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#0f3a22] pl-3.5 pr-1.5 text-[14px] font-semibold text-white active:translate-y-0.5">
-                  {figma.cta}
-                  <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full bg-[#ddf55c] text-[#10261a]">→</span>
+                <LocalizedClientLink href={figma.href} className="relative z-10 mt-3 inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#0f3a22] px-4 text-[14px] font-semibold text-white active:translate-y-0.5">
+                  {t("Shop now", "এখনই কিনুন")} <span aria-hidden>→</span>
                 </LocalizedClientLink>
               </div>
               <div aria-hidden className="relative h-full">
@@ -259,24 +257,24 @@ export default function MobileHero({
       </section>
 
       {categories.length > 0 && (
-        <nav aria-label={t("Shop by category", "ক্যাটাগরি দেখে কিনুন")} className="content-container mt-4">
+        <nav aria-label={t("Shop by category", "ক্যাটাগরি দেখে কিনুন")} className="content-container mt-5">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <p className="kc-head text-[26px] leading-[30px] tracking-[-0.6px] text-[#10261a]">{t("Shop by Category", "ক্যাটাগরি দেখে কিনুন")}</p>
+            <LocalizedClientLink href="/categories" className="inline-flex items-center gap-1 text-[14px] font-semibold text-[#0f3a22]">
+              {t("View all", "সব দেখুন")} <span aria-hidden>→</span>
+            </LocalizedClientLink>
+          </div>
           <ul className={`${bleed} flex gap-3 overflow-x-auto no-scrollbar`}>
             {categories.map((c) => (
-              <li key={c.handle} className="w-[72px] shrink-0">
+              <li key={c.handle} className="w-[78px] shrink-0">
                 <LocalizedClientLink href={`/categories/${c.handle}`} className="group block text-center active:opacity-70">
-                  <span className="relative mx-auto block h-16 w-16 overflow-hidden rounded-full border-2 border-blk-ink transition-transform group-active:scale-95" style={{ background: c.tint }}>
-                    <Image src={c.thumbnail} alt="" fill sizes="64px" className="object-contain p-2 mix-blend-multiply" />
+                  <span className="relative mx-auto block h-[72px] w-[72px] overflow-hidden rounded-full transition-transform group-active:scale-95" style={{ background: c.tint }}>
+                    <Image src={c.thumbnail} alt="" fill sizes="72px" className="object-contain p-2.5 mix-blend-multiply" />
                   </span>
-                  <span className="mt-1.5 line-clamp-2 block text-[12px] font-semibold leading-tight">{c.name}</span>
+                  <span className="mt-1.5 line-clamp-2 block text-[13px] font-semibold leading-tight text-[#10261a]">{c.name}</span>
                 </LocalizedClientLink>
               </li>
             ))}
-            <li className="w-[72px] shrink-0">
-              <LocalizedClientLink href="/categories" className="block text-center active:opacity-70">
-                <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime text-blk-ink"><Icon name="grid" size={24} /></span>
-                <span className="mt-1.5 block text-[12px] font-semibold leading-tight">{t("All", "সব")}</span>
-              </LocalizedClientLink>
-            </li>
           </ul>
         </nav>
       )}

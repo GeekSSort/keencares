@@ -62,10 +62,11 @@ export default function AllProducts({ cards, categories, total }: { cards: CardD
       <div className={WRAP}>
         <div className="flex flex-col gap-4 small:flex-row small:items-center small:justify-between">
           <h2 className={H2}>{t("All products", "সব পণ্য")}</h2>
-          <div className="flex gap-3">
+          {/* phones: search on its own line, sort under it; wide screens: side by side */}
+          <div className="flex flex-col gap-2 xsmall:flex-row small:gap-3">
             <form
               role="search"
-              className="flex h-[51px] min-w-0 flex-1 items-center gap-2.5 rounded-full border-[1.5px] border-[#1a2b21] bg-white px-[18px] focus-within:ring-2 focus-within:ring-[#0f3a22]/30 small:w-[249px] small:flex-none"
+              className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full border-[1.5px] border-[#1a2b21] bg-white px-4 small:h-[51px] small:px-[18px] focus-within:ring-2 focus-within:ring-[#0f3a22]/30 small:w-[249px] small:flex-none"
               onSubmit={(e) => {
                 e.preventDefault()
                 if (q.trim()) router.push(publicPath(countryCode, `/store?q=${encodeURIComponent(q.trim())}`))
@@ -81,15 +82,15 @@ export default function AllProducts({ cards, categories, total }: { cards: CardD
                 onChange={(e) => { setQ(e.target.value); reset() }}
                 placeholder={t("Search products", "পণ্য খুঁজুন")}
                 aria-label={t("Search products", "পণ্য খুঁজুন")}
-                className="w-full min-w-0 bg-transparent text-[17px] leading-6 text-[#10261a] outline-none placeholder:text-[#8a938d] [&::-webkit-search-cancel-button]:hidden"
+                className="w-full min-w-0 bg-transparent text-[16px] leading-6 small:text-[17px] text-[#10261a] outline-none placeholder:text-[#8a938d] [&::-webkit-search-cancel-button]:hidden"
               />
             </form>
-            <label className="relative flex h-[51px] shrink-0 items-center rounded-full border-[1.5px] border-[#1a2b21] bg-white focus-within:ring-2 focus-within:ring-[#0f3a22]/30">
+            <label className="relative flex h-11 shrink-0 items-center rounded-full small:h-[51px] border-[1.5px] border-[#1a2b21] bg-white focus-within:ring-2 focus-within:ring-[#0f3a22]/30">
               <span className="sr-only">{t("Sort products", "পণ্য সাজান")}</span>
               <select
                 value={sort}
                 onChange={(e) => { setSort(e.target.value as Sort); reset() }}
-                className="h-full cursor-pointer appearance-none rounded-full bg-transparent pl-5 pr-12 text-[17px] font-semibold leading-6 text-[#10261a] outline-none"
+                className="h-full w-full cursor-pointer appearance-none rounded-full bg-transparent pl-4 pr-11 text-[15px] font-semibold leading-6 text-[#10261a] outline-none small:pl-5 small:pr-12 small:text-[17px]"
               >
                 {SORTS.map((s) => (
                   <option key={s.v} value={s.v}>{s.label}</option>
@@ -111,10 +112,10 @@ export default function AllProducts({ cards, categories, total }: { cards: CardD
         </div>
 
         {list.length ? (
-          <ul className="mt-6 grid grid-cols-2 gap-x-3 gap-y-6 xsmall:grid-cols-3 small:grid-cols-5 small:gap-6" aria-live="polite">
+          <ul className="mt-4 grid grid-cols-2 gap-3 xsmall:grid-cols-3 small:mt-6 small:grid-cols-5 small:gap-6" aria-live="polite">
             {list.slice(0, shown).map((c) => (
               <li key={c.id} className="flex">
-                <HomeCard card={c} soldOutLabel={t("Sold out", "স্টক শেষ")} />
+                <HomeCard card={c} soldOutLabel={t("Sold out", "স্টক শেষ")} addLabel={t("Add to bag", "ব্যাগে যোগ করুন")} viewLabel={t("View", "দেখুন")} offLabel={t("OFF", "ছাড়")} />
               </li>
             ))}
           </ul>

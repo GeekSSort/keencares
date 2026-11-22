@@ -16,7 +16,7 @@ import { FIGMA_HOME, FigmaHome, FigmaProduct } from "./figma-content"
 type P = HttpTypes.StoreProduct
 
 /** a product the design shows, as the home page draws it: from Medusa (`real`) or as designed */
-export type HomeItem = FigmaProduct & { real: boolean; variantId: string | null; id?: string; href?: string }
+export type HomeItem = FigmaProduct & { real: boolean; variantId: string | null; id?: string; href?: string; rating?: { average: number; count: number } | null }
 
 /** the variant Add puts in the bag: only a single-variant product that is in stock (a sold-out one opens its page) */
 const firstVariant = (p: P) => (p.variants?.length === 1 && !isSoldOut(p) ? p.variants[0].id : null)
