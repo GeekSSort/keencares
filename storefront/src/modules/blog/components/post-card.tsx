@@ -34,7 +34,7 @@ export function PostRow({ post }: { post: BlogPost }) {
 }
 
 /**
- * The home page's card: a white card like the shop's other cards. Picture, one topic with the date and reading time, a three-line
+ * The home page's card: a white card like the shop's other cards. Picture, one topic with the date and reading time, a two-line
  * title, a two-line summary and "Read article" at the foot, so every card in the row lines up whatever its text.
  */
 function HomePostCard({ post, readLabel = "Read article" }: { post: BlogPost; readLabel?: string }) {
@@ -61,7 +61,7 @@ function HomePostCard({ post, readLabel = "Read article" }: { post: BlogPost; re
           <span aria-hidden className="shrink-0">·</span>
           <span className="shrink-0">{minutesLabel(post.reading_minutes, post.lang)}</span>
         </p>
-        <h3 className="mt-3 line-clamp-3 text-[18px] font-bold leading-[1.4] small:text-[20px]">{post.title}</h3>
+        <h3 className="mt-2.5 line-clamp-2 text-[16px] font-semibold leading-[1.45] small:text-[17px]">{post.title}</h3>
         {post.excerpt && <p className="mt-2 line-clamp-2 text-[14px] leading-6 text-[#10261a]/70 small:text-[16px]">{post.excerpt}</p>}
         <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-[14px] font-bold text-[#0f3a22] group-hover:underline group-hover:underline-offset-4">
           {readLabel} <span aria-hidden className="transition-transform duration-300 group-hover:translate-x-1">→</span>
