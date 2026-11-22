@@ -130,6 +130,7 @@ export default async function Hero({
   return (
     <>
       <MobileHero
+        figma={figma}
         featured={featured}
         deal={deal}
         bundle={bun}
