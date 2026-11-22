@@ -12,7 +12,7 @@ import type { FigmaProduct } from "../figma-content"
 export const WRAP = "mx-auto w-full max-w-[1440px] px-4 xsmall:px-6"
 /** a section: no top padding, 40px below (sections sit 40px apart) */
 export const SECTION = "kc-light pb-10 text-[#10261a]"
-export const H2 = "kc-head text-[26px] leading-[30px] tracking-[-0.6px] text-[#10261a] small:text-[56px] small:leading-[64px]"
+export const H2 = "kc-head text-[28px] leading-[32px] tracking-[-0.6px] text-[#10261a] small:text-[56px] small:leading-[64px]"
 export const OUTLINE =
   "inline-flex h-[51px] shrink-0 items-center justify-center gap-2.5 rounded-full border-[1.5px] border-[#1a2b21] bg-white px-7 text-[17px] font-semibold leading-6 text-[#10261a] transition-colors hover:bg-[#0f3a22] hover:text-white"
 /** a filter or tab chip */
@@ -137,7 +137,7 @@ export function HomeCard({ card, eager = false, soldOutLabel, addLabel = "Add to
           <p className="mt-2.5 flex items-baseline gap-2.5 whitespace-nowrap max-small:mx-3 max-small:mt-1.5 max-small:items-center max-small:gap-1.5">
             <span className="text-[20px] font-bold leading-7 small:text-[22px] max-small:text-[16px] max-small:leading-6">{card.price}</span>
             {card.original && <span className="truncate text-[15px] leading-5 text-[#8a938d] max-small:text-[12px] max-small:line-through">{card.original}</span>}
-            {off > 0 && <span className="ml-auto shrink-0 rounded-full bg-[#E6F4D7] px-1.5 py-0.5 text-[11px] font-bold leading-4 text-[#0f3a22] small:hidden">{off}% {offLabel}</span>}
+            {off > 0 && <span className="ml-auto shrink-0 rounded-full bg-[#E6F4D7] px-1.5 py-0.5 text-[12px] font-bold leading-4 text-[#0f3a22] small:hidden">{off}% {offLabel}</span>}
           </p>
         )}
       </LocalizedClientLink>

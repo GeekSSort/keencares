@@ -259,7 +259,7 @@ export default function MobileHero({
       {categories.length > 0 && (
         <nav aria-label={t("Shop by category", "ক্যাটাগরি দেখে কিনুন")} className="content-container mt-5">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <p className="kc-head text-[26px] leading-[30px] tracking-[-0.6px] text-[#10261a]">{t("Shop by Category", "ক্যাটাগরি দেখে কিনুন")}</p>
+            <p className="kc-head text-[28px] leading-[32px] tracking-[-0.6px] text-[#10261a]">{t("Shop by Category", "ক্যাটাগরি দেখে কিনুন")}</p>
             <LocalizedClientLink href="/categories" className="inline-flex items-center gap-1 text-[14px] font-semibold text-[#0f3a22]">
               {t("View all", "সব দেখুন")} <span aria-hidden>→</span>
             </LocalizedClientLink>

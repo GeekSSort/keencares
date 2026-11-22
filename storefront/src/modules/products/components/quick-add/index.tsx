@@ -64,7 +64,7 @@ export default function QuickAdd({
           <path d="m5 12 5 5 9-10" />
         </svg>
       ) : (
-        <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={bag ? 2 : 2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <svg width={iconSize} height={iconSize} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={bag ? 2 : 2.5} strokeLinecap={bag ? "round" : undefined} strokeLinejoin={bag ? "round" : undefined} aria-hidden>
           {bag ? <path d="M6 7h12l1 13H5L6 7Zm3 0V6a3 3 0 0 1 6 0v1" /> : <path d="M12 5v14M5 12h14" />}
         </svg>
       )}
