@@ -99,14 +99,6 @@ const Dots = ({ dots, scale = 1 }: { dots: number[][]; scale?: number }) => (
   </>
 )
 
-/** the white snow along the bottom edge (Figma "Snow drift") */
-const Drift = () => (
-    <svg viewBox="0 0 1084 34" preserveAspectRatio="none" aria-hidden className="absolute inset-x-0 bottom-0 h-[45px] w-full">
-      <path d="M0 22C90 6 170 30 270 16C370 2 450 2 560 18C670 34 760 30 860 14C960 -2 1010 4 1084 18V34H0V22Z" fill="white" />
-      <path d="M0 28C120 18 230 34 360 24C490 14 600 16 720 26C840 36 960 32 1084 24V34H0V28Z" fill="#EAF5FC" />
-    </svg>
-  )
-
 /**
  * The winter page's hero, as the Figma frames: on computers a wide blue band with snowfall, the title, the sale badge, the six
  * kinds of winter care as chips and the products on the right; on phones a short band with the products in a rounded frame.
@@ -149,7 +141,7 @@ export default async function WinterHero({ countryCode, sale }: { countryCode: s
         <span aria-hidden className="absolute inset-y-0 right-0 w-[37.3%] [mask-image:linear-gradient(to_right,transparent,black_26%)]">
           <Image src={HERO_IMAGE} alt="" fill sizes="(max-width: 1440px) 38vw, 540px" priority className="object-cover object-center" />
         </span>
-        <div className="content-container relative flex min-h-[264px] flex-col justify-center pb-10 pt-6">
+        <div className="content-container relative flex min-h-[264px] flex-col justify-center py-6">
           <Breadcrumbs countryCode={countryCode} items={crumbs} schema={false} className={`!text-[14px] ${crumbLook}`} />
           <p role="heading" aria-level={1} className="mt-1 text-[72px] font-bold leading-[80px] motion-safe:animate-kc-fade-up">{title}</p>
           <p className="text-[18px] leading-6 text-[#e6f4fd]">{t("Moisturisers, lotions, creams and hair care for the dry season.", "শুষ্ক মৌসুমের জন্য ময়েশ্চারাইজার, লোশন, ক্রিম ও হেয়ার কেয়ার।")}</p>
@@ -176,7 +168,6 @@ export default async function WinterHero({ countryCode, sale }: { countryCode: s
             {t(`Winter sale · up to ${sale}% off`, `শীতের অফার · ${sale}% পর্যন্ত ছাড়`)}
           </p>
         )}
-        <Drift />
       </section>
     </>
   )
