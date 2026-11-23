@@ -15,7 +15,7 @@ import { BasketIcon } from "@modules/common/icons/kc-icons"
 import AccountLink, { AccountLinkFallback } from "@modules/layout/components/account-link"
 import CartButton from "@modules/layout/components/cart-button"
 import NavLink from "@modules/layout/components/nav-link"
-import MegaMenu, { MegaCategory, NavPill, PillLink } from "@modules/layout/components/mega-menu"
+import MegaMenu, { MegaCategory, NavPill, PILL_HERE, PillLink } from "@modules/layout/components/mega-menu"
 import { getBanners } from "@lib/data/kc"
 import { getTagIds } from "@lib/data/tags"
 import { MobileSearch, SearchBox } from "@modules/layout/components/search"
@@ -145,7 +145,7 @@ export default async function Nav() {
             <ul className="content-wide flex items-center gap-2 h-12 overflow-x-auto no-scrollbar">
               {pills.map((p) => (
                 <li key={p.href} className="shrink-0">
-                  <PillLink pill={p} className="block rounded-full border-2 border-blk-ink bg-blk-lime px-3.5 py-1 text-[14px] font-bold text-[#0E281A]" />
+                  <PillLink pill={p} className={`block rounded-full border-2 border-blk-ink bg-blk-lime px-3.5 py-1 text-[14px] font-bold text-[#0E281A] ${PILL_HERE}`} />
                 </li>
               ))}
               {menu.map((c) => {

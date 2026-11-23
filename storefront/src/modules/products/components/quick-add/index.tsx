@@ -16,8 +16,30 @@ const SIZE = {
   lg: "h-[46px] gap-2.5 px-8 text-[20px] font-semibold",
 } as const
 
-export default function QuickAdd({ variantId, title, size = "sm" }: { variantId: string; title: string; size?: keyof typeof SIZE }) {
-  const large = size === "lg"
+/**
+ * `size` picks one of the looks above. `className` replaces the look altogether (the Winter page's Figma cards pass their own), with
+ * `iconSize`, `label` and `bag` for them; the behaviour is the same either way.
+ */
+export default function QuickAdd({
+  variantId,
+  title,
+  size = "sm",
+  className,
+  iconSize,
+  label,
+  bag = false,
+}: {
+  variantId: string
+  title: string
+  size?: keyof typeof SIZE
+  className?: string
+  iconSize?: number
+  /** words always shown beside the icon (e.g. "Add to bag"); without it the button keeps its short "Add" */
+  label?: React.ReactNode
+  /** a bag icon instead of the plus */
+  bag?: boolean
+}) {
+  const icon = iconSize ?? (size === "lg" ? 20 : 16)
   const { countryCode } = useParams() as { countryCode: string }
   const [pending, startTransition] = useTransition()
   const [done, setDone] = useState(false)
@@ -43,20 +65,20 @@ export default function QuickAdd({ variantId, title, size = "sm" }: { variantId:
       onClick={onClick}
       disabled={pending}
       aria-label={t(`Add ${title} to cart`, `${title} ব্যাগে যোগ করুন`)}
-      className={`kc-light inline-flex items-center justify-center rounded-full bg-blk-ink text-white transition-all duration-300 hover:bg-blk-green disabled:opacity-80 ${SIZE[size]}`}
+      className={className ?? `kc-light inline-flex items-center justify-center rounded-full bg-blk-ink text-white transition-all duration-300 hover:bg-blk-green disabled:opacity-80 ${SIZE[size]}`}
     >
       {pending ? (
         <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
       ) : done ? (
-        <svg width={large ? 20 : 16} height={large ? 20 : 16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
+        <svg width={icon} height={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
           <path d="m5 12 5 5 9-10" />
         </svg>
       ) : (
-        <svg width={large ? 20 : 16} height={large ? 20 : 16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
-          <path d="M12 5v14M5 12h14" />
+        <svg width={icon} height={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={bag ? 2 : 2.5} strokeLinecap={bag ? "round" : undefined} strokeLinejoin={bag ? "round" : undefined} aria-hidden>
+          {bag ? <path d="M6 7h12l1 13H5L6 7Zm3 0V6a3 3 0 0 1 6 0v1" /> : <path d="M12 5v14M5 12h14" />}
         </svg>
       )}
-      <span className="hidden xsmall:inline">{done ? t("Added", "হয়েছে") : t("Add", "যোগ")}</span>
+      {label ? <span>{done ? t("Added", "হয়েছে") : label}</span> : <span className="hidden xsmall:inline">{done ? t("Added", "হয়েছে") : t("Add", "যোগ")}</span>}
     </button>
   )
 }

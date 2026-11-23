@@ -1,0 +1,89 @@
+"use client"
+
+import { useT } from "@lib/i18n/client"
+import type { WinterItem } from "@lib/util/winter"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import QuickAdd from "@modules/products/components/quick-add"
+import Image from "next/image"
+
+/** the navy button under each product (Figma "Add to Cart": #0E3A66 on computers, #0B2545 on phones) */
+const BTN =
+  "flex w-full items-center justify-center gap-1.5 rounded-md bg-[#0b2545] text-[12px] font-semibold text-white transition-colors hover:bg-[#2b86cf] disabled:opacity-70 h-8 small:h-10 small:gap-2 small:rounded-xl small:bg-[#0e3a66] small:text-[16px]"
+
+function Buy({ item, className = BTN }: { item: WinterItem; className?: string }) {
+  const t = useT()
+  if (!item.inStock) {
+    return (
+      <button type="button" disabled className={className}>
+        {t("Sold out", "স্টক শেষ")}
+      </button>
+    )
+  }
+  if (item.variantId) {
+    return <QuickAdd variantId={item.variantId} title={item.title} className={className} iconSize={14} label={<><span className="small:hidden">{t("Add to cart", "ব্যাগে নিন")}</span><span className="max-small:hidden">{t("Add to Cart", "ব্যাগে যোগ করুন")}</span></>} bag />
+  }
+  // several sizes or colours: pick one on the product page
+  return (
+    <LocalizedClientLink href={`/products/${item.handle}`} className={className}>
+      {t("Choose options", "অপশন বাছুন")}
+    </LocalizedClientLink>
+  )
+}
+
+/** A product as the Figma card: white photo tile, the name, the price with the old one crossed out, and the button. */
+export function WinterCard({ item, eager }: { item: WinterItem; eager?: boolean }) {
+  return (
+    <div className="flex h-full flex-col overflow-hidden rounded-[10px] bg-white small:overflow-visible small:rounded-none small:bg-transparent" data-product-card>
+      <LocalizedClientLink href={`/products/${item.handle}`} className="group flex flex-1 flex-col" title={item.title}>
+        <span className="relative block aspect-square bg-white small:aspect-[183/182] small:rounded-3xl small:border small:border-[#d6e7f2] small:transition-shadow small:group-hover:shadow-[0_10px_24px_rgba(14,58,102,0.12)]">
+          {item.thumbnail && (
+            <span className="absolute inset-[6%] small:inset-x-[4%] small:bottom-0 small:top-[13%]">
+              <Image
+                src={item.thumbnail}
+                alt={item.title}
+                fill
+                loading={eager ? "eager" : undefined}
+                sizes="(max-width: 1024px) 33vw, 250px"
+                className="object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-[1.04]"
+              />
+            </span>
+          )}
+        </span>
+        <span className="mx-1.5 mt-1.5 block truncate text-[12px] font-medium leading-[19px] text-[#0b2545] small:mx-0 small:mt-2.5 small:line-clamp-2 small:h-[42px] small:whitespace-normal small:text-[16px] small:leading-[21px]">
+          {item.title}
+        </span>
+        <span className="mx-1.5 mt-0.5 flex flex-col small:mx-0 small:mt-2 small:flex-row small:items-baseline small:gap-2.5">
+          <span className="text-[16px] font-bold leading-6 text-[#0e3a66] small:text-[24px] small:leading-8 small:text-[#0b2545]">{item.price}</span>
+          <span className="min-h-[18px] text-[12px] leading-[18px] text-[#7d93a8] line-through small:text-[16px] small:font-medium">{item.original}</span>
+        </span>
+      </LocalizedClientLink>
+      <div className="mx-2 mb-2 mt-1.5 small:mx-0 small:mb-0 small:mt-2.5">
+        <Buy item={item} />
+      </div>
+    </div>
+  )
+}
+
+/** Computers, list view: one product per row. */
+export function WinterRow({ item }: { item: WinterItem }) {
+  return (
+    <div className="flex items-center gap-5 rounded-3xl border border-[#d6e7f2] bg-white p-3 pr-5" data-product-card>
+      <LocalizedClientLink href={`/products/${item.handle}`} className="relative h-[120px] w-[120px] shrink-0" title={item.title}>
+        {item.thumbnail && <Image src={item.thumbnail} alt={item.title} fill sizes="120px" className="object-contain mix-blend-multiply" />}
+      </LocalizedClientLink>
+      <div className="min-w-0 flex-1">
+        {item.brand && <p className="text-[12px] font-bold uppercase tracking-wide text-[#7d93a8]">{item.brand.title}</p>}
+        <LocalizedClientLink href={`/products/${item.handle}`} className="mt-0.5 line-clamp-2 text-[18px] font-medium leading-6 text-[#0b2545] hover:underline">
+          {item.title}
+        </LocalizedClientLink>
+        <p className="mt-1.5 flex items-baseline gap-2.5">
+          <span className="text-[24px] font-bold text-[#0b2545]">{item.price}</span>
+          {item.original && <span className="text-[16px] font-medium text-[#7d93a8] line-through">{item.original}</span>}
+        </p>
+      </div>
+      <div className="w-[200px] shrink-0">
+        <Buy item={item} />
+      </div>
+    </div>
+  )
+}
