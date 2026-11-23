@@ -9,7 +9,7 @@ import { WinterCard, WinterRow } from "./card"
 import { CATALOG_GLYPHS, FallingGlyph } from "./glyph"
 import { SheetBody, Sidebar, taka } from "./filters"
 
-const PER_PAGE = 8
+/** phones add this many products each time "Show more" is tapped; computers show every product (no page numbers anywhere) */
 const PHONE_STEP = 24
 
 const X = ({ size = 14 }: { size?: number }) => (
@@ -20,7 +20,7 @@ const X = ({ size = 14 }: { size?: number }) => (
 
 /**
  * The winter products (Figma "Product catalog"): on computers the Filter Products card beside the results, with grid or list,
- * sort, the filters in use as chips and eight products a page; on phones a sticky bar with the count, Filter and Sort, a
+ * sort, the filters in use as chips and every matching product in one list (no pages); on phones a sticky bar with the count, Filter and Sort, a
  * three-across grid and the filters in a bottom sheet. Everything works on the products the page loaded, so it is instant.
  */
 export default function WinterCatalog({ items, initialType }: { items: WinterItem[]; initialType?: WinterType }) {
@@ -30,7 +30,6 @@ export default function WinterCatalog({ items, initialType }: { items: WinterIte
   const [draft, setDraft] = useState<WinterFilter>(start)
   const [sort, setSort] = useState<WinterSort>("new")
   const [view, setView] = useState<"grid" | "list">("grid")
-  const [page, setPage] = useState(0)
   const [shown, setShown] = useState(PHONE_STEP)
   const [sheet, setSheet] = useState<"filter" | "sort" | null>(null)
 
@@ -42,11 +41,8 @@ export default function WinterCatalog({ items, initialType }: { items: WinterIte
   const apply = (f: WinterFilter) => {
     setApplied(f)
     setDraft(f)
-    setPage(0)
     setShown(PHONE_STEP)
   }
-  const pages = Math.max(1, Math.ceil(list.length / PER_PAGE))
-  const from = page * PER_PAGE
   const SORTS: { v: WinterSort; label: string }[] = [
     { v: "new", label: t("Newest First", "নতুন আগে") },
     { v: "price_asc", label: t("Price: Low to High", "দাম: কম থেকে বেশি") },
@@ -115,7 +111,7 @@ export default function WinterCatalog({ items, initialType }: { items: WinterIte
               <h2 className="text-[28px] font-bold leading-9 text-[#0b2545]">{t("Winter Care", "শীতের যত্ন")}</h2>
               <p className="text-[16px] text-[#0b2545]">
                 {list.length
-                  ? t(`Showing ${from + 1}–${Math.min(from + PER_PAGE, list.length)} of ${list.length} products`, `${list.length}টির মধ্যে ${from + 1}–${Math.min(from + PER_PAGE, list.length)}`)
+                  ? t(`Showing ${list.length} ${list.length === 1 ? "product" : "products"}`, `${list.length}টি পণ্য`)
                   : t("No products", "কোনো পণ্য নেই")}
               </p>
             </div>
@@ -134,7 +130,7 @@ export default function WinterCatalog({ items, initialType }: { items: WinterIte
               <label className="flex items-center gap-3 text-[16px] text-[#0b2545]">
                 {t("Sort by:", "সাজান:")}
                 <span className="relative">
-                  <select value={sort} onChange={(e) => { setSort(e.target.value as WinterSort); setPage(0) }} className="h-[42px] w-[200px] cursor-pointer appearance-none rounded-lg border border-[#c7c7c7] bg-white pl-4 pr-10 text-[16px] font-medium text-[#0b2545] outline-none focus:ring-2 focus:ring-[#9fdcff]">
+                  <select value={sort} onChange={(e) => setSort(e.target.value as WinterSort)} className="h-[42px] w-[200px] cursor-pointer appearance-none rounded-lg border border-[#c7c7c7] bg-white pl-4 pr-10 text-[16px] font-medium text-[#0b2545] outline-none focus:ring-2 focus:ring-[#9fdcff]">
                     {SORTS.map((s) => (
                       <option key={s.v} value={s.v}>{s.label}</option>
                     ))}
@@ -157,11 +153,11 @@ export default function WinterCatalog({ items, initialType }: { items: WinterIte
             ))}
           </div>
 
-          {/* the products: one list, each item shown on the computer's page and/or within the phone's first `shown` */}
+          {/* the products: one list; computers show all of it, phones the first `shown` */}
           {view === "list" ? (
             <>
               <ul className="hidden flex-col gap-3 pt-4 small:flex">
-                {list.length ? list.slice(from, from + PER_PAGE).map((i) => <li key={i.id}><WinterRow item={i} /></li>) : empty}
+                {list.length ? list.map((i) => <li key={i.id}><WinterRow item={i} /></li>) : empty}
               </ul>
               <ul className="grid grid-cols-3 gap-1.5 small:hidden">
                 {list.slice(0, shown).map((i, k) => <li key={i.id}><WinterCard item={i} eager={k < 6} /></li>)}
@@ -171,7 +167,7 @@ export default function WinterCatalog({ items, initialType }: { items: WinterIte
             <ul className="grid grid-cols-3 gap-1.5 small:gap-x-[18px] small:gap-y-7 small:pt-4 medium:grid-cols-4">
               {list.length
                 ? list.map((i, k) => (
-                    <li key={i.id} className={`${k >= from && k < from + PER_PAGE ? "" : "small:hidden"} ${k < shown ? "" : "max-small:hidden"}`}>
+                    <li key={i.id} className={k < shown ? "" : "max-small:hidden"}>
                       <WinterCard item={i} eager={k < 6} />
                     </li>
                   ))
@@ -190,22 +186,6 @@ export default function WinterCatalog({ items, initialType }: { items: WinterIte
             ) : null}
           </div>
 
-          {/* computers: pages */}
-          {pages > 1 && (
-            <nav aria-label={t("Pages", "পাতা")} className="hidden items-center justify-center gap-3.5 pt-8 small:flex">
-              <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)} aria-label={t("Previous page", "আগের পাতা")} className="flex h-11 w-11 items-center justify-center rounded-full border border-[#b8b8b8] text-[#0b2545] disabled:opacity-40">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="m15 18-6-6 6-6" /></svg>
-              </button>
-              {Array.from({ length: pages }, (_, p) => (
-                <button key={p} type="button" onClick={() => setPage(p)} aria-current={p === page ? "page" : undefined} className={`flex h-11 w-11 items-center justify-center rounded-full text-[18px] font-semibold ${p === page ? "bg-[#0e3a66] text-white" : "text-[#0b2545] hover:bg-[#e1f2fd]"}`}>
-                  {p + 1}
-                </button>
-              ))}
-              <button type="button" disabled={page === pages - 1} onClick={() => setPage(page + 1)} aria-label={t("Next page", "পরের পাতা")} className="flex h-11 w-11 items-center justify-center rounded-full border border-[#10251a] text-[#0b2545] disabled:opacity-40">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="m9 18 6-6-6-6" /></svg>
-              </button>
-            </nav>
-          )}
         </div>
       </div>
 

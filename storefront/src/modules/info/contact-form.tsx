@@ -79,7 +79,7 @@ export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: str
           {TOPICS.map((o) => (
             <label key={o.id} className="shrink-0 cursor-pointer">
               <input type="radio" name="topic" value={o.id} checked={topic === o.id} onChange={() => setTopic(o.id)} className="peer sr-only" />
-              <span className="flex h-11 items-center gap-1.5 rounded-full border-2 border-blk-ink/20 px-4 text-[14px] font-bold transition-all peer-checked:border-blk-ink peer-checked:bg-blk-lime peer-checked:text-[#10201A] peer-checked:shadow-[2px_2px_0_rgb(var(--kc-shadow))] peer-focus-visible:ring-4 peer-focus-visible:ring-blk-green/30 active:scale-95">
+              <span className="flex h-11 items-center gap-1.5 rounded-full border-2 border-blk-ink/20 px-4 text-[14px] font-bold transition-all peer-checked:border-blk-ink peer-checked:bg-blk-lime peer-checked:text-[#0E281A] peer-checked:shadow-[2px_2px_0_rgb(var(--kc-shadow))] peer-focus-visible:ring-4 peer-focus-visible:ring-blk-green/30 active:scale-95">
                 <Icon name={o.icon} size={16} />
                 {t(o.en, o.bn)}
               </span>

@@ -31,7 +31,7 @@ export default function LangToggle({ className = "" }: { className?: string }) {
       aria-label={toBn ? "বাংলায় দেখুন" : "Switch to English"}
       title={toBn ? "বাংলা" : "English"}
       data-testid="lang-toggle"
-      className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink/15 text-[14px] font-bold leading-none text-blk-ink transition-colors hover:border-blk-ink active:scale-95 ${pending ? "opacity-60" : ""} ${className}`}
+      className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink/15 text-[14px] font-bold leading-none text-blk-ink transition-colors hover:border-blk-ink active:scale-95 ${pending ? "opacity-60" : ""} ${className}`}
     >
       {toBn ? "বাং" : "EN"}
     </button>

@@ -11,32 +11,26 @@ import { getRegion } from "@lib/data/regions"
 import { getTagIds } from "@lib/data/tags"
 import { getT } from "@lib/i18n/server"
 import { getProductPrice } from "@lib/util/get-product-price"
-import AllProducts from "@modules/home/components/all-products"
 import BlogTeaser from "@modules/home/components/blog-teaser"
 import CategoryBento from "@modules/home/components/category-bento"
-import DealRow from "@modules/home/components/deal-row"
 import Hero, { pickHero } from "@modules/home/components/hero"
-import FigmaRail from "@modules/home/components/figma-rail"
-import { figmaCard, toCard } from "@modules/home/components/home-ui"
-import { FIGMA_HOME } from "@modules/home/figma-content"
-import { asDesigned, DealItem, designedDeal, designedLook, fromProduct, makeSync, searchHref, Slot } from "@modules/home/figma-sync"
-import type { CardData } from "@modules/home/components/home-ui"
-import { getRatingSummaries } from "@lib/data/pdp"
+import ProductSection from "@modules/home/components/product-section"
+import ProductPreview from "@modules/products/components/product-preview"
 import ProductTabs, { type HomeTab } from "@modules/home/components/product-tabs"
 import PromoBanners from "@modules/home/components/promo-banners"
+import WinterShelf from "@modules/home/components/winter-shelf"
 import WhyKeenCares, { QuickAnswers } from "@modules/home/components/why-keencares"
 import { publicPath } from "@lib/util/country-path"
 
-// Order (Figma "KeenCares — Home (Desktop 1440)"): the hero, today's deal and a person to call, the four promises, the categories,
-// the shop's shelves in one tabbed block (Top Products), every product with search / sort / filter, the two widest ranges,
-// why us, the last objections (questions), and the blog.
-const SHELVES = ["supplements", "beauty"]
+// Order: the hero, the category tiles, Top Products (the tabbed block: Trending, New arrivals, Best sellers, On sale), Winter care,
+// the Sexual Wellness and Beauty shelves, Why KeenCares, the quick answers (FAQ), the blog and the footer. Admin banners can go after any of them.
+const SHELVES = ["sexual-wellness", "beauty"]
+/** a category shelf needs at least this many products to be shown */
+const MIN_SHELF = 3
 /** a tab with fewer products than this is left out rather than shown thin */
 const MIN_TAB = 3
-/** products on a tab: one row of five on a wide screen, a longer swipe row on phones */
+/** products on a tab: two full rows on a wide screen */
 const TAB_SIZE = 10
-/** how many of the newest products "All products" works through before sending the shopper on to the shop */
-const ALL_POOL = 100
 
 export const metadata: Metadata = {
   title: { absolute: "KeenCares | Original Healthcare, Supplements & Beauty in Bangladesh" },
@@ -54,24 +48,26 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
   const list = (queryParams: Record<string, unknown>) =>
     listProducts({ regionId: region.id, queryParams })
       .then(({ response }) => response)
-      .catch(() => ({ products: [] as HttpTypes.StoreProduct[], count: 0 }))
+      .catch(() => ({ products: [], count: 0 }))
 
   const [tagIds, categories] = await Promise.all([
-    getTagIds(["best-seller", "trending"]),
-    listCategories({ fields: "id,name,handle,description,rank,parent_category_id" }),
+    getTagIds(["best-seller", "trending", "winter"]),
+    listCategories({ fields: "id,name,handle,description,rank,parent_category_id,metadata" }),
   ])
 
   const topCategories = categories
     .filter((c) => !c.parent_category_id)
     .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
 
-  // what the home page may show: in stock, with a photo, and not prescription-only or intimate
-  const showable = (p: HttpTypes.StoreProduct) =>
+  // what the home page may show: in stock, with a photo, and not prescription-only. Intimate products (Sexual Wellness) stay out of the
+  // mixed rows (hero, tabs, Winter) and appear only on their own shelf, which asks for them with `intimate`.
+  const isShowable = (p: HttpTypes.StoreProduct, intimate: boolean) =>
     !!p.thumbnail &&
     p.metadata?.kc_restricted !== true &&
     p.metadata?.kc_restricted !== "true" &&
-    !p.categories?.some((c) => c.handle === "sexual-wellness") &&
+    (intimate || !p.categories?.some((c) => c.handle === "sexual-wellness")) &&
     !!p.variants?.some((v: any) => !v.manage_inventory || v.allow_backorder || (v.inventory_quantity ?? 0) > 0)
+  const showable = (p: HttpTypes.StoreProduct) => isShowable(p, false)
   // Trending and Best sellers: the products the owner tagged; with no tags, the ones that really sold (last 14 and 90 days)
   const bySales = async (ids: string[]) => {
     if (!ids.length) return []
@@ -83,121 +79,50 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       ps.filter(showable).length ? ps : bySales(await getPopularIds(fallbackDays, 24))
     )
 
-  // the products the Figma design shows: when one is in this shop, its Add button puts it in the bag
-  const F = FIGMA_HOME
-  const figmaHandles = [...new Set([F.deal, ...F.top, ...F.all, ...F.supplements, ...F.beauty].map((p) => p.handle))]
-
-  const [bestSellers, trending, newest, everything, figmaFound, perCategory, bundles, banners] = await Promise.all([
+  const [bestSellers, winterPool, trending, newest, onSalePool, perCategory, bundles, banners] = await Promise.all([
     tagged("best-seller", 90),
+    tagIds.winter ? list({ tag_id: [tagIds.winter], limit: 24 }).then((r) => r.products) : Promise.resolve([] as HttpTypes.StoreProduct[]),
     tagged("trending", 14),
     list({ limit: 30, order: "-created_at" }).then((r) => r.products),
-    list({ limit: ALL_POOL, order: "-created_at" }),
-    list({ handle: figmaHandles, limit: figmaHandles.length }).then((r) => r.products),
+    list({ limit: 100, order: "-created_at" }).then((r) => r.products),
     Promise.all(
       topCategories.map(async (c) => {
         const r = await list({ category_id: [c.id], limit: 16 })
-        return { handle: c.handle, name: c.name, description: c.description, products: r.products, count: r.count }
+        return { handle: c.handle, name: c.name, description: c.description, image: typeof c.metadata?.kc_image === "string" ? c.metadata.kc_image : "", products: r.products, count: r.count }
       })
     ),
     listBundles(countryCode),
     getBanners(),
   ])
 
-  // the Figma design meets Medusa: on the live shop every section is built from real products (designed ones first); locally, as designed
-  const sync = makeSync(figmaFound, showable)
-  const variants: Record<string, string> = {}
+  // a shelf leaves out what the tabs already show, unless that would leave it thin
+  const seen = new Set([...bestSellers, ...trending].map((p) => p.id))
+  const shelfProducts = <T extends { id: string }>(products: T[]) => {
+    const fresh = products.filter((p) => !seen.has(p.id))
+    return (fresh.length >= 4 ? fresh : products).slice(0, 8)
+  }
   const heroPool = [...bestSellers, ...trending, ...newest, ...perCategory.flatMap((c) => c.products)]
-  // the hero row already features today's deal, so the shelves below skip it
+  // the hero already features today's deal, so the shelves below skip it
   const heroLead = bestSellers.length + trending.length
   const { deal } = pickHero(heroPool, heroLead)
   const inHero = new Set([deal?.handle])
   const shelf = (ps: HttpTypes.StoreProduct[]) => ps.filter((p) => showable(p) && !inHero.has(p.handle)).slice(0, TAB_SIZE)
 
-  const onSale = everything.products
+  // the Winter section is only the products tagged `winter` (admin > Products > Tags); no tag, or fewer than a shelf's worth, and it is left out
+  const winter = winterPool.filter(showable).slice(0, 10)
+
+  const onSale = onSalePool
     .map((p) => ({ p, price: getProductPrice({ product: p }).cheapestPrice }))
     .filter((x) => x.price?.price_type === "sale")
     .sort((a, z) => (Number(z.price?.percentage_diff) || 0) - (Number(a.price?.percentage_diff) || 0))
     .map((x) => x.p)
 
-  // Trending is the Figma row; the other tabs are the shop's live lists
   const shelves: (HomeTab & { products: HttpTypes.StoreProduct[] })[] = [
-    { key: "new", label: t("New arrivals", "নতুন এসেছে"), href: "/store?sortBy=created_at", seeAll: t("See all new arrivals", "সব নতুন পণ্য দেখুন"), products: shelf(newest) },
-    { key: "best", hash: "best-sellers", label: t("Best sellers", "বেস্ট সেলার"), href: "/store", seeAll: t("See all best sellers", "সব বেস্ট সেলার দেখুন"), products: shelf(bestSellers) },
-    { key: "sale", label: t("On sale", "অফারে"), href: "/store", seeAll: t("See all offers", "সব অফার দেখুন"), products: shelf(onSale) },
+    { key: "trending", label: t("Trending", "জনপ্রিয়"), hint: t("What everyone is buying this week", "এই সপ্তাহে সবাই যা কিনছেন"), href: "/store", seeAll: t("See all products", "সব পণ্য দেখুন"), products: shelf(trending) },
+    { key: "new", label: t("New arrivals", "নতুন এসেছে"), hint: t("Just landed on our shelf", "সবে আমাদের শেল্ফে এসেছে"), href: "/store?sortBy=created_at", seeAll: t("See all new arrivals", "সব নতুন পণ্য দেখুন"), products: shelf(newest) },
+    { key: "best", hash: "best-sellers", label: t("Best sellers", "বেস্ট সেলার"), hint: t("What our customers reorder most", "ক্রেতারা যা বারবার কেনেন"), href: "/store", seeAll: t("See all best sellers", "সব বেস্ট সেলার দেখুন"), products: shelf(bestSellers) },
+    { key: "sale", label: t("On sale", "অফারে"), hint: t("Original products at a lower price", "আসল পণ্য, কম দামে"), href: "/store", seeAll: t("See all offers", "সব অফার দেখুন"), products: shelf(onSale) },
   ].filter((x) => x.products.length >= MIN_TAB)
-
-  // a card from Medusa, wearing the design's photo when the design shows that product
-  const looked = (designed: typeof F.top) => (c: CardData): CardData => {
-    const d = designedLook({ handle: c.handle, image: c.thumbnail || "", tint: c.tint }, designed)
-    return d ? { ...c, thumbnail: d.image, tint: d.tint, art: true } : c
-  }
-  // a shelf slot as a card: from Medusa (with the design's photo when designed), or as designed linking to the shop's search
-  const slotCard = (designed: typeof F.top) => (sl: Slot, i: number): CardData =>
-    sl.p ? looked(designed)(toCard(sl.p)) : { ...figmaCard(sl.d, i, {}), href: searchHref(sl.d.title) }
-  // as designed (a shop without these products, e.g. a local sample database): a product the shop lacks opens the search, never "not found"
-  const designedCard = (p: typeof F.top[number], i: number): CardData => ({ ...figmaCard(p, i, {}), ...(sync.has(p.handle) ? {} : { href: searchHref(p.title) }) })
-  const topLive = sync.pick(F.top, trending, TAB_SIZE)
-  const tabs = [
-    { key: "trending", label: t("Trending", "জনপ্রিয়"), href: "/store", seeAll: t("See all products", "সব পণ্য দেখুন"), cards: topLive ? topLive.map(slotCard(F.top)) : F.top.map(designedCard) },
-    ...shelves.map(({ products, ...tab }) => ({ ...tab, cards: products.map(toCard) })),
-  ].filter((x) => x.cards.length > 0)
-
-  // the deal row: the designed deal when the shop has it in stock, else the shop's biggest discount today
-  const dealProduct = sync.live ? sync.resolve([F.deal])[0] ?? heroPool.find((p) => p.handle === deal?.handle) : undefined
-  const dealRating = dealProduct ? (await getRatingSummaries([dealProduct.id]))[dealProduct.id] : undefined
-  const dealItem: DealItem | null = !sync.live
-    ? { ...designedDeal(F.deal), ...(sync.has(F.deal.handle) ? {} : { href: searchHref(F.deal.title) }) }
-    : !sync.has(F.deal.handle)
-      ? { ...designedDeal(F.deal), href: searchHref(F.deal.title) }
-      : dealProduct
-      ? {
-          ...fromProduct(dealProduct),
-          // the designed deal keeps its Figma photo
-          ...(dealProduct.handle === F.deal.handle ? { image: F.deal.image, real: false } : {}),
-          rating: dealRating?.count ? dealRating.average.toFixed(1) : null,
-          reviews: dealRating?.count ? t(`(${dealRating.count} reviews)`, `(${dealRating.count}টি রিভিউ)`) : null,
-        }
-      : null
-
-  // categories: the design's nine cards and pictures; on the live shop with their real product counts (an empty one is left out)
-  const countOf = new Map(perCategory.map((c) => [c.handle, c.count]))
-  const categoryCards = sync.live
-    ? F.categories.filter((c) => (countOf.get(c.handle) ?? 0) > 0).map((c) => ({ ...c, count: t(`${countOf.get(c.handle)} products`, `${countOf.get(c.handle)}টি পণ্য`) }))
-    : F.categories
-
-  // All products: the designed ten first, then everything else the shop sells; chips are the shop's categories
-  const allLive = sync.pick(F.all, everything.products, ALL_POOL)
-  const allChips = allLive
-    ? topCategories.filter((c) => c.handle !== "sexual-wellness" && allLive.some((sl) => sl.p?.categories?.some((x) => x.handle === c.handle))).slice(0, 4).map((c) => ({ handle: c.handle, name: c.name }))
-    : F.allChips.map((c) => ({ handle: c.key, name: c.name }))
-
-  // the two rails: the designed products, then the rest of the category
-  const catProducts = (h: string) => perCategory.find((c) => c.handle === h)?.products ?? []
-  const rail = (designed: typeof F.supplements, handle: string) => {
-    const ps = sync.pick(designed, catProducts(handle), 8)
-    return ps
-      ? ps.map((sl) => {
-          if (!sl.p) return { ...asDesigned(sl.d), href: searchHref(sl.d.title) }
-          const it = fromProduct(sl.p)
-          const d = designedLook(it, designed)
-          return d ? { ...d, real: false } : it
-        })
-      : designed.map((d) => ({ ...asDesigned(d), ...(sync.has(d.handle) ? {} : { href: searchHref(d.title) }) }))
-  }
-
-  // the product cards and rails, with each real product's reviews (phones show the stars when there are any)
-  const allCards0 = allLive ? allLive.map(slotCard(F.all)) : F.all.map(designedCard)
-  const supp0 = rail(F.supplements, "supplements")
-  const beauty0 = rail(F.beauty, "beauty")
-  const realIds = [
-    ...new Set([...tabs.flatMap((x) => x.cards), ...allCards0].map((c) => c.id).concat([...supp0, ...beauty0].map((i) => i.id ?? "")).filter((id) => id.startsWith("prod_"))),
-  ]
-  const ratings = realIds.length ? await getRatingSummaries(realIds).catch(() => ({}) as Awaited<ReturnType<typeof getRatingSummaries>>) : ({} as Awaited<ReturnType<typeof getRatingSummaries>>)
-  const rated = <T extends { id?: string }>(x: T) => ({ ...x, rating: (x.id && ratings[x.id]) || null })
-  const tabsRated = tabs.map((x) => ({ ...x, cards: x.cards.map(rated) }))
-  const allCards = allCards0.map(rated)
-  const suppItems = supp0.map(rated)
-  const beautyItems = beauty0.map(rated)
 
   const base = getBaseURL()
   const ld = [
@@ -230,29 +155,68 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
     },
   ]
 
-  // Promotional banners (Admin > Banners) the owner places after a section still show there. There is deliberately no slot above the hero.
-  const slot = (name: string, priority = false) => <PromoBanners banners={banners.filter((b) => b.placement === name)} priority={priority} />
+  // Promotional banners (Admin > Banners) can go after any section. There is deliberately no slot above the hero.
+  const slot = (name: string) => <PromoBanners banners={banners.filter((b) => b.placement === name)} />
+  // the other layouts: a thin strip, and headed grids of tiles (placements `app` and `pill` are for the phone app and the menu, never the page body)
+  const only = (name: string) => banners.filter((b) => b.placement === name)
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
-      <Hero pool={heroPool} lead={heroLead} categories={perCategory} bundles={bundles} tiles={categoryCards} />
-      {dealItem && <DealRow deal={dealItem} />}
-      {slot("after_hero", true)}
-      <CategoryBento categories={categoryCards} />
+      <Hero
+        pool={heroPool}
+        lead={heroLead}
+        categories={perCategory}
+        bundles={bundles}
+      />
+      {slot("after_hero")}
+      <PromoBanners banners={only("strip")} layout="strip" />
+      <PromoBanners banners={only("deals").slice(0, 4)} layout="grid" cols={4} scroll title={t("Deals you cannot miss", "এই অফারগুলো মিস করবেন না")} />
+      <CategoryBento
+        categories={perCategory.map((c) => ({
+          name: c.name,
+          handle: c.handle,
+          count: c.count,
+          image: c.image,
+          images: c.products.map((p) => p.thumbnail).filter(Boolean) as string[],
+        }))}
+      />
       {slot("after_categories")}
-      <ProductTabs id="best-sellers" title={t("Top Products", "সেরা পণ্য")} soldOutLabel={t("Sold out", "স্টক শেষ")} tabs={tabsRated} />
+      {shelves.length > 0 && (
+        <ProductTabs
+          id="best-sellers"
+          title={t("Top Products", "সেরা পণ্য")}
+          subtitle={t("Trending, new and best-selling originals in one place", "জনপ্রিয়, নতুন ও বেস্ট সেলার আসল পণ্য এক জায়গায়")}
+          tabs={shelves.map(({ products: _products, ...tab }) => tab)}
+        >
+          {shelves.map((x, si) => (
+            // phones scroll all of the tab's products; wide screens show one row (4 columns, 5 from 1280px)
+            <ul key={x.key} className="-mx-4 flex scroll-px-4 snap-x gap-3 overflow-x-auto px-4 no-scrollbar xsmall:-mx-6 xsmall:scroll-px-6 xsmall:px-6 small:mx-0 small:grid small:grid-cols-4 small:gap-4 small:overflow-visible small:px-0 small:[&>li:nth-child(n+5)]:hidden medium:grid-cols-5 medium:[&>li:nth-child(5)]:flex">
+              {x.products.map((p, pi) => (
+                <li key={p.id} className="flex w-[44%] shrink-0 snap-start xsmall:w-[38%] small:w-auto">
+                  <ProductPreview product={p} eager={si === 0 && pi < 5} />
+                </li>
+              ))}
+            </ul>
+          ))}
+        </ProductTabs>
+      )}
       {slot("after_best_sellers")}
       {slot("after_trending")}
       {slot("after_new_arrivals")}
-      <AllProducts cards={allCards} categories={allChips} total={allLive ? everything.count : F.all.length} />
-      <FigmaRail title={t("Supplements", "সাপ্লিমেন্ট")} href="/categories/supplements" seeAll={t("See all supplements", "সব সাপ্লিমেন্ট দেখুন")} products={suppItems} />
-      <FigmaRail title={t("Beauty", "বিউটি")} href="/categories/beauty" seeAll={t("See all beauty", "সব বিউটি দেখুন")} products={beautyItems} />
+      <PromoBanners banners={only("brands").slice(0, 6)} layout="grid" cols={3} phone={1} scroll tile="poster" title={t("Top brands and offers", "সেরা ব্র্যান্ড ও অফার")} />
+      <PromoBanners banners={only("offers").slice(0, 4)} layout="grid" cols={4} scroll title={t("Limited time offers", "সীমিত সময়ের অফার")} />
+      {winter.length >= MIN_TAB && <WinterShelf products={winter} />}
+      {/* the two shelves under Winter care: Sexual Wellness, then Beauty (every other category is in the tiles above and the nav) */}
+      {SHELVES.map((handle) => perCategory.find((c) => c.handle === handle))
+        .filter((c) => !!c && c.products.length >= MIN_SHELF)
+        .map((c) => (
+          <ProductSection key={c!.handle} title={c!.name} subtitle={c!.description || undefined} href={`/categories/${c!.handle}`} products={shelfProducts(c!.products.filter((p) => isShowable(p, true)))} layout="carousel" />
+        ))}
       {slot("after_shelves")}
+      <PromoBanners banners={only("concerns").slice(0, 8)} layout="grid" cols={only("concerns").length <= 6 ? 6 : 4} scroll title={t("Shop by concern", "সমস্যা অনুযায়ী কিনুন")} />
       <WhyKeenCares />
       {slot("after_why")}
-      {slot("after_reviews")}
-      {slot("after_order_story")}
       <QuickAnswers />
       {slot("after_faq")}
       <BlogTeaser />

@@ -2,6 +2,8 @@ import { getT } from "@lib/i18n/server"
 import { HttpTypes } from "@medusajs/types"
 import Carousel from "@modules/common/components/carousel"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { pillClass } from "@modules/common/components/pill"
+import SectionHeading from "@modules/common/components/section-heading"
 import { SectionHead } from "@modules/mobile/list"
 import ProductPreview from "@modules/products/components/product-preview"
 
@@ -31,7 +33,7 @@ export default async function ProductSection({
   const header = (
     <div className="flex items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
-        <h2 className={`kc-shout text-[56px] small:text-[clamp(48px,9vh,88px)] ${dark ? "text-white" : "text-blk-ink"}`}>{title}</h2>
+        {dark ? <h2 className="kc-shout text-[44px] leading-none text-white small:fs-[96]">{title}</h2> : <SectionHeading>{title}</SectionHeading>}
         {subtitle && (
           <p className={`mt-3 text-[16px] small:text-[18px] font-medium ${dark ? "text-white/70" : "text-blk-ink/70"}`}>{subtitle}</p>
         )}
@@ -41,12 +43,16 @@ export default async function ProductSection({
 
   // "See all" sits under the products, not in the heading
   const seeAll = (onDark: boolean) => href && (
-    <div className="mt-6 flex justify-center small:mt-[clamp(16px,3vh,40px)]">
+    <div className="mt-6 flex justify-center small:mt-[clamp(16px,4vh,48px)]">
       <LocalizedClientLink
         href={href}
-        className={`inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border-2 px-8 text-[16px] font-bold transition-colors active:scale-[0.99] small:w-auto ${
-          onDark ? "border-blk-lime text-blk-lime hover:bg-blk-lime hover:text-blk-ink" : "border-blk-ink text-blk-ink hover:bg-blk-ink hover:text-white active:bg-blk-ink active:text-white"
-        }`}
+        className={pillClass({
+          variant: "outline",
+          size: "2xl",
+          className: `w-full gap-3 transition-colors active:scale-[0.99] small:w-auto ${
+            onDark ? "!border-blk-lime !text-blk-lime hover:bg-blk-lime hover:!text-blk-ink" : "bg-white hover:bg-blk-ink hover:text-white active:bg-blk-ink active:text-white"
+          }`,
+        })}
       >
         {t(`See all ${title.toLowerCase()}`, "সব দেখুন")} <span aria-hidden>→</span>
       </LocalizedClientLink>
@@ -71,7 +77,7 @@ export default async function ProductSection({
   )
   const deskWrap = (inner: React.ReactNode, foot?: React.ReactNode) => (
     <div className={`kc-screen hidden small:flex small:py-[clamp(24px,5vh,96px)] ${dark ? "kc-light bg-blk-ink" : ""}`}>
-      <div className="content-container w-full">{inner}{foot}</div>
+      <div className="content-wide">{inner}{foot}</div>
     </div>
   )
 

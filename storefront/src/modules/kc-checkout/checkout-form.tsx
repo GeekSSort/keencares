@@ -225,7 +225,7 @@ export default function CheckoutForm({
               </button>
             </div>
             <label htmlFor="co-district" className={`${label} hidden small:inline`}>{t("District", "জেলা")}</label>
-            <select id="co-district" {...aria("district")} value={f.district} onChange={set("district")} className={`${input(errors.district)} hidden appearance-none small:block bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2214%22 height=%2214%22 viewBox=%220 0 24 24%22><path d=%22M6 9l6 6 6-6%22 fill=%22none%22 stroke=%22%2310201A%22 stroke-width=%223%22/></svg>')] bg-[right_16px_center] bg-no-repeat pr-10`} data-testid="shipping-city-input">
+            <select id="co-district" {...aria("district")} value={f.district} onChange={set("district")} className={`${input(errors.district)} hidden appearance-none small:block bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2214%22 height=%2214%22 viewBox=%220 0 24 24%22><path d=%22M6 9l6 6 6-6%22 fill=%22none%22 stroke=%22%230E281A%22 stroke-width=%223%22/></svg>')] bg-[right_16px_center] bg-no-repeat pr-10`} data-testid="shipping-city-input">
               <option value="">{t("Choose district…", "জেলা বেছে নিন…")}</option>
               <optgroup label={t("Inside Dhaka", "ঢাকার ভিতরে")}>
                 <option value={INSIDE_DHAKA}>{placeLabel(INSIDE_DHAKA, lang)}</option>

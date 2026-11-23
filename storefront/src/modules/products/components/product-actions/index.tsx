@@ -202,7 +202,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
               onClick={() => add("cart")}
               disabled={!canBuy || !!adding}
               data-testid="add-product-button"
-              className="relative h-14 flex-1 overflow-hidden rounded-full border-2 border-blk-ink bg-blk-ink text-[16px] font-bold text-white shadow-[4px_4px_0_rgba(16,32,26,0.25)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-blk-green active:translate-y-0.5 active:shadow-none disabled:opacity-50 disabled:hover:translate-y-0"
+              className="relative h-14 flex-1 overflow-hidden rounded-full border-2 border-blk-ink bg-blk-ink text-[16px] font-bold text-white shadow-[4px_4px_0_rgba(14,40,26,0.25)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-blk-green active:translate-y-0.5 active:shadow-none disabled:opacity-50 disabled:hover:translate-y-0"
             >
               <span className={`flex items-center justify-center gap-2 transition-transform duration-300 ${added ? "-translate-y-12" : ""}`}>
                 {adding === "cart" ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : null}
@@ -276,9 +276,9 @@ function QtyStepper({ value, max, onChange, disabled, compact }: { value: number
   const less = t("One less", "একটি কমান")
   const more = t("One more", "একটি বাড়ান")
   if (compact) {
-    const b = "flex h-full w-10 items-center justify-center text-blk-ink transition-colors active:bg-blk-ink/10 disabled:opacity-30"
+    const b = "flex h-full w-11 items-center justify-center text-blk-ink transition-colors active:bg-blk-ink/10 disabled:opacity-30"
     return (
-      <div className="flex h-9 items-center overflow-hidden rounded-full bg-white" role="group" aria-label={t("Quantity", "পরিমাণ")}>
+      <div className="flex h-11 items-center overflow-hidden rounded-full bg-white" role="group" aria-label={t("Quantity", "পরিমাণ")}>
         <button type="button" className={b} onClick={() => onChange(value - 1)} disabled={disabled || value <= 1} aria-label={less}>
           <Icon name="minus" size={18} />
         </button>

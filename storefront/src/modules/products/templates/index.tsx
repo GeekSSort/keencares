@@ -52,6 +52,13 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
   const [reviews, together] = await Promise.all([getReviews(product.id, { limit: 5 }), getBoughtTogether(product.id)])
   const { cheapestPrice } = getProductPrice({ product })
   const faq = await faqFor(product)
+  const mrp = Number(product.metadata?.kc_mrp) || 0
+  const pct =
+    cheapestPrice?.price_type === "sale"
+      ? Number(cheapestPrice.percentage_diff)
+      : mrp > (cheapestPrice?.calculated_price_number ?? Infinity)
+        ? Math.round(((mrp - cheapestPrice!.calculated_price_number) / mrp) * 100)
+        : 0
 
   const base = getBaseURL().replace(/\/$/, "")
   const inStock = product.variants?.some((v: any) => !v.manage_inventory || v.allow_backorder || (v.inventory_quantity ?? 0) > 0) ?? true
@@ -122,7 +129,7 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
       <div className="content-container grid grid-cols-1 gap-0 pb-2 small:grid-cols-12 small:gap-14 small:py-8" data-testid="product-container">
         {/* phones: edge-to-edge photos under the floating bar */}
         <div className="-mx-4 self-start xsmall:-mx-6 small:sticky small:top-[160px] small:col-span-6 small:mx-0">
-          <MediaGallery images={images} videos={videos} tint={theme.tint} badge={null} title={product.title} />
+          <MediaGallery images={images} videos={videos} tint={theme.tint} badge={pct > 0 ? t(`${pct}% Off`, `${pct}% ছাড়`) : null} title={product.title} />
         </div>
 
         {/* phones: a white sheet that slides up over the bottom of the gallery */}

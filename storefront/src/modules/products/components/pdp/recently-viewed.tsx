@@ -29,7 +29,7 @@ export default function RecentlyViewed({ current }: { current: Seen }) {
     <section className="content-container pb-6 pt-4 small:hidden" aria-labelledby="rv-title-m">
       <div className="mb-3 flex items-end justify-between gap-3">
         <h2 id="rv-title-m" className="kc-shout text-[32px] leading-[0.95]">{t("Recently viewed", "সম্প্রতি দেখেছেন")}</h2>
-        <button type="button" onClick={clear} className="-mr-2 shrink-0 rounded-lg px-2 py-1 text-[16px] font-semibold text-blk-leaf active:bg-blk-green/10">
+        <button type="button" onClick={clear} className="-mr-2 inline-flex h-11 shrink-0 items-center rounded-lg px-3 text-[16px] font-semibold text-blk-leaf active:bg-blk-green/10">
           {t("Clear", "মুছুন")}
         </button>
       </div>

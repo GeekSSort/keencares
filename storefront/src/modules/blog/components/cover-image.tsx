@@ -16,7 +16,7 @@ export default function CoverImage({ src, sizes, eager = false, className = "" }
         sizes={sizes}
         loading={eager ? "eager" : undefined}
         fetchPriority={eager ? "high" : undefined}
-        className="object-contain transition-transform duration-500 group-hover:scale-[1.03]"
+        className="object-contain"
       />
     </div>
   )

@@ -3,11 +3,8 @@ import { getT } from "@lib/i18n/server"
 import { canOptimise } from "@lib/util/banner-image"
 import Carousel from "@modules/common/components/carousel"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import SectionHeading from "@modules/common/components/section-heading"
 import Image, { getImageProps } from "next/image"
-
-/** the optional phone picture of a wide poster is 800 x 400 (2:1), not the 4:1 of the wide one */
-const PHONE_W = 800
-const PHONE_H = 400
 
 const COLS = { 2: "small:grid-cols-2", 3: "small:grid-cols-3", 4: "small:grid-cols-4", 6: "small:grid-cols-6" } as const
 
@@ -30,7 +27,6 @@ export default async function PromoBanners({
   tile = "square",
   scroll = false,
   title,
-  priority = false,
 }: {
   banners: PromoBanner[]
   layout?: "row" | "strip" | "grid"
@@ -39,8 +35,6 @@ export default async function PromoBanners({
   tile?: "square" | "poster"
   scroll?: boolean
   title?: string
-  /** the first picture is what the visitor sees first (the poster under the big slider): load it at once, not lazily */
-  priority?: boolean
 }) {
   if (!banners.length) return null
   const offers = (await getT())("Offers", "অফার")
@@ -55,12 +49,12 @@ export default async function PromoBanners({
 
   if (layout === "strip") {
     return (
-      <section aria-label={offers} className="content-container flex flex-col gap-3 py-3 small:py-5">
+      <section aria-label={offers} className="content-wide flex flex-col gap-3 py-3 small:py-5">
         {banners.slice(0, 2).map((b) => (
           <div key={b.id}>
             {wrap(
               b,
-              "block overflow-hidden rounded-2xl small:rounded-[28px]",
+              "block overflow-hidden rounded-[22px] small:urd-[28]",
               <WideImage src={b.image} alt={b.title} w={1600} h={160} />
             )}
           </div>
@@ -72,10 +66,10 @@ export default async function PromoBanners({
   if (layout === "grid") {
     // what the browser should download: the tile's width on a computer (one column of `cols`), on a phone a swipe-row tile or half the screen
     const tileSizes = `(min-width: 1024px) ${Math.round(100 / cols)}vw, ${scroll ? (tile === "poster" ? "82vw" : "44vw") : phone === 1 ? "100vw" : "50vw"}`
-    const frame = `relative block overflow-hidden rounded-2xl border-2 border-blk-ink bg-blk-paper small:rounded-[28px] ${tile === "square" ? "aspect-square" : "aspect-[1200/520]"}`
+    const frame = `relative block overflow-hidden rounded-[22px] bg-blk-paper small:urd-[28] ${tile === "square" ? "aspect-square" : "aspect-[1200/520]"}`
     return (
-      <section aria-label={title || offers} className="content-container py-5 small:py-8">
-        {title && <h2 className="kc-shout mb-4 text-[32px] leading-none small:mb-6 small:text-[44px]">{title}</h2>}
+      <section aria-label={title || offers} className="content-wide py-5 small:py-8">
+        {title && <SectionHeading className="mb-4 small:mb-6">{title}</SectionHeading>}
         <ul
           className={
             scroll
@@ -104,18 +98,18 @@ export default async function PromoBanners({
     )
   }
 
-  const frame = "block overflow-hidden rounded-2xl border-2 border-blk-ink bg-blk-paper small:rounded-[28px]"
-  const picture = (b: PromoBanner, first = false) => (
-    <WideImage src={b.image} alt={b.title} w={1600} h={400} phoneSrc={b.image_mobile} priority={priority && first} />
+  const frame = "block overflow-hidden rounded-[22px] bg-blk-paper small:urd-[28]"
+  const picture = (b: PromoBanner) => (
+    <WideImage src={b.image} alt={b.title} w={1600} h={400} phoneSrc={b.image_mobile} />
   )
   return (
-    <section aria-label={offers} className="content-container py-3 small:py-5">
+    <section aria-label={offers} className="content-wide py-3 small:py-5">
       {banners.length === 1 ? (
-        wrap(banners[0], frame, picture(banners[0], true))
+        wrap(banners[0], frame, picture(banners[0]))
       ) : (
         <Carousel label={offers} autoplay controls>
-          {banners.slice(0, 5).map((b, i) => (
-            <li key={b.id} className="w-[92%] shrink-0 snap-start small:w-full">{wrap(b, frame, picture(b, i === 0))}</li>
+          {banners.slice(0, 5).map((b) => (
+            <li key={b.id} className="w-[92%] shrink-0 snap-start small:w-full">{wrap(b, frame, picture(b))}</li>
           ))}
         </Carousel>
       )}
@@ -127,28 +121,27 @@ export default async function PromoBanners({
  * A picture shown whole at its own shape (never cropped): the wide poster, the thin strip. `phoneSrc` is the optional separate picture
  * for screens under 1024px. The 4:1 (or 10:1) width and height only reserve the space before it loads; the picture keeps its own shape.
  */
-function WideImage({ src, alt, w, h, phoneSrc, priority = false }: { src: string; alt: string; w: number; h: number; phoneSrc?: string | null; priority?: boolean }) {
+function WideImage({ src, alt, w, h, phoneSrc }: { src: string; alt: string; w: number; h: number; phoneSrc?: string | null }) {
   const common = { alt, sizes: "(min-width: 1440px) 1392px, 100vw", quality: 75 }
   if (!canOptimise(src)) {
     return (
       <picture>
-        {phoneSrc && <source media="(max-width: 1023px)" srcSet={phoneSrc} width={PHONE_W} height={PHONE_H} />}
+        {phoneSrc && <source media="(max-width: 1023px)" srcSet={phoneSrc} />}
         {/* eslint-disable-next-line @next/next/no-img-element -- an address next/image is not set up for */}
-        <img src={src} alt={alt} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : undefined} draggable={false} className="h-auto w-full" style={{ aspectRatio: `auto ${w} / ${h}` }} />
+        <img src={src} alt={alt} loading="lazy" draggable={false} className="h-auto w-full" style={{ aspectRatio: `auto ${w} / ${h}` }} />
       </picture>
     )
   }
   const {
     props: { srcSet, ...img },
   } = getImageProps({ ...common, src, width: w, height: h })
-  const phone = phoneSrc && canOptimise(phoneSrc) ? getImageProps({ ...common, src: phoneSrc, width: PHONE_W, height: PHONE_H }).props.srcSet : null
+  const phone = phoneSrc && canOptimise(phoneSrc) ? getImageProps({ ...common, src: phoneSrc, width: 800, height: 400 }).props.srcSet : null
   return (
     <picture>
-      {/* width and height on the phone <source> reserve the phone picture's own 2:1 shape, so the page does not jump when it arrives */}
-      {phone && <source media="(max-width: 1023px)" srcSet={phone} sizes={common.sizes} width={PHONE_W} height={PHONE_H} />}
-      {phoneSrc && !phone && <source media="(max-width: 1023px)" srcSet={phoneSrc} width={PHONE_W} height={PHONE_H} />}
+      {phone && <source media="(max-width: 1023px)" srcSet={phone} sizes={common.sizes} />}
+      {phoneSrc && !phone && <source media="(max-width: 1023px)" srcSet={phoneSrc} />}
       {/* eslint-disable-next-line @next/next/no-img-element -- the props come from getImageProps, so the picture is resized by /_next/image */}
-      <img {...img} srcSet={srcSet} alt={alt} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : undefined} draggable={false} className="h-auto w-full" />
+      <img {...img} srcSet={srcSet} alt={alt} loading="lazy" draggable={false} className="h-auto w-full" />
     </picture>
   )
 }

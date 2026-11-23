@@ -93,13 +93,13 @@ export function LargeTitle({ title, sub, className = "" }: { title: React.ReactN
   )
 }
 
-/** Section heading for phone screens: centred shout title, with an optional "See all" under it. */
+/** Section heading for phone screens: the deep-green shout title on the left (same as the desktop sections), with an optional "See all" pill on the right. */
 export function SectionHead({ title, href, action = "See all" }: { title: React.ReactNode; href?: string; action?: string }) {
   return (
-    <div className="mb-3 flex flex-col items-center text-center">
-      <h2 className={`kc-shout${bn(title)} text-[32px] leading-[0.95]`}>{title}</h2>
+    <div className="mb-4 flex items-center justify-between gap-3">
+      <h2 className={`kc-shout${bn(title)} min-w-0 text-[36px] leading-[0.95] text-blk-deep dark:text-blk-ink`}>{title}</h2>
       {href && (
-        <LocalizedClientLink href={href} className="flex min-h-[44px] items-center rounded-lg px-2 text-[16px] font-bold text-blk-leaf underline underline-offset-4 active:bg-blk-green/10">
+        <LocalizedClientLink href={href} className="inline-flex h-11 shrink-0 items-center rounded-full border-2 border-blk-ink bg-white px-4 text-[14px] font-semibold text-blk-ink active:bg-blk-ink active:text-white">
           {action}
         </LocalizedClientLink>
       )}

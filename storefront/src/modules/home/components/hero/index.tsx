@@ -1,15 +1,12 @@
 import { Bundle } from "@lib/data/bundles"
-import { getT } from "@lib/i18n/server"
+import { getRatingSummaries } from "@lib/data/pdp"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import MobileHero from "./mobile-hero"
 import { themeFor } from "@lib/util/category-theme"
-import { BundleTileData, CatSlide, DealTileData, HeroProduct } from "./hero-stage"
-import HomeHero, { FigmaSlide } from "./home-hero"
-
-/** the banner colour of a slide (Figma: Baby & Mom Care is #DCEFF8); other categories use their pale tint */
-const HERO_BG: Record<string, string> = { "baby-mom": "#DCEFF8" }
+import HeroStage from "./hero-stage"
+import type { BundleTileData, CatSlide, DealTileData, HeroProduct } from "./types"
 
 /** The product with the biggest discount right now (single-variant products can be added straight from the tile). */
 function pickDeal(products: HttpTypes.StoreProduct[]): DealTileData | null {
@@ -90,10 +87,7 @@ export default async function Hero({
   lead = 0,
   categories,
   bundles,
-  tiles,
 }: {
-  /** the phone's category tiles: the design's category pictures (the same set as the desktop "Shop by category") */
-  tiles?: { handle: string; name: string; image: string; fill: string }[]
   /** how many products at the front of the pool are best sellers / trending */
   lead?: number
   /** every product loaded for the home page, used to find today's deal */
@@ -101,10 +95,11 @@ export default async function Hero({
   categories: { handle: string; name: string; description?: string | null; products: HttpTypes.StoreProduct[] }[]
   bundles: Bundle[]
 }) {
-  const t = await getT()
   const { deal, featured } = pickHero(pool, lead)
+  // the deal card shows the product's stars; a failed or empty lookup just leaves them out
+  if (deal) deal.rating = (await getRatingSummaries([deal.id]))[deal.id] ?? null
   const bun = pickBundle(bundles)
-  // every category that has photos gets a banner; the desktop hero shows the first four
+  // every category that has photos gets a banner; the desktop stage shows the first four
   const allCats: CatSlide[] = categories
     .filter((c) => c.handle !== "sexual-wellness" && c.products.filter((p) => p.thumbnail).length >= 2)
     .map((c) => ({
@@ -114,37 +109,21 @@ export default async function Hero({
       theme: themeFor(c.handle),
       products: c.products.filter((p) => p.thumbnail).slice(0, 3).map(heroProduct),
     }))
-
-  // the desktop hero: only the Figma frame "Hero" (Baby & Mom Care, its own artwork) for now. HomeHero can still show the shop's
-  // own slides after it (`live`), drawn as they always were; pass them again to bring them back.
-  const babyMom = categories.find((c) => c.handle === "baby-mom")
-  const figma: FigmaSlide = {
-    key: "baby-mom-figma",
-    // no pill above the headline (the owner asked to drop "New season · Up to 30% off")
-    kicker: "",
-    lines: [t("Baby &", "বেবি &"), t("Mom Care", "মম কেয়ার")],
-    sub: t("Gentle care for mothers and little ones.", "মা ও ছোট্ট সোনামণিদের জন্য কোমল যত্ন।"),
-    href: "/categories/baby-mom",
-    cta: t(`Shop ${babyMom?.name ?? "Baby & Mom Care"}`, `${babyMom?.name ?? "বেবি ও মম কেয়ার"} কিনুন`),
-    bg: HERO_BG["baby-mom"],
-    image: "/home/hero-baby-mom.png",
-  }
-
+  const cats = allCats.filter((c) => c.handle !== "supplements" && c.products.length >= 3).slice(0, 4)
   return (
     <>
       <MobileHero
-        figma={figma}
         featured={featured}
         deal={deal}
         bundle={bun}
         cats={allCats}
-        categories={tiles?.length ? tiles.map((c) => ({ handle: c.handle, name: c.name, thumbnail: c.image, tint: c.fill })) : categories.flatMap((c) => {
+        categories={categories.flatMap((c) => {
           const thumbnail = c.products.find((p) => p.thumbnail)?.thumbnail
           return thumbnail ? [{ handle: c.handle, name: c.name, thumbnail, tint: themeFor(c.handle).tint }] : []
         })}
       />
       <div className="hidden small:block">
-        <HomeHero figma={figma} live={[]} />
+        <HeroStage featured={featured} cats={cats} deal={deal} bundle={bun} />
       </div>
     </>
   )

@@ -107,7 +107,7 @@ export default function MediaGallery({
                     <img src={it.video.thumb} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80 transition-transform duration-700 group-hover/play:scale-105" />
                   )}
                   <span className="relative flex h-20 w-20 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-transform duration-300 group-hover/play:scale-110 motion-safe:animate-[kc-pulse-ring_2s_ease-out_infinite]">
-                    <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden><path d="M8 5v14l11-7z" fill="#10201A" /></svg>
+                    <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden><path d="M8 5v14l11-7z" fill="#0E281A" /></svg>
                   </span>
                   {it.video.title && (
                     <span className="absolute inset-x-4 bottom-4 rounded-2xl bg-white/95 px-4 py-2 text-left text-[16px] font-bold text-blk-ink">{it.video.title}</span>
@@ -141,7 +141,7 @@ export default function MediaGallery({
             {/* dots (phones) */}
             <div className="pointer-events-none absolute inset-x-0 bottom-9 flex items-center justify-center gap-1.5 small:hidden" aria-hidden>
               {items.map((it, i) => (
-                <span key={it.id} className={`h-[7px] rounded-full transition-all duration-300 ${i === active ? "w-[18px] bg-[#10201A]/80" : "w-[7px] bg-[#10201A]/25"}`} />
+                <span key={it.id} className={`h-[7px] rounded-full transition-all duration-300 ${i === active ? "w-[18px] bg-[#0E281A]/80" : "w-[7px] bg-[#0E281A]/25"}`} />
               ))}
             </div>
           </>
@@ -168,7 +168,7 @@ export default function MediaGallery({
                       <img src={it.video.thumb} alt="" className="absolute inset-0 h-full w-full object-cover opacity-70" />
                     )}
                     <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-blk-lime">
-                      <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden><path d="M8 5v14l11-7z" fill="#10201A" /></svg>
+                      <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden><path d="M8 5v14l11-7z" fill="#0E281A" /></svg>
                     </span>
                   </span>
                 )}

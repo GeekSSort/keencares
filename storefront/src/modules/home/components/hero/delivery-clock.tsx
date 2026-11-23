@@ -55,7 +55,7 @@ export default function DeliveryClock({ className = "" }: { className?: string }
   }
 
   return (
-    <div className={`rounded-[28px] border-2 border-blk-ink bg-white p-4 text-blk-ink shadow-[8px_10px_0_rgba(16,32,26,0.28)] small:p-5 ${className}`}>
+    <div className={`rounded-[28px] border-2 border-blk-ink bg-white p-4 text-blk-ink shadow-[8px_10px_0_rgba(14,40,26,0.28)] small:p-5 ${className}`}>
       <p className="text-[12px] font-black uppercase tracking-[0.14em] text-blk-leaf">
         {beforeCutoff ? t("Order within", "অর্ডার করুন এর মধ্যে") : t("Order now, ships tomorrow", "এখন অর্ডার করলে কাল পাঠানো হবে")}
       </p>
