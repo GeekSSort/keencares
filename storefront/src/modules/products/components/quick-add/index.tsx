@@ -26,7 +26,7 @@ export default function QuickAdd({
   className?: string
   iconSize?: number
   /** words always shown beside the icon (e.g. "Add to bag"); without it the button keeps its short "Add" */
-  label?: string
+  label?: React.ReactNode
   /** a bag icon instead of the plus */
   bag?: boolean
 }) {

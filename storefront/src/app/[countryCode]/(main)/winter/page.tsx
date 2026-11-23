@@ -1,26 +1,20 @@
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { Suspense } from "react"
 
-import { listCollections } from "@lib/data/collections"
 import { listProducts } from "@lib/data/products"
 import { getTagIds } from "@lib/data/tags"
-import { getT } from "@lib/i18n/server"
-import { themeFor } from "@lib/util/category-theme"
 import { publicPath } from "@lib/util/country-path"
 import { getBaseURL } from "@lib/util/env"
+import { getProductPrice } from "@lib/util/get-product-price"
 import { OG_IMAGE, ogCommon } from "@lib/util/seo"
-import Breadcrumbs from "@modules/common/components/breadcrumbs"
-import { LargeTitle } from "@modules/mobile/list"
-import SkeletonProductGrid from "@modules/skeletons/templates/skeleton-product-grid"
-import RefinementList from "@modules/store/components/refinement-list"
-import MobileSortBar from "@modules/store/components/refinement-list/mobile-sort-bar"
-import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
-import PaginatedProducts from "@modules/store/templates/paginated-products"
+import { isWinterType, typesOf, type WinterItem } from "@lib/util/winter"
+import { HttpTypes } from "@medusajs/types"
+import WinterCatalog from "@modules/winter/catalog"
+import WinterHero from "@modules/winter/hero"
 
 type Props = {
   params: Promise<{ countryCode: string }>
-  searchParams: Promise<{ sortBy?: SortOptions; page?: string; brand?: string }>
+  searchParams: Promise<{ type?: string }>
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -31,64 +25,55 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return { title, description, alternates: { canonical }, openGraph: { ...ogCommon(canonical), type: "website", title, description, images: [OG_IMAGE] } }
 }
 
+const inStock = (v: HttpTypes.StoreProductVariant) => !v.manage_inventory || !!v.allow_backorder || (v.inventory_quantity ?? 0) > 0
+
+/** a shop product as the winter page needs it, plus its saving (for the hero's sale badge) */
+function toItem(p: HttpTypes.StoreProduct): { item: WinterItem; saving: number } {
+  const { cheapestPrice } = getProductPrice({ product: p })
+  const sale = cheapestPrice?.price_type === "sale"
+  const variants = p.variants ?? []
+  const single = variants.length === 1 ? variants[0] : null
+  return {
+    item: {
+      id: p.id,
+      handle: p.handle,
+      title: p.title,
+      thumbnail: p.thumbnail || p.images?.[0]?.url || null,
+      price: cheapestPrice?.calculated_price ?? null,
+      priceNumber: cheapestPrice?.calculated_price_number ?? 0,
+      original: sale ? cheapestPrice!.original_price : null,
+      brand: p.collection ? { handle: p.collection.handle, title: p.collection.title } : null,
+      inStock: variants.some(inStock),
+      variantId: single && inStock(single) ? single.id : null,
+      created: p.created_at ? new Date(p.created_at).getTime() : 0,
+      types: typesOf(p.title),
+    },
+    saving: sale ? Number(cheapestPrice!.percentage_diff) || 0 : 0,
+  }
+}
+
 /**
- * Every product tagged `winter` (admin > Products > the product > Tags). The home page's Winter shelf links here.
- * Laid out like a category page (`modules/categories/templates`): the phone large title, the colour banner on wide screens,
- * sort and brand filters, then the products. The banner is the brand green of the home page's Winter shelf.
+ * Every product tagged `winter` (admin > Products > the product > Tags), laid out as the Figma "KeenCares — Winter Care" frames:
+ * the blue hero, then the catalogue with its filters. The home page's Winter shelf and the menu's Winter pill link here;
+ * `?type=body-lotions` (the hero's chips) opens it with that filter on.
  */
 export default async function WinterPage(props: Props) {
   const { countryCode } = await props.params
-  const { sortBy, page, brand } = await props.searchParams
+  const { type } = await props.searchParams
   const tagId = (await getTagIds(["winter"])).winter
   if (!tagId) notFound()
-  const t = await getT()
-  const sort = sortBy || "created_at"
-  const theme = themeFor("supplements")
-  const title = t("Winter care", "শীতের যত্ন")
-  const crumbs = [{ label: title, href: "/winter" }]
 
-  const count = await listProducts({ countryCode, queryParams: { tag_id: [tagId], limit: 1, fields: "id" } })
-    .then(({ response }) => response.count)
-    .catch(() => null)
-  // brands that actually have winter products
-  const brands = await listProducts({ countryCode, queryParams: { tag_id: [tagId], limit: 100, fields: "id,*collection" } })
-    .then(({ response }) => {
-      const seen = new Map<string, string>()
-      response.products.forEach((p) => p.collection && seen.set(p.collection.handle, p.collection.title))
-      return Array.from(seen, ([handle, title]) => ({ handle, title })).sort((a, b) => a.title.localeCompare(b.title))
-    })
-    .catch(() => [])
-  const activeBrand = brands.length ? await listCollections({ fields: "id,handle", limit: "100" }).then(({ collections }) => collections.find((c) => c.handle === brand)).catch(() => undefined) : undefined
+  const products = await listProducts({ countryCode, queryParams: { tag_id: [tagId], limit: 100 } })
+    .then(({ response }) => response.products)
+    .catch(() => [] as HttpTypes.StoreProduct[])
+  const rows = products.map(toItem)
+  const sale = Math.round(Math.max(0, ...rows.map((r) => r.saving)))
+  const initialType = isWinterType(type) ? type : undefined
 
   return (
-    <>
-      <div className="content-container pt-3 small:hidden [&_ol]:justify-center">
-        <Breadcrumbs countryCode={countryCode} items={crumbs} />
-      </div>
-      {/* Phone: large title (the top bar has the back button) */}
-      <LargeTitle title={title} sub={count != null ? t(`${count} ${count === 1 ? "product" : "products"}`, `${count}টি পণ্য`) : undefined} />
-      {/* Desktop: colour-block banner */}
-      <section className="hidden border-b-2 border-blk-ink small:block" style={{ background: theme.bg, color: theme.fg }}>
-        <div className="content-container py-12 small:py-16">
-          <Breadcrumbs schema={false} className="mb-3 !text-inherit [&_[aria-current]]:!text-inherit [&_a:hover]:!text-inherit" countryCode={countryCode} items={crumbs} />
-          {/* not an <h1>: the phone title above is the page's one <h1>; this is the same title for wide screens */}
-          <p role="heading" aria-level={1} className="kc-shout text-[64px] small:text-[128px] motion-safe:animate-kc-fade-up">
-            {title}
-          </p>
-          <p className="mt-4 max-w-prose text-[16px] font-medium">
-            {t("Moisturisers, lotions, creams and hair care for the dry season. Original products, cash on delivery.", "শুষ্ক মৌসুমের জন্য ময়েশ্চারাইজার, লোশন, ক্রিম ও হেয়ার কেয়ার। আসল পণ্য, ক্যাশ অন ডেলিভারি।")}
-          </p>
-        </div>
-      </section>
-      <div className="content-container flex flex-col pb-6 small:flex-row small:items-start small:py-6">
-        <MobileSortBar sortBy={sort} links={[]} brands={brands} activeBrand={activeBrand?.handle} />
-        <RefinementList sortBy={sort} brands={brands} activeBrand={activeBrand?.handle} data-testid="sort-by-container" />
-        <div className="w-full">
-          <Suspense fallback={<SkeletonProductGrid numberOfProducts={8} />}>
-            <PaginatedProducts sortBy={sort} page={page ? parseInt(page) : 1} tagId={tagId} collectionId={activeBrand?.id} countryCode={countryCode} />
-          </Suspense>
-        </div>
-      </div>
-    </>
+    <div className="bg-white">
+      <WinterHero countryCode={countryCode} sale={sale} />
+      <WinterCatalog key={initialType ?? "all"} items={rows.map((r) => r.item)} initialType={initialType} />
+    </div>
   )
 }

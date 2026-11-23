@@ -3,7 +3,8 @@
 import { themeFor } from "@lib/util/category-theme"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Image from "next/image"
-import { usePathname } from "next/navigation"
+import { relPath } from "@lib/util/country-path"
+import { useParams, usePathname } from "next/navigation"
 import { useT } from "@lib/i18n/client"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
@@ -18,14 +19,27 @@ export type MegaCategory = {
 
 export type NavPill = { label: string; href: string }
 
-/** A promo pill (Winter, or one set up in Admin > Banners as a "menu pill"): lime, ahead of the categories. Another host opens in a new tab. */
+/**
+ * A promo pill (Winter, or one set up in Admin > Banners as a "menu pill"): lime, ahead of the categories. Another host opens in a new tab.
+ * On its own page it carries `aria-current="page"`, so the caller's `aria-[current=page]:` classes give it that page's colour.
+ */
 export function PillLink({ pill, className }: { pill: NavPill; className: string }) {
-  return /^https?:\/\//i.test(pill.href) ? (
-    <a href={pill.href} target="_blank" rel="noreferrer" className={className}>{pill.label}</a>
-  ) : (
-    <LocalizedClientLink href={pill.href.startsWith("/") ? pill.href : `/${pill.href}`} className={className}>{pill.label}</LocalizedClientLink>
+  const pathname = usePathname()
+  const { countryCode } = (useParams() ?? {}) as { countryCode?: string }
+  if (/^https?:\/\//i.test(pill.href)) {
+    return <a href={pill.href} target="_blank" rel="noreferrer" className={className}>{pill.label}</a>
+  }
+  const href = pill.href.startsWith("/") ? pill.href.replace(/\/$/, "") : `/${pill.href}`
+  const here = relPath(pathname ?? "", countryCode ?? "") === href
+  return (
+    <LocalizedClientLink href={href} className={className} aria-current={here ? "page" : undefined}>
+      {pill.label}
+    </LocalizedClientLink>
   )
 }
+
+/** the Winter pill on the winter page: the page's own navy instead of lime */
+export const PILL_HERE = "aria-[current=page]:border-[#0b2545] aria-[current=page]:bg-[#0e3a66] aria-[current=page]:text-white"
 
 export default function MegaMenu({ categories, pills = [] }: { categories: MegaCategory[]; pills?: NavPill[] }) {
   const [open, setOpen] = useState<number | null>(null)
@@ -85,7 +99,7 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
             <li key={p.href} className="relative z-10 mr-1">
               <PillLink
                 pill={p}
-                className="flex h-9 items-center whitespace-nowrap rounded-full border-2 border-blk-ink bg-blk-lime px-3.5 text-[14px] font-bold text-[#10201A] transition-transform hover:-translate-y-0.5 large:text-[16px]"
+                className={`flex h-9 items-center whitespace-nowrap rounded-full border-2 border-blk-ink bg-blk-lime px-3.5 text-[14px] font-bold text-[#10201A] transition-transform hover:-translate-y-0.5 large:text-[16px] ${PILL_HERE}`}
               />
             </li>
           ))}
