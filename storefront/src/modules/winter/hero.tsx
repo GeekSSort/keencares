@@ -69,8 +69,15 @@ const SNOW_CSS = `
   50% { transform: translate3d(var(--sway), calc(var(--fall) * .5), 0) rotate(90deg) }
   100% { transform: translate3d(0, var(--fall), 0) rotate(180deg) }
 }
+@keyframes kc-winter-drop { from { top: -40px } to { top: 100% } }
+@keyframes kc-winter-sway {
+  0%, 100% { transform: translateX(0) rotate(0deg) }
+  50% { transform: translateX(var(--sway)) rotate(180deg) }
+}
 @media (prefers-reduced-motion: no-preference) {
   .kc-flake { top: -14px !important; animation: kc-winter-fall var(--dur) linear var(--delay) infinite; will-change: transform }
+  .kc-drop { animation: kc-winter-drop var(--dur) linear var(--delay) infinite }
+  .kc-drop-in { animation: kc-winter-sway calc(var(--dur) / 4) ease-in-out var(--delay) infinite; will-change: transform }
 }`
 
 /** the timing of flake `i` at `y`% down: [style vars] */
@@ -93,12 +100,7 @@ const Dots = ({ dots, scale = 1 }: { dots: number[][]; scale?: number }) => (
 )
 
 /** the white snow along the bottom edge (Figma "Snow drift") */
-const Drift = ({ phone }: { phone?: boolean }) =>
-  phone ? (
-    <svg viewBox="0 0 390 18" preserveAspectRatio="none" aria-hidden className="absolute inset-x-0 bottom-0 h-[18px] w-full">
-      <path d="M0 9.69C40 2.77 80 15.23 130 7.62C180 0 220 1.38 270 9C320 16.62 350 15.23 390 6.23V18H0V9.69Z" fill="white" />
-    </svg>
-  ) : (
+const Drift = () => (
     <svg viewBox="0 0 1084 34" preserveAspectRatio="none" aria-hidden className="absolute inset-x-0 bottom-0 h-[45px] w-full">
       <path d="M0 22C90 6 170 30 270 16C370 2 450 2 560 18C670 34 760 30 860 14C960 -2 1010 4 1084 18V34H0V22Z" fill="white" />
       <path d="M0 28C120 18 230 34 360 24C490 14 600 16 720 26C840 36 960 32 1084 24V34H0V28Z" fill="#EAF5FC" />
@@ -121,18 +123,18 @@ export default async function WinterHero({ countryCode, sale }: { countryCode: s
       <style dangerouslySetInnerHTML={{ __html: SNOW_CSS }} />
       {/* phones (Figma "Winter hero (compact)", 390 x 150) */}
       <section className={`relative h-[150px] overflow-hidden text-white [--fall:180px] small:hidden ${SKY}`}>
+        {/* the products fill the right side and fade into the sky, as on computers */}
+        <span aria-hidden className="absolute inset-y-0 right-0 w-[58%] [mask-image:linear-gradient(to_right,transparent,black_30%)]">
+          <Image src={HERO_IMAGE} alt="" fill sizes="230px" priority className="object-cover object-[68%_50%]" />
+        </span>
         <Dots dots={PHONE_DOTS} />
-        <div className="relative flex h-full items-start justify-between gap-3 px-4 pt-4">
+        <div className="relative flex h-full items-start px-4 pt-4">
           <div className="min-w-0 pt-0.5">
             <Breadcrumbs countryCode={countryCode} items={crumbs} className={`!text-[12px] leading-[18px] ${crumbLook}`} />
             <h1 className="mt-0.5 text-[32px] font-bold leading-[32px]">{title}</h1>
             <p className="mt-1.5 max-w-[150px] text-[12px] leading-4 text-[#e6f4fd]">{t("Lotions, creams & hair care for the dry season.", "শুষ্ক মৌসুমের লোশন, ক্রিম ও হেয়ার কেয়ার।")}</p>
           </div>
-          <span className="relative mt-[-4px] h-[124px] w-[140px] shrink-0 overflow-hidden rounded-[20px] border-[1.5px] border-white/55 shadow-[0_10px_22px_rgba(5,26,56,0.35)]">
-            <Image src={HERO_IMAGE} alt="" fill sizes="140px" priority className="object-cover object-[62%_50%]" />
-          </span>
         </div>
-        <Drift phone />
       </section>
 
       {/* computers (Figma "Winter Care hero", 1084 x 198 in the frame) */}

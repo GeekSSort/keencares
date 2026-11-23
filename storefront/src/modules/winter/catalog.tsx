@@ -6,7 +6,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import Sheet from "@modules/mobile/sheet"
 import { useMemo, useState } from "react"
 import { WinterCard, WinterRow } from "./card"
-import Glyph, { CATALOG_GLYPHS } from "./glyph"
+import { CATALOG_GLYPHS, FallingGlyph } from "./glyph"
 import { SheetBody, Sidebar, taka } from "./filters"
 
 const PER_PAGE = 8
@@ -75,12 +75,13 @@ export default function WinterCatalog({ items, initialType }: { items: WinterIte
   )
 
   return (
-    <div id="catalog" className="relative scroll-mt-32">
-      {CATALOG_GLYPHS.map(([side, y, s], i) => (
-        <span key={i} aria-hidden className="pointer-events-none absolute hidden small:block" style={{ [side]: 2, top: `${y}%` }}>
-          <Glyph size={s} color="#bfddf2" opacity={1} />
-        </span>
-      ))}
+    <div id="catalog" className="relative scroll-mt-32 max-small:bg-[#edf3f8]">
+      {/* snow falling through the whole product area, behind the cards */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        {CATALOG_GLYPHS.map((g, i) => (
+          <FallingGlyph key={i} g={g} i={i} />
+        ))}
+      </div>
       {/* phones: the sticky bar (Figma "Filter & sort bar") */}
       <div className="sticky top-[var(--kc-head,0px)] z-30 flex items-center gap-2 border-b border-[#d6e7f2] bg-white px-2.5 py-1.5 small:hidden">
         <p className="mr-auto text-[14px] font-bold text-[#0b2545]">{t(`${list.length} products`, `${list.length}টি পণ্য`)}</p>
@@ -102,7 +103,7 @@ export default function WinterCatalog({ items, initialType }: { items: WinterIte
         </button>
       </div>
 
-      <div className="max-small:bg-[#edf3f8] max-small:px-1.5 max-small:pb-8 max-small:pt-1.5 small:content-container small:grid small:grid-cols-[288px_minmax(0,1fr)] small:items-start small:gap-6 small:pb-16 small:pt-9">
+      <div className="relative max-small:px-1.5 max-small:pb-8 max-small:pt-1.5 small:content-container small:grid small:grid-cols-[288px_minmax(0,1fr)] small:items-start small:gap-6 small:pb-16 small:pt-9">
         <div className="hidden small:block">
           <Sidebar draft={draft} set={setDraft} counts={counts} ceiling={ceiling} onApply={() => apply(draft)} onClear={() => apply(NO_FILTER)} />
         </div>

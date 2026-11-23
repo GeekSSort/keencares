@@ -9,9 +9,29 @@ export default function Glyph({ size, color = "white", opacity = 0.55 }: { size:
 }
 
 /**
- * the pale snowflakes down the sides of the product area, from the frame: [side, top %, size px]. They sit in the page's
- * 24 px side gutter (the frame's margins are wider than the site's), so they never touch the filters or the products.
+ * Pale snowflakes falling through the product area, behind the cards: [left %, top % (where it rests with reduced motion),
+ * size px, seconds to fall]. The first eight are the frame's own, down the two sides; the rest are spread across.
  */
-export const CATALOG_GLYPHS: ["left" | "right", number, number][] = [
-  ["left", 7.4, 19], ["left", 38.2, 16], ["left", 67.3, 20], ["left", 92.7, 19], ["right", 4.7, 20], ["right", 32.9, 17], ["right", 61.5, 22], ["right", 89.6, 14],
+export const CATALOG_GLYPHS: number[][] = [
+  [0.4, 7.4, 19, 26], [0.6, 38.2, 16, 31], [0.3, 67.3, 20, 24], [0.8, 92.7, 19, 29],
+  [98.2, 4.7, 20, 27], [98.5, 32.9, 17, 33], [98.0, 61.5, 22, 23], [98.6, 89.6, 14, 30],
+  [12, 20, 15, 35], [27, 55, 18, 28], [41, 10, 14, 37], [55, 75, 20, 25], [68, 30, 16, 34], [83, 50, 18, 27], [35, 88, 13, 39], [76, 95, 15, 32],
 ]
+
+/** one falling flake of the product area (the keyframes are in the hero's snow styles) */
+export function FallingGlyph({ g: [x, y, s, dur], i }: { g: number[]; i: number }) {
+  const style = {
+    left: `${x}%`,
+    top: `${y}%`,
+    "--dur": `${dur}s`,
+    "--delay": `-${((y / 100) * dur).toFixed(1)}s`,
+    "--sway": `${(i % 2 ? 1 : -1) * (10 + ((i * 7) % 14))}px`,
+  } as React.CSSProperties
+  return (
+    <span aria-hidden className="kc-drop absolute" style={style}>
+      <span className="kc-drop-in block">
+        <Glyph size={s} color="#bfddf2" opacity={1} />
+      </span>
+    </span>
+  )
+}
