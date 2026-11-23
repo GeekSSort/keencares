@@ -1,7 +1,7 @@
 "use client"
 
 import { getReviews, markHelpful, Review, ReviewPage, ReviewPhoto } from "@lib/data/pdp"
-import { useFocusTrap } from "@lib/hooks/use-focus-trap"
+import NativeDialog from "@modules/common/components/native-dialog"
 import { T } from "@lib/i18n"
 import { useT } from "@lib/i18n/client"
 import { useEffect, useRef, useState, useTransition } from "react"
@@ -51,7 +51,7 @@ export default function Reviews({ productId, productTitle, initial }: { productI
           <div className="flex items-end gap-3">
             <span className="kc-shout text-[80px] leading-[0.8]">{summary.count ? summary.average.toFixed(1) : "-"}</span>
             <div className="pb-1">
-              <Stars value={summary.average} size={20} fill="#10201A" />
+              <Stars value={summary.average} size={20} fill="#0E281A" />
               <p className="mt-1 text-[14px] font-bold">{t(`${summary.count} review${summary.count === 1 ? "" : "s"}`, `${summary.count}টি রিভিউ`)}</p>
             </div>
           </div>
@@ -229,20 +229,16 @@ function ReviewCard({ r, index, onPhoto }: { r: Review; index: number; onPhoto: 
 function Lightbox({ photos, index, onClose, onIndex }: { photos: ReviewPhoto[]; index: number; onClose: () => void; onIndex: (i: number) => void }) {
   const t = useT()
   const p = photos[index]
-  const trap = useRef<HTMLDivElement>(null)
-  useFocusTrap(trap)
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
       if (e.key === "ArrowRight") onIndex((index + 1) % photos.length)
       if (e.key === "ArrowLeft") onIndex((index - 1 + photos.length) % photos.length)
     }
     document.addEventListener("keydown", k)
-    document.body.style.overflow = "hidden"
-    return () => { document.removeEventListener("keydown", k); document.body.style.overflow = "" }
-  }, [index, photos.length, onClose, onIndex])
+    return () => document.removeEventListener("keydown", k)
+  }, [index, photos.length, onIndex])
   return (
-    <div ref={trap} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t("Customer photo", "ক্রেতার ছবি")} className="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-4 bg-[#0A110D]/90 p-4 backdrop-blur-sm" onClick={onClose}>
+    <NativeDialog onClose={onClose} closedBy="closerequest" aria-label={t("Customer photo", "ক্রেতার ছবি")} className="h-dvh w-dvw flex-col items-center justify-center gap-4 bg-[#0A110D]/90 p-4 open:flex" onClick={(e) => e.target === e.currentTarget && onClose()}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img key={p.url} src={p.url} alt={t(`Photo from ${p.name}`, `${p.name}-এর ছবি`)} className="max-h-[75vh] max-w-full rounded-[24px] border-2 border-white object-contain motion-safe:animate-kc-pop" onClick={(e) => e.stopPropagation()} />
       <p className="rounded-full bg-white px-4 py-1.5 text-[14px] font-bold">{p.rating}★ · {p.name} · {index + 1}/{photos.length}</p>
@@ -253,7 +249,7 @@ function Lightbox({ photos, index, onClose, onIndex }: { photos: ReviewPhoto[]; 
           <button onClick={(e) => { e.stopPropagation(); onIndex((index + 1) % photos.length) }} className="absolute right-3 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[24px] font-black" aria-label={t("Next photo", "পরের ছবি")}>›</button>
         </>
       )}
-    </div>
+    </NativeDialog>
   )
 }
 

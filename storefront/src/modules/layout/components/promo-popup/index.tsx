@@ -2,10 +2,10 @@
 
 import type { PromoPopupData } from "@lib/data/kc"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import NativeDialog from "@modules/common/components/native-dialog"
 import { useT } from "@lib/i18n/client"
 import { usePathname } from "next/navigation"
-import { useEffect, useRef, useState } from "react"
-import { createPortal } from "react-dom"
+import { useEffect, useState } from "react"
 
 const THEME: Record<PromoPopupData["theme"], { box: string; cta: string }> = {
   green: { box: "bg-blk-green text-white", cta: "bg-blk-lime text-blk-ink" },
@@ -31,15 +31,14 @@ const write = (store: Storage | undefined, key: string, value: string) => { try 
 /**
  * Promotional popup from Admin > Popups. Rules that keep it from being a nuisance: one popup per visit, never in the
  * bag or checkout, a closed popup stays away for its "show again after" days, and it is a bottom sheet on phones
- * (not a full-screen cover). Closes with the X, "No thanks", Esc or a tap outside; focus is held inside while open.
+ * (not a full-screen cover). It is a native modal `<dialog>` (`NativeDialog`): Esc, the back gesture or a tap outside close it, and the
+ * browser holds focus inside, makes the page behind inert and returns focus; nothing of that is written here.
  */
 export default function PromoPopup({ popups }: { popups: PromoPopupData[] }) {
   const path = usePathname()
   const [open, setOpen] = useState<PromoPopupData | null>(null)
   const [copied, setCopied] = useState(false)
   const tr = useT()
-  const box = useRef<HTMLDivElement>(null)
-  const back = useRef<HTMLElement | null>(null)
 
   // decide what to show on this page, and arm its trigger
   useEffect(() => {
@@ -56,7 +55,6 @@ export default function PromoPopup({ popups }: { popups: PromoPopupData[] }) {
     const show = () => {
       if (read(window.sessionStorage, SESSION)) return
       write(window.sessionStorage, SESSION, "1")
-      back.current = document.activeElement as HTMLElement | null
       setOpen(pick)
     }
 
@@ -91,35 +89,7 @@ export default function PromoPopup({ popups }: { popups: PromoPopupData[] }) {
     if (open) write(window.localStorage, closedKey(open.id), String(Date.now()))
     setOpen(null)
     setCopied(false)
-    back.current?.focus?.()
   }
-
-  // while open: Esc closes, Tab stays inside, and the page behind is inert (unreachable by keyboard or screen reader) and does not scroll
-  useEffect(() => {
-    if (!open) return
-    const el = box.current
-    const behind = [...document.body.children].filter((n) => !n.contains(el) && !n.hasAttribute("inert"))
-    behind.forEach((n) => n.setAttribute("inert", ""))
-    const scroll = document.documentElement.style.overflow
-    document.documentElement.style.overflow = "hidden"
-    el?.querySelector<HTMLElement>("[data-autofocus]")?.focus()
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") return close()
-      if (e.key !== "Tab" || !el) return
-      const items = [...el.querySelectorAll<HTMLElement>("a[href], button:not([disabled])")]
-      const first = items[0]
-      const lastItem = items[items.length - 1]
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); lastItem?.focus() }
-      else if (!e.shiftKey && document.activeElement === lastItem) { e.preventDefault(); first?.focus() }
-    }
-    document.addEventListener("keydown", onKey)
-    return () => {
-      document.removeEventListener("keydown", onKey)
-      behind.forEach((n) => n.removeAttribute("inert"))
-      document.documentElement.style.overflow = scroll
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open])
 
   if (!open) return null
   const t = THEME[open.theme] ?? THEME.green
@@ -132,17 +102,13 @@ export default function PromoPopup({ popups }: { popups: PromoPopupData[] }) {
     try { await navigator.clipboard.writeText(open.code!); setCopied(true) } catch {}
   }
 
-  return createPortal(
-    <div className="fixed inset-0 z-[90] flex items-end justify-center overscroll-contain bg-[#0A110D]/50 small:items-center small:p-6" onClick={close}>
-      <div
-        ref={box}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="kc-popup-title"
-        onClick={(e) => e.stopPropagation()}
-        className={`relative w-full overflow-hidden rounded-t-[28px] border-2 border-b-0 border-blk-ink pb-[env(safe-area-inset-bottom)] motion-safe:animate-[kc-sheet-up_.35s_cubic-bezier(0.16,1,0.3,1)] small:rounded-[28px] small:border-b-2 small:pb-0 small:shadow-[6px_6px_0_rgb(var(--kc-shadow))] small:motion-safe:animate-kc-pop ${side ? "small:flex small:max-w-[720px]" : "small:max-w-[520px]"} ${t.box}`}
-        data-testid="promo-popup"
-      >
+  return (
+    <NativeDialog
+      onClose={close}
+      aria-labelledby="kc-popup-title"
+      className={`relative mt-auto w-full overflow-hidden rounded-t-[28px] border-2 border-b-0 border-blk-ink pb-[env(safe-area-inset-bottom)] open:block motion-safe:animate-[kc-sheet-up_.35s_cubic-bezier(0.16,1,0.3,1)] small:mx-auto small:my-auto small:rounded-[28px] small:border-b-2 small:pb-0 small:shadow-[6px_6px_0_rgb(var(--kc-shadow))] small:motion-safe:animate-kc-pop ${side ? "small:open:flex small:max-w-[720px]" : "small:max-w-[520px]"} ${t.box}`}
+      data-testid="promo-popup"
+    >
         <button onClick={close} aria-label={tr("Close", "বন্ধ করুন")} className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-blk-ink transition-transform hover:rotate-90">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
@@ -162,15 +128,13 @@ export default function PromoPopup({ popups }: { popups: PromoPopupData[] }) {
           )}
           <div className="mt-5 grid gap-2">
             {/^https?:\/\//.test(href) ? (
-              <a href={href} onClick={close} className={cta} data-autofocus>{open.cta_label || tr("Shop now", "এখনই কিনুন")}</a>
+              <a href={href} onClick={close} className={cta} autoFocus>{open.cta_label || tr("Shop now", "এখনই কিনুন")}</a>
             ) : (
-              <LocalizedClientLink href={href.startsWith("/") ? href : `/${href}`} onClick={close} className={cta} data-autofocus>{open.cta_label || tr("Shop now", "এখনই কিনুন")}</LocalizedClientLink>
+              <LocalizedClientLink href={href.startsWith("/") ? href : `/${href}`} onClick={close} className={cta} autoFocus>{open.cta_label || tr("Shop now", "এখনই কিনুন")}</LocalizedClientLink>
             )}
             <button onClick={close} className="h-11 text-[16px] font-bold underline underline-offset-4">{tr("No thanks", "না, ধন্যবাদ")}</button>
           </div>
         </div>
-      </div>
-    </div>,
-    document.body
+    </NativeDialog>
   )
 }

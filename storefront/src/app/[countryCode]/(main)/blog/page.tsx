@@ -2,34 +2,33 @@ import { listBlogPosts } from "@lib/data/blog"
 import { getT } from "@lib/i18n/server"
 import PostCard, { PostRow, tagColour } from "@modules/blog/components/post-card"
 import { LargeTitle } from "@modules/mobile/list"
+import InfiniteList from "@modules/common/components/infinite-list"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Metadata } from "next"
 import { publicPath } from "@lib/util/country-path"
 
 const CC = process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"
 
-export async function generateMetadata(props: { searchParams: Promise<{ tag?: string; page?: string }> }): Promise<Metadata> {
-  const { tag, page } = await props.searchParams
-  const n = Math.max(1, Number(page) || 1)
+export async function generateMetadata(props: { searchParams: Promise<{ tag?: string }> }): Promise<Metadata> {
+  const { tag } = await props.searchParams
   return {
-    title: `${tag ? `Articles about ${tag}` : "Blog"}${n > 1 ? `, page ${n}` : ""}`,
+    title: tag ? `Articles about ${tag}` : "Blog",
     description: tag
       ? `KeenCares guides about ${tag}: what to buy, how to use it and how to check it is original.`
       : "Guides on supplements, skincare, baby care and everyday health from KeenCares.",
-    // page 2, 3... are real pages so every post can be reached; a topic filter is a view of the same list
-    alternates: { canonical: `${publicPath(CC, "/blog")}${!tag && n > 1 ? `?page=${n}` : ""}` },
+    // the list has no pages (it loads as you scroll); a topic filter is a view of the same list
+    alternates: { canonical: publicPath(CC, "/blog") },
     ...(tag ? { robots: { index: false, follow: true } } : {}),
   }
 }
 
 const PAGE = 9
 
-export default async function BlogIndex(props: { searchParams: Promise<{ tag?: string; page?: string }> }) {
-  const { tag, page } = await props.searchParams
+export default async function BlogIndex(props: { searchParams: Promise<{ tag?: string }> }) {
+  const { tag } = await props.searchParams
   const tr = await getT()
-  const pageNum = Math.max(1, Number(page) || 1)
   const [{ posts, count }, { posts: recent }] = await Promise.all([
-    listBlogPosts({ tag, limit: PAGE, offset: (pageNum - 1) * PAGE }),
+    listBlogPosts({ tag, limit: PAGE }),
     listBlogPosts({ limit: 50 }),
   ])
   // the eight topics most posts share (a tag used once is no topic); the open one is always shown
@@ -37,15 +36,20 @@ export default async function BlogIndex(props: { searchParams: Promise<{ tag?: s
   for (const p of recent) for (const t of new Set(p.tags ?? [])) counts.set(t, (counts.get(t) ?? 0) + 1)
   const tags = [...counts].filter(([, n]) => n > 1).sort((a, z) => z[1] - a[1]).slice(0, 8).map(([t]) => t)
   if (tag && !tags.includes(tag)) tags.unshift(tag)
-  const [featured, ...rest] = !tag && pageNum === 1 ? posts : [null, ...posts]
-  const pages = Math.ceil(count / PAGE)
+  const [featured, ...rest] = !tag ? posts : [null, ...posts]
+  const href = (t?: string) => `/blog${t ? `?${new URLSearchParams({ tag: t })}` : ""}`
 
-  const href = (t?: string, p?: number) => {
-    const q = new URLSearchParams()
-    if (t) q.set("tag", t)
-    if (p && p > 1) q.set("page", String(p))
-    const s = q.toString()
-    return `/blog${s ? `?${s}` : ""}`
+  // The server actions behind the scroll (one list for phones, one for computers): the next batch of posts, already drawn. They may only
+  // use plain values from here (`tag`).
+  async function moreRows(n: number) {
+    "use server"
+    const r = await listBlogPosts({ tag, limit: PAGE, offset: (n - 1) * PAGE })
+    return { nodes: r.posts.map((p) => <li key={p.id}><PostRow post={p} /></li>), done: n * PAGE >= r.count }
+  }
+  async function moreCards(n: number) {
+    "use server"
+    const r = await listBlogPosts({ tag, limit: PAGE, offset: (n - 1) * PAGE })
+    return { nodes: r.posts.map((p) => <li key={p.id} className="flex"><PostCard post={p} /></li>), done: n * PAGE >= r.count }
   }
 
   return (
@@ -55,9 +59,9 @@ export default async function BlogIndex(props: { searchParams: Promise<{ tag?: s
         <LargeTitle title={tag ? `#${tag}` : tr("Blog", "ব্লগ")} sub={tr("Guides on supplements, skincare, baby care and everyday health.", "সাপ্লিমেন্ট, স্কিন কেয়ার, বেবি কেয়ার ও প্রতিদিনের স্বাস্থ্য নিয়ে লেখা।")} />
         {tags.length > 0 && (
           <nav aria-label={tr("Topics", "বিষয়")} className="no-scrollbar flex snap-x gap-2 overflow-x-auto scroll-px-4 px-4 pb-1 pt-1">
-            <LocalizedClientLink href={href()} className={`inline-flex h-9 shrink-0 snap-start items-center rounded-full px-4 text-[14px] font-semibold ${!tag ? "bg-blk-ink text-white" : "bg-blk-paper"}`}>{tr("All", "সব")}</LocalizedClientLink>
+            <LocalizedClientLink href={href()} className={`inline-flex h-11 shrink-0 snap-start small:h-9 items-center rounded-full px-4 text-[14px] font-semibold ${!tag ? "bg-blk-ink text-white" : "bg-blk-paper"}`}>{tr("All", "সব")}</LocalizedClientLink>
             {tags.map((t) => (
-              <LocalizedClientLink key={t} href={href(t)} aria-current={tag === t ? "page" : undefined} className={`inline-flex h-9 shrink-0 snap-start items-center rounded-full px-4 text-[14px] font-semibold ${tag === t ? "bg-blk-ink text-white" : "bg-blk-paper"}`}>
+              <LocalizedClientLink key={t} href={href(t)} aria-current={tag === t ? "page" : undefined} className={`inline-flex h-11 shrink-0 snap-start small:h-9 items-center rounded-full px-4 text-[14px] font-semibold ${tag === t ? "bg-blk-ink text-white" : "bg-blk-paper"}`}>
                 {t}
               </LocalizedClientLink>
             ))}
@@ -114,30 +118,23 @@ export default async function BlogIndex(props: { searchParams: Promise<{ tag?: s
                 <PostCard post={featured} size="lg" />
               </div>
             )}
-            {rest.some(Boolean) && (
-              <ul className="-mx-4 overflow-hidden bg-white small:hidden [&>*+*]:border-t [&>*+*]:border-blk-ink/10">
-                {rest.map((p) => (p ? <li key={p.id}><PostRow post={p} /></li> : null))}
-              </ul>
-            )}
-            <ul className="hidden grid-cols-1 gap-x-6 gap-y-12 xsmall:grid-cols-2 small:grid medium:grid-cols-3">
-              {rest.map((p) => (p ? <li key={p.id}><PostCard post={p} /></li> : null))}
-            </ul>
-            {pages > 1 && (
-              <nav aria-label={tr("Pages", "পেজ")} className="mt-8 small:mt-14 flex items-center justify-center gap-2">
-                {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
-                  <LocalizedClientLink
-                    key={n}
-                    href={href(tag, n)}
-                    aria-current={n === pageNum ? "page" : undefined}
-                    className={`flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink font-bold ${
-                      n === pageNum ? "bg-blk-ink text-white" : "hover:bg-blk-lime"
-                    }`}
-                  >
-                    {n}
-                  </LocalizedClientLink>
-                ))}
-              </nav>
-            )}
+            {/* phones: rows; computers: cards. Each list loads more as you scroll; the one that is not shown never asks. */}
+            <div className="small:hidden">
+              <InfiniteList
+                initial={rest.map((p) => (p ? <li key={p.id}><PostRow post={p} /></li> : null))}
+                initialDone={PAGE >= count}
+                load={moreRows}
+                className="-mx-4 overflow-hidden bg-white [&>*+*]:border-t [&>*+*]:border-blk-ink/10"
+              />
+            </div>
+            <div className="hidden small:block">
+              <InfiniteList
+                initial={rest.map((p) => (p ? <li key={p.id} className="flex"><PostCard post={p} /></li> : null))}
+                initialDone={PAGE >= count}
+                load={moreCards}
+                className="grid auto-rows-fr grid-cols-1 gap-6 xsmall:grid-cols-2 small:grid-cols-2 medium:grid-cols-3"
+              />
+            </div>
           </>
         )}
       </div>

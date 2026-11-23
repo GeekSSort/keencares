@@ -1,6 +1,10 @@
 
+const plugin = require("tailwindcss/plugin")
+
 module.exports = {
   darkMode: "class",
+  // `hover:` and `group-hover:` apply only on devices that can hover (a mouse), so a tap on a phone never leaves a button looking "hovered"
+  future: { hoverOnlyWhenSupported: true },
   presets: [require("@medusajs/ui-preset")],
   content: [
     "./src/app/**/*.{js,ts,jsx,tsx}",
@@ -31,7 +35,16 @@ module.exports = {
           rose: "#FF7EB0",
           sky: "#8FD3FF",
           tangerine: "#FF7A1A",
-          lime: "#BDEB3B",
+          // bright accent (pills, badges). Same in light and dark; the value lives in globals.css (--kc-lime)
+          lime: "rgb(var(--kc-lime) / <alpha-value>)",
+          // the vivid lime of the tilted discount sticker on product photos (--kc-sticker in globals.css)
+          sticker: "rgb(var(--kc-sticker) / <alpha-value>)",
+          // warm page background: body, header, category bar (dark mode: the page step below surfaces)
+          page: "rgb(var(--kc-page) / <alpha-value>)",
+          // deep brand green: big headings and dark cards on pale surfaces. Same in light and dark (a colour block).
+          deep: "rgb(var(--kc-deep) / <alpha-value>)",
+          // pale green surface for soft cards. Same in light and dark (a light island).
+          sage: "rgb(var(--kc-sage) / <alpha-value>)",
           violet: "#7C4DFF",
           plum: "#5B1A4F",
           sun: "#FFC93C",
@@ -230,5 +243,27 @@ module.exports = {
       },
     },
   },
-  plugins: [require("tailwindcss-radix")()],
+  plugins: [
+    require("tailwindcss-radix")(),
+    // Fluid sizes for the big desktop pieces (headings, cards, header, tabs). The numbers are the design reference's pixels at a
+    // 1728 x 1000 screen: `fs-[96]` is a 96px font there and shrinks in proportion on smaller windows (see --u in globals.css).
+    // fs = font-size, uh/umh/uw = height / min-height / width, upx/upy = padding, ugap = gap, urd = border-radius.
+    // Use them with the `small:` prefix so phones keep their own sizes, e.g. `small:fs-[40]`.
+    plugin(({ matchUtilities }) => {
+      const unit = (prop) => (value) => ({ [prop]: `calc(${parseFloat(value)} * var(--u))` })
+      const props = {
+        fs: ["fontSize"],
+        uh: ["height"],
+        umh: ["minHeight"],
+        uw: ["width"],
+        upx: ["paddingLeft", "paddingRight"],
+        upy: ["paddingTop", "paddingBottom"],
+        ugap: ["gap"],
+        urd: ["borderRadius"],
+      }
+      for (const [name, cssProps] of Object.entries(props)) {
+        matchUtilities({ [name]: (value) => Object.assign({}, ...cssProps.map((p) => unit(p)(value))) }, { values: {} })
+      }
+    }),
+  ],
 }

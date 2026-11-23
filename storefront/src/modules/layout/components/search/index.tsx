@@ -253,7 +253,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="kc-search-screen fixed inset-0 z-[85] flex flex-col bg-white pb-[calc(54px+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] motion-safe:animate-[kc-sheet_.25s_cubic-bezier(0.16,1,0.3,1)]"
+      className="kc-search-screen fixed inset-0 z-[85] flex flex-col bg-white pb-[calc(var(--kc-tab)+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] motion-safe:animate-[kc-sheet_.25s_cubic-bezier(0.16,1,0.3,1)]"
       role="dialog"
       aria-modal="true"
       aria-label={t("Search", "খুঁজুন")}

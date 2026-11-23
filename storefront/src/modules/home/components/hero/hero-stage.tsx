@@ -1,80 +1,42 @@
 "use client"
 
-import { useLang, useT } from "@lib/i18n/client"
+import { useT } from "@lib/i18n/client"
+import { themeFor } from "@lib/util/category-theme"
+import CtaButton from "@modules/common/components/cta-button"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { Icon, IconName } from "@modules/common/icons/kc-icons"
-import { SITE, hoursLabel } from "@lib/site"
-import QuickAdd from "@modules/products/components/quick-add"
 import Image from "next/image"
 import { useCallback, useEffect, useRef, useState } from "react"
-
-export type DealTileData = {
-  handle: string
-  title: string
-  brand: string | null
-  thumbnail: string
-  price: string
-  original: string
-  percent: number
-  save: string
-  variantId: string | null
-}
-export type BundleTileData = { title: string; percent: number; total: string; original: string; images: string[]; count: number }
-
-export type HeroProduct = { handle: string; title: string; thumbnail: string; price?: string; variantId?: string | null }
-
-/** The hero's buy action: the lead best seller with its price and an Add button, so the first screen can sell. */
-export function BuyChip({ product, className = "" }: { product: HeroProduct; className?: string }) {
-  if (!product.variantId) return null
-  return (
-    <div data-product-card className={`flex h-14 min-w-0 items-center gap-2.5 rounded-full border-2 border-blk-ink bg-white pl-1.5 pr-1.5 text-blk-ink ${className}`}>
-      <LocalizedClientLink href={`/products/${product.handle}`} className="flex min-w-0 flex-1 items-center gap-2.5">
-        <span className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full bg-white">
-          <Image src={product.thumbnail} alt="" fill sizes="44px" className="object-contain p-1 mix-blend-multiply" />
-        </span>
-        <span className="min-w-0">
-          <span className="block truncate text-[14px] font-bold leading-tight">{product.title}</span>
-          {product.price && <span className="block text-[14px] font-black leading-tight text-blk-leaf">{product.price}</span>}
-        </span>
-      </LocalizedClientLink>
-      <QuickAdd variantId={product.variantId} title={product.title} />
-    </div>
-  )
-}
-
-export type CatSlide = {
-  handle: string
-  name: string
-  description?: string | null
-  theme: { bg: string; fg: string; accent: string }
-  products: HeroProduct[]
-}
+import BundleTile from "./bundle-tile"
+import DealTile from "./deal-tile"
+import SupportTile from "./support-tile"
+import TrustStrip from "./trust-strip"
+import type { BundleTileData, CatSlide, DealTileData, HeroProduct } from "./types"
 
 const DURATION = 6500
-// product stickers on a category slide: position, tilt and parallax depth
-const STICKERS = [
-  { cls: "left-[2%] top-[6%] w-[56%] rotate-[-6deg] z-10", depth: 26 },
-  { cls: "right-[0%] top-[0%] w-[40%] rotate-[8deg]", depth: 14 },
-  { cls: "right-[8%] bottom-[4%] w-[46%] rotate-[-3deg] z-20", depth: 36 },
+
+// the three products of a slide stand side by side on the big circle: the lead product in the middle, in front
+const SPOTS = [
+  { cls: "left-[32%] bottom-[10%] z-10 w-[36%]", depth: 30 },
+  { cls: "left-[14%] bottom-[18%] w-[26%] rotate-[-4deg]", depth: 18 },
+  { cls: "right-[14%] bottom-[18%] w-[26%] rotate-[4deg]", depth: 12 },
 ]
-const GREEN = { bg: "#00873F", fg: "#FFFFFF", accent: "#BDEB3B" }
+// the first slide is the brand's own: pale green, the same tint the supplements category uses
+const BRAND_THEME = themeFor("supplements")
 
 type Slide = {
   key: string
   label: string
-  theme: { bg: string; fg: string; accent: string }
+  /** the pale surface the slide sits on (a category's `tint`) */
+  tint: string
   lines: string[]
   sub: string
-  /** a product to sell right in the slide */
-  buy?: HeroProduct
   actions: React.ReactNode
   visual: React.ReactNode
 }
 
-const circle = "relative block rounded-full border-2 border-blk-ink bg-white shadow-[8px_10px_0_rgba(16,32,26,0.22)]"
-
 /* ------------------------------------------------------------------ */
 
+/** The home hero on wide screens: a carousel panel, then today's deal and the help card (and a bundle when there is one). */
 export default function HeroStage({ featured, cats, deal, bundle }: { featured: HeroProduct[]; cats: CatSlide[]; deal: DealTileData | null; bundle: BundleTileData | null }) {
   const tr = useT()
   const [i, setI] = useState(0)
@@ -105,21 +67,22 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
     transition: "translate 0.5s cubic-bezier(0.2, 0.8, 0.2, 1)",
   })
 
-  const solid = "group/cta inline-flex h-14 items-center gap-2 rounded-full border-2 border-blk-ink bg-blk-ink pl-7 pr-2 text-[16px] font-bold text-white shadow-[4px_4px_0_rgba(0,0,0,0.25)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5"
-  const arrow = "flex h-10 w-10 items-center justify-center rounded-full bg-blk-lime text-blk-ink transition-transform duration-300 group-hover/cta:rotate-[-35deg]"
-  const outline = (light: boolean) =>
-    `inline-flex h-14 items-center rounded-full border-2 px-6 text-[16px] font-bold transition-colors ${light ? "border-white hover:bg-white hover:text-blk-ink" : "border-blk-ink hover:bg-blk-ink hover:text-white"}`
-
-  // product photos as round stickers with their price: the picture of every slide
-  const stickers = (products: HeroProduct[]) => (
-    <div className="relative mx-auto h-[300px] w-full max-w-[380px] small:h-[440px] small:max-w-none">
-      {products.map((p, n) => (
-        <LocalizedClientLink key={p.handle} href={`/products/${p.handle}`} aria-label={`${p.title}${p.price ? `, ${p.price}` : ""}`} className={`group absolute ${STICKERS[n].cls}`} style={par(STICKERS[n].depth)}>
+  // the slide's picture: its products standing on one big pale circle
+  // `lead` is the first slide: its middle product is the picture the page paints first (the LCP candidate), so it loads with high priority
+  // and eagerly (never lazy together with high). The other slides only mount when shown, so they keep the default priority.
+  const showcase = (products: HeroProduct[], lead = false) => (
+    // sized by the height the hero has left (so hero + cards fit one screen), never wider than its column
+    <div className="relative mx-auto aspect-square max-h-[560px] max-w-full small:h-full">
+      {/* --circle is the slide's tint lightened (set on the panel). Each photo sits on a patch of the same colour and is multiplied
+          into it, so the white of the product photos disappears and the circle looks like one clean surface. */}
+      <span aria-hidden className="absolute inset-[3%] rounded-full bg-[var(--circle)]" style={par(-10)} />
+      {products.slice(0, 3).map((p, n) => (
+        <LocalizedClientLink key={p.handle} href={`/products/${p.handle}`} aria-label={`${p.title}${p.price ? `, ${p.price}` : ""}`} className={`group absolute ${SPOTS[n].cls}`} style={par(SPOTS[n].depth)}>
           <span className="block group-data-[moved=true]/hero:motion-safe:animate-kc-pop" style={{ animationDelay: `${0.12 + n * 0.12}s` }}>
-            <span className={`${circle} aspect-square transition-transform duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] group-hover:rotate-3 group-hover:scale-[1.06]`}>
-              <Image src={p.thumbnail} alt="" fill sizes="280px" className="rounded-full object-contain p-[16%] mix-blend-multiply" />
-              {p.price && <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-blk-ink bg-blk-lime px-3 py-0.5 text-[14px] font-black text-blk-ink">{p.price}</span>}
+            <span className="relative block aspect-[3/4] rounded-[28px] !bg-[var(--circle)] transition-transform duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-2 group-hover:scale-105">
+              <Image src={p.thumbnail} alt="" fill sizes="240px" {...(lead && n === 0 ? { fetchPriority: "high" as const, loading: "eager" as const } : {})} className="object-contain mix-blend-multiply brightness-[1.05]" />
             </span>
+            <span aria-hidden className="mx-auto mt-1 block h-3 w-3/4 rounded-full bg-blk-deep/15 blur-md" />
           </span>
         </LocalizedClientLink>
       ))}
@@ -129,41 +92,25 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
   const slides: Slide[] = []
 
   slides.push({
-      key: "brand",
-      label: "KeenCares",
-      theme: GREEN,
-      lines: tr(["Right product,", "right care"], ["সঠিক পণ্য,", "সঠিক যত্ন"]),
-      sub: tr("Original supplements, health care and beauty from the USA, UK and Korea.", "আমেরিকা, ইংল্যান্ড ও কোরিয়ার অরিজিনাল সাপ্লিমেন্ট, হেলথকেয়ার ও বিউটি পণ্য।"),
-      buy: featured.find((p) => p.variantId),
-      actions: (
-        <>
-          <LocalizedClientLink href="#best-sellers" className={solid}>
-            {tr("Shop best sellers", "বেস্ট সেলার কিনুন")} <span className={arrow} aria-hidden>→</span>
-          </LocalizedClientLink>
-          <LocalizedClientLink href="/store" className={outline(true)}>{tr("Browse all", "সব পণ্য দেখুন")}</LocalizedClientLink>
-        </>
-      ),
-      visual: stickers(featured),
-    })
+    key: "brand",
+    label: "KeenCares",
+    tint: BRAND_THEME.tint,
+    lines: tr(["Right product,", "right care"], ["সঠিক পণ্য,", "সঠিক যত্ন"]),
+    sub: tr("Original supplements, health care and beauty from the USA, UK and Korea.", "আমেরিকা, ইংল্যান্ড ও কোরিয়ার অরিজিনাল সাপ্লিমেন্ট, হেলথকেয়ার ও বিউটি পণ্য।"),
+    actions: <CtaButton size="lg" href="#best-sellers">{tr("Shop best sellers", "বেস্ট সেলার কিনুন")}</CtaButton>,
+    visual: showcase(featured, true),
+  })
 
   for (const c of cats) {
     const parts = c.name.split(" & ")
-    const dark = c.theme.fg === "#FFFFFF"
     slides.push({
       key: c.handle,
       label: c.name,
-      theme: c.theme,
+      tint: c.theme.tint,
       lines: parts.length > 1 ? [parts[0] + " &", parts[1]] : [c.name],
       sub: c.description || "",
-      actions: (
-        <>
-          <LocalizedClientLink href={`/categories/${c.handle}`} className={solid}>
-            {tr(`Shop ${c.name}`, `${c.name} কিনুন`)} <span className={arrow} aria-hidden>→</span>
-          </LocalizedClientLink>
-          <LocalizedClientLink href="/store" className={outline(dark)}>{tr("Browse all", "সব পণ্য দেখুন")}</LocalizedClientLink>
-        </>
-      ),
-      visual: stickers(c.products),
+      actions: <CtaButton size="lg" href={`/categories/${c.handle}`}>{tr(`Shop ${c.name}`, `${c.name} কিনুন`)}</CtaButton>,
+      visual: showcase(c.products),
     })
   }
 
@@ -177,12 +124,19 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
 
   if (!total) return null
   const slide = slides[Math.min(i, total - 1)]
-  const t = slide.theme
-  const light = t.fg === "#FFFFFF"
+
+  // under the hero: today's deal, a bundle when there is one, and always the way to talk to a person
+  const tiles = [
+    deal && <DealTile key="deal" deal={deal} />,
+    bundle && <BundleTile key="bundle" bundle={bundle} />,
+    <SupportTile key="support" />,
+  ].filter(Boolean)
+  // the deal card is a little wider than the help card (about 52 / 48), as in the design
+  const cols = tiles.length >= 3 ? "small:grid-cols-[1.3fr_1fr_1fr]" : tiles.length === 2 ? "small:grid-cols-[29fr_28fr]" : ""
 
   return (
-    <section aria-label={tr("Featured", "বাছাই করা")} className="bg-white pb-6 pt-3 small:flex small:min-h-[calc(100dvh-var(--kc-head))] small:flex-col small:pb-[clamp(12px,2vh,40px)]">
-      <div className="content-container grid w-full gap-3 small:flex-1 small:grid-cols-12 small:gap-4">
+    <section aria-label={tr("Featured", "বাছাই করা")} className="pb-6 pt-4">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-6 small:gap-6">
         <div
           ref={stage}
           data-moved={moved}
@@ -206,47 +160,43 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
             const dy = e.changedTouches[0].clientY - s.y
             if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1)
           }}
-          className={`group/hero kc-light relative isolate flex min-h-[600px] flex-col overflow-hidden rounded-[32px] border-2 border-blk-ink outline-none transition-colors duration-700 ease-out focus-visible:ring-4 focus-visible:ring-blk-lime small:col-span-8 small:min-h-0 small:rounded-[40px]`}
-          style={{ background: t.bg, color: t.fg }}
+          className="group/hero kc-light relative isolate flex flex-col overflow-hidden rounded-[36px] text-blk-deep outline-none transition-colors duration-700 ease-out focus-visible:ring-4 focus-visible:ring-blk-green small:h-[512px]"
+          style={{ background: slide.tint, ["--circle" as string]: `color-mix(in srgb, ${slide.tint} 40%, white)` }}
         >
-          <span aria-hidden className="pointer-events-none absolute -right-24 -top-24 -z-10 h-[520px] w-[520px] rounded-full transition-colors duration-700" style={{ background: t.accent, ...par(-18) }} />
-
-          <div className="grid flex-1 grid-cols-1 items-center gap-2 px-5 pt-6 xsmall:px-8 small:grid-cols-[1.15fr_1fr] small:gap-6 small:px-10 small:pt-[clamp(16px,3vh,40px)]">
-            <div key={slide.key} className="relative z-10" aria-live="polite">
+          <div className="grid flex-1 grid-cols-1 items-center gap-6 px-8 pt-8 small:min-h-0 small:grid-cols-[minmax(0,1fr)_520px] small:px-16 small:pt-0">
+            <div key={slide.key} className="relative z-10 self-center" aria-live="polite">
               {/* not an <h1>: the phone title above is the page's one <h1>; this is the same title for wide screens */}
-              <p role="heading" aria-level={1} className={`kc-shout ${/[ঀ-৿]/.test(slide.lines[0]) ? "kc-bn" : ""} text-[56px] xsmall:text-[80px] small:text-[64px] medium:text-[80px] large:text-[80px]`}>
+              <p role="heading" aria-level={1} className={`kc-shout ${/[ঀ-৿]/.test(slide.lines[0]) ? "kc-bn" : ""} text-[56px] small:text-[clamp(56px,7.2vw,104px)]`} style={{ lineHeight: 0.923 }}>
                 {slide.lines.map((line, n) => (
                   <span key={n} className="-mt-[0.14em] block overflow-hidden pb-[0.08em] pt-[0.14em]">
                     <span className="block group-data-[moved=true]/hero:motion-safe:animate-kc-line-up" style={{ animationDelay: `${0.06 + n * 0.1}s` }}>{line}</span>
                   </span>
                 ))}
               </p>
-              {slide.sub && <p className="mt-4 line-clamp-2 max-w-[30rem] text-[16px] font-semibold leading-relaxed group-data-[moved=true]/hero:motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.25s" }}>{slide.sub}</p>}
-              {slide.buy && <BuyChip product={slide.buy} className="mt-5 max-w-[26rem]" />}
-              <div className={`${slide.buy ? "mt-3" : "mt-6"} flex flex-wrap gap-2.5 group-data-[moved=true]/hero:motion-safe:animate-kc-fade-up`} style={{ animationDelay: "0.35s" }}>{slide.actions}</div>
+              {slide.sub && <p className="mt-4 line-clamp-2 max-w-[34rem] text-[20px] font-medium leading-relaxed text-blk-ink small:text-[22px] group-data-[moved=true]/hero:motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.25s" }}>{slide.sub}</p>}
+              <div className="mt-6 flex flex-wrap gap-3 group-data-[moved=true]/hero:motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.35s" }}>{slide.actions}</div>
             </div>
-            <div key={`${slide.key}-v`}>{slide.visual}</div>
+            <div key={`${slide.key}-v`} className="min-h-0 self-center small:h-[504px] small:w-[520px]">{slide.visual}</div>
           </div>
 
           {total > 1 && (
-            <div className="relative z-10 flex items-end gap-3 px-5 pb-5 pt-4 xsmall:px-8 small:px-10">
-              <div role="tablist" aria-label={tr("Choose a slide", "স্লাইড বেছে নিন")} className="grid flex-1 gap-2 small:gap-3" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
+            <div className="absolute inset-x-8 bottom-4 z-10 flex items-center gap-4 small:inset-x-16">
+              <div role="tablist" aria-label={tr("Choose a slide", "স্লাইড বেছে নিন")} className="flex gap-2">
                 {slides.map((s, n) => (
-                  <button key={s.key} role="tab" aria-selected={n === i} aria-label={s.label} onClick={() => setI(n)} className="group py-2 text-left">
-                    <span className="block h-1.5 overflow-hidden rounded-full" style={{ background: light ? "rgba(255,255,255,0.28)" : "rgba(16,32,26,0.22)" }}>
+                  <button key={s.key} role="tab" aria-selected={n === i} aria-label={s.label} onClick={() => setI(n)} className="group w-12 py-3">
+                    <span className="block h-1.5 overflow-hidden rounded-full bg-blk-deep/20">
                       <span
                         key={`${i}-${n}`}
-                        className={`block h-full origin-left ${n === i && !reduced ? "motion-safe:animate-kc-progress" : ""}`}
-                        style={{ background: t.fg, transform: n < i || (n === i && reduced) ? "scaleX(1)" : n === i ? undefined : "scaleX(0)", animationDuration: `${DURATION}ms`, animationPlayState: paused ? "paused" : "running" }}
+                        className={`block h-full origin-left bg-blk-deep ${n === i && !reduced ? "motion-safe:animate-kc-progress" : ""}`}
+                        style={{ transform: n < i || (n === i && reduced) ? "scaleX(1)" : n === i ? undefined : "scaleX(0)", animationDuration: `${DURATION}ms`, animationPlayState: paused ? "paused" : "running" }}
                       />
                     </span>
-                    <span className={`mt-2 hidden truncate text-[14px] xsmall:block ${n === i ? "font-black" : "font-semibold group-hover:underline"}`}>{s.label}</span>
                   </button>
                 ))}
               </div>
-              <div className="hidden shrink-0 gap-2 small:flex">
+              <div className="ml-auto flex shrink-0 gap-2">
                 {([-1, 1] as const).map((d) => (
-                  <button key={d} type="button" onClick={() => go(d)} aria-label={d === 1 ? tr("Next slide", "পরের স্লাইড") : tr("Previous slide", "আগের স্লাইড")} className={`flex h-11 w-11 items-center justify-center rounded-full border-2 transition-colors ${light ? "border-white hover:bg-white hover:text-blk-ink" : "border-blk-ink hover:bg-blk-ink hover:text-white"}`}>
+                  <button key={d} type="button" onClick={() => go(d)} aria-label={d === 1 ? tr("Next slide", "পরের স্লাইড") : tr("Previous slide", "আগের স্লাইড")} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-blk-deep transition-colors hover:bg-white">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden className={d === -1 ? "rotate-180" : ""}>
                       <path d="M5 12h14M13 6l6 6-6 6" />
                     </svg>
@@ -257,144 +207,11 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
           )}
         </div>
 
-        {/* ---------------- Side tiles ---------------- */}
-        <div className="grid gap-3 xsmall:grid-cols-2 small:col-span-4 small:grid-cols-1 small:grid-rows-2 small:gap-4">
-          {deal && <DealTile deal={deal} />}
-          {bundle && <BundleTile bundle={bundle} />}
-          {/* always two blocks on the right: a missing deal / bundle is replaced by the support tile */}
-          {(!deal || !bundle) && <SupportTile className={deal || bundle ? "" : "small:row-span-2"} />}
-        </div>
+        {/* ---------------- Cards under the hero ---------------- */}
+        <div className={`grid gap-4 small:gap-6 ${cols}`}>{tiles}</div>
       </div>
 
       <TrustStrip />
     </section>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-
-const tile =
-  "group relative flex min-h-[260px] flex-col overflow-hidden rounded-[32px] border-2 border-blk-ink p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-[6px_6px_0_rgb(var(--kc-shadow))] small:min-h-0 small:p-6"
-
-function DealTile({ deal, className = "" }: { deal: DealTileData; className?: string }) {
-  const t = useT()
-  return (
-    <section aria-label={t("Today's top deal", "আজকের সেরা অফার")} className={`${tile} ${className} bg-blk-lime`} data-product-card>
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[20px] font-black leading-tight">{t("Top deal today", "আজকের সেরা অফার")}</h2>
-        <span className="rounded-full bg-blk-ink px-3 py-1 text-[14px] font-black text-blk-lime tabular-nums">{t(`Save ${deal.save}`, `${deal.save} সাশ্রয়`)}</span>
-      </div>
-
-      <LocalizedClientLink href={`/products/${deal.handle}`} className="mt-3 flex flex-1 items-center gap-4">
-        <span className="relative aspect-square w-[44%] max-w-[180px] shrink-0 rounded-full border-2 border-blk-ink bg-white">
-          <Image src={deal.thumbnail} alt={deal.title} fill sizes="180px" className="rounded-full object-contain p-[15%] mix-blend-multiply transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110" />
-          <span className="absolute -right-2 -top-1 flex h-14 w-14 rotate-12 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-green text-white text-[16px] font-black leading-none">
-            {t(`${deal.percent}% Off`, `${deal.percent}% ছাড়`)}
-          </span>
-        </span>
-        <span className="min-w-0">
-          {deal.brand && <span className="block truncate text-[14px] font-bold opacity-70">{deal.brand}</span>}
-          <span className="line-clamp-2 text-[16px] font-bold leading-snug">{deal.title}</span>
-          <span className="mt-2 flex flex-wrap items-baseline gap-x-2">
-            <span className="kc-shout text-[40px] leading-none">{deal.price}</span>
-            <span className="text-[14px] font-semibold line-through">{deal.original}</span>
-          </span>
-        </span>
-      </LocalizedClientLink>
-
-      <div className="mt-3 flex items-center justify-between gap-2">
-        <LocalizedClientLink href="/store?sortBy=price_asc" className="inline-flex min-h-7 items-center text-[14px] font-bold underline-offset-4 hover:underline">{t("More offers →", "আরও অফার →")}</LocalizedClientLink>
-        {deal.variantId ? (
-          <QuickAdd variantId={deal.variantId} title={deal.title} />
-        ) : (
-          <LocalizedClientLink href={`/products/${deal.handle}`} className="inline-flex h-11 items-center rounded-full bg-blk-ink px-5 text-[14px] font-bold text-white">
-            {t("View deal →", "অফার দেখুন →")}
-          </LocalizedClientLink>
-        )}
-      </div>
-    </section>
-  )
-}
-
-function BundleTile({ bundle, className = "" }: { bundle: BundleTileData; className?: string }) {
-  const t = useT()
-  return (
-    <LocalizedClientLink href="/bundles" className={`${tile} ${className} kc-light bg-blk-ink text-white`}>
-      <span aria-hidden className="absolute -bottom-16 -right-16 h-48 w-48 rounded-full bg-blk-green/60 transition-transform duration-700 group-hover:scale-125" />
-      <h2 className="kc-shout relative text-[56px] leading-[0.9] text-blk-lime small:text-[64px]">
-        {t(`Save ${bundle.percent}%`, `${bundle.percent}% সাশ্রয়`)}
-      </h2>
-      <p className="relative mt-1 line-clamp-1 text-[16px] font-semibold text-white/80">{t(`when you buy the ${bundle.title} bundle`, `${bundle.title} কম্বো কিনলে`)}</p>
-
-      <div className="relative my-4 flex flex-1 items-center -space-x-5">
-        {bundle.images.map((src, n) => (
-          <span
-            key={src}
-            className="relative aspect-square w-[30%] max-w-[110px] rounded-full border-2 border-blk-ink bg-white shadow-[4px_4px_0_rgba(0,0,0,0.35)] transition-transform duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-2"
-            style={{ transitionDelay: `${n * 70}ms`, zIndex: 3 - n, rotate: `${(n - 1) * 6}deg` }}
-          >
-            <Image src={src} alt="" fill sizes="110px" className="rounded-full object-contain p-[18%] mix-blend-multiply" />
-          </span>
-        ))}
-        {bundle.images.length > 1 && (
-          <span className="relative z-10 ml-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blk-lime text-[24px] font-black text-blk-ink" aria-hidden>+</span>
-        )}
-      </div>
-
-      <div className="relative flex items-end justify-between gap-3">
-        <p className="text-[14px]">
-          <b className="text-[24px]">{bundle.total}</b> <span className="text-white/55 line-through">{bundle.original}</span>
-        </p>
-        <span className="flex h-12 shrink-0 items-center gap-2 rounded-full bg-blk-lime px-4 text-[14px] font-black text-blk-ink transition-transform duration-300 group-hover:translate-x-1">
-          {bundle.count > 1 ? t(`${bundle.count} bundles`, `${bundle.count}টি কম্বো`) : t("See bundle", "কম্বো দেখুন")} <span aria-hidden>→</span>
-        </span>
-      </div>
-    </LocalizedClientLink>
-  )
-}
-
-function SupportTile({ className = "" }: { className?: string }) {
-  const t = useT()
-  const lang = useLang()
-  return (
-    <section aria-label={t("Talk to a person", "সরাসরি কথা বলুন")} className={`${tile} ${className} kc-light bg-blk-ink text-white`}>
-      <span aria-hidden className="absolute -bottom-16 -right-16 h-48 w-48 rounded-full bg-blk-green/60" />
-      <h2 className="kc-shout relative text-[44px] leading-[0.9] text-blk-lime small:text-[48px]">{t("Not sure what to pick?", "কোনটা নেবেন বুঝছেন না?")}</h2>
-      <p className="relative mt-3 text-[16px] font-semibold text-white/80">{t(`Ask a person. ${hoursLabel()}.`, `আমাদের জিজ্ঞেস করুন। ${hoursLabel(lang)}।`)}</p>
-      <div className="relative mt-auto flex flex-wrap gap-2 pt-5">
-        <a href={`tel:${SITE.phone}`} className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-lime px-5 text-[16px] font-black text-blk-lime transition-transform hover:-translate-y-0.5 active:translate-y-0.5">
-          <Icon name="phone" size={18} /> {SITE.phoneDisplay}
-        </a>
-        {SITE.whatsapp && (
-          <a href={`https://wa.me/${SITE.whatsapp}`} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center rounded-full border-2 border-white px-5 text-[16px] font-bold transition-colors hover:bg-white hover:text-blk-ink">
-            WhatsApp
-          </a>
-        )}
-      </div>
-    </section>
-  )
-}
-
-function TrustStrip() {
-  const t = useT()
-  const TRUST: { icon: IconName; t: string; s: string }[] = [
-    { icon: "shield", t: t("100% original", "100% অরিজিনাল"), s: t("authorised importers only", "শুধু অনুমোদিত আমদানিকারক") },
-    { icon: "calendar", t: t("Fresh expiry", "মেয়াদ দেখে দেওয়া"), s: t("batch & date on every page", "প্রতি পেজে ব্যাচ ও তারিখ") },
-    { icon: "cash", t: t("Cash on delivery", "ক্যাশ অন ডেলিভারি"), s: t("all 64 districts", "64 জেলাতেই") },
-    { icon: "return", t: t("Easy returns", "সহজ রিটার্ন"), s: t("damaged? replaced free", "নষ্ট হলে ফ্রি বদল") },
-  ]
-  return (
-    <div className="content-container mt-4 small:mt-3">
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-3 border-y-2 border-blk-ink py-4 small:py-3 medium:flex medium:items-center medium:justify-between">
-        {TRUST.map((x) => (
-          <li key={x.t} className="flex items-start gap-2.5 medium:items-center">
-            <Icon name={x.icon} size={22} className="mt-0.5 shrink-0 text-blk-leaf medium:mt-0" />
-            <p className="text-[14px] leading-snug small:text-[16px]">
-              <b className="font-black">{x.t}</b> <span className="text-blk-ink/70">· {x.s}</span>
-            </p>
-          </li>
-        ))}
-      </ul>
-    </div>
   )
 }

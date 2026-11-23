@@ -5,7 +5,7 @@ import { listBundles } from "@lib/data/bundles"
 import { getBaseURL } from "@lib/util/env"
 import { SITE } from "@lib/site"
 import { listCategories } from "@lib/data/categories"
-import { getBanners, getHomeHighlights, getPopularIds } from "@lib/data/kc"
+import { getBanners, getPopularIds } from "@lib/data/kc"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { getTagIds } from "@lib/data/tags"
@@ -14,19 +14,19 @@ import { getProductPrice } from "@lib/util/get-product-price"
 import BlogTeaser from "@modules/home/components/blog-teaser"
 import CategoryBento from "@modules/home/components/category-bento"
 import Hero, { pickHero } from "@modules/home/components/hero"
-import OrderStory from "@modules/home/components/order-story"
 import ProductSection from "@modules/home/components/product-section"
 import ProductPreview from "@modules/products/components/product-preview"
 import ProductTabs, { type HomeTab } from "@modules/home/components/product-tabs"
 import PromoBanners from "@modules/home/components/promo-banners"
 import WinterShelf from "@modules/home/components/winter-shelf"
-import ReviewHighlights from "@modules/home/components/review-highlights"
 import WhyKeenCares, { QuickAnswers } from "@modules/home/components/why-keencares"
 import { publicPath } from "@lib/util/country-path"
 
-// Order: the hero, then the shop's shelves in one tabbed block (Trending, New arrivals, Best sellers, On sale), then the
-// categories, then proof (why us, reviews), then the two widest ranges, how it arrives, and the last objections (questions).
-const SHELVES = ["supplements", "beauty"]
+// Order: the hero, the category tiles, Top Products (the tabbed block: Trending, New arrivals, Best sellers, On sale), Winter care,
+// the Sexual Wellness and Beauty shelves, Why KeenCares, the quick answers (FAQ), the blog and the footer. Admin banners can go after any of them.
+const SHELVES = ["sexual-wellness", "beauty"]
+/** a category shelf needs at least this many products to be shown */
+const MIN_SHELF = 3
 /** a tab with fewer products than this is left out rather than shown thin */
 const MIN_TAB = 3
 /** products on a tab: two full rows on a wide screen */
@@ -52,20 +52,22 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
 
   const [tagIds, categories] = await Promise.all([
     getTagIds(["best-seller", "trending", "winter"]),
-    listCategories({ fields: "id,name,handle,description,rank,parent_category_id" }),
+    listCategories({ fields: "id,name,handle,description,rank,parent_category_id,metadata" }),
   ])
 
   const topCategories = categories
     .filter((c) => !c.parent_category_id)
     .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
 
-  // what the home page may show: in stock, with a photo, and not prescription-only or intimate
-  const showable = (p: HttpTypes.StoreProduct) =>
+  // what the home page may show: in stock, with a photo, and not prescription-only. Intimate products (Sexual Wellness) stay out of the
+  // mixed rows (hero, tabs, Winter) and appear only on their own shelf, which asks for them with `intimate`.
+  const isShowable = (p: HttpTypes.StoreProduct, intimate: boolean) =>
     !!p.thumbnail &&
     p.metadata?.kc_restricted !== true &&
     p.metadata?.kc_restricted !== "true" &&
-    !p.categories?.some((c) => c.handle === "sexual-wellness") &&
+    (intimate || !p.categories?.some((c) => c.handle === "sexual-wellness")) &&
     !!p.variants?.some((v: any) => !v.manage_inventory || v.allow_backorder || (v.inventory_quantity ?? 0) > 0)
+  const showable = (p: HttpTypes.StoreProduct) => isShowable(p, false)
   // Trending and Best sellers: the products the owner tagged; with no tags, the ones that really sold (last 14 and 90 days)
   const bySales = async (ids: string[]) => {
     if (!ids.length) return []
@@ -77,7 +79,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       ps.filter(showable).length ? ps : bySales(await getPopularIds(fallbackDays, 24))
     )
 
-  const [bestSellers, winterPool, trending, newest, onSalePool, perCategory, bundles, highlights, banners] = await Promise.all([
+  const [bestSellers, winterPool, trending, newest, onSalePool, perCategory, bundles, banners] = await Promise.all([
     tagged("best-seller", 90),
     tagIds.winter ? list({ tag_id: [tagIds.winter], limit: 24 }).then((r) => r.products) : Promise.resolve([] as HttpTypes.StoreProduct[]),
     tagged("trending", 14),
@@ -86,11 +88,10 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
     Promise.all(
       topCategories.map(async (c) => {
         const r = await list({ category_id: [c.id], limit: 16 })
-        return { handle: c.handle, name: c.name, description: c.description, products: r.products, count: r.count }
+        return { handle: c.handle, name: c.name, description: c.description, image: typeof c.metadata?.kc_image === "string" ? c.metadata.kc_image : "", products: r.products, count: r.count }
       })
     ),
     listBundles(countryCode),
-    getHomeHighlights(),
     getBanners(),
   ])
 
@@ -171,16 +172,26 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       {slot("after_hero")}
       <PromoBanners banners={only("strip")} layout="strip" />
       <PromoBanners banners={only("deals").slice(0, 4)} layout="grid" cols={4} scroll title={t("Deals you cannot miss", "এই অফারগুলো মিস করবেন না")} />
-      {winter.length >= MIN_TAB && <WinterShelf products={winter} />}
+      <CategoryBento
+        categories={perCategory.map((c) => ({
+          name: c.name,
+          handle: c.handle,
+          count: c.count,
+          image: c.image,
+          images: c.products.map((p) => p.thumbnail).filter(Boolean) as string[],
+        }))}
+      />
+      {slot("after_categories")}
       {shelves.length > 0 && (
         <ProductTabs
           id="best-sellers"
-          title={t("Shop what's popular", "যা এখন জনপ্রিয়")}
+          title={t("Top Products", "সেরা পণ্য")}
           subtitle={t("Trending, new and best-selling originals in one place", "জনপ্রিয়, নতুন ও বেস্ট সেলার আসল পণ্য এক জায়গায়")}
           tabs={shelves.map(({ products: _products, ...tab }) => tab)}
         >
           {shelves.map((x, si) => (
-            <ul key={x.key} className="-mx-4 flex scroll-px-4 snap-x gap-3 overflow-x-auto px-4 no-scrollbar xsmall:-mx-6 xsmall:scroll-px-6 xsmall:px-6 small:mx-0 small:grid small:grid-cols-4 small:gap-6 small:overflow-visible small:px-0 medium:grid-cols-5 small:max-medium:[&>li:nth-child(n+9)]:hidden">
+            // phones scroll all of the tab's products; wide screens show one row (4 columns, 5 from 1280px)
+            <ul key={x.key} className="-mx-4 flex scroll-px-4 snap-x gap-3 overflow-x-auto px-4 no-scrollbar xsmall:-mx-6 xsmall:scroll-px-6 xsmall:px-6 small:mx-0 small:grid small:grid-cols-4 small:gap-4 small:overflow-visible small:px-0 small:[&>li:nth-child(n+5)]:hidden medium:grid-cols-5 medium:[&>li:nth-child(5)]:flex">
               {x.products.map((p, pi) => (
                 <li key={p.id} className="flex w-[44%] shrink-0 snap-start xsmall:w-[38%] small:w-auto">
                   <ProductPreview product={p} eager={si === 0 && pi < 5} />
@@ -195,31 +206,17 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       {slot("after_new_arrivals")}
       <PromoBanners banners={only("brands").slice(0, 6)} layout="grid" cols={3} phone={1} scroll tile="poster" title={t("Top brands and offers", "সেরা ব্র্যান্ড ও অফার")} />
       <PromoBanners banners={only("offers").slice(0, 4)} layout="grid" cols={4} scroll title={t("Limited time offers", "সীমিত সময়ের অফার")} />
-      <CategoryBento
-        categories={perCategory
-          .filter((c) => c.count > 0)
-          .map((c) => ({
-            name: c.name,
-            handle: c.handle,
-            count: c.count,
-            images: c.products.map((p) => p.thumbnail).filter(Boolean) as string[],
-          }))}
-      />
-      {slot("after_categories")}
+      {winter.length >= MIN_TAB && <WinterShelf products={winter} />}
+      {/* the two shelves under Winter care: Sexual Wellness, then Beauty (every other category is in the tiles above and the nav) */}
+      {SHELVES.map((handle) => perCategory.find((c) => c.handle === handle))
+        .filter((c) => !!c && c.products.length >= MIN_SHELF)
+        .map((c) => (
+          <ProductSection key={c!.handle} title={c!.name} subtitle={c!.description || undefined} href={`/categories/${c!.handle}`} products={shelfProducts(c!.products.filter((p) => isShowable(p, true)))} layout="carousel" />
+        ))}
+      {slot("after_shelves")}
       <PromoBanners banners={only("concerns").slice(0, 8)} layout="grid" cols={only("concerns").length <= 6 ? 6 : 4} scroll title={t("Shop by concern", "সমস্যা অনুযায়ী কিনুন")} />
       <WhyKeenCares />
       {slot("after_why")}
-      <ReviewHighlights reviews={highlights.reviews} videos={highlights.videos} />
-      {slot("after_reviews")}
-      {/* only the two widest ranges get a shelf; every category is still in the tiles above and the nav */}
-      {SHELVES.map((handle) => perCategory.find((c) => c.handle === handle))
-        .filter((c) => !!c && c.products.length >= 4)
-        .map((c) => (
-          <ProductSection key={c!.handle} title={c!.name} subtitle={c!.description || undefined} href={`/categories/${c!.handle}`} products={shelfProducts(c!.products.filter(showable))} layout="carousel" />
-        ))}
-      {slot("after_shelves")}
-      <OrderStory />
-      {slot("after_order_story")}
       <QuickAnswers />
       {slot("after_faq")}
       <BlogTeaser />

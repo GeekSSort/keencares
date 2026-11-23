@@ -13,8 +13,8 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     display_override: ["standalone", "minimal-ui"],
     orientation: "portrait",
-    background_color: "#FFFFFF",
-    theme_color: "#00873F",
+    background_color: "#FAF8F4", // the splash screen is the page colour, not a white flash
+    theme_color: "#FAF8F4",
     lang: "en-BD",
     categories: ["shopping", "health", "beauty"],
     icons: [

@@ -1,7 +1,7 @@
 import { listCategories } from "@lib/data/categories"
 import { getT } from "@lib/i18n/server"
 import { SITE } from "@lib/site"
-import { themeFor } from "@lib/util/category-theme"
+import { cardTone, themeFor } from "@lib/util/category-theme"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon } from "@modules/common/icons/kc-icons"
 import StaffLink from "@modules/layout/components/app-shell/staff-link"
@@ -43,9 +43,9 @@ export default async function Footer() {
   const lastOfRest = contact.indexOf(rest[rest.length - 1])
 
   return (
-    <footer className="overflow-hidden border-t-2 border-blk-ink bg-white text-blk-ink small:flex small:min-h-[calc(100dvh-var(--kc-head))] small:flex-col small:justify-between">
+    <footer className="overflow-hidden bg-blk-page text-blk-ink">
       {/* contact cards */}
-      <div className="content-container w-full pt-8 small:pt-[clamp(20px,4vh,64px)]">
+      <div className="content-wide w-full pt-10 small:pt-16">
         <ul className={`grid grid-cols-2 gap-2.5 small:gap-3 ${contact.length === 4 ? "medium:grid-cols-4" : "medium:grid-cols-3"}`}>
           {contact.map((c, i) => (
             // phones: the long e-mail address gets its own full-width row; the rest pair up (an odd one out spans both columns)
@@ -54,14 +54,15 @@ export default async function Footer() {
                 href={c.href}
                 target={c.href.startsWith("http") ? "_blank" : undefined}
                 rel={c.href.startsWith("http") ? "noreferrer" : undefined}
-                className="group flex h-full flex-col items-start gap-2 rounded-[20px] border-2 border-blk-ink bg-white p-3 text-blk-ink shadow-[3px_3px_0_rgb(var(--kc-shadow))] xsmall:flex-row xsmall:gap-3 xsmall:rounded-[24px] xsmall:p-4 xsmall:shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-transform duration-300 hover:-translate-y-1"
+                className="group kc-light flex h-full flex-col items-center gap-3 rounded-[28px] p-4 text-center text-blk-ink transition-transform duration-300 hover:-translate-y-1 small:p-6"
+                style={{ background: cardTone(i) }}
               >
-                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink xsmall:h-11 xsmall:w-11 ${c.bg} transition-transform duration-300 group-hover:-rotate-12`}>
+                <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${c.bg} transition-transform duration-300 group-hover:-rotate-12`}>
                   <Icon name={c.icon} size={20} />
                 </span>
                 <span className="min-w-0">
                   <span className="block text-[12px] font-black uppercase tracking-[0.12em] text-blk-leaf">{c.label}</span>
-                  <span className="block break-words text-[16px] font-black leading-tight xsmall:text-[16px]">{c.value}</span>
+                  <span className="mt-1 block break-words text-[18px] font-black leading-tight">{c.value}</span>
                   <span className="mt-0.5 block text-[14px] leading-snug text-blk-ink/70">{c.sub}</span>
                 </span>
               </a>
@@ -70,28 +71,28 @@ export default async function Footer() {
         </ul>
       </div>
 
-      <div className="content-container grid w-full grid-cols-1 gap-7 pt-8 small:grid-cols-12 small:gap-10 small:pt-[clamp(20px,4vh,64px)]">
-        <div className="text-center small:col-span-4 small:text-left">
-          <p className="kc-shout text-balance text-[36px] text-blk-green small:text-[clamp(40px,6vh,60px)]">{tr("Right product, right care", "সঠিক পণ্য, সঠিক যত্ন")}</p>
-          <p className="mx-auto mt-3 max-w-sm text-[16px] small:mx-0 small:mt-4 small:text-[16px] font-medium leading-relaxed">
+      <div className="content-wide grid w-full grid-cols-1 gap-12 pt-12 small:grid-cols-3 small:gap-x-12 small:pt-20">
+        <div className="text-center small:col-span-3">
+          <p className="kc-shout text-balance text-[44px] text-blk-green small:text-[64px]">{tr("Right product, right care", "সঠিক পণ্য, সঠিক যত্ন")}</p>
+          <p className="mx-auto mt-4 max-w-xl text-[16px] font-medium leading-relaxed text-blk-ink/80">
             {tr(
               "Original supplements, health care, beauty and baby care - imported, checked and delivered across Bangladesh with cash on delivery.",
               "অরিজিনাল সাপ্লিমেন্ট, হেলথকেয়ার, বিউটি ও বেবি কেয়ার পণ্য - ইমপোর্ট করা, যাচাই করা, সারা দেশে ক্যাশ অন ডেলিভারিতে।"
             )}
           </p>
-          <div className="mt-4 flex justify-center gap-2 small:mt-6 small:justify-start">
-            <a href={SITE.facebook} target="_blank" rel="noreferrer" aria-label={tr("KeenCares on Facebook", "ফেসবুকে KeenCares")} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink/30 transition-colors hover:border-blk-ink hover:bg-blk-ink hover:text-white">
+          <div className="mt-6 flex justify-center gap-3">
+            <a href={SITE.facebook} target="_blank" rel="noreferrer" aria-label={tr("KeenCares on Facebook", "ফেসবুকে KeenCares")} className="flex h-11 w-11 items-center justify-center rounded-full bg-white transition-colors hover:bg-blk-ink hover:text-white">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M14 8h3V4h-3c-2.8 0-4 1.8-4 4.5V11H7v4h3v9h4v-9h3l1-4h-4V8.5c0-.3.2-.5.5-.5z" /></svg>
             </a>
-            <a href={SITE.instagram} target="_blank" rel="noreferrer" aria-label={tr("KeenCares on Instagram", "ইনস্টাগ্রামে KeenCares")} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink/30 transition-colors hover:border-blk-ink hover:bg-blk-ink hover:text-white">
+            <a href={SITE.instagram} target="_blank" rel="noreferrer" aria-label={tr("KeenCares on Instagram", "ইনস্টাগ্রামে KeenCares")} className="flex h-11 w-11 items-center justify-center rounded-full bg-white transition-colors hover:bg-blk-ink hover:text-white">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" /></svg>
             </a>
           </div>
         </div>
 
-        <div className="text-center small:col-span-4 small:text-left">
-          <p className="mb-3 text-[14px] font-bold uppercase tracking-wide">{tr("Shop", "কেনাকাটা")}</p>
-          <ul className="flex flex-wrap justify-center gap-2 small:justify-start" data-testid="footer-categories">
+        <div className="text-center">
+          <p className="mb-4 text-[14px] font-bold uppercase tracking-[0.14em] text-blk-leaf">{tr("Shop", "কেনাকাটা")}</p>
+          <ul className="flex flex-wrap justify-center gap-2" data-testid="footer-categories">
             {categories.map((c) => {
               const t = themeFor(c.handle)
               return (
@@ -101,7 +102,7 @@ export default async function Footer() {
                     className="inline-flex h-11 items-center gap-2 rounded-full bg-blk-paper px-3.5 small:h-9 text-[14px] font-semibold transition-colors hover:bg-blk-ink hover:text-white"
                     data-testid="category-link"
                   >
-                    <span aria-hidden className="h-2.5 w-2.5 rounded-full ring-1 ring-blk-ink/30" style={{ background: t.bg === "#00873F" ? "#BDEB3B" : t.bg }} />
+                    <span aria-hidden className="h-2.5 w-2.5 rounded-full ring-1 ring-blk-ink/30" style={{ background: t.bg === "#00873F" ? "#E0FA58" : t.bg }} />
                     {c.name}
                   </LocalizedClientLink>
                 </li>
@@ -110,17 +111,17 @@ export default async function Footer() {
           </ul>
         </div>
 
-        <div className="grid grid-cols-2 gap-6 small:col-span-4">
+        <div className="grid grid-cols-2 gap-6 text-center small:col-span-2 small:gap-12">
           {[
             { title: tr("Help", "সাহায্য"), links: HELP },
             { title: "KeenCares", links: COMPANY },
           ].map((col) => (
             <div key={col.title}>
-              <p className="mb-4 text-[14px] font-bold uppercase tracking-wide">{col.title}</p>
+              <p className="mb-4 text-[14px] font-bold uppercase tracking-[0.14em] text-blk-leaf">{col.title}</p>
               <ul className="flex flex-col text-[16px] font-medium small:gap-2.5">
                 {col.links.map((l) => (
                   <li key={l.href}>
-                    <LocalizedClientLink href={l.href} className="flex min-h-11 items-center underline-offset-4 transition-colors hover:text-blk-leaf hover:underline small:min-h-7">{l.label}</LocalizedClientLink>
+                    <LocalizedClientLink href={l.href} className="flex min-h-11 items-center justify-center underline-offset-4 transition-colors hover:text-blk-leaf hover:underline small:min-h-7">{l.label}</LocalizedClientLink>
                   </li>
                 ))}
               </ul>
@@ -130,12 +131,13 @@ export default async function Footer() {
       </div>
 
       {/* payments + delivery */}
-      <div className="content-container mt-8 flex w-full flex-col gap-6 border-t border-blk-ink/15 pt-6 small:mt-[clamp(16px,3vh,32px)] small:pt-[clamp(12px,2vh,24px)] medium:flex-row medium:items-center medium:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 basis-full text-[14px] font-bold uppercase tracking-wide medium:basis-auto">{tr("We accept", "পেমেন্ট")}</span>
-          <span className="inline-flex h-9 items-center gap-1.5 rounded-lg border-2 border-blk-ink bg-blk-lime px-2 small:h-11 small:px-3 text-[12px] font-black text-blk-ink">
+      <div className="content-wide mt-12 flex w-full flex-col items-center gap-8 border-t border-blk-ink/15 pt-10 text-center small:mt-16 medium:flex-row medium:justify-center medium:gap-20">
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <span className="mb-1 basis-full text-[14px] font-bold uppercase tracking-[0.14em] text-blk-leaf">{tr("We accept", "পেমেন্ট")}</span>
+          <span className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blk-lime px-2 small:h-11 small:px-3 text-[12px] font-black text-blk-ink">
             <Icon name="cash" size={16} /> {tr("Cash on delivery", "ক্যাশ অন ডেলিভারি")}
           </span>
+          <span className="flex basis-full flex-wrap items-center justify-center gap-2 small:basis-auto">
           {[
             ["bKash", "bkash"],
             ["Nagad", "nagad"],
@@ -145,24 +147,25 @@ export default async function Footer() {
           ].map(([label, file]) => (
             // official brand marks (80x80 SVG tiles), served from /public/payments
             // eslint-disable-next-line @next/next/no-img-element
-            <img key={file} src={`/payments/${file}.svg`} alt={label} width={44} height={44} loading="lazy" className="h-9 w-9 rounded-lg border-2 border-blk-ink bg-[#fff] small:h-11 small:w-11" />
+            <img key={file} src={`/payments/${file}.svg`} alt={label} width={44} height={44} loading="lazy" className="h-9 w-9 rounded-lg bg-[#fff] small:h-11 small:w-11" />
           ))}
+          </span>
         </div>
         {/* delivery fees as three pills, same language as the payment tiles */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 flex basis-full items-center gap-1.5 text-[14px] font-bold uppercase tracking-wide medium:basis-auto">
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <span className="mb-1 flex basis-full items-center justify-center gap-1.5 text-[14px] font-bold uppercase tracking-[0.14em] text-blk-leaf">
             <Icon name="truck" size={18} className="shrink-0" /> {tr("Delivery", "ডেলিভারি")}
           </span>
           {[
             { where: tr("Inside Dhaka", "ঢাকার ভিতরে"), fee: `৳${SITE.delivery.insideFee}`, cls: "bg-white text-blk-ink" },
             { where: tr("Outside Dhaka", "ঢাকার বাইরে"), fee: `৳${SITE.delivery.outsideFee}`, cls: "bg-white text-blk-ink" },
           ].map((d) => (
-            <span key={d.where} className={`inline-flex h-10 items-center gap-2 rounded-lg border-2 border-blk-ink px-3 text-[14px] font-semibold small:h-11 ${d.cls}`}>
+            <span key={d.where} className={`inline-flex h-10 items-center gap-2 rounded-lg px-3 text-[14px] font-semibold small:h-11 ${d.cls}`}>
               {d.where} <b className="text-[16px] font-black tabular-nums">{d.fee}</b>
             </span>
           ))}
           {SITE.delivery.freeOver > 0 && (
-            <span className="inline-flex h-10 items-center gap-1.5 rounded-lg border-2 border-blk-ink bg-blk-lime px-3 small:h-11 text-[14px] font-semibold text-blk-ink">
+            <span className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-blk-lime px-3 small:h-11 text-[14px] font-semibold text-blk-ink">
               {tr("Free over", "ফ্রি ডেলিভারি")} <b className="text-[16px] font-black tabular-nums">৳{SITE.delivery.freeOver.toLocaleString("en-IN")}</b>{tr("", "+ অর্ডারে")}
             </span>
           )}
@@ -170,17 +173,17 @@ export default async function Footer() {
       </div>
 
       {/* giant wordmark */}
-      <p aria-hidden lang="en" className="kc-shout mt-6 select-none whitespace-nowrap text-center text-[22vw] leading-[0.78] small:mt-[clamp(8px,2vh,40px)] small:text-[min(22vw,17vh)] text-blk-green">
+      <p aria-hidden lang="en" className="kc-shout mt-12 select-none whitespace-nowrap text-center text-[22vw] leading-[0.78] text-blk-green small:mt-16 small:text-[min(22vw,240px)]">
         keencares
       </p>
       <div className="border-t border-blk-ink/15">
-        <div className="content-container flex flex-col items-center gap-2 py-5 text-center text-[14px] small:py-[clamp(10px,1.6vh,20px)] medium:flex-row medium:justify-between medium:text-left">
+        <div className="content-wide flex flex-col items-center gap-1 py-6 text-center text-[14px] text-blk-ink/80">
           <span>© {new Date().getFullYear()} KeenCares. {tr("All rights reserved.", "সর্বস্বত্ব সংরক্ষিত।")}{licences.length ? ` · ${licences.join(" · ")}` : ""}</span>
           <span className="flex flex-wrap justify-center gap-x-4 gap-y-1">
-            <LocalizedClientLink href="/privacy" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">{tr("Privacy", "প্রাইভেসি")}</LocalizedClientLink>
-            <LocalizedClientLink href="/terms" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">{tr("Terms", "শর্তাবলি")}</LocalizedClientLink>
-            <LocalizedClientLink href="/returns" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">{tr("Returns", "রিটার্ন")}</LocalizedClientLink>
-            <LocalizedClientLink href="/contact" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">{tr("Contact", "যোগাযোগ")}</LocalizedClientLink>
+            <LocalizedClientLink href="/privacy" className="inline-flex min-h-11 items-center max-small:min-w-11 max-small:justify-center hover:text-blk-leaf hover:underline small:min-h-7">{tr("Privacy", "প্রাইভেসি")}</LocalizedClientLink>
+            <LocalizedClientLink href="/terms" className="inline-flex min-h-11 items-center max-small:min-w-11 max-small:justify-center hover:text-blk-leaf hover:underline small:min-h-7">{tr("Terms", "শর্তাবলি")}</LocalizedClientLink>
+            <LocalizedClientLink href="/returns" className="inline-flex min-h-11 items-center max-small:min-w-11 max-small:justify-center hover:text-blk-leaf hover:underline small:min-h-7">{tr("Returns", "রিটার্ন")}</LocalizedClientLink>
+            <LocalizedClientLink href="/contact" className="inline-flex min-h-11 items-center max-small:min-w-11 max-small:justify-center hover:text-blk-leaf hover:underline small:min-h-7">{tr("Contact", "যোগাযোগ")}</LocalizedClientLink>
             <StaffLink />
           </span>
         </div>

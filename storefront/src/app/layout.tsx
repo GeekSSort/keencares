@@ -39,7 +39,11 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover", // lets bottom bars sit above the iPhone home indicator
-  themeColor: "#00873F",
+  // the colour of the phone's status bar / address bar: the page background (--kc-page), so the app bar flows into it
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FAF8F4" },
+    { media: "(prefers-color-scheme: dark)", color: "#0A110D" },
+  ],
 }
 
 export default async function RootLayout(props: { children: React.ReactNode }) {
@@ -51,7 +55,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="font-sans text-blk-ink bg-white antialiased" suppressHydrationWarning>
+      <body className="font-sans text-blk-ink bg-blk-page antialiased" suppressHydrationWarning>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-full focus:bg-blk-ink focus:px-5 focus:py-3 focus:font-bold focus:text-white">{t("Skip to content", "মূল অংশে যান")}</a>
         <LangProvider lang={lang}>
           <main id="main" tabIndex={-1} className="relative outline-none">{props.children}</main>

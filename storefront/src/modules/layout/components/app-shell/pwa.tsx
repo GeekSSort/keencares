@@ -92,7 +92,7 @@ export default function Pwa() {
   return (
     <aside
       aria-label={t("Install the KeenCares app", "KeenCares অ্যাপ ইনস্টল করুন")}
-      className="fixed inset-x-3 bottom-[calc(54px+env(safe-area-inset-bottom)+12px)] z-[55] flex items-center gap-3 rounded-[20px] border-2 border-blk-ink bg-white p-3 shadow-[4px_4px_0_rgb(var(--kc-shadow))] motion-safe:animate-kc-fade-up small:hidden"
+      className="fixed inset-x-3 bottom-[calc(var(--kc-tab)+env(safe-area-inset-bottom)+12px)] z-[55] flex items-center gap-3 rounded-[20px] border-2 border-blk-ink bg-white p-3 shadow-[4px_4px_0_rgb(var(--kc-shadow))] motion-safe:animate-kc-fade-up small:hidden"
       data-testid="install-app"
     >
       <Image src="/icon-192.png" alt="" width={44} height={44} className="shrink-0 rounded-xl border-2 border-blk-ink" />

@@ -2,7 +2,7 @@
 
 import { submitReview, uploadReviewPhotos } from "@lib/data/pdp"
 import { useEffect, useRef, useState } from "react"
-import { useFocusTrap } from "@lib/hooks/use-focus-trap"
+import NativeDialog from "@modules/common/components/native-dialog"
 import { useT } from "@lib/i18n/client"
 import { Icon } from "@modules/common/icons/kc-icons"
 
@@ -32,15 +32,6 @@ export default function ReviewForm({ productId, productTitle, onClose }: { produ
   const [state, setState] = useState<"idle" | "sending" | "published" | "pending">("idle")
   const [error, setError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
-  const trap = useRef<HTMLDivElement>(null)
-  useFocusTrap(trap)
-
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose()
-    document.addEventListener("keydown", k)
-    document.body.style.overflow = "hidden"
-    return () => { document.removeEventListener("keydown", k); document.body.style.overflow = "" }
-  }, [onClose])
 
   const addFiles = async (list: FileList | null) => {
     if (!list) return
@@ -87,7 +78,7 @@ export default function ReviewForm({ productId, productTitle, onClose }: { produ
   const input = "h-12 w-full rounded-2xl border-2 border-blk-ink bg-white px-4 text-[16px] outline-none transition-shadow focus:shadow-[0_0_0_4px_rgba(0,135,63,0.25)]"
 
   return (
-    <div ref={trap} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="rv-title" className="fixed inset-0 z-[80] flex items-end justify-center bg-[#0A110D]/70 backdrop-blur-sm small:items-center small:p-6" onClick={onClose}>
+    <NativeDialog onClose={onClose} closedBy="closerequest" aria-labelledby="rv-title" className="h-dvh w-dvw items-end justify-center bg-[#0A110D]/70 open:flex small:items-center small:p-6" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="max-h-[92vh] w-full max-w-[560px] overflow-y-auto rounded-t-[32px] border-2 border-blk-ink bg-white p-6 small:rounded-[32px] motion-safe:animate-[kc-sheet_.45s_cubic-bezier(.2,.9,.25,1.1)]" onClick={(e) => e.stopPropagation()}>
         {state === "published" || state === "pending" ? (
           <div className="py-8 text-center">
@@ -127,7 +118,7 @@ export default function ReviewForm({ productId, productTitle, onClose }: { produ
                     className={`transition-transform duration-200 ${n <= shown ? "scale-110" : "scale-100"} hover:-rotate-12`}
                   >
                     <svg width="40" height="40" viewBox="0 0 20 20" aria-hidden>
-                      <path fill={n <= shown ? "#BDEB3B" : "#FFFFFF"} stroke="#10201A" strokeWidth="1.2" strokeLinejoin="round" d="M10 1.8l2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.8l-5.1 2.6 1-5.6-4.1-4 5.7-.8z" />
+                      <path fill={n <= shown ? "#E0FA58" : "#FFFFFF"} stroke="#0E281A" strokeWidth="1.2" strokeLinejoin="round" d="M10 1.8l2.5 5.2 5.7.8-4.1 4 1 5.6L10 14.8l-5.1 2.6 1-5.6-4.1-4 5.7-.8z" />
                     </svg>
                   </button>
                 ))}
@@ -175,6 +166,6 @@ export default function ReviewForm({ productId, productTitle, onClose }: { produ
           </form>
         )}
       </div>
-    </div>
+    </NativeDialog>
   )
 }

@@ -3,6 +3,7 @@ import { getT } from "@lib/i18n/server"
 import { canOptimise } from "@lib/util/banner-image"
 import Carousel from "@modules/common/components/carousel"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import SectionHeading from "@modules/common/components/section-heading"
 import Image, { getImageProps } from "next/image"
 
 const COLS = { 2: "small:grid-cols-2", 3: "small:grid-cols-3", 4: "small:grid-cols-4", 6: "small:grid-cols-6" } as const
@@ -48,12 +49,12 @@ export default async function PromoBanners({
 
   if (layout === "strip") {
     return (
-      <section aria-label={offers} className="content-container flex flex-col gap-3 py-3 small:py-5">
+      <section aria-label={offers} className="content-wide flex flex-col gap-3 py-3 small:py-5">
         {banners.slice(0, 2).map((b) => (
           <div key={b.id}>
             {wrap(
               b,
-              "block overflow-hidden rounded-2xl small:rounded-[28px]",
+              "block overflow-hidden rounded-[22px] small:urd-[28]",
               <WideImage src={b.image} alt={b.title} w={1600} h={160} />
             )}
           </div>
@@ -65,10 +66,10 @@ export default async function PromoBanners({
   if (layout === "grid") {
     // what the browser should download: the tile's width on a computer (one column of `cols`), on a phone a swipe-row tile or half the screen
     const tileSizes = `(min-width: 1024px) ${Math.round(100 / cols)}vw, ${scroll ? (tile === "poster" ? "82vw" : "44vw") : phone === 1 ? "100vw" : "50vw"}`
-    const frame = `relative block overflow-hidden rounded-2xl border-2 border-blk-ink bg-blk-paper small:rounded-[28px] ${tile === "square" ? "aspect-square" : "aspect-[1200/520]"}`
+    const frame = `relative block overflow-hidden rounded-[22px] bg-blk-paper small:urd-[28] ${tile === "square" ? "aspect-square" : "aspect-[1200/520]"}`
     return (
-      <section aria-label={title || offers} className="content-container py-5 small:py-8">
-        {title && <h2 className="kc-shout mb-4 text-[32px] leading-none small:mb-6 small:text-[44px]">{title}</h2>}
+      <section aria-label={title || offers} className="content-wide py-5 small:py-8">
+        {title && <SectionHeading className="mb-4 small:mb-6">{title}</SectionHeading>}
         <ul
           className={
             scroll
@@ -97,12 +98,12 @@ export default async function PromoBanners({
     )
   }
 
-  const frame = "block overflow-hidden rounded-2xl border-2 border-blk-ink bg-blk-paper small:rounded-[28px]"
+  const frame = "block overflow-hidden rounded-[22px] bg-blk-paper small:urd-[28]"
   const picture = (b: PromoBanner) => (
     <WideImage src={b.image} alt={b.title} w={1600} h={400} phoneSrc={b.image_mobile} />
   )
   return (
-    <section aria-label={offers} className="content-container py-3 small:py-5">
+    <section aria-label={offers} className="content-wide py-3 small:py-5">
       {banners.length === 1 ? (
         wrap(banners[0], frame, picture(banners[0]))
       ) : (

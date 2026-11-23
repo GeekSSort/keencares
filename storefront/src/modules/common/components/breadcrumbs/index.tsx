@@ -28,7 +28,7 @@ export default async function Breadcrumbs({ items, countryCode, className = "", 
           <li key={i} className="flex items-center gap-1.5 min-w-0">
             {i > 0 && <span aria-hidden className="text-blk-ink/70">/</span>}
             {c.href && (trailOnly || i < all.length - 1) ? (
-              <LocalizedClientLink href={c.href} className="hover:text-blk-leaf hover:underline underline-offset-4 transition-colors">
+              <LocalizedClientLink href={c.href} className="kc-hit hover:text-blk-leaf hover:underline underline-offset-4 transition-colors">
                 {c.label}
               </LocalizedClientLink>
             ) : (

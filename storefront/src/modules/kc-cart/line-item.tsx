@@ -22,12 +22,14 @@ export default function LineItem({
   currency,
   compact = false,
   locked = false,
+  card = false,
   onRemoved,
 }: {
   item: HttpTypes.StoreCartLineItem
   currency: string
   compact?: boolean
   locked?: boolean // bundle items: no stepper / remove
+  card?: boolean // the bag drawer: a soft white card with a big photo, the price under the name and a bin icon
   onRemoved?: (line: RemovedLine) => void
 }) {
   const t = useT()
@@ -74,36 +76,36 @@ export default function LineItem({
   // desktop (small:) keeps the original card row.
   return (
     <li
-      className={`flex gap-3 py-3 ${compact ? "" : "small:py-4"} transition-all duration-500 ${removing ? "pointer-events-none translate-x-8 opacity-0" : "motion-safe:animate-kc-fade-up"} ${pending && !removing ? "opacity-60" : ""}`}
+      className={`flex gap-3 ${card ? "gap-4 rounded-[24px] bg-white p-3.5" : `py-3 ${compact ? "" : "small:py-4"}`} transition-all duration-500 ${removing ? "pointer-events-none translate-x-8 opacity-0" : "motion-safe:animate-kc-fade-up"} ${pending && !removing ? "opacity-60" : ""}`}
       data-testid="product-row"
     >
-      <LocalizedClientLink href={`/products/${item.product_handle}`} aria-hidden tabIndex={-1} className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 border-blk-ink bg-white small:rounded-2xl small:bg-kc-mint ${compact ? "" : "small:h-24 small:w-24"}`}>
-        {item.thumbnail && <Image src={item.thumbnail} alt="" fill sizes="96px" className="object-contain p-1.5 small:mix-blend-multiply" />}
+      <LocalizedClientLink href={`/products/${item.product_handle}`} aria-hidden tabIndex={-1} className={card ? "relative h-[92px] w-[92px] shrink-0 overflow-hidden rounded-2xl bg-blk-sage" : `relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 border-blk-ink bg-white small:rounded-2xl small:bg-kc-mint ${compact ? "" : "small:h-24 small:w-24"}`}>
+        {item.thumbnail && <Image src={item.thumbnail} alt="" fill sizes="96px" className={`object-contain ${card ? "p-2 mix-blend-multiply" : "p-1.5 small:mix-blend-multiply"}`} />}
       </LocalizedClientLink>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <LocalizedClientLink href={`/products/${item.product_handle}`} className={`line-clamp-2 text-[16px] font-semibold leading-snug text-blk-ink hover:underline ${compact ? "small:text-[14px]" : "small:text-[16px]"}`} data-testid="product-title">
+            <LocalizedClientLink href={`/products/${item.product_handle}`} className={`line-clamp-2 text-[16px] leading-snug text-blk-ink hover:underline ${card ? "font-bold" : `font-semibold ${compact ? "small:text-[14px]" : "small:text-[16px]"}`}`} data-testid="product-title">
               {item.product_title || item.title}
             </LocalizedClientLink>
             {variantLabel(item) && <p className="text-[14px] text-blk-ink/70">{variantLabel(item)}</p>}
           </div>
-          <div className="hidden shrink-0 text-right small:block">{price}</div>
+          <div className={`${card ? "hidden" : "hidden small:block"} shrink-0 text-right`}>{price}</div>
         </div>
         <div className={`mt-auto flex items-center justify-between gap-3 pt-2 ${locked ? "small:hidden" : ""}`}>
-          <div className="min-w-0 small:hidden">{price}</div>
+          <div className={`min-w-0 ${card ? "" : "small:hidden"}`}>{price}</div>
           {!locked && (
             <div className="flex shrink-0 items-center gap-1 small:contents">
-              <div className="flex h-11 items-center overflow-hidden rounded-full bg-blk-paper small:border-2 small:border-blk-ink small:bg-white" role="group" aria-label={t(`Quantity for ${item.product_title}`, `${item.product_title} এর পরিমাণ`)}>
+              <div className={`flex h-11 items-center overflow-hidden rounded-full ${card ? "bg-blk-sage" : "bg-blk-paper small:border-2 small:border-blk-ink small:bg-white"}`} role="group" aria-label={t(`Quantity for ${item.product_title}`, `${item.product_title} এর পরিমাণ`)}>
                 <button onClick={() => (Number(item.quantity) <= 1 ? remove() : setQty(Number(item.quantity) - 1))} disabled={pending} className="flex h-full w-11 items-center justify-center text-[18px] font-bold transition-colors active:bg-blk-ink/10 hover:bg-blk-lime disabled:opacity-40" aria-label={Number(item.quantity) <= 1 ? t("Remove", "সরান") : t("One less", "একটি কমান")}>
                   {Number(item.quantity) <= 1 ? trash : "−"}
                 </button>
                 <span key={String(item.quantity)} className="w-7 text-center text-[16px] font-black tabular-nums motion-safe:animate-kc-pop" data-testid="product-quantity">{item.quantity}</span>
                 <button onClick={() => setQty(Number(item.quantity) + 1)} disabled={pending || Number(item.quantity) >= max} className="flex h-full w-11 items-center justify-center text-[18px] font-bold transition-colors active:bg-blk-ink/10 hover:bg-blk-lime disabled:opacity-40" aria-label={t("One more", "একটি বাড়ান")}>+</button>
               </div>
-              <button onClick={remove} disabled={pending} aria-label={t("Remove", "সরান")} className={`order-first h-11 w-11 ${Number(item.quantity) <= 1 ? "hidden" : "flex"} items-center justify-center rounded-full text-blk-ink/70 active:bg-blk-paper small:order-none small:block small:h-11 small:w-auto small:px-2 small:rounded-none small:text-[14px] small:font-bold small:text-blk-ink/70 small:underline-offset-4 small:hover:text-red-700 small:hover:underline`} data-testid="product-delete-button">
-                <span className="small:hidden">{trash}</span>
-                <span className="hidden small:inline">{t("Remove", "সরান")}</span>
+              <button onClick={remove} disabled={pending} aria-label={t("Remove", "সরান")} className={`${card ? "order-last hover:bg-blk-sage hover:text-red-700" : "order-first small:order-none"} h-11 w-11 ${Number(item.quantity) <= 1 ? "hidden" : "flex"} items-center justify-center rounded-full text-blk-ink/70 active:bg-blk-paper small:block small:h-11 small:w-auto small:px-2 small:rounded-none small:text-[14px] small:font-bold small:text-blk-ink/70 small:underline-offset-4 small:hover:text-red-700 small:hover:underline`} data-testid="product-delete-button">
+                <span className={card ? "" : "small:hidden"}>{trash}</span>
+                <span className={card ? "hidden" : "hidden small:inline"}>{t("Remove", "সরান")}</span>
               </button>
             </div>
           )}

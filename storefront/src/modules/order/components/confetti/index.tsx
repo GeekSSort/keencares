@@ -1,5 +1,5 @@
 /** Pure-CSS confetti burst behind the "thank you" heading (hidden for reduced motion). */
-const COLOURS = ["#BDEB3B", "#00873F", "#10201A", "#BDEB3B", "#00873F"]
+const COLOURS = ["#E0FA58", "#00873F", "#0E281A", "#E0FA58", "#00873F"]
 
 export default function Confetti() {
   const bits = Array.from({ length: 36 }, (_, i) => {

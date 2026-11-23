@@ -3,8 +3,10 @@ import { HttpTypes } from "@medusajs/types"
 import { getCacheOptions } from "./cookies"
 
 export const listCategories = async (query?: Record<string, any>) => {
+  // refreshed every minute, so a picture or a name the owner changes in the admin shows on the shop soon after
   const next = {
     ...(await getCacheOptions("categories")),
+    revalidate: 60,
   }
 
   const limit = query?.limit || 100

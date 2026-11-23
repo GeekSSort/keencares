@@ -10,8 +10,11 @@ import { themeFor } from "@lib/util/category-theme"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { DeliveryVan } from "@modules/common/components/cartoons"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { BagIcon, UserIcon } from "@modules/common/icons/kc-icons"
+import { pillClass } from "@modules/common/components/pill"
+import { BasketIcon } from "@modules/common/icons/kc-icons"
+import AccountLink, { AccountLinkFallback } from "@modules/layout/components/account-link"
 import CartButton from "@modules/layout/components/cart-button"
+import NavLink from "@modules/layout/components/nav-link"
 import MegaMenu, { MegaCategory, NavPill, PillLink } from "@modules/layout/components/mega-menu"
 import { getBanners } from "@lib/data/kc"
 import { getTagIds } from "@lib/data/tags"
@@ -83,16 +86,16 @@ export default async function Nav() {
 
   return (
     <HideOnScroll>
-      <header className="relative bg-white border-b-2 border-blk-ink">
+      <header className="relative bg-blk-page max-small:border-b-2 max-small:border-blk-ink">
         {/* Logo | search | account + bag */}
-        <nav className="content-container grid grid-cols-[1fr_auto_1fr] small:grid-cols-[auto_minmax(0,1fr)_auto] medium:grid-cols-[1fr_minmax(0,560px)_1fr] items-center h-16 small:h-[84px] gap-x-4 medium:gap-x-6">
+        <nav className="content-wide grid grid-cols-[1fr_auto_1fr] small:grid-cols-[auto_minmax(0,1fr)_auto] items-center h-16 small:uh-[92] gap-x-4 medium:gap-x-7">
           <div className="flex items-center gap-4">
             <div className="small:hidden flex items-center gap-4">
               <SideMenu categories={menu.map((c) => ({ name: c.name, handle: c.handle }))} />
               <MobileSearch />
             </div>
             <LocalizedClientLink href="/" className="group hidden shrink-0 small:block" data-testid="nav-store-link" aria-label={home}>
-              <BrandLogo className="h-12 w-auto max-w-none origin-left transition-transform duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] motion-safe:group-hover:-rotate-3 motion-safe:group-hover:scale-105" />
+              <BrandLogo className="uh-[60] w-auto max-w-none origin-left transition-transform duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] motion-safe:group-hover:-rotate-3 motion-safe:group-hover:scale-105" />
             </LocalizedClientLink>
           </div>
 
@@ -107,30 +110,21 @@ export default async function Nav() {
           <div className="flex items-center justify-end gap-x-3 whitespace-nowrap text-blk-ink medium:gap-x-5">
             <LocalizedClientLink
               href="/bundles"
-              className="hidden small:inline-flex -rotate-2 items-center rounded-full bg-blk-lime px-3 py-1 text-[14px] font-black transition-transform hover:rotate-2 hover:scale-105 motion-safe:hover:animate-kc-wiggle"
+              className={pillClass({ variant: "lime", size: "sm", className: "hidden small:inline-flex transition-transform hover:scale-105 motion-safe:hover:animate-kc-wiggle" })}
             >
               {tr("Bundles", "কম্বো অফার")}
             </LocalizedClientLink>
-            <LocalizedClientLink
-              href="/blog"
-              className="hidden small:inline-flex items-center py-2 text-[16px] font-semibold hover:text-blk-leaf relative after:absolute after:inset-x-0 after:bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-blk-green after:transition-transform after:duration-300 hover:after:scale-x-100"
-            >
-              {tr("Blog", "ব্লগ")}
-            </LocalizedClientLink>
+            <NavLink href="/blog">{tr("Blog", "ব্লগ")}</NavLink>
+            <NavLink href="/track">{tr("Track order", "অর্ডার ট্র্যাক")}</NavLink>
             <LangToggle />
             <ThemeToggle />
-            <LocalizedClientLink
-              className="group hidden small:flex items-center gap-x-2 py-2 text-[16px] font-semibold hover:text-blk-leaf relative after:absolute after:inset-x-0 after:bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-blk-green after:transition-transform after:duration-300 hover:after:scale-x-100"
-              href="/account"
-              data-testid="nav-account-link"
-            >
-              <span className="transition-transform duration-300 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:scale-110"><UserIcon /></span>
-              <span>{tr("Account", "অ্যাকাউন্ট")}</span>
-            </LocalizedClientLink>
+            <Suspense fallback={<AccountLinkFallback label={tr("Login/sign up", "লগইন/সাইন আপ")} />}>
+              <AccountLink />
+            </Suspense>
             <Suspense
               fallback={
                 <LocalizedClientLink href="/cart" className="flex items-center gap-x-2" data-testid="nav-cart-link">
-                  <BagIcon />
+                  <BasketIcon size={24} />
                   <span className="sr-only">{tr("Bag", "ব্যাগ")}</span>
                 </LocalizedClientLink>
               }
@@ -141,17 +135,17 @@ export default async function Nav() {
         </nav>
 
         {/* Desktop: centered colour categories with mega menu */}
-        <div className="hidden small:block border-t border-blk-ink/10">
+        <div className="hidden small:block">
           <MegaMenu categories={menu} pills={pills} />
         </div>
 
         {/* Phones: swipeable colour chips */}
         {menu.length > 0 && (
           <div className="small:hidden border-t border-blk-ink/10">
-            <ul className="content-container flex items-center gap-2 h-12 overflow-x-auto no-scrollbar">
+            <ul className="content-wide flex items-center gap-2 h-12 overflow-x-auto no-scrollbar">
               {pills.map((p) => (
                 <li key={p.href} className="shrink-0">
-                  <PillLink pill={p} className="block rounded-full border-2 border-blk-ink bg-blk-lime px-3.5 py-1 text-[14px] font-bold text-[#10201A]" />
+                  <PillLink pill={p} className="block rounded-full border-2 border-blk-ink bg-blk-lime px-3.5 py-1 text-[14px] font-bold text-[#0E281A]" />
                 </li>
               ))}
               {menu.map((c) => {

@@ -1,10 +1,12 @@
 import { Bundle } from "@lib/data/bundles"
+import { getRatingSummaries } from "@lib/data/pdp"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import MobileHero from "./mobile-hero"
 import { themeFor } from "@lib/util/category-theme"
-import HeroStage, { BundleTileData, CatSlide, DealTileData, HeroProduct } from "./hero-stage"
+import HeroStage from "./hero-stage"
+import type { BundleTileData, CatSlide, DealTileData, HeroProduct } from "./types"
 
 /** The product with the biggest discount right now (single-variant products can be added straight from the tile). */
 function pickDeal(products: HttpTypes.StoreProduct[]): DealTileData | null {
@@ -20,6 +22,7 @@ function pickDeal(products: HttpTypes.StoreProduct[]): DealTileData | null {
     const inStock = p.variants?.some((v: any) => !v.manage_inventory || v.allow_backorder || (v.inventory_quantity ?? 0) > 0)
     if (!inStock || (best && off <= best.percent)) continue
     best = {
+      id: p.id,
       handle: p.handle,
       title: p.title,
       brand: p.collection?.title || null,
@@ -79,7 +82,7 @@ export function pickHero(pool: HttpTypes.StoreProduct[], lead = 0) {
   return { deal, featured }
 }
 
-export default function Hero({
+export default async function Hero({
   pool,
   lead = 0,
   categories,
@@ -93,6 +96,8 @@ export default function Hero({
   bundles: Bundle[]
 }) {
   const { deal, featured } = pickHero(pool, lead)
+  // the deal card shows the product's stars; a failed or empty lookup just leaves them out
+  if (deal) deal.rating = (await getRatingSummaries([deal.id]))[deal.id] ?? null
   const bun = pickBundle(bundles)
   // every category that has photos gets a banner; the desktop stage shows the first four
   const allCats: CatSlide[] = categories
