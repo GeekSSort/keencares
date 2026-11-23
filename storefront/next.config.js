@@ -51,7 +51,11 @@ const nextConfig = {
   // Small, self-contained server bundle for Docker / VPS deploys
   output: "standalone",
   // Review photos are sent through a server action (shrunk in the browser first)
-  experimental: { serverActions: { bodySizeLimit: "8mb" } },
+  // agentUpgrade lets `next` hand security upgrades to a coding agent
+  experimental: {
+    serverActions: { bodySizeLimit: "8mb" },
+    agentUpgrade: "security",
+  },
   logging: {
     fetches: {
       fullUrl: true,
