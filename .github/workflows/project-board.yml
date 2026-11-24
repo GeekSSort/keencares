@@ -1,0 +1,61 @@
+name: Project board
+
+# Every new Keencares issue gets a card on the GeekSSort Services board (the organisation's project 4) with
+# Client = Keencares and Status = Backlog. The board's rules are in that project's README; rule 7 still applies: write "Closes #N" in
+# the pull request and the card moves by itself.
+#
+# Needs a secret named PROJECT_TOKEN: a personal access token (classic) with the scopes "project" and "repo", from someone who can edit
+# the project. GITHUB_TOKEN cannot reach an organisation project. Until the secret exists this prints a warning and does nothing.
+#
+# Only issues are added (not pull requests): a pull request belongs to the card of the issue it closes.
+# The ids below belong to project 4; they change only if a field or option is deleted and made again.
+
+on:
+  issues:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    env:
+      PROJECT_ID: PVT_kwDOCsot8c4BrlAL
+      CLIENT_FIELD: PVTSSF_lADOCsot8c4BrlALzhp3Fi8
+      CLIENT_OPTION: 3d0977dc
+      STATUS_FIELD: PVTSSF_lADOCsot8c4BrlALzhp3Fbs
+      STATUS_OPTION: cc8aa50a
+    steps:
+      - name: Is the token there?
+        id: token
+        env:
+          TOKEN: ${{ secrets.PROJECT_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::The secret PROJECT_TOKEN is missing, so this issue was not added to the board (see .github/workflows/project-board.yml)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Add the card
+        id: card
+        if: steps.token.outputs.ok == 'true'
+        uses: actions/add-to-project@v1.0.2
+        with:
+          project-url: https://github.com/orgs/GeekSSort/projects/4
+          github-token: ${{ secrets.PROJECT_TOKEN }}
+
+      - name: Client and column
+        if: steps.token.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          ITEM_ID: ${{ steps.card.outputs.itemId }}
+        run: |
+          set_field() {
+            gh api graphql \
+              -f query='mutation($project: ID!, $item: ID!, $field: ID!, $option: String!) { updateProjectV2ItemFieldValue(input: { projectId: $project, itemId: $item, fieldId: $field, value: { singleSelectOptionId: $option } }) { projectV2Item { id } } }' \
+              -f project="$PROJECT_ID" -f item="$ITEM_ID" -f field="$1" -f option="$2" > /dev/null
+          }
+          set_field "$CLIENT_FIELD" "$CLIENT_OPTION"
+          set_field "$STATUS_FIELD" "$STATUS_OPTION"
