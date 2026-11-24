@@ -16,6 +16,7 @@ import { PostBody, PostUpdateBody } from "./admin/blog-posts/validators"
 import { BarcodeBody, CashClosingBody, CashClosingEditBody, CostBody, CounterPaymentEditBody, CounterReturnBody, CounterSaleBody, DueCollectBody, ExpiryBody, HeldBody, OfflineSalesBody, PriceBody, StockBody } from "./admin/kc/counter/validators"
 import { PurchaseBody, PurchaseEditBody, PurchasePayBody, SupplierPayBody } from "./admin/kc/purchases/validators"
 import { RulesBody } from "./admin/kc/rules/validators"
+import { DisplayBody } from "./admin/kc/display/validators"
 import { CourierBody, CourierTestBody } from "./admin/kc/couriers/validators"
 import { MetaBody } from "./admin/kc/meta/validators"
 import { ContactBody, CrmSettingsBody, LastsBody } from "./admin/kc/crm/validators"
@@ -58,6 +59,7 @@ export default defineMiddlewares({
     { matcher: "/admin/kc/staff/:id", method: "POST", middlewares: [validateAndTransformBody(StaffRoleBody)] },
     { matcher: "/admin/kc/writeoffs", method: "POST", middlewares: [validateAndTransformBody(WriteOffBody)] },
     { matcher: "/admin/kc/rules", method: "POST", middlewares: [validateAndTransformBody(RulesBody)] },
+    { matcher: "/admin/kc/display", method: "POST", middlewares: [validateAndTransformBody(DisplayBody)] },
     { matcher: "/admin/kc/couriers", method: "POST", middlewares: [validateAndTransformBody(CourierBody)] },
     { matcher: "/admin/kc/meta", method: "POST", middlewares: [validateAndTransformBody(MetaBody)] },
     { matcher: "/admin/kc/couriers/test", method: "POST", middlewares: [validateAndTransformBody(CourierTestBody)] },

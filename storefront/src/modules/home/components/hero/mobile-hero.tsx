@@ -105,10 +105,10 @@ export default function MobileHero({
             tint="rgb(var(--kc-sage))"
             label={t("Top deal today", "আজকের সেরা অফার")}
             visual={
-              // the label carries the badge's own words, so voice control can say what it sees
-              <LocalizedClientLink href={`/products/${deal.handle}`} aria-label={`${t(`${deal.percent}% Off`, `${deal.percent}% ছাড়`)}, ${deal.title}`} className={`${disc} h-[120px] w-[120px] rotate-[4deg] active:scale-95`}>
+              // the label carries the badge's own words (when the badge is shown), so voice control can say what it sees
+              <LocalizedClientLink href={`/products/${deal.handle}`} aria-label={deal.showPill ? `${t(`${deal.percent}% Off`, `${deal.percent}% ছাড়`)}, ${deal.title}` : deal.title} className={`${disc} h-[120px] w-[120px] rotate-[4deg] active:scale-95`}>
                 <Image src={deal.thumbnail} alt="" fill sizes="130px" className="rounded-full object-contain p-[14%] mix-blend-multiply" />
-                <span className="absolute -left-3 -top-1 -rotate-[8deg] rounded-full border-2 border-blk-ink bg-blk-sticker px-2.5 py-0.5 text-[14px] font-extrabold text-blk-ink">{t(`${deal.percent}% Off`, `${deal.percent}% ছাড়`)}</span>
+                {deal.showPill && <span className="absolute -left-3 -top-1 -rotate-[8deg] rounded-full border-2 border-blk-ink bg-blk-sticker px-2.5 py-0.5 text-[14px] font-extrabold text-blk-ink">{t(`${deal.percent}% Off`, `${deal.percent}% ছাড়`)}</span>}
               </LocalizedClientLink>
             }
           >
