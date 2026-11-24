@@ -163,7 +163,7 @@ export async function getDisplay(): Promise<DisplaySettings> {
     .catch(() => ({ discount_pill: false, hero_image: "" }))
 }
 
-export type PromoBanner = { id: string; title: string; image: string; image_mobile: string | null; link: string | null; placement: string } // placement: a home page slot such as "after_hero" (see the admin Banners page for the list)
+export type PromoBanner = { id: string; title: string; image: string; image_mobile: string | null; link: string | null; placement: string; /** the words on a big-slider slide's button (placement "slide") */ button_label?: string | null } // placement: a home page slot such as "after_hero" (see the admin Banners page for the list)
 
 /** Banners that are live right now. Cached for a minute, so a scheduled banner appears or comes down within that time. */
 export async function getBanners() {

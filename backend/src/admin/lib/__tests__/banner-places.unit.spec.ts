@@ -33,11 +33,12 @@ describe("banner places", () => {
     expect(sizeOf("brands")).toEqual({ w: 1200, h: 520 })
     expect(sizeOf("concerns")).toEqual({ w: 600, h: 600 })
     expect(sizeOf("app")).toEqual({ w: 800, h: 400 })
+    expect(sizeOf("slide")).toEqual({ w: 1040, h: 1008 })
     expect(sizeOf("after_hero")).toEqual({ w: 1600, h: 400 })
     expect(sizeOf("after_reviews")).toEqual({ w: 1600, h: 400 })
   })
   it("offers a phone picture only where a wide poster is shown (the brand posters too)", () => {
     for (const p of ["after_hero", "after_categories", "after_best_sellers", "after_trending", "after_shelves", "after_why", "after_faq", "after_blog", "brands"] as const) expect(hasPhonePicture(p)).toBe(true)
-    for (const p of ["strip", "deals", "offers", "concerns", "app", "pill", "after_reviews"] as const) expect(hasPhonePicture(p)).toBe(false)
+    for (const p of ["strip", "deals", "offers", "concerns", "app", "pill", "slide", "after_reviews"] as const) expect(hasPhonePicture(p)).toBe(false)
   })
 })

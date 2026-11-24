@@ -179,6 +179,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
         lead={heroLead}
         categories={perCategory}
         bundles={bundles}
+        slides={banners.filter((b) => b.placement === "slide")}
       />
       {slot("after_hero")}
       <PromoBanners banners={only("strip")} layout="strip" />

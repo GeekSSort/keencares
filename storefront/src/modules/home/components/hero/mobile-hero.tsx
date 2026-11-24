@@ -9,7 +9,7 @@ import { Icon } from "@modules/common/icons/kc-icons"
 import QuickAdd from "@modules/products/components/quick-add"
 import Image from "next/image"
 import { ReactNode, useEffect, useRef, useState } from "react"
-import type { BundleTileData, CatSlide, DealTileData, HeroPicture, HeroProduct } from "./types"
+import type { BundleTileData, CatSlide, CustomSlide, DealTileData, HeroPicture, HeroProduct } from "./types"
 
 const bleed = "-mx-4 px-4 xsmall:-mx-6 xsmall:px-6 scroll-px-4 xsmall:scroll-px-6"
 const GAP = 12
@@ -80,6 +80,7 @@ const Picture = ({ picture: { src, optimise }, lead = false }: { picture: HeroPi
 export default function MobileHero({
   featured,
   featuredPicture = null,
+  customSlides = [],
   deal,
   bundle,
   categories,
@@ -90,6 +91,8 @@ export default function MobileHero({
   featured: HeroProduct[]
   /** the owner's picture for the first slide (none = draw the featured products) */
   featuredPicture?: HeroPicture | null
+  /** the owner's own slides, shown right after the brand slide */
+  customSlides?: CustomSlide[]
   deal: DealTileData | null
   bundle: BundleTileData | null
   categories: HeroCategory[]
@@ -111,6 +114,18 @@ export default function MobileHero({
       </Banner>
     ),
   })
+
+  for (const [n, c] of customSlides.entries()) {
+    slides.push({
+      key: `slide-${c.id}`,
+      node: (
+        <Banner tint={["#FFF1D6", "#FDE2EB", "#DCEFF8", "#EAE6FF", "#DDF3E4", "#E3F4E8"][n % 6]} label={c.title} ownPicture visual={<Picture picture={c.picture} />}>
+          <Head lines={[c.title]} />
+          {c.link && <CtaButton size="sm" href={c.link}>{c.button || t("Shop now", "এখনই কিনুন")}</CtaButton>}
+        </Banner>
+      ),
+    })
+  }
 
   if (deal)
     slides.push({

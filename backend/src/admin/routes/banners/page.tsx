@@ -12,7 +12,7 @@ import { T } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
 type Banner = {
-  id: string; title: string; image: string; image_mobile: string | null; link: string | null
+  id: string; title: string; image: string; image_mobile: string | null; link: string | null; button_label: string | null
   placement: Place; active: boolean; starts_at: string | null; ends_at: string | null; rank: number
 }
 type Form = Omit<Banner, "id" | "starts_at" | "ends_at"> & { id?: string; starts_at: string; ends_at: string }
@@ -21,7 +21,7 @@ type Form = Omit<Banner, "id" | "starts_at" | "ends_at"> & { id?: string; starts
 const sizeHint = (p: Place) => { const { w, h } = sizeOf(p); return `${w === h ? "A square" : "A wide"} picture works best: make it about ${w} wide and ${h} tall.` }
 const tap = "outline-none transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
 const choice = (on: boolean) => `rounded-xl px-4 py-3 text-left ${tap} ${on ? "bg-ui-bg-highlight shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`
-const EMPTY: Form = { title: "", image: "", image_mobile: null, link: "", placement: "after_hero", active: true, starts_at: "", ends_at: "", rank: 0 }
+const EMPTY: Form = { title: "", image: "", image_mobile: null, link: "", button_label: "", placement: "after_hero", active: true, starts_at: "", ends_at: "", rank: 0 }
 
 // <input type="datetime-local"> works in local time; the API stores UTC
 const toLocal = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 16) : "")
@@ -52,7 +52,7 @@ const BannersPage = () => {
       sdk.client.fetch(id ? `/admin/kc/banners/${id}` : "/admin/kc/banners", {
         method: "POST",
         // only the fields the server accepts: an edited banner also carries id and dates, which it refuses
-        body: { title: f.title, image: f.placement === "pill" ? "" : f.image, image_mobile: f.image_mobile || null, link: f.link || null, placement: f.placement, active: f.active, starts_at: toIso(f.starts_at), ends_at: toIso(f.ends_at), rank: Number(f.rank) || 0 },
+        body: { title: f.title, image: f.placement === "pill" ? "" : f.image, image_mobile: f.image_mobile || null, link: f.link || null, button_label: f.placement === "slide" ? f.button_label?.trim() || null : null, placement: f.placement, active: f.active, starts_at: toIso(f.starts_at), ends_at: toIso(f.ends_at), rank: Number(f.rank) || 0 },
       }),
     onSuccess: () => { done("Banner saved"); setForm(null) },
     onError: (e: any) => toast.error(e.message),
@@ -106,6 +106,7 @@ const BannersPage = () => {
   const badDates = !!form?.starts_at && !!form?.ends_at && new Date(form.ends_at) <= new Date(form.starts_at)
   // the one thing still missing, said in plain words beside the Save button
   const pill = form?.placement === "pill"
+  const slide = form?.placement === "slide"
   const missing = !form ? "" : !pill && !form.image ? "Choose the picture first" : !form.title.trim() ? (pill ? "Type the pill's word" : "Say what the picture shows") : pill && goes === "none" ? "Choose where the pill goes" : goes === "other" && link.trim().length < 2 ? "Type where a tap goes" : badDates ? "Check the dates" : ""
 
   return (
@@ -137,14 +138,21 @@ const BannersPage = () => {
             <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
               {picker("image", "", sizeHint(form.placement))}
               <div className="space-y-1.5">
-                <Label htmlFor="b-title">What does it say?</Label>
-                <Input id="b-title" value={form.title} onChange={(e) => set("title", e.target.value)} placeholder="Eid sale: 20% off supplements" />
-                <Text size="xsmall" className="text-ui-fg-muted">A short name for the picture, so you can find it in the list.</Text>
+                <Label htmlFor="b-title">{slide ? "Headline" : "What does it say?"}</Label>
+                <Input id="b-title" value={form.title} onChange={(e) => set("title", e.target.value)} placeholder={slide ? "Eid sale: up to 20% off" : "Eid sale: 20% off supplements"} />
+                <Text size="xsmall" className="text-ui-fg-muted">{slide ? "The big words on the slide. Keep it short: a few words." : "A short name for the picture, so you can find it in the list."}</Text>
+                {slide && (
+                  <div className="space-y-1.5 pt-2">
+                    <Label htmlFor="b-button">Button words (optional)</Label>
+                    <Input id="b-button" maxLength={40} value={form.button_label ?? ""} onChange={(e) => set("button_label", e.target.value)} placeholder="Shop now" />
+                    <Text size="xsmall" className="text-ui-fg-muted">The words on the button. Leave empty for “Shop now”. The button only shows when you choose where it goes below.</Text>
+                  </div>
+                )}
               </div>
             </div>
               </div>
             ) },
-            { title: <T en="Where does a tap take the shopper?" bn="ট্যাপ করলে কোথায় যাবে?" />, body: (
+            { title: slide ? <T en="Where does the button take the shopper?" bn="বোতামে ক্লিক করলে কোথায় যাবে?" /> : <T en="Where does a tap take the shopper?" bn="ট্যাপ করলে কোথায় যাবে?" />, body: (
               <div className="space-y-3">
             <div role="radiogroup" aria-label="Where a tap goes" className="grid gap-2 sm:grid-cols-4">
               {([["none", "Nowhere", "Just a picture"], ["store", "All products", "The shop page"], ["category", "A category", "Pick one below"], ["other", "Something else", "A product or web page"]] as const).map(([key, title, hint]) => (

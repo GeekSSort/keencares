@@ -10,5 +10,5 @@ export async function liveBanners(container: MedusaContainer) {
   const rows = await kc(container).listBanners({ active: true }, { order: { rank: "ASC", created_at: "DESC" }, take: 100 })
   return rows
     .filter((b: any) => isLive(b))
-    .map((b: any) => ({ id: b.id, title: b.title, image: b.image, image_mobile: b.image_mobile, link: b.link, placement: b.placement }))
+    .map((b: any) => ({ id: b.id, title: b.title, image: b.image, image_mobile: b.image_mobile, link: b.link, placement: b.placement, button_label: b.button_label ?? null }))
 }
