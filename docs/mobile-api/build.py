@@ -52,6 +52,9 @@ ep("GET", "/store/kc/products/{id}/together", "Shop content", "public", "Product
    params=[("id", P, True, "product id")], returns='{ "product_ids": ["prod_..."], "sold": 42 }', notes="`sold` is how many pieces of this product were sold in total.")
 ep("GET", "/store/kc/tax", "Shop content", "public", "What the shop calls its sales tax and whether shelf prices include it", returns='{ "tax": { "on": true, "name": "VAT", "rate": 15, "included": true } }', notes="Money is in whole taka (BDT), never in paisa or cents.")
 ep("GET", "/store/kc/display", "Shop content", "public", "What the shop window shows today: whether the round \"% Off\" sticker is drawn over product pictures", returns='{ "display": { "discount_pill": false } }', notes="`discount_pill` is off unless the owner turns it on in the admin (Settings > Store > Display). It only says whether to draw the sticker; the new price and the crossed-out old price always show and are never changed by it.")
+ep("POST", "/store/kc/client-error", "Shop content", "public", "A page hit its error screen: tells the shop (the owner hears about it on Telegram)",
+   body=[("path", "string", True, "the page's address, no query string"), ("message", "string", False, "short message, up to 300 characters"), ("digest", "string", False, "the error digest Next gives a server error")],
+   returns="204, nothing", notes="Rate-limited to 10 per 10 minutes per IP. Nothing is stored. The same problem is sent to the owner at most once every 15 minutes, and at most 6 messages an hour in all. Send no personal data.")
 ep("GET", "/store/blog-posts", "Blog", "public", "Published articles (without the body)",
    params=[("tag", Q, False, ""), ("lang", Q, False, "`en` or `bn`"), ("limit", Q, False, "default 12, max 50"), ("offset", Q, False, "")],
    returns='{ "posts": [ { "id", "title", "slug", "excerpt", "cover_image", "tags", "author", "lang", "published_at", "reading_minutes" } ], "count", "limit", "offset" }')
