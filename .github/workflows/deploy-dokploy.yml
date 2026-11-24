@@ -2,7 +2,7 @@ name: Deploy (Dokploy)
 # After CI passes: a push to `staging` rebuilds the staging stack, a push to `main` rebuilds the production stack, both on the
 # Dokploy server. The job waits for Dokploy's verdict and the shop checks (deploy/dokploy-deploy.sh), so a failed deploy shows
 # red on the commit. The one secret is DOKPLOY_SSH_KEY; on the server that key can only run that script, never a shell.
-# (The old VPS keeps its own workflow, deploy.yml, until the shop moves.)
+# (The old VPS workflow, deploy.yml, was removed: that server no longer accepts the deploy key.)
 on:
   workflow_run:
     workflows: [CI]
