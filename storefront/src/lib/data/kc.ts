@@ -124,18 +124,18 @@ export async function reportClientError(input: { path: string; message?: string;
   }
 }
 
-export type DisplaySettings = { discount_pill: boolean }
+export type DisplaySettings = { discount_pill: boolean; hero_image: string }
 
 /**
- * What the shop window shows, set in the admin (Settings > Store > Display). Today that is one switch: the round "% off" sticker over a
- * product's picture. It is OFF unless the owner turns it on; if the shop cannot be reached it stays off. Cached for a minute, so a change
+ * What the shop window shows, set in the admin (Settings > Store > Display): the round "% off" sticker over a product's picture (OFF unless
+ * the owner turns it on) and the picture of the home banner's first slide ("" = none). If the shop cannot be reached both stay off / empty. Cached for a minute, so a change
  * in the admin shows within that time. The prices themselves (the new price and the crossed-out old one) never depend on it.
  */
 export async function getDisplay(): Promise<DisplaySettings> {
   return sdk.client
-    .fetch<{ display?: { discount_pill?: boolean } }>("/store/kc/display", { next: { revalidate: 60, tags: ["display"] }, cache: "force-cache" })
-    .then((r) => ({ discount_pill: r.display?.discount_pill === true }))
-    .catch(() => ({ discount_pill: false }))
+    .fetch<{ display?: { discount_pill?: boolean; hero_image?: string } }>("/store/kc/display", { next: { revalidate: 60, tags: ["display"] }, cache: "force-cache" })
+    .then((r) => ({ discount_pill: r.display?.discount_pill === true, hero_image: typeof r.display?.hero_image === "string" ? r.display.hero_image : "" }))
+    .catch(() => ({ discount_pill: false, hero_image: "" }))
 }
 
 export type PromoBanner = { id: string; title: string; image: string; image_mobile: string | null; link: string | null; placement: string } // placement: a home page slot such as "after_hero" (see the admin Banners page for the list)

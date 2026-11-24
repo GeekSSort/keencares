@@ -8,7 +8,7 @@ const THEMES: Record<string, CategoryTheme> = {
   supplements: { bg: "#00873F", fg: "#FFFFFF", tint: "#E3F4E8", accent: "#E0FA58" },
   "health-care": { bg: "#7FA4FF", fg: "#0E281A", tint: "#E3E7FC", accent: "#FFFFFF" }, // tint measured from the design reference
   beauty: { bg: "#FF8FB8", fg: "#0E281A", tint: "#FDE2EB", accent: "#FFFFFF" }, // tint measured from the design reference
-  "baby-mom": { bg: "#7CCBFF", fg: "#0E281A", tint: "#DAEEFA", accent: "#FFFFFF" }, // tint measured from the design reference
+  "baby-mom": { bg: "#7CCBFF", fg: "#0E281A", tint: "#DCEFF8", accent: "#FFFFFF" }, // the live site's Baby & Mom hero panel (rgb 220,239,248), the colour baked into its picture
   "medical-devices": { bg: "#FF9A4D", fg: "#0E281A", tint: "#FFEEDF", accent: "#FFFFFF" },
   nutrition: { bg: "#E0FA58", fg: "#0E281A", tint: "#F4FBD6", accent: "#FFFFFF" },
   "medical-orthopedic-surgical": { bg: "#A98BFF", fg: "#0E281A", tint: "#EEE8FF", accent: "#FFFFFF" },

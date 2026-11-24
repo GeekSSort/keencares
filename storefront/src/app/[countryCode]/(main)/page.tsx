@@ -92,7 +92,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
     Promise.all(
       topCategories.map(async (c) => {
         const r = await list({ category_id: [c.id], limit: 16 })
-        return { handle: c.handle, name: c.name, description: c.description, image: typeof c.metadata?.kc_image === "string" ? c.metadata.kc_image : "", products: r.products, count: r.count }
+        return { handle: c.handle, name: c.name, description: c.description, image: typeof c.metadata?.kc_image === "string" ? c.metadata.kc_image : "", heroImage: typeof c.metadata?.kc_hero_image === "string" ? c.metadata.kc_hero_image : "", products: r.products, count: r.count }
       })
     ),
     listBundles(countryCode),

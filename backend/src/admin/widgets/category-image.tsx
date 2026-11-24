@@ -1,69 +1,55 @@
 import { defineWidgetConfig } from "@medusajs/admin-sdk"
 import type { AdminProductCategory, DetailWidgetProps } from "@medusajs/framework/types"
-import { Button, Container, Heading, Text, toast } from "@medusajs/ui"
+import { Container, Heading, Text, toast } from "@medusajs/ui"
 import { useState } from "react"
+import PicturePicker from "../components/picture-picker"
 import { T, useT } from "../lib/lang"
-import { uploadImage } from "../lib/blog"
 import { sdk } from "../lib/sdk"
 
 /**
- * Product category page: the picture shown on the home page's "Shop by category" card. It is kept on the category as
- * `metadata.kc_image`. With no picture the card shows the category's product photos, as before.
+ * Product category page: two pictures kept on the category's metadata.
+ *   `kc_image`       the card under "Shop by category" on the home page (no picture: the card shows the category's product photos)
+ *   `kc_hero_image`  this category's slide in the big home page banner (no picture: the slide draws its products on a circle itself)
  */
 const CategoryImage = ({ data }: DetailWidgetProps<AdminProductCategory>) => {
   const t = useT()
-  const [url, setUrl] = useState<string>(typeof data.metadata?.kc_image === "string" ? (data.metadata.kc_image as string) : "")
-  const [busy, setBusy] = useState(false)
+  const read = (key: string) => (typeof data.metadata?.[key] === "string" ? (data.metadata[key] as string) : "")
+  const [urls, setUrls] = useState({ kc_image: read("kc_image"), kc_hero_image: read("kc_hero_image") })
 
   // Medusa merges `metadata` and deletes a key that is sent as an empty string
-  const save = async (next: string) => {
-    setBusy(true)
-    try {
-      await sdk.admin.productCategory.update(data.id, { metadata: { kc_image: next } })
-      setUrl(next)
-      toast.success(next ? t("Category picture saved", "ক্যাটাগরির ছবি সেভ হয়েছে") : t("Category picture removed", "ক্যাটাগরির ছবি সরানো হয়েছে"))
-    } catch (e: any) {
-      toast.error(t("Not saved", "সেভ হয়নি"), { description: e.message })
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const choose = async (file?: File) => {
-    if (!file) return
-    setBusy(true)
-    try {
-      await save(await uploadImage(file))
-    } catch (e: any) {
-      toast.error(t("Upload failed", "আপলোড হয়নি"), { description: e.message })
-      setBusy(false)
-    }
+  const save = (key: "kc_image" | "kc_hero_image") => async (next: string) => {
+    await sdk.admin.productCategory.update(data.id, { metadata: { [key]: next } })
+    setUrls((u) => ({ ...u, [key]: next }))
+    toast.success(next ? t("Picture saved", "ছবি সেভ হয়েছে") : t("Picture removed", "ছবি সরানো হয়েছে"))
   }
 
   return (
-    <Container className="space-y-4 px-6 py-4">
-      <div>
-        <Heading level="h2"><T en="Picture on the home page" bn="হোম পেজে দেখানো ছবি" /></Heading>
-        <Text size="small" className="text-ui-fg-subtle">
-          <T
-            en="Shown on this category's card under “Shop by category”. A transparent PNG about 380 x 340 px works best. Without one, the card shows the category's product photos."
-            bn="“ক্যাটাগরি দেখে কিনুন” অংশে এই ক্যাটাগরির কার্ডে দেখানো হবে। প্রায় 380 x 340 px-এর স্বচ্ছ PNG সবচেয়ে ভালো। ছবি না দিলে কার্ডে পণ্যের ছবি দেখাবে।"
-          />
-        </Text>
-      </div>
-      <div className="flex flex-wrap items-center gap-4">
-        <div className="flex h-[120px] w-[136px] items-center justify-center overflow-hidden rounded-lg bg-ui-bg-subtle">
-          {url ? <img src={url} alt="" className="max-h-full max-w-full object-contain" /> : <Text size="xsmall" className="text-ui-fg-muted"><T en="No picture" bn="ছবি নেই" /></Text>}
+    <>
+      <Container className="space-y-4 px-6 py-4">
+        <div>
+          <Heading level="h2"><T en="Picture on the home page" bn="হোম পেজে দেখানো ছবি" /></Heading>
+          <Text size="small" className="text-ui-fg-subtle">
+            <T
+              en="Shown on this category's card under “Shop by category”. A transparent PNG about 380 x 340 px works best. Without one, the card shows the category's product photos."
+              bn="“ক্যাটাগরি দেখে কিনুন” অংশে এই ক্যাটাগরির কার্ডে দেখানো হবে। প্রায় 380 x 340 px-এর স্বচ্ছ PNG সবচেয়ে ভালো। ছবি না দিলে কার্ডে পণ্যের ছবি দেখাবে।"
+            />
+          </Text>
         </div>
-        <div className="flex gap-2">
-          <label className={`inline-flex h-8 cursor-pointer items-center rounded-md bg-ui-button-neutral px-3 text-sm font-medium shadow-buttons-neutral hover:bg-ui-button-neutral-hover ${busy ? "pointer-events-none opacity-50" : ""}`}>
-            {busy ? t("Working…", "অপেক্ষা করুন…") : url ? t("Change picture", "ছবি বদলান") : t("Choose a picture", "ছবি বেছে নিন")}
-            <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(e) => { choose(e.target.files?.[0]); e.target.value = "" }} />
-          </label>
-          {url && <Button variant="secondary" size="small" disabled={busy} onClick={() => save("")}><T en="Remove" bn="সরান" /></Button>}
+        <PicturePicker url={urls.kc_image} onSave={save("kc_image")} />
+      </Container>
+      <Container className="space-y-4 px-6 py-4">
+        <div>
+          <Heading level="h2"><T en="Picture in the big banner" bn="বড় ব্যানারে দেখানো ছবি" /></Heading>
+          <Text size="small" className="text-ui-fg-subtle">
+            <T
+              en="This category's slide at the top of the home page. Make one finished picture with the products on a round circle, about 1040 x 1008 px, as a transparent PNG or WebP so it fits the slide's colour. Without one, the slide shows the category's own product photos on a circle."
+              bn="হোম পেজের একদম ওপরের বড় ব্যানারে এই ক্যাটাগরির স্লাইডে দেখানো হবে। গোল বৃত্তের ওপর পণ্যগুলো সাজানো একটাই তৈরি ছবি দিন, প্রায় 1040 x 1008 px, স্বচ্ছ PNG বা WebP, যাতে স্লাইডের রঙের সাথে মেলে। ছবি না দিলে স্লাইডে ক্যাটাগরির নিজের পণ্যের ছবি বৃত্তের ওপর দেখাবে।"
+            />
+          </Text>
         </div>
-      </div>
-    </Container>
+        <PicturePicker url={urls.kc_hero_image} onSave={save("kc_hero_image")} wide />
+      </Container>
+    </>
   )
 }
 

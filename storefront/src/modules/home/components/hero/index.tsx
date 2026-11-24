@@ -7,7 +7,10 @@ import { HttpTypes } from "@medusajs/types"
 import MobileHero from "./mobile-hero"
 import { themeFor } from "@lib/util/category-theme"
 import HeroStage from "./hero-stage"
-import type { BundleTileData, CatSlide, DealTileData, HeroProduct } from "./types"
+import { canOptimise } from "@lib/util/banner-image"
+import type { BundleTileData, CatSlide, DealTileData, HeroPicture, HeroProduct } from "./types"
+
+const pictureOf = (src?: string | null): HeroPicture | null => (src ? { src, optimise: canOptimise(src) } : null)
 
 /** The product with the biggest discount right now (single-variant products can be added straight from the tile). */
 function pickDeal(products: HttpTypes.StoreProduct[]): DealTileData | null {
@@ -93,28 +96,32 @@ export default async function Hero({
   lead?: number
   /** every product loaded for the home page, used to find today's deal */
   pool: HttpTypes.StoreProduct[]
-  categories: { handle: string; name: string; description?: string | null; products: HttpTypes.StoreProduct[] }[]
+  categories: { handle: string; name: string; description?: string | null; heroImage?: string; products: HttpTypes.StoreProduct[] }[]
   bundles: Bundle[]
 }) {
   const { deal, featured } = pickHero(pool, lead)
-  if (deal) deal.showPill = (await getDisplay()).discount_pill
+  const display = await getDisplay()
+  if (deal) deal.showPill = display.discount_pill
   // the deal card shows the product's stars; a failed or empty lookup just leaves them out
   if (deal) deal.rating = (await getRatingSummaries([deal.id]))[deal.id] ?? null
   const bun = pickBundle(bundles)
   // every category that has photos gets a banner; the desktop stage shows the first four
   const allCats: CatSlide[] = categories
-    .filter((c) => c.handle !== "sexual-wellness" && c.products.filter((p) => p.thumbnail).length >= 2)
+    // a slide needs two products to draw, or a finished picture of its own
+    .filter((c) => c.handle !== "sexual-wellness" && (c.heroImage || c.products.filter((p) => p.thumbnail).length >= 2))
     .map((c) => ({
       handle: c.handle,
       name: c.name,
       description: c.description,
       theme: themeFor(c.handle),
       products: c.products.filter((p) => p.thumbnail).slice(0, 3).map(heroProduct),
+      picture: pictureOf(c.heroImage),
     }))
-  const cats = allCats.filter((c) => c.handle !== "supplements" && c.products.length >= 3).slice(0, 4)
+  const cats = allCats.filter((c) => c.handle !== "supplements" && (c.picture || c.products.length >= 3)).slice(0, 4)
   return (
     <>
       <MobileHero
+        featuredPicture={pictureOf(display.hero_image)}
         featured={featured}
         deal={deal}
         bundle={bun}
@@ -125,7 +132,7 @@ export default async function Hero({
         })}
       />
       <div className="hidden small:block">
-        <HeroStage featured={featured} cats={cats} deal={deal} bundle={bun} />
+        <HeroStage featuredPicture={pictureOf(display.hero_image)} featured={featured} cats={cats} deal={deal} bundle={bun} />
       </div>
     </>
   )
