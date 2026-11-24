@@ -61,7 +61,7 @@ export default async function ProductSection({
 
   const phoneCards = products.map((p) => (
     <li key={p.id} className="flex w-[44%] shrink-0 snap-start xsmall:w-[38%]">
-      <ProductPreview product={p} />
+      <ProductPreview product={p} hoverAdd />
     </li>
   ))
   const phone = (
@@ -97,7 +97,7 @@ export default async function ProductSection({
                     dark ? "rounded-[30px] bg-white p-2.5 pb-4" : ""
                   }`}
                 >
-                  <ProductPreview product={p} />
+                  <ProductPreview product={p} hoverAdd />
                 </li>
               ))}
             </Carousel>,
@@ -109,7 +109,7 @@ export default async function ProductSection({
               <ul className="grid grid-cols-4 medium:grid-cols-5 gap-6">
                 {shown.map((p) => (
                   <li key={p.id} className="flex">
-                    <ProductPreview product={p} />
+                    <ProductPreview product={p} hoverAdd />
                   </li>
                 ))}
               </ul>

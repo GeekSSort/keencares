@@ -143,3 +143,25 @@ export const listProductsWithSort = async ({
     queryParams,
   }
 }
+
+/**
+ * Every product that matches `queryParams`, a hundred at a time (the catalogue pages filter and sort in the browser, so they need the
+ * whole list, not one page). Stops at `max` so a very big list cannot make the page heavy; a shorter list than `max` is complete.
+ */
+export const listEveryProduct = async ({
+  countryCode,
+  queryParams,
+  max = 300,
+}: {
+  countryCode: string
+  queryParams?: HttpTypes.FindParams & HttpTypes.StoreProductListParams
+  max?: number
+}): Promise<HttpTypes.StoreProduct[]> => {
+  const all: HttpTypes.StoreProduct[] = []
+  for (let page = 1; all.length < max; page++) {
+    const { response, nextPage } = await listProducts({ pageParam: page, countryCode, queryParams: { ...queryParams, limit: 100 } })
+    all.push(...response.products)
+    if (!nextPage || !response.products.length) break
+  }
+  return all.slice(0, max)
+}

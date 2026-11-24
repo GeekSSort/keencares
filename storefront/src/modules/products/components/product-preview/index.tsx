@@ -22,10 +22,13 @@ export const isSoldOut = (product: HttpTypes.StoreProduct) =>
 export default async function ProductPreview({
   product,
   eager = false,
+  hoverAdd = false,
 }: {
   product: HttpTypes.StoreProduct
   /** above the fold: load the photo now, ahead of the lazy ones (the first row of a product grid) */
   eager?: boolean
+  /** the "+ Add" button stays hidden until the card is hovered (or the button is focused); a touch screen cannot hover, so it is always shown there */
+  hoverAdd?: boolean
   isFeatured?: boolean
   region?: HttpTypes.StoreRegion
 }) {
@@ -94,7 +97,13 @@ export default async function ProductPreview({
       {singleVariant && !soldOut && (
         // Same box as the photo, so the button always sits on its corner
         <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[4/5] small:aspect-square">
-          <div className="pointer-events-auto absolute bottom-2.5 right-2.5 small:bottom-3 small:right-3 medium:bottom-4 medium:right-4">
+          <div
+            className={`pointer-events-auto absolute bottom-2.5 right-2.5 small:bottom-3 small:right-3 medium:bottom-4 medium:right-4 ${
+              hoverAdd
+                ? "transition-[opacity,transform] duration-200 [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:translate-y-1 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-within:pointer-events-auto [@media(hover:hover)]:focus-within:translate-y-0 [@media(hover:hover)]:focus-within:opacity-100"
+                : ""
+            }`}
+          >
             <QuickAdd variantId={singleVariant.id} title={product.title} size="md" />
           </div>
         </div>
