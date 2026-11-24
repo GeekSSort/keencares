@@ -374,16 +374,13 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
   .kc-story-van .t-wheel { transform-origin: center; animation: kc-story-wheel 8s linear infinite; }
 }
 
-/* Home page, desktop: each section is one screen tall (the part below the sticky header) with its content
-   centred, so a section is seen whole without scrolling. Sizes inside use vh clamps to fit from ~800px tall;
-   it is a min-height, so on a shorter window a section grows instead of clipping. */
+/* Home page, desktop: each section is as tall as its content (like keencares.com), not one screen. Chrome's guide
+   "interactions-in-complex-layouts": the sections below the first are self-contained, so the browser skips rendering one until it
+   is near the window and keeps changes inside it from re-laying-out the page. `auto` makes it remember the size once it has been
+   drawn, and the placeholder before that is close to a section's usual height, so little shifts as they scroll in. Ignored where
+   unsupported (nothing is lost). Not on phones. */
 @media (min-width: 1024px) {
-  .kc-screen { min-height: calc(100dvh - var(--kc-head)); display: flex; flex-direction: column; justify-content: center; scroll-margin-top: var(--kc-head); }
-  /* Chrome's guide "interactions-in-complex-layouts": every one of these is a self-contained screen below the first, so the browser
-     skips rendering it until it is near the window and, once shown, keeps changes inside it from re-laying-out the page. The
-     placeholder is exactly the section's own minimum height, so nothing shifts as they scroll into view. Ignored where unsupported
-     (nothing is lost). Not on phones, where the sections are not one screen tall. */
-  .kc-screen { content-visibility: auto; contain-intrinsic-size: auto calc(100dvh - var(--kc-head)); }
+  .kc-screen { scroll-margin-top: var(--kc-head); content-visibility: auto; contain-intrinsic-size: auto 600px; }
 }
 /* the space the phone tab bar takes above the bottom edge (a 64px dock and a 12px gap): page content, the search screen and the sticky bars clear it */
 :root { --kc-tab: 76px; }

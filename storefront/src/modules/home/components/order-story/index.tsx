@@ -15,7 +15,7 @@ export default async function OrderStory() {
     { title: t("Handed to you", "আপনার হাতে"), text: t("Open the parcel in front of the rider. Happy with it? Then you pay.", "রাইডারের সামনে পার্সেল খুলে দেখুন। ঠিক থাকলে তবেই টাকা দিন।") },
   ]
   return (
-    <section className="kc-screen py-7 small:py-[clamp(24px,5vh,96px)]">
+    <section className="kc-screen py-7 small:py-6">
       <div className="content-wide">
         <div className="small:hidden"><SectionHead title={title} /></div>
         <SectionHeading className="hidden small:block">{title}</SectionHeading>

@@ -76,7 +76,7 @@ export default async function ProductSection({
     </div>
   )
   const deskWrap = (inner: React.ReactNode, foot?: React.ReactNode) => (
-    <div className={`kc-screen hidden small:flex small:py-[clamp(24px,5vh,96px)] ${dark ? "kc-light bg-blk-ink" : ""}`}>
+    <div className={`kc-screen hidden small:flex small:py-6 ${dark ? "kc-light bg-blk-ink" : ""}`}>
       <div className="content-wide">{inner}{foot}</div>
     </div>
   )

@@ -45,7 +45,7 @@ export default async function ReviewHighlights({ reviews, videos }: { reviews: H
   ))
 
   return (
-    <section className="kc-screen py-7 small:py-[clamp(24px,5vh,96px)]">
+    <section className="kc-screen py-7 small:py-6">
       <div className="content-wide">
         <div className="small:hidden"><SectionHead title={t("Reviews", "রিভিউ")} /></div>
         <SectionHeading className="hidden small:block">{t("Reviews", "রিভিউ")}</SectionHeading>

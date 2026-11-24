@@ -12,7 +12,7 @@ export default async function BlogTeaser() {
   if (!posts.length) return null
   const t = await getT()
   return (
-    <section className="kc-screen py-7 small:py-[clamp(24px,5vh,96px)]">
+    <section className="kc-screen py-7 small:py-6">
       <div className="content-wide">
         <div className="small:hidden"><SectionHead title={t("From the blog", "ব্লগ থেকে")} href="/blog" action={t("All", "সব")} /></div>
         <div className="mb-[clamp(16px,4vh,36px)] hidden small:flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
