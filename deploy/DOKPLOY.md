@@ -30,7 +30,7 @@ Two paths, so GitHub Actions minutes (the Free plan has about 2,000 a month for 
 - Each Dokploy stack must have **Autodeploy on** and its branch set (production `main`, staging `staging`): Dokploy refuses the trigger otherwise. The script finds the stacks by Dokploy's app names (`production`, `staging` at the top of the script); if a stack is recreated, change the name there.
 - **Names on the shared network:** every stack's backend and storefront join `dokploy-network` (Traefik needs that), and on it the service name `backend` belongs to *every* stack, so production and staging used to answer to each other's name. The storefront now reaches its own backend as `backend-<STACK>` (`backend-kc`, `backend-kcs`), a name only that stack has. Give a new stack its own `STACK` and keep service names out of `MEDUSA_BACKEND_URL`.
 - The trigger is Dokploy's own deploy webhook, called on the server (`localhost:3000`), so its token never leaves the machine.
-- Until the shop moves off the old VPS, `main` also deploys there through `deploy.yml`; delete that workflow after the move.
+- The old VPS (`13.140.141.131`) no longer deploys: its workflow `deploy.yml` was deleted, and the `VPS_SSH_KEY` secret is unused (delete it in Settings > Secrets). `deploy.sh`, `ci-receive.sh` and the `docker-compose.ip.yml` / `.traefik.yml` files stay in the repo for that server only.
 
 Staging builds from a `staging` branch. Its own database means a stack never touches the other's data. Run `sync-settings` once from the Dokploy terminal after the first deploy (the seed scripts only on an empty database).
 
