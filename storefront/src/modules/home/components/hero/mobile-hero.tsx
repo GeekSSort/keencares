@@ -52,11 +52,13 @@ function Head({ lines, first }: { lines: string[]; first?: boolean }) {
 
 /** A product photo as a soft white disc, no outline. */
 const disc = "relative block shrink-0 rounded-full bg-white shadow-[0_6px_14px_rgba(14,40,26,0.14)]"
-const Photos = ({ items, size = 80 }: { items: HeroProduct[]; size?: number }) => (
+// `lead` is the first slide on a phone: its first photo is the picture the page paints first (the LCP candidate), so it loads eagerly
+// with high priority instead of lazily. The photo is a 96px thumbnail, so a computer, which hides this hero, pays almost nothing for it.
+const Photos = ({ items, size = 80, lead = false }: { items: HeroProduct[]; size?: number; lead?: boolean }) => (
   <div className="flex -space-x-3">
     {items.slice(0, 2).map((p, n) => (
       <LocalizedClientLink key={p.handle} href={`/products/${p.handle}`} aria-label={`${p.title}${p.price ? `, ${p.price}` : ""}`} className={`${disc} motion-safe:animate-kc-pop active:scale-95`} style={{ width: size, height: size, rotate: `${n ? 6 : -6}deg`, marginTop: n ? 28 : 0, animationDelay: `${0.1 + n * 0.1}s` }}>
-        <Image src={p.thumbnail} alt="" fill sizes="96px" className="rounded-full object-contain p-[14%] mix-blend-multiply" />
+        <Image src={p.thumbnail} alt="" fill sizes="96px" {...(lead && n === 0 ? { fetchPriority: "high" as const, loading: "eager" as const } : {})} className="rounded-full object-contain p-[14%] mix-blend-multiply" />
       </LocalizedClientLink>
     ))}
   </div>
@@ -86,7 +88,7 @@ export default function MobileHero({
   slides.push({
     key: "brand",
     node: (
-      <Banner tint={BRAND_TINT} label="KeenCares" visual={<Photos items={featured} />}>
+      <Banner tint={BRAND_TINT} label="KeenCares" visual={<Photos items={featured} lead />}>
         <Head first lines={t(["Right product,", "right care"], ["সঠিক পণ্য,", "সঠিক যত্ন"])} />
         <p className="text-[14px] font-medium leading-snug text-blk-ink">{t("100% original. Cash on delivery.", "100% অরিজিনাল। ক্যাশ অন ডেলিভারি।")}</p>
         <CtaButton size="sm" href="#best-sellers">{t("Best sellers", "বেস্ট সেলার")}</CtaButton>
