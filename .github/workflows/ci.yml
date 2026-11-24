@@ -1,10 +1,11 @@
 name: CI
 # Checks run on pull requests and on pushes to main, never again after a merge into staging: the same code was already checked on its
 # pull request, and a second run only spent minutes (the Free plan has about 2,000 a month for the whole organization). Changes that
-# touch only docs or the apps outside the shop skip it. ci-local.sh runs the same steps on a laptop.
+# touch only docs or the apps outside the shop skip it on pushes, and skip the work (not the job) on pull requests. ci-local.sh runs the same steps on a laptop.
 on:
+  # no paths-ignore on pull requests: a required check that never reports would block a docs-only PR from merging. An untouched part is
+  # skipped inside the job instead (touched() in ci-local.sh), which costs seconds.
   pull_request:
-    paths-ignore: ["docs/**", "**.md", "desktop/**", "mobile/**", "app/**"]
   push:
     branches: [main]
     paths-ignore: ["docs/**", "**.md", "desktop/**", "mobile/**", "app/**"]
