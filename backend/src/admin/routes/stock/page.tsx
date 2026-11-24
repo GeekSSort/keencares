@@ -16,7 +16,7 @@ import { sdk } from "../../lib/sdk"
 type Status = "in" | "low" | "out" | "uncounted"
 type Row = {
   variant_id: string; product_id: string; title: string; variant_title: string | null; sku: string | null; barcode: string | null
-  thumbnail: string | null; status: Status; stocked: number | null; reserved: number; available: number | null; cost: number | null; price: number | null; was: number | null; expiry: string | null
+  thumbnail: string | null; page_done: number; page_total: number; status: Status; stocked: number | null; reserved: number; available: number | null; cost: number | null; price: number | null; was: number | null; expiry: string | null
   // the expiry dates still on the shelf, soonest first (dated deliveries, oldest sold first)
   batches: { expiry: string; quantity: number }[]
 }
@@ -183,6 +183,12 @@ function StockRow({ row, onSaved, onEdit }: { row: Row; onSaved: () => void; onE
                 onBlur={() => setAddingExpiry(false)}
                 className="h-6 rounded-md bg-ui-bg-field px-1.5 text-ui-fg-base shadow-borders-base outline-none focus:shadow-borders-interactive-with-active" />
             </label>
+            )}
+            {/* the product page still has empty details: a link to the screen where they are filled in */}
+            {row.page_done < row.page_total && (
+              <Link to={`/products/${row.product_id}`} className="txt-compact-xsmall mt-0.5 block text-ui-fg-muted outline-none hover:text-ui-fg-interactive focus-visible:shadow-borders-focus" title={t("Fill in the details the product page shows", "পণ্যের পেজে দেখানো তথ্য পূরণ করুন")}>
+                <T en={`Page ${row.page_done}/${row.page_total} · fill in`} bn={`পেজ ${row.page_done}/${row.page_total} · পূরণ করুন`} />
+              </Link>
             )}
             {/* more than one date on the shelf: an older delivery sits behind the newer one */}
             {(row.batches.length > 1 || (row.batches[0] && row.batches[0].expiry !== row.expiry)) && (
@@ -364,7 +370,7 @@ const StockPage = () => {
       )}
       <div className="kc-filters flex flex-wrap items-center gap-3 px-6 py-3">
         <Pick label={t("Any category", "সব ক্যাটাগরি")} value={category} onChange={(v) => { setCategory(v); setPage(0) }} options={(categories.data?.product_categories || []).map((c) => ({ value: c.id, label: c.name }))} />
-        <Pick label={t("Missing something?", "কিছু বাদ আছে?")} value={missing} onChange={(v) => { setMissing(v); setPage(0) }} options={[{ value: "cost", label: t("No cost price", "কেনা দাম নেই") }, { value: "barcode", label: t("No barcode", "বারকোড নেই") }, { value: "expiry", label: t("No expiry date", "মেয়াদ দেওয়া নেই") }]} />
+        <Pick label={t("Missing something?", "কিছু বাদ আছে?")} value={missing} onChange={(v) => { setMissing(v); setPage(0) }} options={[{ value: "cost", label: t("No cost price", "কেনা দাম নেই") }, { value: "barcode", label: t("No barcode", "বারকোড নেই") }, { value: "expiry", label: t("No expiry date", "মেয়াদ দেওয়া নেই") }, { value: "page", label: t("Page details missing", "পেজের তথ্য বাকি") }]} />
         <ClearFilters on={!!(category || missing)} onClear={() => { setCategory(""); setMissing(""); setPage(0) }} />
       </div>
 

@@ -7,6 +7,7 @@ import { batchesLeft, validExpiry } from "./expiry"
 import { batchesSince, purchaseBatches } from "./batches"
 import { pricedVariants } from "./counter-catalogue"
 import { LOW_STOCK, StockStatus, costOf } from "./counter-rules"
+import { pageDetails } from "./page-checklist"
 
 export async function listStock(container: MedusaContainer, opts: { q?: string; status?: string; category?: string; missing?: string; offset?: number; limit?: number }) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
@@ -34,12 +35,14 @@ export async function listStock(container: MedusaContainer, opts: { q?: string; 
       cost: costOf(v),
       expiry: validExpiry(v.product?.metadata?.kc_expiry) ? (v.product.metadata.kc_expiry as string) : null,
       expiry_at: v.product?.metadata?.kc_expiry_at as string | undefined,
+      // how many of the product page's details are filled in (see lib/page-checklist.ts)
+      page_done: pageDetails(v.product?.metadata).done, page_total: pageDetails(v.product?.metadata).total,
       categories: ((v.product?.categories || []) as any[]).map((c) => c.id as string),
     }
   }).sort((a, b) => a.title.localeCompare(b.title))
 
   const word = (opts.q || "").trim().toLowerCase()
-  const lacks = { cost: (r: (typeof rows)[number]) => r.cost === null, barcode: (r: (typeof rows)[number]) => !r.barcode, expiry: (r: (typeof rows)[number]) => !r.expiry }[opts.missing || ""]
+  const lacks = { cost: (r: (typeof rows)[number]) => r.cost === null, barcode: (r: (typeof rows)[number]) => !r.barcode, expiry: (r: (typeof rows)[number]) => !r.expiry, page: (r: (typeof rows)[number]) => r.page_done < r.page_total }[opts.missing || ""]
   const found = rows.filter((r) => (!word || [r.title, r.sku, r.barcode].some((t) => t?.toLowerCase().includes(word))) && (!opts.category || r.categories.includes(opts.category)) && (!lacks || lacks(r)))
   const counts = { all: found.length, in: 0, low: 0, out: 0, uncounted: 0 }
   for (const r of found) counts[r.status]++
