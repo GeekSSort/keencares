@@ -322,7 +322,9 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 
 /* ---------- App-like feel on phones ---------- */
 :root { --kc-head: calc(52px + env(safe-area-inset-top)); }
-@media (min-width: 1024px) { :root { --kc-head: 143px; } }
+/* the sticky header on a computer is its 92 + 64 fluid units (the logo row and the category bar in layout/templates/nav and mega-menu), so
+   the offset follows the same unit: 156 x --u (104px at 1440 x 900). Change the header's uh- heights and this together. */
+@media (min-width: 1024px) { :root { --kc-head: calc(156 * var(--u)); } }
 
 /* Cartoons (modules/common/components/cartoons): short loops on parts of an inline SVG. No motion when reduced. */
 .kc-toon [class^="t-"], .kc-toon [class*=" t-"] { transform-box: fill-box; } /* only the animated parts: placed groups keep SVG coordinates */
@@ -459,8 +461,9 @@ body { overscroll-behavior-y: none; }
   --kc-sage: 236 243 225; /* #ECF3E1 pale green card surface (deal card) */
   --kc-page: 250 248 244; /* #FAF8F4 warm page background: body, header, category bar */
   /* Fluid size unit for the big desktop pieces (the fs-/uh-/uw-… utilities in tailwind.config.js). 1px on a 1728 x 1000 screen or
-     bigger, shrinking with the window's width and height, never below 0.72px. `fs-[96]` is 96px at the reference size. */
-  --u: clamp(0.72px, min(0.0579vw, 0.1vh), 1px);
+     bigger, shrinking with the window's width and height, never below 0.6px. `fs-[96]` is 96px at the reference size. It was
+     0.0579vw / 0.1vh / 0.72px until the desktop was made about 20% smaller (a 1440 x 900 window: 0.83px before, 0.67px now). */
+  --u: clamp(0.6px, min(0.0465vw, 0.085vh), 1px);
   color-scheme: light;
 }
 .dark {
