@@ -47,6 +47,22 @@ tag_good() {
   say "==> remembered the running images as the last good ones"
 }
 
+# One-time data that ships with the code (articles, banners, the hero picture). Dokploy only starts the backend (migrate + start), so
+# this is where the seeds run, once the new version is up and answering. Each step records its name in store.metadata.kc_seeded, so it
+# runs once per database and never touches what the owner changed since; running them every deploy is therefore harmless. A failing
+# seed is reported and skipped: it must never turn a good deploy into a failed one (and so never into a rollback).
+SEEDS="${KC_SEEDS:-seed-blog seed-winter seed-posters seed-banner-slots seed-hero-pictures}"
+run_seeds() {
+  local s out rc t="${KC_SEED_TIMEOUT-timeout 300}"
+  say "==> one-time data (each step runs once per database)"
+  for s in $SEEDS; do
+    out=$($t docker exec "$APP-backend-1" npx medusa exec "./src/scripts/$s.js" 2>&1); rc=$?
+    if [ "$rc" -eq 0 ]; then say "    $s: ok"; else say "    $s: did not finish (exit $rc), the deploy is not affected"; fi
+    [ -n "$out" ] && echo "$out" | tail -n 3 | cut -c1-200 | sed 's/^/      /'
+  done
+  return 0
+}
+
 # the checks: the same ones that would have caught a broken storefront build. Returns 0 when everything answers, 1 otherwise.
 run_checks() {
   if [ -n "${KC_CHECK_CMD:-}" ]; then bash -c "$KC_CHECK_CMD"; return; fi
@@ -237,6 +253,7 @@ main() {
 
   if run_checks; then
     tag_good
+    run_seeds
     say "==> $TARGET is up and answering"; exit 0
   fi
   say "==> $TARGET was deployed but a check failed"
