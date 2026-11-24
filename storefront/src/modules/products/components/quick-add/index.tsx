@@ -4,7 +4,7 @@ import { addToCart } from "@lib/data/cart"
 import { must } from "@lib/util/must"
 import { trackBag } from "@lib/util/bag-store"
 import { useT } from "@lib/i18n/client"
-import { flyToCart } from "@lib/util/fly-to-cart"
+import { announceAdded, flyToCart } from "@lib/util/fly-to-cart"
 import { useParams } from "next/navigation"
 import { useState, useTransition } from "react"
 
@@ -48,25 +48,29 @@ export default function QuickAdd({
   const t = useT()
 
   const fly = (button: HTMLElement) =>
-    flyToCart(button.closest("[data-product-card]")?.querySelector("img") as HTMLImageElement | null)
+    flyToCart(button.closest("[data-product-card]")?.querySelector("img") as HTMLImageElement | null, { announce: false })
 
   const onClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault()
     e.stopPropagation()
     const button = e.currentTarget
     setFailed(false)
+    // Answer at the tap: the picture flies, the tick shows and the bag count has moved (trackBag) before the server has said a word; the
+    // server confirms in well under a second, without drawing the page again (`quiet`). If it fails, the button goes back and turns
+    // red with a retry label, and the count is taken back out. The analytics "add to cart" fires only once the add really succeeded.
+    fly(button)
+    setDone(true)
+    const reset = setTimeout(() => setDone(false), 1600)
     startTransition(async () => {
-      // the photo flies and the tick shows only once the bag really has the product; a failed add says so instead
       try {
-        await trackBag(1, () => must(addToCart({ variantId, quantity: 1, countryCode })))
+        await trackBag(1, () => must(addToCart({ variantId, quantity: 1, countryCode, quiet: true })))
+        announceAdded()
       } catch {
+        clearTimeout(reset)
+        setDone(false)
         setFailed(true)
         setTimeout(() => setFailed(false), 4000)
-        return
       }
-      fly(button)
-      setDone(true)
-      setTimeout(() => setDone(false), 1600)
     })
   }
 
@@ -81,9 +85,7 @@ export default function QuickAdd({
       <span role="status" className="sr-only">
         {failed ? t("Could not add. Check your connection and try again.", "যোগ করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।") : ""}
       </span>
-      {pending ? (
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-      ) : failed ? (
+      {failed ? (
         <svg width={icon} height={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden>
           <path d="M12 6v8M12 18h.01" />
         </svg>
@@ -91,6 +93,8 @@ export default function QuickAdd({
         <svg width={icon} height={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
           <path d="m5 12 5 5 9-10" />
         </svg>
+      ) : pending ? (
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
       ) : (
         <svg width={icon} height={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={bag ? 2 : 2.5} strokeLinecap={bag ? "round" : undefined} strokeLinejoin={bag ? "round" : undefined} aria-hidden>
           {bag ? <path d="M6 7h12l1 13H5L6 7Zm3 0V6a3 3 0 0 1 6 0v1" /> : <path d="M12 5v14M5 12h14" />}

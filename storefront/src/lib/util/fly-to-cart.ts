@@ -1,8 +1,16 @@
-/** Flies a copy of `img` into the header bag, then bumps the bag. Skipped for reduced motion. */
-export function flyToCart(img: HTMLImageElement | null | undefined) {
+/** Tells the rest of the page that something really was added to the bag (the analytics "add to cart" listens to this, and only to this). */
+export const announceAdded = () => window.dispatchEvent(new Event("kc:cart-added"))
+
+/**
+ * Flies a copy of `img` into the header bag, then bumps the bag. Skipped for reduced motion. Called after a successful add it also
+ * announces the add; a caller that flies the picture at the tap, before the server has answered (the product card's Add button), passes
+ * `announce: false` and calls `announceAdded()` itself once the add has really succeeded.
+ */
+export function flyToCart(img: HTMLImageElement | null | undefined, opts: { announce?: boolean } = {}) {
   const bump = () => {
     navigator.vibrate?.(12) // small haptic tick on Android
     window.dispatchEvent(new Event("kc:cart-bump"))
+    if (opts.announce !== false) announceAdded()
   }
   if (!img || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return bump()
   const target = document.querySelector("[data-cart-target]")

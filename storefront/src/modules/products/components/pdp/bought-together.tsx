@@ -54,7 +54,7 @@ export default function BoughtTogether({
     const root = phoneBox.current?.offsetParent ? phoneBox.current : box.current
     try {
       await trackBag(chosen.length, async () => {
-        for (const l of chosen) await must(addToCart({ variantId: l.variantId, quantity: 1, countryCode }))
+        for (const l of chosen) await must(addToCart({ variantId: l.variantId, quantity: 1, countryCode, quiet: true }))
       })
     } catch {
       // some of them may already be in the bag; say it did not finish rather than showing a tick

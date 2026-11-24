@@ -8,11 +8,11 @@ import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import { useParams } from "next/navigation"
 import { useEffect, useState, useTransition } from "react"
-import LineItem, { RemovedLine } from "./line-item"
+import LineItem, { DrawerOps, RemovedLine } from "./line-item"
 
 /** Cart lines with bundle items grouped into one card. */
 /** `card` (the bag drawer): each line is its own soft white card instead of a row in a divided list. */
-export default function CartLines({ cart, compact = false, card = false }: { cart: HttpTypes.StoreCart; compact?: boolean; card?: boolean }) {
+export default function CartLines({ cart, compact = false, card = false, drawer }: { cart: HttpTypes.StoreCart; compact?: boolean; card?: boolean; drawer?: DrawerOps }) {
   const groups = groupCartItems(cart.items || [])
   const currency = cart.currency_code
   const countryCode = useParams().countryCode as string
@@ -31,7 +31,7 @@ export default function CartLines({ cart, compact = false, card = false }: { car
       <ul className={card ? "grid grid-cols-[minmax(0,1fr)] gap-3" : "divide-y divide-blk-ink/10 small:divide-y-2 small:divide-dashed"}>
         {groups.map((g) =>
           g.kind === "item" ? (
-            <LineItem key={g.key} item={g.item} currency={currency} compact={compact} card={card} onRemoved={setRemoved} />
+            <LineItem key={g.key} item={g.item} currency={currency} compact={compact} card={card} onRemoved={setRemoved} drawer={drawer} />
           ) : (
             <BundleGroup key={g.key} group={g} currency={currency} compact={compact} />
           )

@@ -56,8 +56,8 @@ export default function Analytics() {
       load("https://connect.facebook.net/en_US/fbevents.js")
     }
     const added = () => track("AddToCart")
-    window.addEventListener("kc:cart-bump", added)
-    return () => window.removeEventListener("kc:cart-bump", added)
+    window.addEventListener("kc:cart-added", added)
+    return () => window.removeEventListener("kc:cart-added", added)
   }, [])
   useEffect(() => {
     const w = window as W
