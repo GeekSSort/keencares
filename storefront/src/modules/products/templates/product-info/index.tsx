@@ -124,9 +124,10 @@ const ProductInfo = async ({ product, category, rating, sold = 0 }: ProductInfoP
       </div>
 
       {highlights.length > 0 && (
-        <ul className="hidden gap-2 pt-1 small:grid">
+        // phones: the first three, left-aligned under the centred title (the reference pages all put 3 benefits between the name and the price)
+        <ul className="grid gap-2 pt-1 max-small:w-full max-small:text-left max-small:[&>li:nth-child(n+4)]:hidden">
           {highlights.map((h, i) => (
-            <li key={i} className="flex items-start gap-2.5 text-[16px] leading-snug motion-safe:animate-kc-fade-up" style={{ animationDelay: `${150 + i * 70}ms` }}>
+            <li key={i} className="flex items-start gap-2.5 text-[16px] leading-snug max-small:text-[14px] motion-safe:animate-kc-fade-up" style={{ animationDelay: `${150 + i * 70}ms` }}>
               <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blk-green text-white">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" aria-hidden><path d="m5 12 5 5 9-10" /></svg>
               </span>
