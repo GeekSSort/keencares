@@ -46,7 +46,14 @@ for _ in $(seq 1 60); do
   sleep 2
 done
 DEP=$(latest)
-[ -n "$DEP" ] && [ "$DEP" != "$before" ] || { echo "Dokploy did not start a deployment."; exit 1; }
+if [ -z "$DEP" ] || [ "$DEP" = "$before" ]; then
+  echo "Dokploy did not start a deployment."
+  # Dokploy answers 200 even when it ignores the trigger (wrong branch, Autodeploy off, a build already queued), so show what it said
+  echo "    Dokploy answered (HTTP $code): $(cut -c1-300 "$body")"
+  echo "    Tracked branch: $BRANCH. Newest deployment before and after: ${before:-none} / ${DEP:-none}"
+  echo "    Check on the $TARGET stack: Autodeploy is on, the branch above is the one you pushed, and no other build is stuck."
+  exit 1
+fi
 
 # wait for Dokploy's verdict (a build is 1 to 15 minutes); a line every 30 s keeps the ssh session alive
 status=running
