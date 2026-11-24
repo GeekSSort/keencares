@@ -81,6 +81,17 @@ docker rmi -f kctoy-backend:good >/dev/null 2>&1
 expect_fail "rollback refuses without a last-good image" rollback
 expect "the stack still runs v3" test "$(version)" = v3
 
+echo "6b. the one-time seeds: every one runs in the backend container, and a failing one never fails the deploy"
+SEED_LOG="$W/seeds"; : > "$SEED_LOG"
+docker() { if [ "$1" = exec ]; then echo "$*" >> "$SEED_LOG"; case "$*" in *seed-posters*) echo "boom"; return 1 ;; esac; echo "added"; return 0; else command docker "$@"; fi; }
+KC_SEED_TIMEOUT="" run_seeds >"$W/seeds.out" 2>&1; seed_rc=$?
+expect "run_seeds returns 0 even when one seed failed" test "$seed_rc" = 0
+expect "five seeds were run" test "$(wc -l < "$SEED_LOG" | tr -d ' ')" = 5
+expect "each goes to the app's backend container" test "$(grep -c '^exec kctoy-backend-1 npx medusa exec ./src/scripts/seed-' "$SEED_LOG")" = 5
+expect "the hero picture seed is among them" grep -q 'seed-hero-pictures.js' "$SEED_LOG"
+expect "the failed one is reported" grep -q 'seed-posters: did not finish' "$W/seeds.out"
+unset -f docker
+
 echo "7. the whole deploy, with stand-ins for only the Dokploy parts (its database and its webhook)"
 export KC_LOCK_DIR="$W" KC_APP=kctoy
 echo d1 > "$W/dep"; echo done > "$W/status"; : > "$W/triggers"
