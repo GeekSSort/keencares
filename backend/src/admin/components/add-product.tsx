@@ -81,7 +81,7 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
   // what the add and the edit form send alike: photos (the first is the main one), brand, old price and the text
   const body = {
     images: f.images.length ? f.images : null, collection_id: f.collection_id || null, mrp: mrp && mrp > 0 && (editing || (price !== null && mrp > price)) ? mrp : null,
-    description: f.description.trim() || null,
+    description: editing ? f.description.trim() || null : null,
   }
   const save = useMutation({
     mutationFn: (again: boolean) => (editing
@@ -161,11 +161,14 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
             {!editing && <div className="space-y-1"><Label htmlFor="ap-expiry" size="small"><T en="Expiry month (optional)" bn="মেয়াদের মাস (চাইলে)" /></Label><Input id="ap-expiry" type="month" value={f.expiry} onChange={(e) => setF({ ...f, expiry: e.target.value })} /></div>}
           </div>
           {mrp !== null && price !== null && mrp <= price && <Text size="xsmall" className="text-ui-fg-error"><T en="The old price must be higher than the selling price, or it is left out." bn="আগের দাম বিক্রি দামের চেয়ে বেশি হতে হবে, না হলে বাদ যাবে।" /></Text>}
-          <div className="space-y-1">
-            <Label htmlFor="ap-about" size="small"><T en="Description (optional)" bn="বিবরণ (চাইলে)" /></Label>
-            <Textarea id="ap-about" rows={5} maxLength={20000} placeholder={t("Paste the text from the pack or the supplier. Benefits, how to use and warnings are sorted into their own parts of the product page for you.", "প্যাকেট বা সরবরাহকারীর লেখা পেস্ট করুন। সুবিধা, ব্যবহারের নিয়ম ও সতর্কতা পণ্যের পাতায় নিজে থেকে আলাদা অংশে বসবে।")} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
-          </div>
-          {!editing && <Text size="xsmall" className="text-ui-fg-muted"><T en="Only the name and selling price are needed. Leave the quantity empty and the product sells without a limit until you count it." bn="শুধু নাম আর বিক্রি দাম লাগবে। পরিমাণ খালি রাখলে গোনার আগ পর্যন্ত পণ্যটি যত খুশি বিক্রি হবে।" /></Text>}
+          {/* only when editing: a new product is not asked for a description here (the page-details step after saving asks "About this product" in plain words) */}
+          {editing && (
+            <div className="space-y-1">
+              <Label htmlFor="ap-about" size="small"><T en="About this product (optional)" bn="পণ্য সম্পর্কে (চাইলে)" /></Label>
+              <Textarea id="ap-about" rows={4} maxLength={20000} placeholder={t("One or two sentences: what it is and what it is for.", "এক-দুই বাক্যে: এটি কী এবং কীসের জন্য।")} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+            </div>
+          )}
+          {!editing && <Text size="xsmall" className="text-ui-fg-muted"><T en="Only the name and selling price are needed. After you save, a few questions about the product follow. Leave the quantity empty and the product sells without a limit until you count it." bn="শুধু নাম আর বিক্রি দাম লাগবে। পরিমাণ খালি রাখলে গোনার আগ পর্যন্ত পণ্যটি যত খুশি বিক্রি হবে।" /></Text>}
           {editing && <Text size="xsmall" className="text-ui-fg-muted"><T en="Prices, quantity and expiry are changed in the product's row on the Inventory page. Photos, brand, old price and description are changed here." bn="দাম, পরিমাণ ও মেয়াদ স্টক পাতায় পণ্যের সারিতে বদলানো যায়। ছবি, ব্র্যান্ড, আগের দাম ও বিবরণ এখানে বদলানো যায়।" /></Text>}
         </Drawer.Body>
         <Drawer.Footer>

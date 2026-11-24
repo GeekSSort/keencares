@@ -1,13 +1,15 @@
 /**
- * "Make this page complete": the product details the new product page shows, so staff can see at a glance which ones are still empty.
+ * "Make this page complete": the nine product details the new product page shows (the description and eight facts), so staff can see at a glance which ones are still empty.
  * Each key is a field of product.metadata (see CLAUDE.md "Product extras"). A benefit list counts as done with at least two lines, which is
  * what the "Why people choose it" cards need. Checked in __tests__/page-checklist.unit.spec.ts.
  */
-export type CheckItem = { key: string; en: string; bn: string; area: boolean; hint: { en: string; bn: string }; example: string; minLines?: number }
+/** `field: "description"` marks the one item kept in the product's description, not in its metadata. */
+export type CheckItem = { key: string; field?: "description"; en: string; bn: string; area: boolean; hint: { en: string; bn: string }; example: string; minLines?: number }
 
 // Plain words for people who are not technical: what to write, in a few words, and an example in grey inside the box. The special
 // "Title | sentence" and "Name: note" shapes are for the product's own Product page details screen, not this panel.
 export const CHECKLIST: CheckItem[] = [
+  { key: "description", field: "description", en: "About this product", bn: "পণ্য সম্পর্কে", area: true, hint: { en: "One or two sentences: what it is and what it is for", bn: "এক-দুই বাক্যে: এটি কী এবং কীসের জন্য" }, example: "Vitamin C tablets for daily immune support." },
   { key: "kc_highlights", en: "Why people buy it", bn: "কেন কিনবেন", area: true, minLines: 2, hint: { en: "One reason on each line. Write at least two.", bn: "প্রতি লাইনে একটি কারণ। কমপক্ষে দুটি লিখুন।" }, example: "Supports normal energy\nGentle on the stomach" },
   { key: "kc_how_to_use", en: "How to use it", bn: "কীভাবে খাবেন", area: true, hint: { en: "How much, and how often", bn: "কতটা, কতবার" }, example: "Take 1 tablet daily with a meal." },
   { key: "kc_ingredients", en: "What is inside", bn: "ভেতরে কী আছে", area: true, hint: { en: "One on each line, as printed on the pack", bn: "প্যাকেটে যেমন ছাপা আছে, প্রতি লাইনে একটি" }, example: "Vitamin C 1000 mg\nZinc 10 mg" },
@@ -20,11 +22,12 @@ export const CHECKLIST: CheckItem[] = [
 
 const lines = (v: unknown) => String(v ?? "").split("\n").map((s) => s.trim()).filter(Boolean)
 
-/** Is this item filled in? */
-export const isDone = (item: CheckItem, metadata: Record<string, unknown> | null | undefined): boolean => lines(metadata?.[item.key]).length >= (item.minLines ?? 1)
+/** Is this item filled in? `description` is the product's own description text (it is not part of the metadata). */
+export const isDone = (item: CheckItem, metadata: Record<string, unknown> | null | undefined, description?: string | null): boolean =>
+  item.field === "description" ? lines(description).length >= 1 : lines(metadata?.[item.key]).length >= (item.minLines ?? 1)
 
 /** How many of the details are filled in, and which are missing. */
-export function progress(metadata: Record<string, unknown> | null | undefined): { done: number; total: number; missing: CheckItem[] } {
-  const missing = CHECKLIST.filter((i) => !isDone(i, metadata))
+export function progress(metadata: Record<string, unknown> | null | undefined, description?: string | null): { done: number; total: number; missing: CheckItem[] } {
+  const missing = CHECKLIST.filter((i) => !isDone(i, metadata, description))
   return { done: CHECKLIST.length - missing.length, total: CHECKLIST.length, missing }
 }

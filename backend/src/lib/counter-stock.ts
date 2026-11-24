@@ -14,7 +14,7 @@ export async function listStock(container: MedusaContainer, opts: { q?: string; 
   const { data } = await query.graph({
     entity: "variant",
     fields: [
-      "id", "title", "sku", "barcode", "manage_inventory", "allow_backorder", "metadata", "product.metadata", "product.id", "product.title", "product.thumbnail", "product.status", "product.categories.id",
+      "id", "title", "sku", "barcode", "manage_inventory", "allow_backorder", "metadata", "product.metadata", "product.description", "product.id", "product.title", "product.thumbnail", "product.status", "product.categories.id",
       "inventory_items.inventory.location_levels.stocked_quantity", "inventory_items.inventory.location_levels.reserved_quantity",
     ],
     // ponytail: loads every variant and filters in memory, because status depends on stock levels; fine to a few thousand products
@@ -36,7 +36,7 @@ export async function listStock(container: MedusaContainer, opts: { q?: string; 
       expiry: validExpiry(v.product?.metadata?.kc_expiry) ? (v.product.metadata.kc_expiry as string) : null,
       expiry_at: v.product?.metadata?.kc_expiry_at as string | undefined,
       // how many of the product page's details are filled in (see lib/page-checklist.ts)
-      page_done: pageDetails(v.product?.metadata).done, page_total: pageDetails(v.product?.metadata).total,
+      page_done: pageDetails(v.product?.metadata, v.product?.description).done, page_total: pageDetails(v.product?.metadata, v.product?.description).total,
       categories: ((v.product?.categories || []) as any[]).map((c) => c.id as string),
     }
   }).sort((a, b) => a.title.localeCompare(b.title))

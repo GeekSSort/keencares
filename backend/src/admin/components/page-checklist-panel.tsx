@@ -15,25 +15,30 @@ export function PageChecklistPanel({ productId, title, onDone }: { productId: st
   const lang = useLang()
   const meta = useQuery({
     queryKey: ["kc-page-checklist", productId],
-    queryFn: () => sdk.admin.product.retrieve(productId, { fields: "id,metadata" } as any),
+    queryFn: () => sdk.admin.product.retrieve(productId, { fields: "id,description,metadata" } as any),
     staleTime: 0,
     gcTime: 0,
   })
   const [values, setValues] = useState<Record<string, string>>({})
   const stored = ((meta.data?.product as any)?.metadata || {}) as Record<string, unknown>
-  const before = progress(stored)
+  const storedAbout = String((meta.data?.product as any)?.description || "")
+  const before = progress(stored, storedAbout)
   useEffect(() => { setValues({}) }, [productId])
 
   // what the owner has typed counts at once, so the progress moves as they go
-  const typed = { ...stored, ...Object.fromEntries(Object.entries(values).filter(([, v]) => v.trim())) }
-  const now = progress(typed)
+  const typed = { ...stored, ...Object.fromEntries(Object.entries(values).filter(([k, v]) => k !== "description" && v.trim())) }
+  const now = progress(typed, values.description?.trim() ? values.description : storedAbout)
 
   const save = useMutation({
     mutationFn: () => {
       const patch: Record<string, string> = {}
-      for (const [k, v] of Object.entries(values)) if (v.trim()) patch[k] = v.trim()
+      for (const [k, v] of Object.entries(values)) if (k !== "description" && v.trim()) patch[k] = v.trim()
+      const about = (values.description || "").trim()
       // Medusa merges metadata, so only what was typed is sent and nothing already saved is touched
-      return Object.keys(patch).length ? sdk.admin.product.update(productId, { metadata: patch }) : Promise.resolve(null)
+      const body: Record<string, unknown> = {}
+      if (Object.keys(patch).length) body.metadata = patch
+      if (about) body.description = about
+      return Object.keys(body).length ? sdk.admin.product.update(productId, body) : Promise.resolve(null)
     },
     onSuccess: () => {
       toast.success(t("Page details saved", "পেজের তথ্য সেভ হয়েছে"), { description: t(`${now.done} of ${now.total} filled in for ${title}`, `${title}: ${now.total}টির মধ্যে ${now.done}টি পূরণ হয়েছে`) })
@@ -42,7 +47,7 @@ export function PageChecklistPanel({ productId, title, onDone }: { productId: st
     onError: (e: any) => toast.error(t("Not saved", "সেভ হয়নি"), { description: e.message }),
   })
 
-  const missing = CHECKLIST.filter((i) => !isDone(i, stored))
+  const missing = CHECKLIST.filter((i) => !isDone(i, stored, storedAbout))
   return (
     <>
       <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-6">
@@ -60,7 +65,7 @@ export function PageChecklistPanel({ productId, title, onDone }: { productId: st
           </div>
           {before.done > 0 && (
             <Text size="xsmall" className="mt-1.5 text-ui-fg-muted">
-              <T en={`Already filled in from the description: ${CHECKLIST.filter((i) => isDone(i, stored)).map((i) => i.en).join(", ")}.`} bn={`বিবরণ থেকে আগেই পূরণ হয়েছে: ${CHECKLIST.filter((i) => isDone(i, stored)).map((i) => i.bn).join(", ")}।`} />
+              <T en={`Already filled in: ${CHECKLIST.filter((i) => isDone(i, stored, storedAbout)).map((i) => i.en).join(", ")}.`} bn={`আগেই পূরণ হয়েছে: ${CHECKLIST.filter((i) => isDone(i, stored, storedAbout)).map((i) => i.bn).join(", ")}।`} />
             </Text>
           )}
         </div>
