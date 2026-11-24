@@ -82,6 +82,9 @@ export default async function ProductDetails({ product }: { product: HttpTypes.S
     { kind: "ingredients", title: t("Ingredients", "উপাদান"), body: m.kc_ingredients, bg: "bg-blk-paper" },
     { kind: "warnings", title: t("Warnings", "সতর্কতা"), body: m.kc_warnings, bg: "kc-light bg-amber-100" },
   ].filter((b) => b.body)
+  // on computers the ingredients get their own card beside the facts, and how to use / who can use it / warnings become three cards
+  const ingredients = blocks.find((b) => b.kind === "ingredients")
+  const guide = blocks.filter((b) => b.kind !== "ingredients")
   const found = facts.filter(([, v]) => v)
   // a product code on its own is not worth a panel
   const shown = found.some(([k]) => k !== CODE) ? found : []
@@ -172,39 +175,48 @@ export default async function ProductDetails({ product }: { product: HttpTypes.S
           ))}
         </div>
       </div>
-    <div className="hidden gap-8 small:grid medium:grid-cols-[1.3fr_1fr]">
+    <div className="hidden gap-10 small:grid">
       <div>
         <h3 className="kc-shout text-[36px] small:text-[44px]">{t("About this product", "পণ্য সম্পর্কে")}</h3>
         <div className="mt-4 text-[16px] leading-relaxed text-blk-ink/85">
           <Description text={product.description} testId="product-description" />
         </div>
-        {blocks.length > 0 && (
-          // everything is open: reading down the page is easier than opening five boxes one by one
-          <div className="mt-8 divide-y-2 divide-blk-ink/10 overflow-hidden rounded-3xl border-2 border-blk-ink bg-white">
-            {blocks.map((b) => (
-              <div key={b.title} className={`grid gap-2 px-5 py-5 text-[16px] leading-relaxed medium:grid-cols-[170px_minmax(0,1fr)] medium:gap-6 ${b.kind === "warnings" ? "kc-light bg-amber-100" : ""}`}>
-                <h4 className="font-black">{b.title}</h4>
-                <Lines text={b.body} />
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
-      {shown.length > 0 && (
-        <div className="self-start rounded-3xl border-2 border-blk-ink bg-white">
-          <p className="border-b-2 border-blk-ink px-5 py-4 text-[16px] font-black">{t("Product facts", "পণ্যের তথ্য")}</p>
-          <dl className="divide-y-2 divide-dashed divide-blk-ink/10">
-            {shown.map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-4 px-5 py-3 text-[16px]">
-                <dt className="text-blk-ink/70">{k}</dt>
-                <dd className="text-right font-bold">{v}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="border-t-2 border-blk-ink bg-blk-paper px-5 py-3 text-[14px] text-blk-ink/70 rounded-b-[22px]">
-            {labelNote}
-          </p>
+      {(ingredients || shown.length > 0) && (
+        // what is inside (the ingredients) next to the compliance facts; either one alone takes the whole row
+        <div className={`grid items-start gap-4 ${ingredients && shown.length > 0 ? "medium:grid-cols-[1.2fr_1fr]" : ""}`}>
+          {ingredients && (
+            <div className="rounded-[26px] border-2 border-blk-ink bg-white p-6">
+              <h4 className="mb-3 text-[20px] font-black">{ingredients.title}</h4>
+              <div className="text-[16px] leading-relaxed text-blk-ink/85"><Lines text={ingredients.body} /></div>
+            </div>
+          )}
+          {shown.length > 0 && (
+            <div className="rounded-[26px] border-2 border-blk-ink bg-white">
+              <p className="border-b-2 border-blk-ink px-6 py-4 text-[20px] font-black">{t("Product facts", "পণ্যের তথ্য")}</p>
+              <dl className="divide-y-2 divide-dashed divide-blk-ink/10">
+                {shown.map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-4 px-6 py-3 text-[16px]">
+                    <dt className="text-blk-ink/70">{k}</dt>
+                    <dd className="text-right font-bold">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="rounded-b-[24px] border-t-2 border-blk-ink bg-blk-paper px-6 py-3 text-[14px] text-blk-ink/70">{labelNote}</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {guide.length > 0 && (
+        <div className="grid gap-4 medium:grid-cols-[repeat(auto-fit,minmax(240px,1fr))]">
+          {guide.map((b) => (
+            <article key={b.title} className={`grid content-start gap-2 rounded-[22px] p-5 text-[16px] leading-relaxed ${b.kind === "warnings" ? "kc-light bg-amber-100" : b.kind === "use" ? "bg-blk-sage" : "bg-blk-paper"}`}>
+              <h4 className="text-[20px] font-black">{b.title}</h4>
+              <Lines text={b.body} />
+            </article>
+          ))}
         </div>
       )}
     </div>

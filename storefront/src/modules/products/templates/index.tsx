@@ -15,7 +15,11 @@ import { HttpTypes } from "@medusajs/types"
 import Breadcrumbs from "@modules/common/components/breadcrumbs"
 import ProductActions from "@modules/products/components/product-actions"
 import BoughtTogetherServer from "@modules/products/components/pdp/bought-together-server"
+import BuyAccordion from "@modules/products/components/pdp/buy-accordion"
 import DeliveryBox from "@modules/products/components/pdp/delivery-box"
+import PayChips from "@modules/products/components/pdp/pay-chips"
+import WhyChoose from "@modules/products/components/pdp/why-choose"
+import WhyKeenCares from "@modules/products/components/pdp/why-keencares"
 import MediaGallery from "@modules/products/components/pdp/media-gallery"
 import ProductDetails from "@modules/products/components/pdp/product-details"
 import ProductFaq, { faqFor } from "@modules/products/components/pdp/product-faq"
@@ -54,6 +58,8 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
   const [reviews, together, display] = await Promise.all([getReviews(product.id, { limit: 5 }), getBoughtTogether(product.id), getDisplay()])
   const { cheapestPrice } = getProductPrice({ product })
   const faq = await faqFor(product)
+  const providers = await listCartPaymentMethods(region.id)
+  const highlights = String(product.metadata?.kc_highlights || "").split("\n").map((s) => s.trim()).filter(Boolean)
   const mrp = Number(product.metadata?.kc_mrp) || 0
   const pct =
     cheapestPrice?.price_type === "sale"
@@ -107,6 +113,7 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
 
   const sections = [
     { id: "details", label: t("Details", "বিস্তারিত") },
+    { id: "why-us", label: t("Why KeenCares", "কেন কিনকেয়ার্স") },
     ...(faq.length ? [{ id: "faq", label: t("Questions", "প্রশ্ন"), count: faq.length }] : []),
     ...(videos.length ? [{ id: "videos", label: t("Videos", "ভিডিও"), count: videos.length }] : []),
     { id: "reviews", label: t("Reviews", "রিভিউ"), count: reviews.summary.count },
@@ -155,7 +162,9 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
           <Suspense fallback={<ProductActions disabled={true} product={product} region={region} />}>
             <ProductActionsWrapper id={product.id} region={region} />
           </Suspense>
-          <DeliveryBox price={cheapestPrice?.calculated_price_number} online={onlinePaymentsLabel(await listCartPaymentMethods(region.id), t)} />
+          <PayChips providers={providers} />
+          <DeliveryBox price={cheapestPrice?.calculated_price_number} online={onlinePaymentsLabel(providers, t)} />
+          <BuyAccordion product={product} />
         </div>
       </div>
 
@@ -164,7 +173,17 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
           <SectionNav sections={sections} />
 
           <section id="details" className="scroll-mt-[calc(var(--kc-head)+16px)] pt-6 small:scroll-mt-[220px] small:pt-14">
+            {/* benefits first, then the facts: the reasons come before the ingredients and the warnings */}
+            {highlights.length >= 2 && (
+              <div className="mb-10 hidden small:block">
+                <WhyChoose highlights={highlights} />
+              </div>
+            )}
             <ProductDetails product={product} />
+          </section>
+
+          <section id="why-us" className="scroll-mt-[calc(var(--kc-head)+16px)] pt-8 small:scroll-mt-[220px] small:pt-14">
+            <WhyKeenCares />
           </section>
 
           {faq.length > 0 && (

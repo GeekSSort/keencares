@@ -77,10 +77,11 @@ export default async function DeliveryBox({ price, online = "" }: { price?: numb
           </li>
         ))}
       </ul>
-      <div className="grid grid-cols-3 border-t-2 border-blk-ink text-center text-[12px] font-bold leading-tight">
-        <span className="flex items-center justify-center gap-1.5 bg-blk-lime px-2 py-3"><Icon name="check" size={16} className="shrink-0" />{t("100% original", "100% অরিজিনাল")}</span>
-        <span className="flex items-center justify-center gap-1.5 border-x-2 border-blk-ink bg-blk-paper px-2 py-3"><Icon name="cash" size={16} className="shrink-0" />{t("Cash on delivery", "ক্যাশ অন ডেলিভারি")}</span>
-        <span className="flex items-center justify-center gap-1.5 bg-blk-paper px-2 py-3"><Icon name={online ? "mobile" : "box"} size={16} className="shrink-0" />{online || t("Check before you pay", "দেখে নিয়ে টাকা দিন")}</span>
+      <div className="grid grid-cols-2 border-t-2 border-blk-ink text-[14px] font-bold leading-tight">
+        <span className="flex items-center gap-2 bg-blk-lime px-4 py-3"><Icon name="shield" size={18} className="shrink-0" />{t("100% original", "100% অরিজিনাল")}</span>
+        <span className="flex items-center gap-2 border-l-2 border-blk-ink bg-blk-paper px-4 py-3"><Icon name="box" size={18} className="shrink-0" />{t("Open the parcel before you pay", "দেখে নিয়ে টাকা দিন")}</span>
+        <span className="flex items-center gap-2 border-t-2 border-blk-ink bg-blk-paper px-4 py-3"><Icon name="return" size={18} className="shrink-0" />{t(`Easy returns, ${SITE.returns.requestDays} + ${SITE.returns.returnDays} days`, `সহজ রিটার্ন, ${SITE.returns.requestDays} + ${SITE.returns.returnDays} দিন`)}</span>
+        <span className="flex items-center gap-2 border-l-2 border-t-2 border-blk-ink bg-blk-paper px-4 py-3"><Icon name={online ? "mobile" : "cash"} size={18} className="shrink-0" />{online ? t(`Cash or ${online}`, `ক্যাশ বা ${online}`) : t("Cash on delivery", "ক্যাশ অন ডেলিভারি")}</span>
       </div>
     </div>
     </>
