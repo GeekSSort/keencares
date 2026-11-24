@@ -51,10 +51,15 @@ else
     --data "{\"ref\":\"refs/heads/$BRANCH\",\"head_commit\":{\"message\":\"GitHub Actions ${SHA:0:7}\"}}")
   [ "$code" = 200 ] || { echo "Dokploy refused the deploy (HTTP $code): $(cut -c1-200 "$body")"; echo "Is Autodeploy switched on for the $TARGET stack?"; exit 1; }
 
-  # the new deployment record appears a moment after the trigger (or later, when another stack is building)
-  for _ in $(seq 1 60); do
+  # the new deployment record appears a moment after the trigger, or much later: Dokploy builds one thing at a time on the whole
+  # server, so while another stack is building (staging after a merge, say) this one waits in line, up to 20 minutes. With nothing
+  # running anywhere, a trigger that starts nothing is a real failure and is reported after 2 minutes.
+  running_now() { q "select count(*) from deployment where status='running'" 2>/dev/null || echo 0; }
+  for i in $(seq 1 240); do
     [ "$(latest)" != "$before" ] && break
-    sleep 2
+    if [ "$i" -ge 24 ] && [ "$(running_now)" = 0 ]; then break; fi
+    [ $((i % 12)) -eq 0 ] && echo "    queued behind another build ($((i * 5)) s, $(running_now) running on the server)"
+    sleep 5
   done
   DEP=$(latest)
   if [ -z "$DEP" ] || [ "$DEP" = "$before" ]; then
@@ -67,9 +72,9 @@ else
   fi
 fi
 
-# wait for Dokploy's verdict (a build is 1 to 15 minutes); a line every 30 s keeps the ssh session alive
+# wait for Dokploy's verdict (a build is 1 to 21 minutes, so up to 20 here); a line every 30 s keeps the ssh session alive
 status=running
-for i in $(seq 1 120); do
+for i in $(seq 1 240); do
   status=$(q "select status from deployment where \"deploymentId\"='$DEP'")
   [ "$status" != running ] && break
   [ $((i % 6)) -eq 0 ] && echo "    still building ($((i * 5)) s)"
