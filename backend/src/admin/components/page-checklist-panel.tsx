@@ -72,8 +72,8 @@ export function PageChecklistPanel({ productId, title, onDone }: { productId: st
               <div key={i.key} className="space-y-1">
                 <Label htmlFor={`cl-${i.key}`} size="small">{lang === "bn" ? i.bn : i.en} <span className="text-ui-fg-muted">· {lang === "bn" ? i.hint.bn : i.hint.en}</span></Label>
                 {i.area
-                  ? <Textarea id={`cl-${i.key}`} rows={3} maxLength={4000} value={values[i.key] || ""} onChange={(e) => setValues((v) => ({ ...v, [i.key]: e.target.value }))} />
-                  : <Input id={`cl-${i.key}`} size="small" maxLength={120} value={values[i.key] || ""} onChange={(e) => setValues((v) => ({ ...v, [i.key]: e.target.value }))} />}
+                  ? <Textarea id={`cl-${i.key}`} rows={3} maxLength={4000} placeholder={i.example} value={values[i.key] || ""} onChange={(e) => setValues((v) => ({ ...v, [i.key]: e.target.value }))} />
+                  : <Input id={`cl-${i.key}`} size="small" maxLength={120} placeholder={i.example} value={values[i.key] || ""} onChange={(e) => setValues((v) => ({ ...v, [i.key]: e.target.value }))} />}
               </div>
             ))}
           </div>

@@ -3,17 +3,19 @@
  * Each key is a field of product.metadata (see CLAUDE.md "Product extras"). A benefit list counts as done with at least two lines, which is
  * what the "Why people choose it" cards need. Checked in __tests__/page-checklist.unit.spec.ts.
  */
-export type CheckItem = { key: string; en: string; bn: string; area: boolean; hint: { en: string; bn: string }; minLines?: number }
+export type CheckItem = { key: string; en: string; bn: string; area: boolean; hint: { en: string; bn: string }; example: string; minLines?: number }
 
+// Plain words for people who are not technical: what to write, in a few words, and an example in grey inside the box. The special
+// "Title | sentence" and "Name: note" shapes are for the product's own Product page details screen, not this panel.
 export const CHECKLIST: CheckItem[] = [
-  { key: "kc_highlights", en: "Key benefits", bn: "মূল সুবিধা", area: true, minLines: 2, hint: { en: "One per line, at least two. Optional: Title | one sentence", bn: "প্রতি লাইনে একটি, কমপক্ষে দুটি। চাইলে: শিরোনাম | একটি বাক্য" } },
-  { key: "kc_how_to_use", en: "How to use", bn: "ব্যবহারের নিয়ম", area: true, hint: { en: "Dosage or directions", bn: "মাত্রা বা নির্দেশনা" } },
-  { key: "kc_ingredients", en: "Ingredients", bn: "উপাদান", area: true, hint: { en: "One per line. Optional: Name: what it does", bn: "প্রতি লাইনে একটি। চাইলে: নাম: কী কাজ করে" } },
-  { key: "kc_who", en: "Who can use it", bn: "কারা ব্যবহার করবেন", area: true, hint: { en: "Who it suits, and who should ask a doctor first", bn: "কাদের জন্য, আর কারা আগে ডাক্তারকে জিজ্ঞেস করবেন" } },
-  { key: "kc_warnings", en: "Warnings", bn: "সতর্কতা", area: true, hint: { en: "Cautions printed on the pack", bn: "প্যাকেটে ছাপা সতর্কতা" } },
-  { key: "kc_origin", en: "Country of origin", bn: "প্রস্তুতকারী দেশ", area: false, hint: { en: "USA", bn: "USA" } },
-  { key: "kc_net_qty", en: "Pack size", bn: "প্যাকের পরিমাণ", area: false, hint: { en: "60 capsules", bn: "60 capsules" } },
-  { key: "kc_batch", en: "Batch no.", bn: "ব্যাচ নং", area: false, hint: { en: "From the pack", bn: "প্যাকেট থেকে" } },
+  { key: "kc_highlights", en: "Why people buy it", bn: "কেন কিনবেন", area: true, minLines: 2, hint: { en: "One reason on each line. Write at least two.", bn: "প্রতি লাইনে একটি কারণ। কমপক্ষে দুটি লিখুন।" }, example: "Supports normal energy\nGentle on the stomach" },
+  { key: "kc_how_to_use", en: "How to use it", bn: "কীভাবে খাবেন", area: true, hint: { en: "How much, and how often", bn: "কতটা, কতবার" }, example: "Take 1 tablet daily with a meal." },
+  { key: "kc_ingredients", en: "What is inside", bn: "ভেতরে কী আছে", area: true, hint: { en: "One on each line, as printed on the pack", bn: "প্যাকেটে যেমন ছাপা আছে, প্রতি লাইনে একটি" }, example: "Vitamin C 1000 mg\nZinc 10 mg" },
+  { key: "kc_who", en: "Who it is for", bn: "কাদের জন্য", area: true, hint: { en: "Who can use it", bn: "কারা খেতে পারবেন" }, example: "Healthy adults. Ask a doctor first if you are pregnant." },
+  { key: "kc_warnings", en: "Warnings", bn: "সতর্কতা", area: true, hint: { en: "Copy from the pack", bn: "প্যাকেট থেকে কপি করুন" }, example: "Keep out of reach of children." },
+  { key: "kc_origin", en: "Made in", bn: "কোন দেশের", area: false, hint: { en: "Country", bn: "দেশ" }, example: "USA" },
+  { key: "kc_net_qty", en: "How much is in the pack", bn: "প্যাকে কতটুকু আছে", area: false, hint: { en: "From the pack", bn: "প্যাকেট থেকে" }, example: "60 tablets" },
+  { key: "kc_batch", en: "Batch number", bn: "ব্যাচ নম্বর", area: false, hint: { en: "From the pack", bn: "প্যাকেট থেকে" }, example: "B2409" },
 ]
 
 const lines = (v: unknown) => String(v ?? "").split("\n").map((s) => s.trim()).filter(Boolean)
