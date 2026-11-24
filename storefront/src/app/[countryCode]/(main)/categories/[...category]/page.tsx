@@ -47,7 +47,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function CategoryPage(props: Props) {
   const searchParams = await props.searchParams
   const params = await props.params
-  const { sortBy, page, brand } = searchParams
+  const { sortBy, brand } = searchParams
 
   const productCategory = await getCategoryByHandle(params.category)
 
@@ -59,7 +59,6 @@ export default async function CategoryPage(props: Props) {
     <CategoryTemplate
       category={productCategory}
       sortBy={sortBy}
-      page={page}
       brand={brand}
       countryCode={params.countryCode}
     />
