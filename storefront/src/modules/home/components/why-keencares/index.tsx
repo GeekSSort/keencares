@@ -23,7 +23,7 @@ export default async function WhyKeenCares() {
     { icon: "phone", title: t("Real people", "সরাসরি কথা বলুন"), text: t(`Call ${SITE.phoneDisplay}. ${hoursLabel()}.`, `কল করুন ${SITE.phoneDisplay}। ${hoursLabel("bn")}।`) },
   ]
   return (
-    <section className="kc-screen py-7 small:py-[clamp(24px,5vh,96px)]">
+    <section className="kc-screen py-7 small:py-6">
       <div className="content-wide">
         <div className="small:hidden"><SectionHead title={t("Why KeenCares", "কেন KeenCares")} /></div>
         <SectionHeading className="hidden small:block">{t("Why KeenCares", "কেন KeenCares")}</SectionHeading>
@@ -52,7 +52,7 @@ export async function QuickAnswers() {
   const lang = await getLang()
   const QUESTIONS = faqGroups(lang).flatMap((g) => g.items).filter((i) => i.home)
   return (
-    <section className="kc-screen py-7 small:py-[clamp(24px,5vh,96px)]">
+    <section className="kc-screen py-7 small:py-6">
       <div className="content-wide">
         <div className="grid gap-4 small:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] small:gap-12">
           <div>
