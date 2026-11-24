@@ -7,7 +7,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 W=$(mktemp -d); PORT=18088
 export APP=kctoy TARGET=production SHA=abcdef1234567890
 export KC_COMPOSE_DIR="$W/stack" KC_BACKUP_DIR="$W/backups" KC_LOG="$W/deploy.log" KC_SERVICES=backend KC_KEEP_BACKUPS=3
-export KC_CHECK_CMD="curl -fs -m 5 localhost:$PORT/health"
+# like the real checks, this one waits for a container that has only just started (up to 10 s), then gives up
+export KC_CHECK_CMD="for i in \$(seq 1 10); do curl -fs -m 2 localhost:$PORT/health && exit 0; sleep 1; done; exit 1"
 fails=0
 ok()   { echo "  ok    $*"; }
 bad()  { echo "  FAIL  $*"; fails=$((fails + 1)); }
