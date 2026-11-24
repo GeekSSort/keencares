@@ -130,9 +130,9 @@ export default function BoughtTogether({
         </button>
       </div>
     </section>
-    <section ref={box} aria-labelledby="fbt-title" className="hidden rounded-[32px] border-2 border-blk-ink bg-blk-paper p-5 small:block small:p-8">
+    <section ref={box} aria-labelledby="fbt-title" className="hidden rounded-[30px] bg-blk-sage p-5 small:block small:p-6">
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <h2 id="fbt-title" className="kc-shout text-[36px] small:text-[56px] leading-none">{t("Frequently bought together", "অনেকে একসাথে কেনেন")}</h2>
+        <h2 id="fbt-title" className="kc-shout text-[36px] small:text-[52px] leading-none">{t("Bought together", "একসাথে কিনুন")}</h2>
         {fromOrders && <p className="text-[14px] font-bold text-blk-ink/70">{t("Based on real KeenCares orders", "KeenCares-এর আসল অর্ডার থেকে")}</p>}
       </div>
 
@@ -152,7 +152,7 @@ export default function BoughtTogether({
                     onChange={() => setPicked((p) => ({ ...p, [l.variantId]: !p[l.variantId] }))}
                     aria-label={`${i === 0 ? t("This item: ", "এই পণ্য: ") : ""}${l.product.title}`}
                   />
-                  <span data-fbt-img className="relative block aspect-square overflow-hidden rounded-3xl border-2 border-blk-ink bg-white transition-transform duration-300 group-hover:-rotate-2 peer-focus-visible:ring-4 peer-focus-visible:ring-blk-green/40">
+                  <span data-fbt-img className="relative block aspect-square overflow-hidden rounded-[20px] bg-white transition-transform duration-300 peer-focus-visible:ring-4 peer-focus-visible:ring-blk-green/40">
                     {l.product.thumbnail && <Image src={l.product.thumbnail} alt="" fill sizes="170px" className="object-contain p-3" />}
                     <span className={`absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full border-2 border-blk-ink transition-all duration-300 ${on ? "scale-100 bg-blk-green text-white" : "scale-90 bg-white text-transparent"}`}>
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" aria-hidden><path d="m5 12 5 5 9-10" /></svg>
@@ -169,7 +169,7 @@ export default function BoughtTogether({
           })}
         </ul>
 
-        <div className="w-full rounded-3xl border-2 border-blk-ink bg-white p-5 shadow-[5px_5px_0_rgb(var(--kc-shadow))] medium:w-[300px] medium:shrink-0">
+        <div className="w-full rounded-[22px] bg-white p-5 medium:w-[300px] medium:shrink-0">
           <p className="text-[14px] font-bold text-blk-ink/70">{t(`Total for ${chosen.length} item${chosen.length === 1 ? "" : "s"}`, `${chosen.length}টি পণ্যের মোট`)}</p>
           <p key={total} className="kc-shout text-[44px] leading-tight motion-safe:animate-kc-pop">{money(total)}</p>
           <button

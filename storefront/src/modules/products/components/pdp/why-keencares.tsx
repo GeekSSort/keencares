@@ -33,8 +33,8 @@ export default async function WhyKeenCares() {
   ]
   return (
     <div data-testid="why-keencares">
-      <h2 className="kc-shout mb-6 text-[36px] leading-none small:text-[56px]">{t("Why buy it from KeenCares", "কেন কিনবেন কিনকেয়ার্স থেকে")}</h2>
-      <div className="overflow-hidden rounded-[26px] border-2 border-blk-ink bg-white">
+      <h2 className="kc-shout mb-6 text-[36px] leading-none small:text-[52px]">{t("Why buy it from KeenCares", "কেন কিনবেন কিনকেয়ার্স থেকে")}</h2>
+      <div className="overflow-hidden rounded-[26px] border border-blk-ink/15 bg-white">
         <div className="kc-light grid grid-cols-[1fr_1fr] bg-blk-deep text-[16px] font-bold text-white small:grid-cols-[200px_1fr_1fr] small:text-[18px]">
           <span className="hidden px-5 py-4 small:block" />
           <span className="bg-blk-green px-4 py-4 small:px-5">KeenCares</span>

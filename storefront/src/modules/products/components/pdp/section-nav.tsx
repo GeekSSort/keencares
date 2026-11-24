@@ -21,14 +21,14 @@ export default function SectionNav({ sections }: { sections: { id: string; label
   }, [sections])
 
   return (
-    <nav aria-label={t("On this page", "এই পাতায়")} className="hidden small:block sticky top-[var(--kc-head)] transition-[top] duration-300 z-20 -mx-4 border-y-2 border-blk-ink bg-white/95 px-4 backdrop-blur small:mx-0 small:rounded-full small:border-2 small:px-2">
-      <ul className="flex gap-1 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <nav aria-label={t("On this page", "এই পাতায়")} className="sticky top-[var(--kc-head)] z-20 hidden border-y border-blk-ink/15 bg-blk-page/95 backdrop-blur transition-[top] duration-300 small:block">
+      <ul className="flex gap-2 overflow-x-auto py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {sections.map((s) => (
           <li key={s.id}>
             <a
               href={`#${s.id}`}
               aria-current={active === s.id ? "true" : undefined}
-              className={`relative inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[16px] font-bold transition-all duration-300 ${active === s.id ? "bg-blk-ink text-white" : "text-blk-ink/70 hover:bg-blk-paper hover:text-blk-ink"}`}
+              className={`relative inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full border px-[18px] text-[15px] font-bold transition-colors duration-300 ${active === s.id ? "border-blk-ink bg-blk-ink text-white" : "border-blk-ink/15 text-blk-ink hover:bg-blk-paper"}`}
             >
               {s.label}
               {s.count ? <span className={`rounded-full px-1.5 text-[12px] ${active === s.id ? "bg-blk-lime text-blk-ink" : "bg-blk-paper"}`}>{s.count}</span> : null}

@@ -4,6 +4,7 @@ import { SectionHead } from "@modules/mobile/list"
 import { DescBlock, parseDescription, splitDescription } from "@lib/util/description"
 import React from "react"
 import { getLang, getT } from "@lib/i18n/server"
+import { benefitLines, benefitParts, ingredientParts } from "@lib/util/benefit"
 
 const DescBlocks = ({ blocks }: { blocks: DescBlock[] }) => (
   <>
@@ -94,10 +95,7 @@ export default async function ProductDetails({ product }: { product: HttpTypes.S
         "ব্যবহারের আগে লেবেল পড়ে নিন। সাপ্লিমেন্ট সুষম খাবার বা ডাক্তারের পরামর্শের বিকল্প নয়।"
       )
     : t("Always read the label.", "ব্যবহারের আগে লেবেল পড়ে নিন।")
-  const highlights = String(m.kc_highlights || "")
-    .split("\n")
-    .map((x) => x.trim())
-    .filter(Boolean)
+  const highlights = benefitLines(m.kc_highlights)
 
   const rows: { title: string; icon: IconName; tint: string; body: React.ReactNode }[] = [
     {
@@ -117,7 +115,7 @@ export default async function ProductDetails({ product }: { product: HttpTypes.S
                 {highlights.map((h, i) => (
                   <li key={i} className="flex items-start gap-2.5">
                     <Icon name="check" size={18} className="mt-0.5 shrink-0 text-blk-leaf" />
-                    <span>{h}</span>
+                    <span>{benefitParts(h).title}</span>
                   </li>
                 ))}
               </ul>
@@ -187,23 +185,35 @@ export default async function ProductDetails({ product }: { product: HttpTypes.S
         // what is inside (the ingredients) next to the compliance facts; either one alone takes the whole row
         <div className={`grid items-start gap-4 ${ingredients && shown.length > 0 ? "medium:grid-cols-[1.2fr_1fr]" : ""}`}>
           {ingredients && (
-            <div className="rounded-[26px] border-2 border-blk-ink bg-white p-6">
-              <h4 className="mb-3 text-[20px] font-black">{ingredients.title}</h4>
-              <div className="text-[16px] leading-relaxed text-blk-ink/85"><Lines text={ingredients.body} /></div>
+            <div className="rounded-[26px] border border-blk-ink/15 bg-white p-6">
+              <h4 className="mb-2 text-[22px] font-black">{ingredients.title}</h4>
+              <ul className="text-[16px]">
+                {benefitLines(ingredients.body).map((l, i) => {
+                  const g = ingredientParts(l)
+                  return g.note ? (
+                    <li key={i} className="grid gap-x-4 border-t border-blk-ink/15 py-3.5 first:border-0 medium:grid-cols-[160px_1fr]">
+                      <b>{g.name}</b>
+                      <span className="text-blk-ink/70">{g.note}</span>
+                    </li>
+                  ) : (
+                    <li key={i} className="border-t border-blk-ink/15 py-3.5 font-bold first:border-0">{g.name}</li>
+                  )
+                })}
+              </ul>
             </div>
           )}
           {shown.length > 0 && (
-            <div className="rounded-[26px] border-2 border-blk-ink bg-white">
-              <p className="border-b-2 border-blk-ink px-6 py-4 text-[20px] font-black">{t("Product facts", "পণ্যের তথ্য")}</p>
-              <dl className="divide-y-2 divide-dashed divide-blk-ink/10">
+            <div className="rounded-[26px] border border-blk-ink/15 bg-white p-6">
+              <h4 className="mb-2 text-[22px] font-black">{t("Product facts", "পণ্যের তথ্য")}</h4>
+              <dl>
                 {shown.map(([k, v]) => (
-                  <div key={k} className="flex justify-between gap-4 px-6 py-3 text-[16px]">
+                  <div key={k} className="flex justify-between gap-4 border-t border-blk-ink/15 py-3 text-[15px] first:border-0">
                     <dt className="text-blk-ink/70">{k}</dt>
                     <dd className="text-right font-bold">{v}</dd>
                   </div>
                 ))}
               </dl>
-              <p className="rounded-b-[24px] border-t-2 border-blk-ink bg-blk-paper px-6 py-3 text-[14px] text-blk-ink/70">{labelNote}</p>
+              <p className="mt-2 border-t border-blk-ink/15 pt-3 text-[14px] text-blk-ink/70">{labelNote}</p>
             </div>
           )}
         </div>
@@ -212,7 +222,7 @@ export default async function ProductDetails({ product }: { product: HttpTypes.S
       {guide.length > 0 && (
         <div className="grid gap-4 medium:grid-cols-[repeat(auto-fit,minmax(240px,1fr))]">
           {guide.map((b) => (
-            <article key={b.title} className={`grid content-start gap-2 rounded-[22px] p-5 text-[16px] leading-relaxed ${b.kind === "warnings" ? "kc-light bg-amber-100" : b.kind === "use" ? "bg-blk-sage" : "bg-blk-paper"}`}>
+            <article key={b.title} className={`grid content-start gap-2 rounded-[22px] p-5 text-[16px] leading-relaxed ${b.kind === "warnings" ? "kc-light bg-amber-100" : "bg-blk-paper"}`}>
               <h4 className="text-[20px] font-black">{b.title}</h4>
               <Lines text={b.body} />
             </article>
