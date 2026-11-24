@@ -192,6 +192,16 @@ html {
   letter-spacing: -0.035em;
   word-spacing: 0.16em;
 }
+/* Footer headings (Figma "KeenCares — Home"): Asap Condensed, Bangla falls back to Anek Bangla */
+.kc-head {
+  font-family: "Asap Condensed", "Asap Condensed Fallback", "Anek Bangla Variable", "Anek Bangla Fallback", "Hind Siliguri", system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.kc-head:lang(bn) {
+  font-stretch: 90%;
+  line-height: 1.12;
+}
 /* Bangla needs room for vowel signs above the line and a little less squeeze */
 .kc-shout:lang(bn),
 .kc-bn {
