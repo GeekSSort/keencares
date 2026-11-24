@@ -6,14 +6,16 @@ import { MedusaError, Modules } from "@medusajs/framework/utils"
  *   discount_pill  draw the round "% Off" sticker over a product's picture (on a product card, on the product page's photo, on the phone
  *                  home page's deal photo). OFF unless the owner turns it on. The prices (the new price and the crossed-out old one), the
  *                  sales and the discount codes are never touched, and neither are the "up to N% off" banners: only that sticker.
+ *   hero_image     the picture of the home page's first slide (the category slides keep theirs on the category, `metadata.kc_hero_image`).
+ *                  An address ("" = none: the slide then draws its products on the circle itself).
  */
-export type DisplaySettings = { discount_pill: boolean }
-export const DEFAULT_DISPLAY: DisplaySettings = { discount_pill: false }
+export type DisplaySettings = { discount_pill: boolean; hero_image: string }
+export const DEFAULT_DISPLAY: DisplaySettings = { discount_pill: false, hero_image: "" }
 
 /** Whatever is stored (nothing, an old shape, a wrong type) becomes a complete, valid setting; only an explicit `true` turns the pill on. */
 export function normalizeDisplay(raw: unknown): DisplaySettings {
   const r = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {}
-  return { discount_pill: r.discount_pill === true }
+  return { discount_pill: r.discount_pill === true, hero_image: typeof r.hero_image === "string" ? r.hero_image.trim().slice(0, 1000) : "" }
 }
 
 export async function getDisplay(container: MedusaContainer): Promise<DisplaySettings> {

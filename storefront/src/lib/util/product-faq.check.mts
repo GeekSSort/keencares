@@ -14,11 +14,14 @@ assert.deepStrictEqual(plain.map((x) => x.q), [
   "Is NOW Zinc 50 mg original?",
   "Can I pay cash on delivery for NOW Zinc 50 mg?",
   "How long does delivery take?",
-  "Do you deliver all over Bangladesh?",
   "Can I return or replace it?",
+  "Do you deliver all over Bangladesh?",
 ])
+// every question has a topic; delivery and returns answers point at their policy page
+assert.deepStrictEqual(plain.map((x) => x.topic), ["product", "delivery", "delivery", "returns", "delivery"])
+assert.deepStrictEqual(plain.map((x) => x.link), [undefined, undefined, "delivery", "returns", "delivery"])
 assert.match(plain[2].a, /1-2 days.*৳70.*5-7 days.*৳130.*free on orders over ৳3,000/)
-assert.match(plain[4].a, /48 hours.*7 days.*10 working days/)
+assert.match(plain[3].a, /48 hours.*7 days.*10 working days/)
 
 // with facts: price, use, expiry, lasts, warnings add their questions; a free-delivery threshold of 0 is not mentioned
 const rich = productFaq({
@@ -35,7 +38,7 @@ assert.ok(!/free on orders/.test(rich.find((x) => /delivery take/.test(x.q))!.a)
 
 // the owner's questions come first, empty or broken ones are ignored, a JSON string works
 const own = productFaq({ ...base, meta: { kc_faq: [{ q: "Is it vegan?", a: "Yes." }, { q: "", a: "no question" }, { q: "no answer", a: " " }, "junk", null] } })
-assert.deepStrictEqual(own[0], { q: "Is it vegan?", a: "Yes." })
+assert.deepStrictEqual(own[0], { q: "Is it vegan?", a: "Yes.", topic: "product" })
 assert.strictEqual(own.length, plain.length + 1)
 assert.deepStrictEqual(customFaq({ kc_faq: JSON.stringify([{ q: "Q", a: "A" }]) }), [{ q: "Q", a: "A" }])
 assert.deepStrictEqual(customFaq({ kc_faq: "not json" }), [])

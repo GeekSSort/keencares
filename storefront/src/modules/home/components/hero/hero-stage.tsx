@@ -10,7 +10,7 @@ import BundleTile from "./bundle-tile"
 import DealTile from "./deal-tile"
 import SupportTile from "./support-tile"
 import TrustStrip from "./trust-strip"
-import type { BundleTileData, CatSlide, DealTileData, HeroProduct } from "./types"
+import type { BundleTileData, CatSlide, CustomSlide, DealTileData, HeroPicture, HeroProduct } from "./types"
 
 const DURATION = 6500
 
@@ -20,6 +20,8 @@ const SPOTS = [
   { cls: "left-[14%] bottom-[18%] w-[26%] rotate-[-4deg]", depth: 18 },
   { cls: "right-[14%] bottom-[18%] w-[26%] rotate-[4deg]", depth: 12 },
 ]
+// the owner's own slides take these pale colours in turn (cream, pink, blue, lavender, mint, sage)
+const SLIDE_TINTS = ["#FFF1D6", "#FDE2EB", "#DCEFF8", "#EAE6FF", "#DDF3E4", "#E3F4E8"]
 // the first slide is the brand's own: pale green, the same tint the supplements category uses
 const BRAND_THEME = themeFor("supplements")
 
@@ -37,7 +39,7 @@ type Slide = {
 /* ------------------------------------------------------------------ */
 
 /** The home hero on wide screens: a carousel panel, then today's deal and the help card (and a bundle when there is one). */
-export default function HeroStage({ featured, cats, deal, bundle }: { featured: HeroProduct[]; cats: CatSlide[]; deal: DealTileData | null; bundle: BundleTileData | null }) {
+export default function HeroStage({ featured, featuredPicture = null, customSlides = [], cats, deal, bundle }: { featured: HeroProduct[]; featuredPicture?: HeroPicture | null; customSlides?: CustomSlide[]; cats: CatSlide[]; deal: DealTileData | null; bundle: BundleTileData | null }) {
   const tr = useT()
   const [i, setI] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -72,17 +74,30 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
   // the slide's picture: its products standing on one big pale circle
   // `lead` is the first slide: its middle product is the picture the page paints first (the LCP candidate), so it loads with high priority
   // and eagerly (never lazy together with high). The other slides only mount when shown, so they keep the default priority.
+  // A slide with an uploaded picture shows that finished picture (products on their own circle, as keencares.com does) and nothing of ours
+  // behind it. `contain` + `object-bottom` keeps the whole picture in the 520 x 504 area, as the live site does.
+  const picture = ({ src, optimise }: HeroPicture, lead = false) => (
+    <div className="relative mx-auto h-full w-full max-w-full group-data-[moved=true]/hero:motion-safe:animate-kc-pop" style={par(8)}>
+      {optimise ? (
+        <Image src={src} alt="" fill sizes="520px" {...(lead ? { fetchPriority: "high" as const, loading: "eager" as const } : {})} className="object-contain object-bottom" />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element -- an address /_next/image may not resize (the owner pasted it from elsewhere)
+        <img src={src} alt="" className="absolute inset-0 h-full w-full object-contain object-bottom" />
+      )}
+    </div>
+  )
   const showcase = (products: HeroProduct[], lead = false) => (
     // sized by the height the hero has left (so hero + cards fit one screen), never wider than its column
-    <div className="relative mx-auto aspect-square max-h-[560px] max-w-full small:h-full">
-      {/* --circle is the slide's tint lightened (set on the panel). Each photo sits on a patch of the same colour and is multiplied
-          into it, so the white of the product photos disappears and the circle looks like one clean surface. */}
+    <div className="relative isolate mx-auto aspect-square max-h-[560px] max-w-full bg-[var(--tint)] small:h-full">
+      {/* --tint is the panel's colour and --circle the lightened circle (both set on the panel). This box is its own stacking context
+          painted in the panel colour, and every product (the link, so its transform and pop animation stay inside the blend) is multiplied
+          into what is behind it: panel and circle together. The white of a photo then vanishes everywhere, inside and outside the circle. */}
       <span aria-hidden className="absolute inset-[3%] rounded-full bg-[var(--circle)]" style={par(-10)} />
       {products.slice(0, 3).map((p, n) => (
-        <LocalizedClientLink key={p.handle} href={`/products/${p.handle}`} aria-label={`${p.title}${p.price ? `, ${p.price}` : ""}`} className={`group absolute ${SPOTS[n].cls}`} style={par(SPOTS[n].depth)}>
+        <LocalizedClientLink key={p.handle} href={`/products/${p.handle}`} aria-label={`${p.title}${p.price ? `, ${p.price}` : ""}`} className={`group absolute mix-blend-multiply ${SPOTS[n].cls}`} style={par(SPOTS[n].depth)}>
           <span className="block group-data-[moved=true]/hero:motion-safe:animate-kc-pop" style={{ animationDelay: `${0.12 + n * 0.12}s` }}>
-            <span className="relative block aspect-[3/4] rounded-[28px] !bg-[var(--circle)] transition-transform duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-2 group-hover:scale-105">
-              <Image src={p.thumbnail} alt="" fill sizes="240px" {...(lead && n === 0 ? { fetchPriority: "high" as const, loading: "eager" as const } : {})} className="object-contain mix-blend-multiply brightness-[1.05]" />
+            <span className="relative block aspect-[3/4] transition-transform duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-2 group-hover:scale-105">
+              <Image src={p.thumbnail} alt="" fill sizes="240px" {...(lead && n === 0 ? { fetchPriority: "high" as const, loading: "eager" as const } : {})} className="object-contain brightness-[1.05]" />
             </span>
             <span aria-hidden className="mx-auto mt-1 block h-3 w-3/4 rounded-full bg-blk-deep/15 blur-md" />
           </span>
@@ -100,8 +115,21 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
     lines: tr(["Right product,", "right care"], ["সঠিক পণ্য,", "সঠিক যত্ন"]),
     sub: tr("Original supplements, health care and beauty from the USA, UK and Korea.", "আমেরিকা, ইংল্যান্ড ও কোরিয়ার অরিজিনাল সাপ্লিমেন্ট, হেলথকেয়ার ও বিউটি পণ্য।"),
     actions: <CtaButton size="lg" href="#best-sellers">{tr("Shop best sellers", "বেস্ট সেলার কিনুন")}</CtaButton>,
-    visual: showcase(featured, true),
+    visual: featuredPicture ? picture(featuredPicture, true) : showcase(featured, true),
   })
+
+  // the owner's own slides (Admin > Banners > "Slide in the big slider") come right after the brand slide
+  for (const [n, c] of customSlides.entries()) {
+    slides.push({
+      key: `slide-${c.id}`,
+      label: c.title,
+      tint: SLIDE_TINTS[n % SLIDE_TINTS.length],
+      lines: [c.title],
+      sub: "",
+      actions: c.link ? <CtaButton size="lg" href={c.link}>{c.button || tr("Shop now", "এখনই কিনুন")}</CtaButton> : null,
+      visual: picture(c.picture),
+    })
+  }
 
   for (const c of cats) {
     const parts = c.name.split(" & ")
@@ -112,7 +140,7 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
       lines: parts.length > 1 ? [parts[0] + " &", parts[1]] : [c.name],
       sub: c.description || "",
       actions: <CtaButton size="lg" href={`/categories/${c.handle}`}>{tr(`Shop ${c.name}`, `${c.name} কিনুন`)}</CtaButton>,
-      visual: showcase(c.products),
+      visual: c.picture ? picture(c.picture) : showcase(c.products),
     })
   }
 
@@ -163,7 +191,7 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
             if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1)
           }}
           className="group/hero kc-light relative isolate flex flex-col overflow-hidden rounded-[36px] text-blk-deep outline-none transition-colors duration-700 ease-out focus-visible:ring-4 focus-visible:ring-blk-green small:h-[512px]"
-          style={{ background: slide.tint, ["--circle" as string]: `color-mix(in srgb, ${slide.tint} 40%, white)` }}
+          style={{ background: slide.tint, ["--tint" as string]: slide.tint, ["--circle" as string]: `color-mix(in srgb, ${slide.tint} 40%, white)` }}
         >
           <div className="grid flex-1 grid-cols-1 items-center gap-6 px-8 pt-8 small:min-h-0 small:grid-cols-[minmax(0,1fr)_520px] small:px-16 small:pt-0">
             {/* the slide is announced when the visitor changes it, never while it changes by itself every few seconds */}

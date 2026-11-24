@@ -44,7 +44,7 @@ export default function PhotoStrip({ photos, busy, onAdd, onChange, max = 6 }: {
         )}
       </div>
       <input ref={input} type="file" accept="image/*" multiple className="sr-only" aria-label={t("Product photos", "পণ্যের ছবি")} onChange={(e) => { onAdd(Array.from(e.target.files ?? []).slice(0, room)); e.target.value = "" }} />
-      <Text size="xsmall" className="text-ui-fg-muted"><T en="Pick several at once. The first one is the main photo on the shop." bn="একসঙ্গে কয়েকটি বেছে নিন। প্রথমটি দোকানের মূল ছবি।" /></Text>
+      <Text size="xsmall" className="text-ui-fg-muted"><T en="Pick several at once. The first one is the main photo on the shop. Each photo is fitted to a 1200 × 1200 square for you." bn="একসঙ্গে কয়েকটি বেছে নিন। প্রথমটি দোকানের মূল ছবি। প্রতিটি ছবি নিজে থেকেই 1200 × 1200 বর্গে বসে যায়।" /></Text>
     </div>
   )
 }

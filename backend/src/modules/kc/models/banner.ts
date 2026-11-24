@@ -15,6 +15,8 @@ const Banner = model.define("kc_banner", {
   active: model.boolean().default(true),
   starts_at: model.dateTime().nullable(),
   ends_at: model.dateTime().nullable(),
+  // the label on a big-slider slide's button (placement "slide"); empty = the shop's own "Shop now". Other placements ignore it
+  button_label: model.text().nullable(),
   // lower shows first
   rank: model.number().default(0),
 })

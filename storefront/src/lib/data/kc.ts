@@ -2,6 +2,7 @@
 
 import { getT } from "@lib/i18n/server"
 import { friendlyError } from "@lib/util/friendly-error"
+import type { Pair } from "@lib/util/page-text"
 import { sdk } from "@lib/config"
 
 export type ConfirmView = {
@@ -124,21 +125,45 @@ export async function reportClientError(input: { path: string; message?: string;
   }
 }
 
-export type DisplaySettings = { discount_pill: boolean }
+/** The owner's wording for the shared blocks of the product page (admin: Settings > Store > Product page). An empty text means the standard wording built into each block. */
+export type ProductPageSettings = {
+  strip: { on: boolean; lines: Pair[] }
+  compare: { on: boolean; title: Pair; rows: { q: Pair; us: Pair; them: Pair }[] }
+  help: { on: boolean; title: Pair; text: Pair }
+  packs: { on: boolean; options: number[] }
+}
+const NONE: Pair = { en: "", bn: "" }
+// not exported: a "use server" file may export only async functions
+const STANDARD_PRODUCT_PAGE: ProductPageSettings = {
+  strip: { on: true, lines: [NONE, NONE, NONE] },
+  compare: { on: true, title: NONE, rows: [] },
+  help: { on: true, title: NONE, text: NONE },
+  packs: { on: true, options: [1, 2, 3] },
+}
+
+/** Cached for a minute, so a change in the admin shows within that time; if the shop cannot be reached every block shows its standard wording. */
+export async function getProductPage(): Promise<ProductPageSettings> {
+  return sdk.client
+    .fetch<{ product_page?: ProductPageSettings }>("/store/kc/product-page", { next: { revalidate: 60, tags: ["product-page"] }, cache: "force-cache" })
+    .then((r) => r.product_page ?? STANDARD_PRODUCT_PAGE)
+    .catch(() => STANDARD_PRODUCT_PAGE)
+}
+
+export type DisplaySettings = { discount_pill: boolean; hero_image: string }
 
 /**
- * What the shop window shows, set in the admin (Settings > Store > Display). Today that is one switch: the round "% off" sticker over a
- * product's picture. It is OFF unless the owner turns it on; if the shop cannot be reached it stays off. Cached for a minute, so a change
+ * What the shop window shows, set in the admin (Settings > Store > Display): the round "% off" sticker over a product's picture (OFF unless
+ * the owner turns it on) and the picture of the home banner's first slide ("" = none). If the shop cannot be reached both stay off / empty. Cached for a minute, so a change
  * in the admin shows within that time. The prices themselves (the new price and the crossed-out old one) never depend on it.
  */
 export async function getDisplay(): Promise<DisplaySettings> {
   return sdk.client
-    .fetch<{ display?: { discount_pill?: boolean } }>("/store/kc/display", { next: { revalidate: 60, tags: ["display"] }, cache: "force-cache" })
-    .then((r) => ({ discount_pill: r.display?.discount_pill === true }))
-    .catch(() => ({ discount_pill: false }))
+    .fetch<{ display?: { discount_pill?: boolean; hero_image?: string } }>("/store/kc/display", { next: { revalidate: 60, tags: ["display"] }, cache: "force-cache" })
+    .then((r) => ({ discount_pill: r.display?.discount_pill === true, hero_image: typeof r.display?.hero_image === "string" ? r.display.hero_image : "" }))
+    .catch(() => ({ discount_pill: false, hero_image: "" }))
 }
 
-export type PromoBanner = { id: string; title: string; image: string; image_mobile: string | null; link: string | null; placement: string } // placement: a home page slot such as "after_hero" (see the admin Banners page for the list)
+export type PromoBanner = { id: string; title: string; image: string; image_mobile: string | null; link: string | null; placement: string; /** the words on a big-slider slide's button (placement "slide") */ button_label?: string | null } // placement: a home page slot such as "after_hero" (see the admin Banners page for the list)
 
 /** Banners that are live right now. Cached for a minute, so a scheduled banner appears or comes down within that time. */
 export async function getBanners() {

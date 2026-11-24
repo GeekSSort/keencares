@@ -8,14 +8,21 @@ import { getT } from "@lib/i18n/server"
 import React, { Suspense } from "react"
 
 import { getBoughtTogether, getReviews } from "@lib/data/pdp"
-import { getDisplay } from "@lib/data/kc"
+import { benefitLines } from "@lib/util/benefit"
+import { getDisplay, getProductPage } from "@lib/data/kc"
 import { themeFor } from "@lib/util/category-theme"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { HttpTypes } from "@medusajs/types"
 import Breadcrumbs from "@modules/common/components/breadcrumbs"
 import ProductActions from "@modules/products/components/product-actions"
 import BoughtTogetherServer from "@modules/products/components/pdp/bought-together-server"
+import BuyAccordion from "@modules/products/components/pdp/buy-accordion"
 import DeliveryBox from "@modules/products/components/pdp/delivery-box"
+import HelpBlock from "@modules/products/components/pdp/help-block"
+import PromiseStrip from "@modules/products/components/pdp/promise-strip"
+import PayChips from "@modules/products/components/pdp/pay-chips"
+import WhyChoose from "@modules/products/components/pdp/why-choose"
+import WhyKeenCares from "@modules/products/components/pdp/why-keencares"
 import MediaGallery from "@modules/products/components/pdp/media-gallery"
 import ProductDetails from "@modules/products/components/pdp/product-details"
 import ProductFaq, { faqFor } from "@modules/products/components/pdp/product-faq"
@@ -51,9 +58,11 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
   const category = product.categories?.[0]
   const theme = themeFor(category?.handle)
   const videos = productVideos(product.metadata)
-  const [reviews, together, display] = await Promise.all([getReviews(product.id, { limit: 5 }), getBoughtTogether(product.id), getDisplay()])
+  const [reviews, together, display, pageSettings] = await Promise.all([getReviews(product.id, { limit: 5 }), getBoughtTogether(product.id), getDisplay(), getProductPage()])
   const { cheapestPrice } = getProductPrice({ product })
   const faq = await faqFor(product)
+  const providers = await listCartPaymentMethods(region.id)
+  const highlights = benefitLines(product.metadata?.kc_highlights)
   const mrp = Number(product.metadata?.kc_mrp) || 0
   const pct =
     cheapestPrice?.price_type === "sale"
@@ -107,13 +116,15 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
 
   const sections = [
     { id: "details", label: t("Details", "বিস্তারিত") },
+    ...(pageSettings.compare.on ? [{ id: "why-us", label: t("Why KeenCares", "কেন কিনকেয়ার্স") }] : []),
+    { id: "reviews", label: t("Reviews", "রিভিউ"), count: reviews.summary.count },
     ...(faq.length ? [{ id: "faq", label: t("Questions", "প্রশ্ন"), count: faq.length }] : []),
     ...(videos.length ? [{ id: "videos", label: t("Videos", "ভিডিও"), count: videos.length }] : []),
-    { id: "reviews", label: t("Reviews", "রিভিউ"), count: reviews.summary.count },
   ]
 
   return (
     <>
+      <PromiseStrip />
       <Track name="ViewContent" ids={[product.id]} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
       {faq.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(faqLd) }} />}
@@ -153,9 +164,11 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
             sold={together.sold}
           />
           <Suspense fallback={<ProductActions disabled={true} product={product} region={region} />}>
-            <ProductActionsWrapper id={product.id} region={region} />
+            <ProductActionsWrapper id={product.id} region={region} packs={pageSettings.packs} />
           </Suspense>
-          <DeliveryBox price={cheapestPrice?.calculated_price_number} online={onlinePaymentsLabel(await listCartPaymentMethods(region.id), t)} />
+          <PayChips providers={providers} />
+          <DeliveryBox price={cheapestPrice?.calculated_price_number} online={onlinePaymentsLabel(providers, t)} />
+          <BuyAccordion product={product} />
         </div>
       </div>
 
@@ -164,7 +177,29 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
           <SectionNav sections={sections} />
 
           <section id="details" className="scroll-mt-[calc(var(--kc-head)+16px)] pt-6 small:scroll-mt-[220px] small:pt-14">
+            {/* benefits first, then the facts: the reasons come before the ingredients and the warnings */}
+            {highlights.length >= 2 && (
+              <div className="mb-10 hidden small:block">
+                <WhyChoose highlights={highlights} />
+              </div>
+            )}
             <ProductDetails product={product} />
+          </section>
+
+          {pageSettings.compare.on && (
+            <section id="why-us" className="scroll-mt-[calc(var(--kc-head)+16px)] pt-8 small:scroll-mt-[220px] small:pt-14">
+              <WhyKeenCares />
+            </section>
+          )}
+
+          <section id="reviews" className="scroll-mt-[calc(var(--kc-head)+16px)] pt-8 small:scroll-mt-[220px] small:pt-14">
+            <div className="small:hidden">
+              <MobileReviews productId={product.id} productTitle={product.title} initial={reviews} />
+            </div>
+            <div className="hidden small:block">
+              <h2 className="kc-shout mb-6 text-[56px] leading-none">{t("Reviews", "রিভিউ")}</h2>
+              <Reviews productId={product.id} productTitle={product.title} initial={reviews} />
+            </div>
           </section>
 
           {faq.length > 0 && (
@@ -193,20 +228,13 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
             </section>
           )}
 
-          <section id="reviews" className="scroll-mt-[calc(var(--kc-head)+16px)] pt-8 small:scroll-mt-[220px] small:pt-14">
-            <div className="small:hidden">
-              <MobileReviews productId={product.id} productTitle={product.title} initial={reviews} />
-            </div>
-            <div className="hidden small:block">
-              <h2 className="kc-shout mb-6 text-[56px] leading-none">{t("Reviews", "রিভিউ")}</h2>
-              <Reviews productId={product.id} productTitle={product.title} initial={reviews} />
-            </div>
-          </section>
         </div>
 
         <Suspense fallback={<div className="content-container py-16"><SkeletonRelatedProducts /></div>}>
           <ProductRails product={product} countryCode={countryCode} />
         </Suspense>
+
+        <HelpBlock />
 
         <RecentlyViewed
           current={{ id: product.id, handle: product.handle!, title: product.title, thumbnail: product.thumbnail, price: cheapestPrice?.calculated_price }}
