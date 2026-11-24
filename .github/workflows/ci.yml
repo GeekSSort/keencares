@@ -1,35 +1,55 @@
 name: CI
+# Checks run on pull requests and on pushes to main, never again after a merge into staging: the same code was already checked on its
+# pull request, and a second run only spent minutes (the Free plan has about 2,000 a month for the whole organization). Changes that
+# touch only docs or the apps outside the shop skip it. ci-local.sh runs the same steps on a laptop.
 on:
-  push: { branches: [main, staging] }
   pull_request:
+    paths-ignore: ["docs/**", "**.md", "desktop/**", "mobile/**", "app/**"]
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**.md", "desktop/**", "mobile/**", "app/**"]
   workflow_dispatch:
 concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+permissions:
+  contents: read
 
 jobs:
   # the steps live in ci-local.sh so GitHub and a laptop run exactly the same checks
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - uses: actions/cache@v4
+        with:
+          path: backend/.yarn/cache
+          key: yarn-backend-${{ hashFiles('backend/yarn.lock') }}
+          restore-keys: yarn-backend-
       - run: bash ci-local.sh backend
+      # the deploy scripts and the compose file: a typo there would only show up on the server, halfway through a deploy. A few seconds,
+      # so it shares this job (every job is billed in whole minutes)
+      - run: bash ci-local.sh deploy-files
 
   storefront:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      # ponytail: no `next build` here, it needs a live backend; deploy.sh builds it on the VPS
+      - uses: actions/cache@v4
+        with:
+          path: |
+            storefront/.yarn/cache
+            storefront/.next/cache
+          key: yarn-storefront-${{ hashFiles('storefront/yarn.lock') }}-${{ github.sha }}
+          restore-keys: |
+            yarn-storefront-${{ hashFiles('storefront/yarn.lock') }}-
+            yarn-storefront-
+      # type check, lint, the check scripts and a production build; no backend is needed
       - run: bash ci-local.sh storefront
-
-  deploy-files:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      # a typo here would only show up on the server, halfway through a deploy
-      - run: bash ci-local.sh deploy-files
 
   # The till's money flows on a real stack with mock gateways (see money() in ci-local.sh). It runs on every push, but
   # ponytail: continue-on-error keeps it from blocking the deploy until it has run green once here. Then delete that

@@ -15,7 +15,17 @@ job() { # job <name> <function>
   if ( set -e; "$2" ); then echo "--- $1: PASS"; else echo "--- $1: FAIL"; failed+=("$1"); fi
 }
 
+# On a pull request, a part the change does not touch is skipped (a storefront-only change needs no backend tests, and the other way round),
+# so minutes are not spent re-checking what did not move. Anywhere else (a laptop, a push to main, a manual run) everything runs.
+# GITHUB_BASE_REF is set by GitHub only on pull requests.
+touched() { # touched <top-level dir>
+  [ -z "${GITHUB_BASE_REF:-}" ] && return 0
+  git fetch --quiet --depth=1 origin "$GITHUB_BASE_REF" 2>/dev/null || return 0
+  git diff --name-only FETCH_HEAD HEAD | grep -qE "^($1)/|^ci-local\.sh$|^\.github/"
+}
+
 backend() {
+  touched backend || { echo "nothing under backend/ changed: skipped"; return 0; }
   cd backend
   $Y install --immutable
   # src/admin is vite-built ESM: TS1479/TS1470 there are expected (see CLAUDE.md)
@@ -25,10 +35,16 @@ backend() {
 }
 
 storefront() {
+  touched storefront || { echo "nothing under storefront/ changed: skipped"; return 0; }
   cd storefront
   $Y install --immutable
   npx tsc --noEmit
   npx eslint src --quiet
+  # the pure helpers' own checks (filters, addresses, JSON-LD, SEO, the shelf rule...): a few seconds, and they used to run only by hand
+  for f in $(git ls-files 'src/**/*.check.mts'); do node --experimental-strip-types --no-warnings "$f" > /tmp/kc-check.log 2>&1 || { echo "FAIL $f"; cat /tmp/kc-check.log; exit 1; }; done
+  # a production build catches what tsc cannot (a bad import in a route, a server/client mix-up). It needs no running backend: the shop's
+  # pages are all rendered on request. The two values are placeholders so the build can start.
+  MEDUSA_BACKEND_URL=http://127.0.0.1:1 NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=pk_ci NEXT_TELEMETRY_DISABLED=1 npx next build
 }
 
 # The shop's money flows end to end on a throwaway stack: the till, returns, credit, write-offs, the books and the
