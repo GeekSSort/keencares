@@ -43,9 +43,27 @@ sdk.client.fetch = async <T>(
     ...localeHeader,
     ...headers,
   }
+  const method = (init?.method ?? "GET").toUpperCase()
+  const read = method === "GET"
   init = {
     ...init,
     headers: newHeaders,
+    // A backend that hangs must not hang the page (or a tap on Add) with it. Reads give up after 12 s; writes get longer because
+    // completing an order is slow work, and they are never repeated (a second try could place a second order).
+    signal: init?.signal ?? AbortSignal.timeout(read ? 12_000 : 45_000),
   }
-  return originalFetch(input, init)
+  if (!read) return originalFetch(input, init)
+
+  // One more try for a read when the connection failed or the server answered 502/503/504 (a restart in progress). Not for 4xx or 500.
+  try {
+    return await originalFetch(input, init)
+  } catch (e: any) {
+    const status = e?.status as number | undefined
+    // no status = the request never got an answer: retry a dropped connection, but not a timeout (that would double the wait)
+    const timedOut = e?.name === "TimeoutError" || e?.name === "AbortError"
+    const transient = status === undefined ? !timedOut : [502, 503, 504].includes(status)
+    if (!transient) throw e
+    await new Promise((r) => setTimeout(r, 400))
+    return originalFetch(input, { ...init, signal: AbortSignal.timeout(12_000) })
+  }
 }

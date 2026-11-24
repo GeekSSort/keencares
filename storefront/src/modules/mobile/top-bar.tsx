@@ -9,6 +9,7 @@ import { useT } from "@lib/i18n/client"
 import { useParams, usePathname, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { publicPath, relPath } from "@lib/util/country-path"
+import { useBagCount } from "@lib/util/bag-store"
 
 /** Tab roots: no back button there. */
 const ROOTS = ["", "/categories", "/store", "/cart", "/account"]
@@ -156,7 +157,8 @@ function HomeBar() {
   )
 }
 
-function ProductBar({ bagCount }: { bagCount: number }) {
+function ProductBar({ bagCount: serverCount }: { bagCount: number }) {
+  const bagCount = useBagCount(serverCount)
   const goBack = useBack()
   const t = useT()
   const [solid, setSolid] = useState(false)

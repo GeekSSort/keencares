@@ -32,6 +32,7 @@ import { notFound } from "next/navigation"
 
 import ProductActionsWrapper from "./product-actions-wrapper"
 import { publicPath } from "@lib/util/country-path"
+import { jsonLd } from "@lib/util/json-ld"
 
 type ProductTemplateProps = {
   product: HttpTypes.StoreProduct
@@ -113,8 +114,8 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
   return (
     <>
       <Track name="ViewContent" ids={[product.id]} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
-      {faq.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
+      {faq.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(faqLd) }} />}
       {/* phones: the app top bar floats over the photo — no breadcrumbs */}
       <div className="content-container hidden pt-5 small:block">
         <Breadcrumbs

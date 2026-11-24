@@ -1,8 +1,7 @@
 import { allowIndexing, getBaseURL } from "@lib/util/env"
 import { Metadata, Viewport } from "next"
 import Analytics from "@modules/layout/components/analytics"
-import WebMcp from "@modules/layout/components/webmcp"
-import Pwa from "@modules/layout/components/app-shell/pwa"
+import { LazyPwa, LazyWebMcp } from "@modules/layout/components/lazy"
 import { THEME_SCRIPT } from "@modules/layout/components/theme/theme-script"
 import { LangProvider } from "@lib/i18n/client"
 import { getLang, getT } from "@lib/i18n/server"
@@ -56,15 +55,19 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
     // suppressHydrationWarning: THEME_SCRIPT may add class="dark" before React hydrates
     <html lang={lang} data-mode="light" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
+        {/* the headline font is on every page above the fold: ask for it now instead of when the CSS has been read (these two files have fixed
+            addresses; the body font's files are hashed by the build, so they cannot be named here). The Bangla part is 200 KB, so only Bangla pages ask. */}
+        <link rel="preload" href="/fonts/anek-bangla-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        {lang === "bn" && <link rel="preload" href="/fonts/anek-bangla-bengali.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="font-sans text-blk-ink bg-blk-page antialiased" suppressHydrationWarning>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-full focus:bg-blk-ink focus:px-5 focus:py-3 focus:font-bold focus:text-white">{t("Skip to content", "মূল অংশে যান")}</a>
         <LangProvider lang={lang}>
           <main id="main" tabIndex={-1} className="relative outline-none">{props.children}</main>
-          <Pwa />
+          <LazyPwa />
           <Analytics />
-          <WebMcp />
+          <LazyWebMcp />
         </LangProvider>
       </body>
     </html>

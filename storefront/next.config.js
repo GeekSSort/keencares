@@ -17,6 +17,28 @@ const MEDUSA_IMAGE_HOST = process.env.MEDUSA_IMAGE_HOSTNAME
 // "http" only when the API is served from an IP and port with no certificate
 const MEDUSA_IMAGE_PROTOCOL = process.env.MEDUSA_IMAGE_PROTOCOL || "https"
 
+// Content-Security-Policy in REPORT-ONLY mode: the browser lists what it would have blocked in its console and blocks nothing, so a
+// wrong guess cannot break the shop. Watch the console on the live site for a while, then rename the header to
+// Content-Security-Policy (and tighten script-src, which still needs 'unsafe-inline' for the theme script and Next's own inline
+// scripts, with nonces). Third parties: Google Tag Manager / Analytics, the Meta Pixel, YouTube (privacy mode) and the API host.
+const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL ? new URL(process.env.NEXT_PUBLIC_API_URL).origin : ""
+const CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'self'",
+  "form-action 'self' https://*.sslcommerz.com https://*.bka.sh",
+  `script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "font-src 'self' data:",
+  `connect-src 'self' ${API_ORIGIN} https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://www.facebook.com https://connect.facebook.net`.replace(/\s+/g, " ").trim(),
+  "frame-src https://www.youtube-nocookie.com https://www.google.com https://www.facebook.com",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+].join("; ")
+
 const nextConfig = {
   // Let devices using the configured shop address load development scripts.
   allowedDevOrigins: process.env.NEXT_PUBLIC_BASE_URL
@@ -44,6 +66,7 @@ const nextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+          { key: "Content-Security-Policy-Report-Only", value: CSP_REPORT_ONLY },
         ],
       },
     ]
@@ -64,6 +87,9 @@ const nextConfig = {
   images: {
     // Next 16 only allows quality 75 by default; the starter's thumbnails use 50
     qualities: [50, 75],
+    // AVIF first, WebP for browsers without it: about a fifth smaller than WebP. The server has 6 vCPUs / 11 GB (checked with nproc), which is
+    // plenty for the slower encoding; each size is made once and kept for a month (and cached again at Cloudflare). To go back, delete this line.
+    formats: ["image/avif", "image/webp"],
     // product photos have a new file name whenever they change, so a resized copy can be kept for a month
     minimumCacheTTL: 60 * 60 * 24 * 30,
     // Next 16 blocks optimising images from private IPs. Allow it in local

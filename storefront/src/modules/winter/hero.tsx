@@ -137,9 +137,11 @@ export default async function WinterHero({ countryCode, sale }: { countryCode: s
             <Glyph size={Math.round(s * 1.33)} />
           </span>
         ))}
+        {/* high priority but not `priority`: the phone picture above is the one that is preloaded, so a phone no longer also preloads this big one
+            (a lazy picture inside a hidden block is not fetched at all) */}
         {/* the products, faded into the sky on their left edge (Figma "Seamless winter artwork blend") */}
         <span aria-hidden className="absolute inset-y-0 right-0 w-[37.3%] [mask-image:linear-gradient(to_right,transparent,black_26%)]">
-          <Image src={HERO_IMAGE} alt="" fill sizes="(max-width: 1440px) 38vw, 540px" priority className="object-cover object-center" />
+          <Image src={HERO_IMAGE} alt="" fill sizes="(max-width: 1440px) 38vw, 540px" fetchPriority="high" className="object-cover object-center" />
         </span>
         <div className="content-container relative flex min-h-[264px] flex-col justify-center py-6">
           <Breadcrumbs countryCode={countryCode} items={crumbs} schema={false} className={`!text-[14px] ${crumbLook}`} />

@@ -32,8 +32,9 @@ export default function BundleCard({ bundle, currency = "bdt", compact = false }
 
   const add = async () => {
     setState("adding")
-    ref.current?.querySelectorAll<HTMLImageElement>("[data-bundle-img] img").forEach((img, i) => setTimeout(() => flyToCart(img), i * 110))
     const r = await addBundleToCart(bundle.id, countryCode)
+    // the photos fly only when the bundle really went into the bag
+    if (r.ok) ref.current?.querySelectorAll<HTMLImageElement>("[data-bundle-img] img").forEach((img, i) => setTimeout(() => flyToCart(img), i * 110))
     setState(r.ok ? "done" : "error")
     setMsg(r.error || "")
     if (r.ok) setTimeout(() => setState("idle"), 2400)

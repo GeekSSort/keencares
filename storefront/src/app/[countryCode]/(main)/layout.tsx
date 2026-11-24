@@ -6,11 +6,10 @@ import { retrieveCustomer } from "@lib/data/customer"
 import { getPopups } from "@lib/data/kc"
 import { itemCount } from "@lib/util/cart-groups"
 import { getBaseURL } from "@lib/util/env"
-import PullToRefresh from "@modules/layout/components/app-shell/pull-to-refresh"
+import { LazyPromoPopup, LazyPullToRefresh } from "@modules/layout/components/lazy"
 import TabBar from "@modules/layout/components/app-shell/tab-bar"
 import Attribution from "@modules/layout/components/attribution"
 import FormValidity from "@modules/common/components/form-validity"
-import PromoPopup from "@modules/layout/components/promo-popup"
 import MobileTopBar from "@modules/mobile/top-bar"
 import CartMismatchBanner from "@modules/layout/components/cart-mismatch-banner"
 import Footer from "@modules/layout/templates/footer"
@@ -38,7 +37,7 @@ async function MismatchNotice() {
 }
 
 async function Popups() {
-  return <PromoPopup popups={await getPopups()} />
+  return <LazyPromoPopup popups={await getPopups()} />
 }
 
 export default function PageLayout(props: { children: React.ReactNode }) {
@@ -65,7 +64,7 @@ export default function PageLayout(props: { children: React.ReactNode }) {
       <Suspense fallback={<TabBar bagCount={0} />}>
         <TabBarWithBag />
       </Suspense>
-      <PullToRefresh />
+      <LazyPullToRefresh />
       <Suspense fallback={null}>
         <Popups />
       </Suspense>

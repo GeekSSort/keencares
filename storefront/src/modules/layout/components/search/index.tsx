@@ -31,6 +31,8 @@ export function SearchBox({ autoFocus = false, onDone }: { autoFocus?: boolean; 
   const [pending, startTransition] = useTransition()
   const [ph, setPh] = useState(0)
   const reqId = useRef(0)
+  // an IME (Bangla phonetic, Chinese...) is still composing a word: searching each half-typed letter would waste calls and flicker
+  const composing = useRef(false)
 
   // Rotating example searches in the placeholder
   useEffect(() => {
@@ -41,6 +43,7 @@ export function SearchBox({ autoFocus = false, onDone }: { autoFocus?: boolean; 
   const onChange = (value: string) => {
     setQ(value)
     setActive(-1)
+    if (composing.current) return
     const id = ++reqId.current
     if (value.trim().length < 2) {
       setHits([])
@@ -98,6 +101,8 @@ export function SearchBox({ autoFocus = false, onDone }: { autoFocus?: boolean; 
           value={q}
           autoFocus={autoFocus}
           onChange={(e) => onChange(e.target.value)}
+          onCompositionStart={() => (composing.current = true)}
+          onCompositionEnd={(e) => { composing.current = false; onChange(e.currentTarget.value) }}
           onFocus={() => hits.length && setOpen(true)}
           onKeyDown={onKeyDown}
           placeholder={t(`Search ${EXAMPLES[ph]}`, `${EXAMPLES[ph]} খুঁজুন`)}
@@ -210,8 +215,10 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
     }, delay)
   }
 
+  const composing = useRef(false) // see SearchBox: no search while an IME is mid-word
   const onChange = (value: string) => {
     setQ(value)
+    if (composing.current) return
     run(value)
   }
 
@@ -255,7 +262,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
     <div
       className="kc-search-screen fixed inset-0 z-[85] flex flex-col bg-white pb-[calc(var(--kc-tab)+env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] motion-safe:animate-[kc-sheet_.25s_cubic-bezier(0.16,1,0.3,1)]"
       role="dialog"
-      aria-modal="true"
+      // not aria-modal: the bottom tab bar stays usable above this screen on purpose, and aria-modal tells a screen reader everything else is gone
       aria-label={t("Search", "খুঁজুন")}
     >
       <form role="search" onSubmit={submit} className="flex shrink-0 items-center gap-2 border-b border-blk-ink/10 py-2 pl-4 pr-2">
@@ -272,6 +279,8 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
             autoCorrect="off"
             spellCheck={false}
             onChange={(e) => onChange(e.target.value)}
+            onCompositionStart={() => (composing.current = true)}
+            onCompositionEnd={(e) => { composing.current = false; onChange(e.currentTarget.value) }}
             placeholder={t("Search products, brands", "পণ্য বা ব্র্যান্ড খুঁজুন")}
             className="h-full w-full min-w-0 bg-transparent text-[16px] text-blk-ink outline-none placeholder:text-blk-ink/70 focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
             data-testid="search-screen-input"

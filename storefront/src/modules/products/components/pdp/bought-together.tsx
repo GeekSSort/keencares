@@ -2,6 +2,7 @@
 
 import { addToCart } from "@lib/data/cart"
 import { must } from "@lib/util/must"
+import { trackBag } from "@lib/util/bag-store"
 import { useT } from "@lib/i18n/client"
 import { flyToCart } from "@lib/util/fly-to-cart"
 import { getProductPrice } from "@lib/util/get-product-price"
@@ -39,7 +40,7 @@ export default function BoughtTogether({
   const { countryCode } = useParams() as { countryCode: string }
   const lines = useMemo(() => [product, ...others].map(lineFor).filter((l): l is Line => !!l).slice(0, 3), [product, others])
   const [picked, setPicked] = useState<Record<string, boolean>>(() => Object.fromEntries(lines.map((l) => [l.variantId, true])))
-  const [state, setState] = useState<"idle" | "adding" | "done">("idle")
+  const [state, setState] = useState<"idle" | "adding" | "done" | "error">("idle")
   const box = useRef<HTMLDivElement>(null)
   const phoneBox = useRef<HTMLDivElement>(null)
 
@@ -51,16 +52,25 @@ export default function BoughtTogether({
   const addAll = async () => {
     setState("adding")
     const root = phoneBox.current?.offsetParent ? phoneBox.current : box.current
+    try {
+      await trackBag(chosen.length, async () => {
+        for (const l of chosen) await must(addToCart({ variantId: l.variantId, quantity: 1, countryCode }))
+      })
+    } catch {
+      // some of them may already be in the bag; say it did not finish rather than showing a tick
+      setState("error")
+      setTimeout(() => setState("idle"), 3500)
+      return
+    }
     root?.querySelectorAll<HTMLImageElement>("[data-fbt-img] img").forEach((img, i) => {
       if (picked[lines[i]?.variantId]) setTimeout(() => flyToCart(img), i * 120)
     })
-    for (const l of chosen) await must(addToCart({ variantId: l.variantId, quantity: 1, countryCode }))
     setState("done")
     setTimeout(() => setState("idle"), 2200)
   }
 
   const toggle = (id: string) => setPicked((p) => ({ ...p, [id]: !p[id] }))
-  const label = state === "adding" ? t("Adding…", "যোগ হচ্ছে…") : state === "done" ? t("Added to bag", "ব্যাগে যোগ হয়েছে") : chosen.length === 1 ? t("Add to bag", "ব্যাগে যোগ করুন") : t(`Add all ${chosen.length}`, `${chosen.length}টিই নিন`)
+  const label = state === "error" ? t("Could not add. Try again", "যোগ হয়নি। আবার চেষ্টা করুন") : state === "adding" ? t("Adding…", "যোগ হচ্ছে…") : state === "done" ? t("Added to bag", "ব্যাগে যোগ হয়েছে") : chosen.length === 1 ? t("Add to bag", "ব্যাগে যোগ করুন") : t(`Add all ${chosen.length}`, `${chosen.length}টিই নিন`)
 
   return (
     <>
@@ -167,7 +177,7 @@ export default function BoughtTogether({
             disabled={state === "adding"}
             className="mt-3 inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-full border-2 border-blk-ink bg-blk-green py-3.5 text-[16px] font-black text-white transition-all hover:-translate-y-0.5 hover:bg-blk-ink disabled:opacity-60"
           >
-            {state === "adding" ? t("Adding…", "যোগ হচ্ছে…") : state === "done" ? <><Icon name="check" size={18} className="shrink-0" />{t("Added to bag", "ব্যাগে যোগ হয়েছে")}</> : chosen.length === 1 ? t("Add to bag", "ব্যাগে যোগ করুন") : t(`Add all ${chosen.length} to bag`, `${chosen.length}টিই ব্যাগে যোগ করুন`)}
+            {state === "error" ? label : state === "adding" ? t("Adding…", "যোগ হচ্ছে…") : state === "done" ? <><Icon name="check" size={18} className="shrink-0" />{t("Added to bag", "ব্যাগে যোগ হয়েছে")}</> : chosen.length === 1 ? t("Add to bag", "ব্যাগে যোগ করুন") : t(`Add all ${chosen.length} to bag`, `${chosen.length}টিই ব্যাগে যোগ করুন`)}
           </button>
         </div>
       </div>

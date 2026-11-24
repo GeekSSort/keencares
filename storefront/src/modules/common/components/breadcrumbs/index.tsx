@@ -2,6 +2,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { getBaseURL } from "@lib/util/env"
 import { getT } from "@lib/i18n/server"
 import { publicPath } from "@lib/util/country-path"
+import { jsonLd } from "@lib/util/json-ld"
 
 export type Crumb = { label: string; href?: string }
 
@@ -37,7 +38,7 @@ export default async function Breadcrumbs({ items, countryCode, className = "", 
           </li>
         ))}
       </ol>
-      {schema && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />}
+      {schema && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />}
     </nav>
   )
 }

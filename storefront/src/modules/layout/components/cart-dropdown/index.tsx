@@ -15,6 +15,7 @@ import NativeDialog from "@modules/common/components/native-dialog"
 import { useParams, usePathname, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { publicPath } from "@lib/util/country-path"
+import { useBagCount } from "@lib/util/bag-store"
 
 /** The drawer is desktop-only: on phones the Bag tab goes to /cart instead. */
 const isPhone = () => typeof window !== "undefined" && !window.matchMedia("(min-width: 1024px)").matches
@@ -27,7 +28,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
   const pathname = usePathname()
   const router = useRouter()
   const { countryCode } = useParams() as { countryCode: string }
-  const total = itemCount(cart)
+  const total = useBagCount(itemCount(cart))
   const onCheckout = pathname.includes("/checkout") || pathname.endsWith("/cart")
 
   useEffect(() => {
