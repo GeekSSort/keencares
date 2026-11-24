@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+# Tests the deploy script's backup, last-good tagging and rollback on a TOY Docker Compose stack (an nginx "backend" whose /health
+# answers only in good versions, and a Postgres), because a rollback cannot be tried on the real server. Needs Docker; takes about a minute.
+# Run:  bash deploy/tests/toy-stack.sh
+set -uo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+W=$(mktemp -d); PORT=18088
+export APP=kctoy TARGET=production SHA=abcdef1234567890
+export KC_COMPOSE_DIR="$W/stack" KC_BACKUP_DIR="$W/backups" KC_LOG="$W/deploy.log" KC_SERVICES=backend KC_KEEP_BACKUPS=3
+# like the real checks, this one waits for a container that has only just started (up to 10 s), then gives up
+export KC_CHECK_CMD="for i in \$(seq 1 10); do curl -fs -m 2 localhost:$PORT/health && exit 0; sleep 1; done; exit 1"
+fails=0
+ok()   { echo "  ok    $*"; }
+bad()  { echo "  FAIL  $*"; fails=$((fails + 1)); }
+expect() { local what="$1"; shift; if "$@"; then ok "$what"; else bad "$what"; fi; }
+expect_fail() { local what="$1"; shift; if "$@" >/dev/null 2>&1; then bad "$what"; else ok "$what"; fi; }
+
+cleanup() { ( cd "$W/stack" 2>/dev/null && docker compose -p kctoy -f docker-compose.dokploy.yml down -v >/dev/null 2>&1 ); docker rmi -f kctoy-backend:good kctoy-backend:latest >/dev/null 2>&1; rm -rf "$W"; }
+trap cleanup EXIT
+
+mkdir -p "$W/stack/backend"
+cat > "$W/stack/backend/Dockerfile" <<'DF'
+FROM nginx:alpine
+ARG VERSION
+# only the good versions have a /health page: v2 is the broken release
+RUN if [ "$VERSION" != v2 ]; then echo "ok $VERSION" > /usr/share/nginx/html/health; fi && echo "$VERSION" > /usr/share/nginx/html/version
+DF
+cat > "$W/stack/docker-compose.dokploy.yml" <<YML
+services:
+  backend:
+    build: { context: ./backend, args: { VERSION: "\${VERSION:-v1}" } }
+    ports: ["$PORT:80"]
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: medusa, POSTGRES_PASSWORD: x, POSTGRES_DB: medusa }
+YML
+up() { ( cd "$W/stack" && VERSION="$1" docker compose -p kctoy -f docker-compose.dokploy.yml up -d --build >/dev/null 2>&1 ); }
+waitfor() { for _ in $(seq 1 40); do eval "$1" >/dev/null 2>&1 && return 0; sleep 1; done; return 1; }
+version() { curl -s -m 5 "localhost:$PORT/version" | tr -d '\n'; }
+
+# the script under test: sourcing it only defines the functions
+# shellcheck disable=SC1091
+source "$HERE/../dokploy-deploy.sh"
+
+echo "1. a healthy v1 is running; remember it as the last good one"
+up v1; expect "v1 answers" waitfor 'run_checks'
+expect "tag_good succeeds" tag_good
+expect "the :good image exists" sh -c 'docker image inspect kctoy-backend:good >/dev/null 2>&1'
+
+echo "2. database backup (kept 3 deep)"
+waitfor 'docker exec kctoy-postgres-1 pg_isready -U medusa'
+docker exec kctoy-postgres-1 psql -U medusa -d medusa -c "create table t(v text); insert into t values ('hello-backup');" >/dev/null
+# a real dump is bigger than the 1000-byte sanity limit: pad the table
+docker exec kctoy-postgres-1 psql -U medusa -d medusa -c "create table pad as select md5(g::text) as m from generate_series(1,400) g;" >/dev/null
+expect "backup_db succeeds" backup_db
+newest=$(ls -1t "$KC_BACKUP_DIR"/production-*.sql.gz | head -1)
+expect "the dump contains the row" bash -c "gzip -dc '$newest' | grep -q hello-backup"
+for _ in 1 2 3 4 5; do sleep 1; backup_db >/dev/null; done
+expect "only the newest 3 backups are kept" test "$(ls -1 "$KC_BACKUP_DIR"/production-*.sql.gz | wc -l | tr -d ' ')" = 3
+expect_fail "a missing database is refused" bash -c "APP=nope; source '$HERE/../dokploy-deploy.sh'; backup_db"
+
+echo "3. a broken v2 is deployed: the checks must fail"
+up v2; sleep 2
+expect_fail "the checks fail on v2" run_checks
+expect "v2 is what is running" test "$(version)" = v2
+
+echo "4. rollback to the last good images"
+expect "rollback succeeds" rollback
+expect "the checks pass again" run_checks
+expect "v1 is running again" test "$(version)" = v1
+
+echo "5. a good v3 is deployed: it becomes the new last good, and a rollback keeps it"
+up v3; expect "v3 answers" waitfor 'run_checks'
+tag_good >/dev/null
+rollback >/dev/null; expect "rollback after a good deploy stays on v3" test "$(version)" = v3
+
+echo "6. nothing remembered: a rollback refuses and leaves the stack alone"
+docker rmi -f kctoy-backend:good >/dev/null 2>&1
+expect_fail "rollback refuses without a last-good image" rollback
+expect "the stack still runs v3" test "$(version)" = v3
+
+echo "7. the whole deploy, with stand-ins for only the Dokploy parts (its database and its webhook)"
+export KC_LOCK_DIR="$W" KC_APP=kctoy
+echo d1 > "$W/dep"; echo done > "$W/status"; : > "$W/triggers"
+flock() { return 0; }
+dokploy_sql() { # canned answers for the queries the script sends to Dokploy's own database
+  case "$1" in
+    *refreshToken*) echo "cid1|tok1|main" ;;
+    *"select count(*)"*) echo 0 ;;
+    *ilike*) : ;;
+    *"select status"*) cat "$W/status" ;;
+    *logPath*) echo "" ;;
+    *errorMessage*) echo "stub error" ;;
+    *"order by"*) cat "$W/dep" ;;
+  esac
+}
+docker() {
+  case "$1" in
+    ps) echo dokploy-postgres-1 ;;
+    exec) if [ "$2" = dokploy-postgres-1 ]; then dokploy_sql "${*: -1}"; else command docker "$@"; fi ;;
+    *) command docker "$@" ;;
+  esac
+}
+curl() { # Dokploy's deploy webhook: "building" means bringing the toy stack up in the version TRIGGER_VERSION
+  case "$*" in
+    *localhost:3000/api/deploy/compose*) echo trigger >> "$W/triggers"; up "${TRIGGER_VERSION:-v3}"; echo d2 > "$W/dep"
+      local out=""; while [ $# -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; shift; done; echo '{"ok":true}' > "$out"; echo 200 ;;
+    *) command curl "$@" ;;
+  esac
+}
+runmain() { # run the script's main(); print its output indented when it did not exit 0 (so a failure explains itself); echo the exit code
+  ( main "$@" ) >"$W/main.out" 2>&1; local r=$?
+  if [ "$r" != 0 ] || [ -n "${TOY_VERBOSE:-}" ]; then sed 's/^/      | /' "$W/main.out" >&2; fi
+  echo "$r"
+}
+fresh() { echo d1 > "$W/dep"; echo done > "$W/status"; : > "$W/triggers"; }
+
+echo "  a) a good deploy (v4)"
+fresh; TRIGGER_VERSION=v4 rc=$(runmain "production abcdef1234567890abcdef1234567890abcdef12")
+expect "exits 0" test "$rc" = 0
+expect "a backup was taken first" sh -c "grep -q 'database backed up' '$W/main.out'"
+expect "Dokploy was asked once" test "$(wc -l < "$W/triggers" | tr -d ' ')" = 1
+expect "v4 is running" test "$(version)" = v4
+expect "v4 became the last good image" sh -c "grep -q 'remembered the running images' '$W/main.out'"
+
+echo "  b) a bad deploy (v2 has no /health): checks fail, it rolls back by itself"
+fresh; TRIGGER_VERSION=v2 rc=$(runmain "production abcdef1234567890abcdef1234567890abcdef12")
+expect "exits 1 (the run turns red)" test "$rc" = 1
+expect "says it rolled back" sh -c "grep -q 'ROLLED BACK' '$W/main.out'"
+expect "the shop is on the last good version again (v4)" test "$(version)" = v4
+
+echo "  c) the build fails: the running stack is not touched"
+fresh; echo error > "$W/status"; TRIGGER_VERSION=v5 rc=$(runmain "production abcdef1234567890abcdef1234567890abcdef12")
+expect "exits 1" test "$rc" = 1
+expect "says the running stack was not touched" sh -c "grep -q 'was not touched' '$W/main.out'"
+
+echo "  d) no database to back up: no deploy at all"
+fresh; docker rm -f kctoy-postgres-1 >/dev/null 2>&1; : > "$W/triggers"
+rc=$(runmain "production abcdef1234567890abcdef1234567890abcdef12")
+expect "exits 1" test "$rc" = 1
+expect "Dokploy was never asked" test "$(wc -l < "$W/triggers" | tr -d ' ')" = 0
+expect "says why" sh -c "grep -q 'no backup, so no deploy' '$W/main.out'"
+
+echo "  e) the manual commands"
+rc=$(runmain "production rollback"); expect "rollback command exits 0" test "$rc" = 0
+rc=$(runmain "production status"); expect "status command exits 0 and lists the last good image" sh -c "test $rc = 0 && grep -q 'last good backend image' '$W/main.out'"
+rc=$(runmain "elsewhere"); expect "an unknown stack is refused (exit 2)" test "$rc" = 2
+
+echo
+if [ "$fails" = 0 ]; then echo "toy stack: all checks passed"; else echo "toy stack: $fails FAILED"; exit 1; fi
