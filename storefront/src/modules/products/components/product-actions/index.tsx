@@ -16,6 +16,7 @@ import { isEqual } from "lodash"
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useMemo, useRef, useState, useTransition } from "react"
 import ProductPrice from "../product-price"
+import DesktopBuyBar from "./desktop-buy-bar"
 import MobileBuyBar from "./mobile-buy-bar"
 import { publicPath } from "@lib/util/country-path"
 
@@ -237,6 +238,19 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
         </>
       )}
 
+      {canBuy && (
+        <DesktopBuyBar
+          watch={() => actionsRef.current?.querySelector('[data-testid="add-product-button"]') ?? null}
+          image={product.thumbnail}
+          title={product.title}
+          price={current?.calculated_price}
+          was={wasText}
+          busy={adding}
+          added={added}
+          onAdd={() => add("cart")}
+          onBuy={() => add("buy")}
+        />
+      )}
       <MobileBuyBar
         price={current?.calculated_price}
         was={wasText}
