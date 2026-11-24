@@ -55,6 +55,10 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
     // suppressHydrationWarning: THEME_SCRIPT may add class="dark" before React hydrates
     <html lang={lang} data-mode="light" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
+        {/* the headline font is on every page above the fold: ask for it now instead of when the CSS has been read (these two files have fixed
+            addresses; the body font's files are hashed by the build, so they cannot be named here). The Bangla part is 200 KB, so only Bangla pages ask. */}
+        <link rel="preload" href="/fonts/anek-bangla-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        {lang === "bn" && <link rel="preload" href="/fonts/anek-bangla-bengali.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="font-sans text-blk-ink bg-blk-page antialiased" suppressHydrationWarning>

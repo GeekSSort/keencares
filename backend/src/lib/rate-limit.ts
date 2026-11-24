@@ -19,7 +19,7 @@ type IpSource = { headers: Record<string, string | string[] | undefined>; socket
  * The shopper's IP when an internal peer sent it, otherwise the socket address. Behind Cloudflare the real visitor is in
  * CF-Connecting-IP (X-Forwarded-For then starts with, or is rewritten to, a Cloudflare address), so that comes first.
  * ponytail: CF-Connecting-IP is only as trustworthy as "the origin accepts traffic from Cloudflare only"; until the
- * server firewall allows only Cloudflare's ranges, a direct caller could set it (same exposure XFF already had).
+ * server firewall allows only Cloudflare's ranges (deploy/cloudflare-only.sh, not yet applied), a direct caller could set it (same exposure XFF already had).
  */
 export function clientIp(req: IpSource): string {
   const peer = (req.socket.remoteAddress || "").replace(/^::ffff:/, "")
