@@ -1,12 +1,10 @@
 name: Deploy (Dokploy)
-# A push to `staging` rebuilds the staging stack straight away (its pull request already passed CI, and CI no longer runs a second
-# time after the merge); a push to `main` rebuilds the production stack after CI passes on it. Both build on the Dokploy server. The job waits for Dokploy's verdict and the shop checks (deploy/dokploy-deploy.sh), so a failed deploy shows
-# red on the commit. The one secret is DOKPLOY_SSH_KEY; on the server that key can only run that script, never a shell.
-# (The old VPS keeps its own workflow, deploy.yml, until the shop moves.)
+# Production: after CI passes on a push to `main`, this run asks Dokploy to rebuild the production stack and returns at once. It does NOT
+# wait for the build (a build is 1 to 23 minutes of billed runner time on the Free plan's ~2,000 a month).
+# Staging: not here. GitHub calls Dokploy's own deploy webhook on every push to `staging` (zero Actions minutes; setup in
+# deploy/DOKPLOY.md, "Staging by webhook"). The Run workflow button below can still rebuild either stack by hand.
+# The one secret is DOKPLOY_SSH_KEY; on the server that key can only run deploy/dokploy-deploy.sh, never a shell.
 on:
-  push:
-    branches: [staging]
-    paths-ignore: ["docs/**", "**.md", "desktop/**", "mobile/**", "app/**"]
   workflow_run:
     workflows: [CI]
     branches: [main]
@@ -20,7 +18,7 @@ on:
         required: true
 # one deploy per stack at a time; a second push waits for the first instead of cutting it off
 concurrency:
-  group: dokploy-${{ github.event_name == 'push' && 'staging' || inputs.target || 'production' }}
+  group: dokploy-${{ inputs.target || 'production' }}
   cancel-in-progress: false
 
 env:
@@ -33,10 +31,9 @@ jobs:
   deploy:
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      github.event_name == 'push' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 5
     steps:
       - name: Work out which stack
         id: t
@@ -45,8 +42,8 @@ jobs:
           SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
           INPUT: ${{ inputs.target }}
         run: |
-          # a push is to staging (workflow_run is only configured for main), so the rest is production
-          if [ "$EVENT" = workflow_dispatch ]; then target="$INPUT"; elif [ "$EVENT" = push ]; then target=staging; else target=production; fi
+          # workflow_run is only configured for main, so anything that is not the button is production
+          if [ "$EVENT" = workflow_dispatch ]; then target="$INPUT"; else target=production; fi
           echo "target=$target" >> "$GITHUB_OUTPUT"
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
 
@@ -60,14 +57,21 @@ jobs:
           printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/dokploy
           echo "$DOKPLOY_HOST $DOKPLOY_HOST_KEY" > ~/.ssh/known_hosts
 
-      - name: Rebuild ${{ steps.t.outputs.target }} and check it
+      - name: Ask Dokploy to rebuild ${{ steps.t.outputs.target }}
         env:
           TARGET: ${{ steps.t.outputs.target }}
           SHA: ${{ steps.t.outputs.sha }}
         run: |
-          ssh -i ~/.ssh/dokploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+          # "nowait": the server script stops once Dokploy has accepted the trigger. The copy of the script installed on the server may
+          # still be the older one that waits for the whole build; the trigger has gone out within seconds either way, so after 2 minutes
+          # (exit 124) the run ends and the build carries on in Dokploy.
+          set +e
+          timeout 120 ssh -i ~/.ssh/dokploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
               -o ServerAliveInterval=30 -o ServerAliveCountMax=20 \
-              "root@$DOKPLOY_HOST" "$TARGET $SHA"
+              "root@$DOKPLOY_HOST" "$TARGET $SHA nowait"
+          code=$?
+          if [ "$code" = 124 ]; then echo "::notice::The server script waited for the build; the trigger was sent. Install the newer deploy/dokploy-deploy.sh on the server so this step returns at once."; exit 0; fi
+          exit "$code"
 
       - name: Remove the key
         if: always()
