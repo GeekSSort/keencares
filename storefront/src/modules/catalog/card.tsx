@@ -5,6 +5,7 @@ import type { CatalogItem } from "@lib/util/catalog"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import QuickAdd from "@modules/products/components/quick-add"
 import Image from "next/image"
+import { memo } from "react"
 
 /** the navy button under each product (Figma "Add to Cart": #0E3A66 on computers, #0B2545 on phones) */
 const BTN =
@@ -31,7 +32,8 @@ function Buy({ item, className = BTN }: { item: CatalogItem; className?: string 
 }
 
 /** A product as the Figma card: white photo tile, the name, the price with the old one crossed out, and the button. */
-export function CatalogCard({ item, eager }: { item: CatalogItem; eager?: boolean }) {
+// memo: a filter tick re-renders the catalogue, but a card's `item` is the same object, so up to 300 cards no longer redraw each time
+export const CatalogCard = memo(function CatalogCard({ item, eager }: { item: CatalogItem; eager?: boolean }) {
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-[10px] bg-white small:overflow-visible small:rounded-none small:bg-transparent" data-product-card>
       <LocalizedClientLink href={`/products/${item.handle}`} className="group flex flex-1 flex-col" title={item.title}>
@@ -62,10 +64,10 @@ export function CatalogCard({ item, eager }: { item: CatalogItem; eager?: boolea
       </div>
     </div>
   )
-}
+})
 
 /** Computers, list view: one product per row. */
-export function CatalogRow({ item }: { item: CatalogItem }) {
+export const CatalogRow = memo(function CatalogRow({ item }: { item: CatalogItem }) {
   return (
     <div className="flex items-center gap-5 rounded-3xl border border-[color:var(--cat-line)] bg-white p-3 pr-5" data-product-card>
       <LocalizedClientLink href={`/products/${item.handle}`} className="relative h-[120px] w-[120px] shrink-0" title={item.title}>
@@ -86,4 +88,4 @@ export function CatalogRow({ item }: { item: CatalogItem }) {
       </div>
     </div>
   )
-}
+})

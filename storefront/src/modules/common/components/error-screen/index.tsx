@@ -1,0 +1,37 @@
+"use client"
+
+import { useT } from "@lib/i18n/client"
+import { Mascot } from "@modules/common/components/cartoons"
+import { useEffect } from "react"
+
+/**
+ * What a shopper sees when a page fails to load (a dropped connection, a backend restart). Used by every `error.tsx`.
+ * "Try again" asks Next to fetch and draw the page again; the other button is a plain link home, which works even when
+ * the router itself is the thing that broke.
+ */
+export default function ErrorScreen({ error, retry, compact = false }: { error: Error & { digest?: string }; retry: () => void; compact?: boolean }) {
+  const t = useT()
+  useEffect(() => {
+    console.error(error)
+  }, [error])
+
+  return (
+    <div role="alert" className={`flex flex-col items-center justify-center px-4 py-12 text-center ${compact ? "min-h-[50dvh]" : "min-h-[100dvh]"}`}>
+      <Mascot mood="confused" className="h-40 w-auto small:h-52" />
+      <h1 className="kc-shout mt-4 text-[44px] leading-none text-blk-ink small:text-[72px]">{t("Something went wrong", "কিছু একটা সমস্যা হয়েছে")}</h1>
+      <p className="mt-3 max-w-md text-[16px] text-blk-ink/70">
+        {t("The page did not load. Check your connection and try again. Nothing was lost: your bag is still saved.", "পেজটি লোড হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন। কিছু হারায়নি: আপনার ব্যাগ ঠিকই আছে।")}
+      </p>
+      <div className="mt-7 flex flex-wrap justify-center gap-3">
+        <button type="button" onClick={() => retry()} className="inline-flex h-12 items-center justify-center rounded-full bg-blk-ink px-7 text-[16px] font-bold text-white transition-transform hover:-translate-y-0.5 active:translate-y-0.5">
+          {t("Try again", "আবার চেষ্টা করুন")}
+        </button>
+        {/* a plain link on purpose: a full page load works even when the router is what broke */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/" className="inline-flex h-12 items-center justify-center rounded-full bg-blk-sage px-7 text-[16px] font-bold text-blk-ink transition-colors hover:bg-blk-lime">
+          {t("Go to frontpage", "হোম পেজে যান")}
+        </a>
+      </div>
+    </div>
+  )
+}

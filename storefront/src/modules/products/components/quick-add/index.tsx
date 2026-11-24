@@ -43,6 +43,7 @@ export default function QuickAdd({
   const { countryCode } = useParams() as { countryCode: string }
   const [pending, startTransition] = useTransition()
   const [done, setDone] = useState(false)
+  const [failed, setFailed] = useState(false)
   const t = useT()
 
   const fly = (button: HTMLElement) =>
@@ -51,9 +52,18 @@ export default function QuickAdd({
   const onClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault()
     e.stopPropagation()
-    fly(e.currentTarget)
+    const button = e.currentTarget
+    setFailed(false)
     startTransition(async () => {
-      await must(addToCart({ variantId, quantity: 1, countryCode }))
+      // the photo flies and the tick shows only once the bag really has the product; a failed add says so instead
+      try {
+        await must(addToCart({ variantId, quantity: 1, countryCode }))
+      } catch {
+        setFailed(true)
+        setTimeout(() => setFailed(false), 4000)
+        return
+      }
+      fly(button)
       setDone(true)
       setTimeout(() => setDone(false), 1600)
     })
@@ -65,10 +75,17 @@ export default function QuickAdd({
       onClick={onClick}
       disabled={pending}
       aria-label={t(`Add ${title} to cart`, `${title} ব্যাগে যোগ করুন`)}
-      className={className ?? `kc-light inline-flex items-center justify-center rounded-full bg-blk-ink text-white transition-all duration-300 hover:bg-blk-green disabled:opacity-80 ${SIZE[size]}`}
+      className={`${className ?? `kc-light inline-flex items-center justify-center rounded-full bg-blk-ink text-white transition-all duration-300 hover:bg-blk-green disabled:opacity-80 ${SIZE[size]}`}${failed ? " !bg-red-700 !text-white" : ""}`}
     >
+      <span role="status" className="sr-only">
+        {failed ? t("Could not add. Check your connection and try again.", "যোগ করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।") : ""}
+      </span>
       {pending ? (
         <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+      ) : failed ? (
+        <svg width={icon} height={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden>
+          <path d="M12 6v8M12 18h.01" />
+        </svg>
       ) : done ? (
         <svg width={icon} height={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
           <path d="m5 12 5 5 9-10" />
@@ -78,7 +95,7 @@ export default function QuickAdd({
           {bag ? <path d="M6 7h12l1 13H5L6 7Zm3 0V6a3 3 0 0 1 6 0v1" /> : <path d="M12 5v14M5 12h14" />}
         </svg>
       )}
-      {label ? <span>{done ? t("Added", "হয়েছে") : label}</span> : <span className="hidden xsmall:inline">{done ? t("Added", "হয়েছে") : t("Add", "যোগ")}</span>}
+      {label ? <span>{failed ? t("Try again", "আবার") : done ? t("Added", "হয়েছে") : label}</span> : <span className="hidden xsmall:inline">{failed ? t("Retry", "আবার") : done ? t("Added", "হয়েছে") : t("Add", "যোগ")}</span>}
     </button>
   )
 }

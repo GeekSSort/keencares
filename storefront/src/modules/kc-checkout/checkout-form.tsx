@@ -140,7 +140,19 @@ export default function CheckoutForm({
       localStorage.setItem(SAVED, JSON.stringify({ name: f.name, phone: f.phone, email: f.email, district: f.district, area: f.area, address: f.address }))
     } catch {}
     start(async () => {
-      const r = await placeKcOrder({ ...f, shipping_option_id: option.id, provider_id: provider, countryCode })
+      let r: Awaited<ReturnType<typeof placeKcOrder>>
+      try {
+        r = await placeKcOrder({ ...f, shipping_option_id: option.id, provider_id: provider, countryCode })
+      } catch {
+        // the connection dropped: the order may or may not have reached the shop, so say that, and do not invite a double order
+        setFormError(
+          t(
+            "We could not confirm your order because the connection dropped. Before you order again, check for our confirmation SMS or look it up under Track order, so you do not order twice.",
+            "ইন্টারনেট চলে যাওয়ায় অর্ডারটি নিশ্চিত হয়নি। আবার অর্ডার করার আগে কনফার্মেশন এসএমএস দেখুন বা অর্ডার ট্র্যাক করুন, যাতে দুইবার অর্ডার না হয়।"
+          )
+        )
+        return
+      }
       if (!r.ok) {
         setFormError(r.error || t("Something went wrong", "কিছু একটা সমস্যা হয়েছে"))
         if (r.field) setErrors((er) => ({ ...er, [r.field!]: r.error || "" }))

@@ -22,7 +22,9 @@ export const retrieveCustomer =
   async (): Promise<HttpTypes.StoreCustomer | null> => {
     const authHeaders = await getAuthHeaders()
 
-    if (!authHeaders) return null
+    // getAuthHeaders() returns {} for a visitor with no sign-in cookie (an object is always truthy), so test for the token itself:
+    // otherwise every anonymous page view makes a /store/customers/me call that is certain to fail
+    if (!("authorization" in authHeaders)) return null
 
     const headers = {
       ...authHeaders,
@@ -40,7 +42,8 @@ export const retrieveCustomer =
         },
         headers,
         next,
-        cache: "force-cache",
+        // per-person data is never kept by Next: the cache tag depends on the 24 h `_medusa_cache_id` cookie, and once that rotated a revalidate missed the old entry
+        cache: "no-store",
       })
       .then(({ customer }) => customer)
       .catch(() => null)
