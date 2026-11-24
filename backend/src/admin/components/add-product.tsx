@@ -2,6 +2,8 @@ import { Button, Drawer, Input, Label, Select, Text, Textarea, toast } from "@me
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { uploadImage } from "../lib/blog"
+import { fitSquare } from "../lib/photo-fit"
+import { PageChecklistPanel } from "./page-checklist-panel"
 import { enterNext, Key } from "./kc"
 import { taka } from "../lib/kc"
 import PhotoStrip from "./photo-strip"
@@ -28,10 +30,13 @@ export type Added = { product_id: string; variant_id: string; title: string; pri
 /** A phone or tablet: never pop the keyboard up on its own. */
 const touch = () => typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches
 
-export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null }: { open: boolean; onClose: () => void; onAdded: (p: Added) => void; barcode?: string; editId?: string | null }) {
+export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null, checklist = false }: { open: boolean; onClose: () => void; onAdded: (p: Added) => void; barcode?: string; editId?: string | null; /** after "Add product", ask for the page details that are still empty (the Inventory page turns this on; the till and Purchases do not, they must stay quick) */ checklist?: boolean }) {
   const t = useT()
   const [f, setF] = useState(EMPTY)
   const [uploading, setUploading] = useState(false)
+  // after a plain "Add product" on a screen that asks for the page details: the product just saved
+  const [after, setAfter] = useState<{ id: string; title: string } | null>(null)
+  useEffect(() => { if (!open) setAfter(null) }, [open])
   // opened from a scan of an unknown pack: the barcode is already filled in, so typing starts at the name
   useEffect(() => { if (open) setF({ ...EMPTY, barcode }) }, [open, barcode, editId])
   const editing = !!editId
@@ -76,7 +81,7 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
   // what the add and the edit form send alike: photos (the first is the main one), brand, old price and the text
   const body = {
     images: f.images.length ? f.images : null, collection_id: f.collection_id || null, mrp: mrp && mrp > 0 && (editing || (price !== null && mrp > price)) ? mrp : null,
-    description: f.description.trim() || null,
+    description: editing ? f.description.trim() || null : null,
   }
   const save = useMutation({
     mutationFn: (again: boolean) => (editing
@@ -89,7 +94,9 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
       else toast.success(t("Product added", "পণ্য যোগ হয়েছে"), { description: t(`${f.title.trim()} is now on the website and at the till.`, `${f.title.trim()} এখন ওয়েবসাইটে ও কাউন্টারে আছে।`) + ((r as any).organised?.length ? " " + t(`Organised from the description: ${(r as any).organised.join(", ")}.`, `বিবরণ থেকে সাজানো হয়েছে: ${(r as any).organised.join(", ")}।`) : "") })
       onAdded({ ...r, price: price ?? 0, thumbnail: f.images[0] || null })
       // "Save and add another" keeps the drawer open, and the category, for a whole delivery of new products
-      if (again) setF({ ...EMPTY, category_id: f.category_id, collection_id: f.collection_id }); else onClose()
+      if (again) setF({ ...EMPTY, category_id: f.category_id, collection_id: f.collection_id })
+      else if (!editing && checklist) setAfter({ id: r.product_id, title: f.title.trim() })
+      else onClose()
     },
     onError: (e: any) => toast.error(t("Product not added", "পণ্য সেভ হয়নি"), { description: e.message }),
   })
@@ -99,7 +106,8 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
     setUploading(true)
     try {
       const urls: string[] = []
-      for (const file of files) urls.push(await uploadImage(file))
+      // every photo is fitted to a 1200 x 1200 square first (see lib/photo-fit.ts), so a phone photo can be used as it is
+      for (const file of files) urls.push(await uploadImage(await fitSquare(file)))
       setF((x) => ({ ...x, images: [...x.images, ...urls].slice(0, 6) }))
     } catch (e: any) { toast.error(t("Photo not uploaded", "ছবি আপলোড হয়নি"), { description: e.message }) } finally { setUploading(false) }
   }
@@ -107,7 +115,8 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
   return (
     <Drawer open={open} onOpenChange={(o) => { if (!o) onClose() }}>
       <Drawer.Content>
-        <Drawer.Header><Drawer.Title>{editing ? t("Edit product", "পণ্য বদলান") : t("Add a product", "নতুন পণ্য যোগ করুন")}</Drawer.Title></Drawer.Header>
+        <Drawer.Header><Drawer.Title>{after ? t("Make the page complete", "পেজটি সম্পূর্ণ করুন") : editing ? t("Edit product", "পণ্য বদলান") : t("Add a product", "নতুন পণ্য যোগ করুন")}</Drawer.Title></Drawer.Header>
+        {after ? <PageChecklistPanel productId={after.id} title={after.title} onDone={onClose} /> : (<>
         <Drawer.Body className="flex flex-col gap-4 overflow-y-auto" onKeyDown={(e) => enterNext(e, () => { if (!problem && !uploading && !save.isPending) save.mutate(false) })}>
           {/* Barcode first: scan the pack, the scanner's Enter moves on to the name */}
           <div className="space-y-1">
@@ -152,11 +161,14 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
             {!editing && <div className="space-y-1"><Label htmlFor="ap-expiry" size="small"><T en="Expiry month (optional)" bn="মেয়াদের মাস (চাইলে)" /></Label><Input id="ap-expiry" type="month" value={f.expiry} onChange={(e) => setF({ ...f, expiry: e.target.value })} /></div>}
           </div>
           {mrp !== null && price !== null && mrp <= price && <Text size="xsmall" className="text-ui-fg-error"><T en="The old price must be higher than the selling price, or it is left out." bn="আগের দাম বিক্রি দামের চেয়ে বেশি হতে হবে, না হলে বাদ যাবে।" /></Text>}
-          <div className="space-y-1">
-            <Label htmlFor="ap-about" size="small"><T en="Description (optional)" bn="বিবরণ (চাইলে)" /></Label>
-            <Textarea id="ap-about" rows={5} maxLength={20000} placeholder={t("Paste the text from the pack or the supplier. Benefits, how to use and warnings are sorted into their own parts of the product page for you.", "প্যাকেট বা সরবরাহকারীর লেখা পেস্ট করুন। সুবিধা, ব্যবহারের নিয়ম ও সতর্কতা পণ্যের পাতায় নিজে থেকে আলাদা অংশে বসবে।")} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
-          </div>
-          {!editing && <Text size="xsmall" className="text-ui-fg-muted"><T en="Only the name and selling price are needed. Leave the quantity empty and the product sells without a limit until you count it." bn="শুধু নাম আর বিক্রি দাম লাগবে। পরিমাণ খালি রাখলে গোনার আগ পর্যন্ত পণ্যটি যত খুশি বিক্রি হবে।" /></Text>}
+          {/* only when editing: a new product is not asked for a description here (the page-details step after saving asks "About this product" in plain words) */}
+          {editing && (
+            <div className="space-y-1">
+              <Label htmlFor="ap-about" size="small"><T en="About this product (optional)" bn="পণ্য সম্পর্কে (চাইলে)" /></Label>
+              <Textarea id="ap-about" rows={4} maxLength={20000} placeholder={t("One or two sentences: what it is and what it is for.", "এক-দুই বাক্যে: এটি কী এবং কীসের জন্য।")} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
+            </div>
+          )}
+          {!editing && <Text size="xsmall" className="text-ui-fg-muted"><T en="Only the name and selling price are needed. After you save, a few questions about the product follow. Leave the quantity empty and the product sells without a limit until you count it." bn="শুধু নাম আর বিক্রি দাম লাগবে। পরিমাণ খালি রাখলে গোনার আগ পর্যন্ত পণ্যটি যত খুশি বিক্রি হবে।" /></Text>}
           {editing && <Text size="xsmall" className="text-ui-fg-muted"><T en="Prices, quantity and expiry are changed in the product's row on the Inventory page. Photos, brand, old price and description are changed here." bn="দাম, পরিমাণ ও মেয়াদ স্টক পাতায় পণ্যের সারিতে বদলানো যায়। ছবি, ব্র্যান্ড, আগের দাম ও বিবরণ এখানে বদলানো যায়।" /></Text>}
         </Drawer.Body>
         <Drawer.Footer>
@@ -164,6 +176,7 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
           {!editing && <Button variant="secondary" disabled={!!problem || uploading || save.isPending} onClick={() => save.mutate(true)}><T en="Save and add another" bn="সেভ করে আরেকটি যোগ করুন" /></Button>}
           <Button disabled={!!problem || uploading || save.isPending || (editing && !current.data)} isLoading={save.isPending} onClick={() => save.mutate(false)}>{editing ? t("Save changes", "সেভ") : t("Add product", "পণ্য যোগ করুন")} <Key>Enter</Key></Button>
         </Drawer.Footer>
+        </>)}
       </Drawer.Content>
     </Drawer>
   )

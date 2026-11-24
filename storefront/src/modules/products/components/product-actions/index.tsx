@@ -24,6 +24,8 @@ type ProductActionsProps = {
   product: HttpTypes.StoreProduct
   region: HttpTypes.StoreRegion
   disabled?: boolean
+  /** the owner's "Choose a pack" settings (Settings > Store > Product page); none = on, with 1, 2 and 3 */
+  packs?: { on: boolean; options: number[] }
 }
 
 const optionsAsKeymap = (variantOptions: HttpTypes.StoreProductVariant["options"]) =>
@@ -35,7 +37,7 @@ const optionsAsKeymap = (variantOptions: HttpTypes.StoreProductVariant["options"
 const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || ""
 const PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE || ""
 
-export default function ProductActions({ product, disabled }: ProductActionsProps) {
+export default function ProductActions({ product, disabled, packs }: ProductActionsProps) {
   const t = useT()
   const router = useRouter()
   const pathname = usePathname()
@@ -162,6 +164,10 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
         )}
       </div>
 
+      {!restricted && canBuy && packs?.on !== false && (
+        <PackPicker qty={qty} setQty={setQty} max={maxQty} options={packs?.options ?? [1, 2, 3]} unit={current?.calculated_price_number} currency={current?.currency_code} sub={String(product.metadata?.kc_net_qty || "")} />
+      )}
+
       {restricted ? (
         <div className="rounded-3xl border-2 border-blk-ink bg-blk-lime p-5">
           <p className="text-[16px] font-black">{t("Prescription medicine", "প্রেসক্রিপশনের ওষুধ")}</p>
@@ -205,7 +211,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
               onClick={() => add("cart")}
               disabled={!canBuy || !!adding}
               data-testid="add-product-button"
-              className="relative h-14 flex-1 overflow-hidden rounded-full border-2 border-blk-ink bg-blk-ink text-[16px] font-bold text-white shadow-[4px_4px_0_rgba(14,40,26,0.25)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-blk-green active:translate-y-0.5 active:shadow-none disabled:opacity-50 disabled:hover:translate-y-0"
+              className="relative h-14 flex-1 overflow-hidden rounded-full border-2 border-blk-ink bg-blk-ink text-[16px] font-bold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-blk-green active:translate-y-0.5 active:shadow-none disabled:opacity-50 disabled:hover:translate-y-0"
             >
               <span className={`flex items-center justify-center gap-2 transition-transform duration-300 ${added ? "-translate-y-12" : ""}`}>
                 {adding === "cart" ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" /> : null}
@@ -220,7 +226,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
           <button
             onClick={() => add("buy")}
             disabled={!canBuy || !!adding}
-            className="-mt-2 hidden h-14 rounded-full border-2 border-blk-ink bg-blk-lime small:block text-[16px] font-black text-blk-ink shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-50"
+            className="-mt-2 hidden h-14 rounded-full border-2 border-blk-ink bg-blk-lime small:block text-[16px] font-black text-blk-ink transition-all duration-300 hover:-translate-y-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-50"
           >
             {adding === "buy" ? t("Taking you to checkout…", "চেকআউটে নেওয়া হচ্ছে…") : `${t("Buy now", "এখনই কিনুন")}${current ? ` - ${formatTotal(current.calculated_price_number * qty, current.currency_code)}` : ""}`}
           </button>
@@ -271,6 +277,33 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
 
 const formatTotal = (n: number, currency: string) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: currency.toUpperCase(), maximumFractionDigits: 0 }).format(n).replace("BDT", "৳").replace(/\s/g, "")
+
+/**
+ * "Choose a pack": 1, 2 or 3 packs as radio rows that set the quantity and show the total. There is no "save" label and no "best value" tag
+ * on purpose: the shop has no pack discount yet, so the rows promise nothing but the plain total (a saving would need a pricing rule in the cart).
+ */
+function PackPicker({ qty, setQty, max, options, unit, currency, sub }: { qty: number; setQty: (n: number) => void; max: number; options: number[]; unit?: number; currency?: string; sub: string }) {
+  const t = useT()
+  if (!unit || !currency) return null
+  // only the counts the shop has in stock, and a picker of a single choice is no picker
+  const opts = options.filter((n) => n <= max)
+  if (opts.length < 2) return null
+  return (
+    <fieldset className="grid gap-2.5" data-testid="pack-picker">
+      <legend className="mb-2.5 text-[18px] font-bold">{t("Choose a pack", "প্যাক বেছে নিন")}</legend>
+      {opts.map((n) => (
+        <label key={n} className={`grid cursor-pointer grid-cols-[auto_1fr_auto] items-center gap-3.5 rounded-[18px] border-2 px-4 py-3.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blk-green ${qty === n ? "border-blk-ink bg-blk-sage" : "border-blk-ink/15 bg-white"}`}>
+          <input type="radio" name="kc-pack" checked={qty === n} onChange={() => setQty(n)} className="h-5 w-5 accent-[#00873F]" />
+          <span className="min-w-0">
+            <b className="block text-[16px]">{n === 1 ? t("1 pack", "1 প্যাক") : t(`${n} packs`, `${n} প্যাক`)}</b>
+            {sub && <small className="block text-[14px] text-blk-ink/70">{n > 1 ? `${n} × ` : ""}{sub}</small>}
+          </span>
+          <span className="font-bold tabular-nums">{formatTotal(unit * n, currency)}</span>
+        </label>
+      ))}
+    </fieldset>
+  )
+}
 
 function StockLine({ known, inStock, left }: { known: boolean; inStock: boolean; left: number | null }) {
   const t = useT()

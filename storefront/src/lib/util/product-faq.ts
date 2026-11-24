@@ -4,7 +4,9 @@
  *  - then answers worked out from what the shop already knows: it is original, the price, cash on delivery, how long delivery
  *    takes, returns, and, when the product has them, how to use it, its expiry, how long a pack lasts and its warnings
  */
-export type Faq = { q: string; a: string }
+export type FaqTopic = "product" | "delivery" | "returns"
+/** `topic` groups the question under a chip on the page; `link` is the policy page that has the full answer (the owner's own questions have neither: they are "product" questions). */
+export type Faq = { q: string; a: string; topic?: FaqTopic; link?: "delivery" | "returns" }
 
 type Site = {
   delivery: { insideFee: number; outsideFee: number; freeOver: number; insideDays: [number, number]; outsideDays: [number, number] }
@@ -58,6 +60,7 @@ export function productFaq(c: FaqContext): Faq[] {
   const auto: Faq[] = []
 
   auto.push({
+    topic: "product",
     q: t(`Is ${title} original?`, `${title} কি আসল?`),
     a: t(
       "Yes. We buy only from authorised importers and distributors, check the expiry before packing, and show the batch and expiry on the product page where the pack prints them. Open the parcel in front of the rider and refuse it if it is not what you ordered.",
@@ -66,6 +69,7 @@ export function productFaq(c: FaqContext): Faq[] {
   })
   if (c.price) {
     auto.push({
+      topic: "product",
       q: t(`What is the price of ${title} in Bangladesh?`, `বাংলাদেশে ${title}-এর দাম কত?`),
       a: t(
         `The price today is ${c.price}${c.mrp ? ` (MRP ${c.mrp})` : ""}. You can pay cash on delivery, or online when it is switched on.`,
@@ -74,6 +78,7 @@ export function productFaq(c: FaqContext): Faq[] {
     })
   }
   auto.push({
+    topic: "delivery",
     q: t(`Can I pay cash on delivery for ${title}?`, `${title} কি ক্যাশ অন ডেলিভারিতে পাওয়া যায়?`),
     a: t(
       "Yes. Pay the rider when the parcel arrives, and check the product before you pay.",
@@ -81,6 +86,8 @@ export function productFaq(c: FaqContext): Faq[] {
     ),
   })
   auto.push({
+    topic: "delivery",
+    link: "delivery",
     q: t("How long does delivery take?", "ডেলিভারি পেতে কত সময় লাগে?"),
     a: t(
       `Inside Dhaka city: ${days(d.insideDays)}, delivery charge ৳${d.insideFee}. Outside Dhaka: ${days(d.outsideDays)}, delivery charge ৳${d.outsideFee}.${free}`,
@@ -88,14 +95,17 @@ export function productFaq(c: FaqContext): Faq[] {
     ),
   })
   auto.push({
+    topic: "delivery",
+    link: "delivery",
     q: t("Do you deliver all over Bangladesh?", "সারা বাংলাদেশে কি ডেলিভারি দেন?"),
     a: t("Yes, to all 64 districts, by trusted couriers. We text you the tracking number once the parcel is booked.", "হ্যাঁ, সব ৬৪ জেলায়, বিশ্বস্ত কুরিয়ারের মাধ্যমে। পার্সেল বুক হলে ট্র্যাকিং নম্বর এসএমএসে পাঠিয়ে দিই।"),
   })
   if (String(m.kc_how_to_use || "").trim()) {
-    auto.push({ q: t(`How do I use ${title}?`, `${title} কীভাবে ব্যবহার করবেন?`), a: clip(String(m.kc_how_to_use), 420) })
+    auto.push({ topic: "product", q: t(`How do I use ${title}?`, `${title} কীভাবে ব্যবহার করবেন?`), a: clip(String(m.kc_how_to_use), 420) })
   }
   if (c.expiry) {
     auto.push({
+      topic: "product",
       q: t(`What is the expiry date of ${title}?`, `${title}-এর মেয়াদ কবে শেষ হবে?`),
       a: t(
         `The batch we sell now is good until ${c.expiry}. The batch number and expiry are also listed under Product facts and printed on the pack.`,
@@ -106,15 +116,18 @@ export function productFaq(c: FaqContext): Faq[] {
   const lasts = Number(m.kc_refill_days)
   if (Number.isFinite(lasts) && lasts > 0) {
     auto.push({
+      topic: "product",
       q: t("How long does one pack last?", "একটি প্যাক কতদিন চলে?"),
       a: t(`About ${lasts} days when used as directed.`, `নির্দেশ অনুযায়ী ব্যবহার করলে প্রায় ${lasts} দিন।`),
     })
   }
   if (String(m.kc_warnings || "").trim()) {
-    auto.push({ q: t(`Are there any warnings for ${title}?`, `${title}-এর ক্ষেত্রে কোনো সতর্কতা আছে কি?`), a: clip(String(m.kc_warnings), 420) })
+    auto.push({ topic: "product", q: t(`Are there any warnings for ${title}?`, `${title}-এর ক্ষেত্রে কোনো সতর্কতা আছে কি?`), a: clip(String(m.kc_warnings), 420) })
   }
   const r = site.returns
   auto.push({
+    topic: "returns",
+    link: "returns",
     q: t("Can I return or replace it?", "ফেরত বা বদল করা যাবে কি?"),
     a: t(
       `Yes. If it arrives damaged or wrong, tell us within ${r.damagedHours} hours and we replace it. Unused and sealed products: tell us within ${r.requestDays} days of delivery and send them back within ${r.returnDays} days; refunds take up to ${r.refundBusinessDays} working days.`,
@@ -135,5 +148,13 @@ export function productFaq(c: FaqContext): Faq[] {
     [/how (do|to|can).*use|কীভাবে ব্যবহার/i, /how do i use|কীভাবে ব্যবহার/i],
   ]
   const covered = (q: string) => SAME.some(([asks, ours]) => asked(asks) && ours.test(q))
-  return [...own, ...auto.filter((x) => !covered(x.q))]
+  // the doubts that stop an order come first: original, cash on delivery, delivery time, returns; then what this product needs (price, use,
+  // expiry, how long a pack lasts, warnings) and, last, the delivery-coverage answer. The sort is stable, so ties keep the order they were built in.
+  const RANK = [/original|আসল/i, /cash on delivery|ক্যাশ/i, /how long does delivery|ডেলিভারি পেতে/i, /return or replace|ফেরত বা বদল/i]
+  const rank = (q: string) => {
+    const i = RANK.findIndex((re) => re.test(q))
+    return i === -1 ? (/deliver all over|সারা বাংলাদেশে/i.test(q) ? 99 : 10) : i
+  }
+  const rest = auto.filter((x) => !covered(x.q)).sort((a, b) => rank(a.q) - rank(b.q))
+  return [...own.map((x) => ({ ...x, topic: "product" as const })), ...rest]
 }

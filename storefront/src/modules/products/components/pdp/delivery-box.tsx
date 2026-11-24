@@ -1,3 +1,4 @@
+import { arrival } from "@lib/util/arrival"
 import { SITE } from "@lib/site"
 import { getLang, getT } from "@lib/i18n/server"
 import { Icon } from "@modules/common/icons/kc-icons"
@@ -6,21 +7,6 @@ import { ListGroup, ListRow } from "@modules/mobile/list"
 const FREE_OVER = Number(process.env.NEXT_PUBLIC_FREE_DELIVERY_OVER || 0)
 const INSIDE = Number(process.env.NEXT_PUBLIC_INSIDE_DHAKA_FEE || 70)
 const OUTSIDE = Number(process.env.NEXT_PUBLIC_OUTSIDE_DHAKA_FEE || 130)
-
-function arrival(loc: string, minDays: number, maxDays: number, short = false) {
-  const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Dhaka" }))
-  // orders after 5pm ship next day
-  const start = new Date(now)
-  if (now.getHours() >= 17) start.setDate(start.getDate() + 1)
-  const fmt = (d: Date) => d.toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "short" })
-  const a = new Date(start); a.setDate(a.getDate() + minDays)
-  const b = new Date(start); b.setDate(b.getDate() + maxDays)
-  if (!short) return minDays === maxDays ? fmt(a) : `${fmt(a)} - ${fmt(b)}`
-  // phones: "5-6 Oct" (or "30 Sep - 2 Oct"), short enough to share a line with the place and the fee
-  const dm = (d: Date) => d.toLocaleDateString(loc, { day: "numeric", month: "short" })
-  if (minDays === maxDays) return dm(a)
-  return a.getMonth() === b.getMonth() ? `${a.getDate()}-${dm(b)}` : `${dm(a)} - ${dm(b)}`
-}
 
 export default async function DeliveryBox({ price, online = "" }: { price?: number; /** online payment methods switched on, e.g. "bKash & card" */ online?: string }) {
   const t = await getT()
@@ -77,10 +63,11 @@ export default async function DeliveryBox({ price, online = "" }: { price?: numb
           </li>
         ))}
       </ul>
-      <div className="grid grid-cols-3 border-t-2 border-blk-ink text-center text-[12px] font-bold leading-tight">
-        <span className="flex items-center justify-center gap-1.5 bg-blk-lime px-2 py-3"><Icon name="check" size={16} className="shrink-0" />{t("100% original", "100% অরিজিনাল")}</span>
-        <span className="flex items-center justify-center gap-1.5 border-x-2 border-blk-ink bg-blk-paper px-2 py-3"><Icon name="cash" size={16} className="shrink-0" />{t("Cash on delivery", "ক্যাশ অন ডেলিভারি")}</span>
-        <span className="flex items-center justify-center gap-1.5 bg-blk-paper px-2 py-3"><Icon name={online ? "mobile" : "box"} size={16} className="shrink-0" />{online || t("Check before you pay", "দেখে নিয়ে টাকা দিন")}</span>
+      <div className="grid grid-cols-2 border-t-2 border-blk-ink text-[14px] font-bold leading-tight">
+        <span className="flex items-center gap-2 bg-blk-lime px-4 py-3"><Icon name="shield" size={18} className="shrink-0" />{t("100% original", "100% অরিজিনাল")}</span>
+        <span className="flex items-center gap-2 border-l-2 border-blk-ink bg-blk-paper px-4 py-3"><Icon name="box" size={18} className="shrink-0" />{t("Open the parcel before you pay", "দেখে নিয়ে টাকা দিন")}</span>
+        <span className="flex items-center gap-2 border-t-2 border-blk-ink bg-blk-paper px-4 py-3"><Icon name="return" size={18} className="shrink-0" />{t(`Easy returns, ${SITE.returns.requestDays} + ${SITE.returns.returnDays} days`, `সহজ রিটার্ন, ${SITE.returns.requestDays} + ${SITE.returns.returnDays} দিন`)}</span>
+        <span className="flex items-center gap-2 border-l-2 border-t-2 border-blk-ink bg-blk-paper px-4 py-3"><Icon name={online ? "mobile" : "cash"} size={18} className="shrink-0" />{online ? t(`Cash or ${online}`, `ক্যাশ বা ${online}`) : t("Cash on delivery", "ক্যাশ অন ডেলিভারি")}</span>
       </div>
     </div>
     </>

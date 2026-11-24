@@ -3,6 +3,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import Stars from "@modules/products/components/pdp/stars"
 import { Icon } from "@modules/common/icons/kc-icons"
 import { getT } from "@lib/i18n/server"
+import { benefitLines, benefitParts } from "@lib/util/benefit"
 
 type ProductInfoProps = {
   product: HttpTypes.StoreProduct
@@ -13,11 +14,7 @@ type ProductInfoProps = {
 
 const ProductInfo = async ({ product, category, rating, sold = 0 }: ProductInfoProps) => {
   const t = await getT()
-  const highlights = String(product.metadata?.kc_highlights || "")
-    .split("\n")
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .slice(0, 6)
+  const highlights = benefitLines(product.metadata?.kc_highlights).slice(0, 6)
 
   const soldCount = sold >= 100 ? `${Math.floor(sold / 50) * 50}+` : `${sold}+`
   const soldText = sold >= 5 ? t(`${soldCount} sold`, `${soldCount} বিক্রি হয়েছে`) : null
@@ -73,7 +70,7 @@ const ProductInfo = async ({ product, category, rating, sold = 0 }: ProductInfoP
         <a href="#reviews" className="inline-flex min-h-11 items-center gap-1.5 active:opacity-60">
           {rating && rating.count > 0 ? (
             <>
-              <Stars value={rating.average} size={14} />
+              <Stars value={rating.average} size={14} fill="#E49B00" flat />
               <span className="font-semibold text-blk-ink">{rating.average.toFixed(1)}</span>
               <span>
                 ({reviewCount})
@@ -105,7 +102,7 @@ const ProductInfo = async ({ product, category, rating, sold = 0 }: ProductInfoP
       <div className="hidden flex-wrap items-center gap-x-4 gap-y-2 text-[14px] font-bold small:flex">
         {rating && rating.count > 0 ? (
           <a href="#reviews" className="group inline-flex items-center gap-2">
-            <Stars value={rating.average} size={18} />
+            <Stars value={rating.average} size={18} fill="#E49B00" flat />
             <span>{rating.average.toFixed(1)}</span>
             <span className="text-blk-ink/70 underline-offset-4 group-hover:underline">
               {reviewCount}
@@ -131,7 +128,7 @@ const ProductInfo = async ({ product, category, rating, sold = 0 }: ProductInfoP
               <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blk-green text-white">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" aria-hidden><path d="m5 12 5 5 9-10" /></svg>
               </span>
-              {h}
+              {benefitParts(h).title}
             </li>
           ))}
         </ul>
