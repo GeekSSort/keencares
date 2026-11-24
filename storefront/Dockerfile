@@ -64,10 +64,12 @@ ENV MEDUSA_BACKEND_URL=$MEDUSA_BACKEND_URL \
     NEXT_TELEMETRY_DISABLED=1
 COPY package.json yarn.lock .yarnrc.yml ./
 COPY .yarn ./.yarn
-RUN node .yarn/releases/yarn-4.12.0.cjs install --immutable
+# the package downloads are kept between builds (a BuildKit cache mount, not part of the image)
+RUN --mount=type=cache,id=kc-storefront-yarn,target=/app/.yarn/cache node .yarn/releases/yarn-4.12.0.cjs install --immutable
 COPY . .
 # the build fetches regions/products from the backend, so the backend must be running
-RUN node .yarn/releases/yarn-4.12.0.cjs build
+# .next/cache is Next's own build cache (compiled modules): kept between builds, so a small change recompiles only what moved
+RUN --mount=type=cache,id=kc-storefront-next,target=/app/.next/cache node .yarn/releases/yarn-4.12.0.cjs build
 
 # ---------- run ----------
 FROM node:22-slim
