@@ -87,6 +87,9 @@ const nextConfig = {
   images: {
     // Next 16 only allows quality 75 by default; the starter's thumbnails use 50
     qualities: [50, 75],
+    // AVIF first, WebP for browsers without it: about a fifth smaller than WebP. The server has 6 vCPUs / 11 GB (checked with nproc), which is
+    // plenty for the slower encoding; each size is made once and kept for a month (and cached again at Cloudflare). To go back, delete this line.
+    formats: ["image/avif", "image/webp"],
     // product photos have a new file name whenever they change, so a resized copy can be kept for a month
     minimumCacheTTL: 60 * 60 * 24 * 30,
     // Next 16 blocks optimising images from private IPs. Allow it in local
