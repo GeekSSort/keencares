@@ -2,6 +2,7 @@
 
 import { addToCart } from "@lib/data/cart"
 import { must } from "@lib/util/must"
+import { trackBag } from "@lib/util/bag-store"
 import { createStockAlert } from "@lib/data/pdp"
 import { useT } from "@lib/i18n/client"
 import { SITE, returnsShort } from "@lib/site"
@@ -89,7 +90,7 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
     try {
       const key = `${selectedVariant.id}:${qty}`
       if (!(mode === "buy" && inBag.current === key)) {
-        await must(addToCart({ variantId: selectedVariant.id, quantity: qty, countryCode }))
+        await trackBag(qty, () => must(addToCart({ variantId: selectedVariant.id, quantity: qty, countryCode })))
         inBag.current = key
       }
       // the photo flies only once the bag really has it (the analytics "add to cart" listens to that animation's event)

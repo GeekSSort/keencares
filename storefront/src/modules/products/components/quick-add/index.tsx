@@ -2,6 +2,7 @@
 
 import { addToCart } from "@lib/data/cart"
 import { must } from "@lib/util/must"
+import { trackBag } from "@lib/util/bag-store"
 import { useT } from "@lib/i18n/client"
 import { flyToCart } from "@lib/util/fly-to-cart"
 import { useParams } from "next/navigation"
@@ -57,7 +58,7 @@ export default function QuickAdd({
     startTransition(async () => {
       // the photo flies and the tick shows only once the bag really has the product; a failed add says so instead
       try {
-        await must(addToCart({ variantId, quantity: 1, countryCode }))
+        await trackBag(1, () => must(addToCart({ variantId, quantity: 1, countryCode })))
       } catch {
         setFailed(true)
         setTimeout(() => setFailed(false), 4000)

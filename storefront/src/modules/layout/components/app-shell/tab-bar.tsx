@@ -5,13 +5,15 @@ import { Icon, IconName } from "@modules/common/icons/kc-icons"
 import { useParams, usePathname } from "next/navigation"
 import { useT } from "@lib/i18n/client"
 import { publicPath, relPath } from "@lib/util/country-path"
+import { useBagCount } from "@lib/util/bag-store"
 
 /**
  * Phones only: the app tab bar. Each tab is a screen (Search opens the full-screen search).
  * A floating dock (inset from the edges, 64px tall, rounded, a soft shadow) in both themes; the active tab is a lime pill holding its icon
  * and name. `--kc-tab` (globals.css) is the space it takes: change the dock's size and change that too.
  */
-export default function TabBar({ bagCount }: { bagCount: number; categories?: unknown }) {
+export default function TabBar({ bagCount: serverCount }: { bagCount: number; categories?: unknown }) {
+  const bagCount = useBagCount(serverCount)
   const pathname = usePathname()
   const tr = useT()
   const { countryCode } = useParams() as { countryCode: string }

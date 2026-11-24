@@ -2,6 +2,7 @@
 
 import { addToCart } from "@lib/data/cart"
 import { must } from "@lib/util/must"
+import { trackBag } from "@lib/util/bag-store"
 import { useT } from "@lib/i18n/client"
 import { flyToCart } from "@lib/util/fly-to-cart"
 import { getProductPrice } from "@lib/util/get-product-price"
@@ -52,7 +53,9 @@ export default function BoughtTogether({
     setState("adding")
     const root = phoneBox.current?.offsetParent ? phoneBox.current : box.current
     try {
-      for (const l of chosen) await must(addToCart({ variantId: l.variantId, quantity: 1, countryCode }))
+      await trackBag(chosen.length, async () => {
+        for (const l of chosen) await must(addToCart({ variantId: l.variantId, quantity: 1, countryCode }))
+      })
     } catch {
       // some of them may already be in the bag; say it did not finish rather than showing a tick
       setState("error")
