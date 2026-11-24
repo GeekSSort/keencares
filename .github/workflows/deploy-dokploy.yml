@@ -1,12 +1,15 @@
 name: Deploy (Dokploy)
-# After CI passes: a push to `staging` rebuilds the staging stack, a push to `main` rebuilds the production stack, both on the
-# Dokploy server. The job waits for Dokploy's verdict and the shop checks (deploy/dokploy-deploy.sh), so a failed deploy shows
+# A push to `staging` rebuilds the staging stack straight away (its pull request already passed CI, and CI no longer runs a second
+# time after the merge); a push to `main` rebuilds the production stack after CI passes on it. Both build on the Dokploy server. The job waits for Dokploy's verdict and the shop checks (deploy/dokploy-deploy.sh), so a failed deploy shows
 # red on the commit. The one secret is DOKPLOY_SSH_KEY; on the server that key can only run that script, never a shell.
 # (The old VPS keeps its own workflow, deploy.yml, until the shop moves.)
 on:
+  push:
+    branches: [staging]
+    paths-ignore: ["docs/**", "**.md", "desktop/**", "mobile/**", "app/**"]
   workflow_run:
     workflows: [CI]
-    branches: [main, staging]
+    branches: [main]
     types: [completed]
   workflow_dispatch:
     inputs:
@@ -17,7 +20,7 @@ on:
         required: true
 # one deploy per stack at a time; a second push waits for the first instead of cutting it off
 concurrency:
-  group: dokploy-${{ github.event.workflow_run.head_branch == 'staging' && 'staging' || inputs.target || 'production' }}
+  group: dokploy-${{ github.event_name == 'push' && 'staging' || inputs.target || 'production' }}
   cancel-in-progress: false
 
 env:
@@ -30,6 +33,7 @@ jobs:
   deploy:
     if: >-
       github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'push' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -38,11 +42,11 @@ jobs:
         id: t
         env:
           EVENT: ${{ github.event_name }}
-          BRANCH: ${{ github.event.workflow_run.head_branch }}
           SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
           INPUT: ${{ inputs.target }}
         run: |
-          if [ "$EVENT" = workflow_dispatch ]; then target="$INPUT"; elif [ "$BRANCH" = staging ]; then target=staging; else target=production; fi
+          # a push is to staging (workflow_run is only configured for main), so the rest is production
+          if [ "$EVENT" = workflow_dispatch ]; then target="$INPUT"; elif [ "$EVENT" = push ]; then target=staging; else target=production; fi
           echo "target=$target" >> "$GITHUB_OUTPUT"
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
 
