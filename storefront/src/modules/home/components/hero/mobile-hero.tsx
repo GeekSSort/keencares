@@ -9,7 +9,7 @@ import { Icon } from "@modules/common/icons/kc-icons"
 import QuickAdd from "@modules/products/components/quick-add"
 import Image from "next/image"
 import { ReactNode, useEffect, useRef, useState } from "react"
-import type { BundleTileData, CatSlide, DealTileData, HeroProduct } from "./types"
+import type { BundleTileData, CatSlide, DealTileData, HeroPicture, HeroProduct } from "./types"
 
 const bleed = "-mx-4 px-4 xsmall:-mx-6 xsmall:px-6 scroll-px-4 xsmall:scroll-px-6"
 const GAP = 12
@@ -21,7 +21,7 @@ export type HeroCategory = { handle: string; name: string; thumbnail: string; ti
  * One banner of the phone carousel, in the same look as the desktop hero: a soft panel in the category's pale colour, a lighter
  * circle behind the products, deep-green words and one dark call to action. `dark` is the deep-green version (bundles).
  */
-function Banner({ tint, dark = false, label, children, visual }: { tint: string; dark?: boolean; label: string; children: ReactNode; visual: ReactNode }) {
+function Banner({ tint, dark = false, label, children, visual, ownPicture = false }: { tint: string; dark?: boolean; label: string; children: ReactNode; visual: ReactNode; ownPicture?: boolean }) {
   return (
     <div
       role="group"
@@ -30,7 +30,8 @@ function Banner({ tint, dark = false, label, children, visual }: { tint: string;
       className={`kc-light relative isolate grid h-[200px] grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-center gap-2 overflow-hidden rounded-[24px] p-5 ${dark ? "bg-blk-deep text-white" : "text-blk-deep"}`}
       style={dark ? undefined : { background: tint, ["--circle" as string]: `color-mix(in srgb, ${tint} 40%, white)` }}
     >
-      <span aria-hidden className={`absolute -right-14 top-1/2 -z-10 h-[230px] w-[230px] -translate-y-1/2 rounded-full ${dark ? "bg-white/10" : "bg-[var(--circle)]"}`} />
+      {/* an uploaded picture brings its own circle */}
+      {!ownPicture && <span aria-hidden className={`absolute -right-14 top-1/2 -z-10 h-[230px] w-[230px] -translate-y-1/2 rounded-full ${dark ? "bg-white/10" : "bg-[var(--circle)]"}`} />}
       <div className="flex h-full min-w-0 flex-col justify-center gap-2">{children}</div>
       <div className="relative flex h-full items-center justify-center">{visual}</div>
     </div>
@@ -64,8 +65,21 @@ const Photos = ({ items, size = 80, lead = false }: { items: HeroProduct[]; size
   </div>
 )
 
+/** The slide's finished picture, filling the right half of the banner (the first slide's is the phone's LCP picture, so it loads eagerly). */
+const Picture = ({ picture: { src, optimise }, lead = false }: { picture: HeroPicture; lead?: boolean }) => (
+  <div className="relative h-full w-full">
+    {optimise ? (
+      <Image src={src} alt="" fill sizes="160px" {...(lead ? { fetchPriority: "high" as const, loading: "eager" as const } : {})} className="object-contain object-bottom" />
+    ) : (
+      // eslint-disable-next-line @next/next/no-img-element -- an address /_next/image may not resize (the owner pasted it from elsewhere)
+      <img src={src} alt="" className="absolute inset-0 h-full w-full object-contain object-bottom" />
+    )}
+  </div>
+)
+
 export default function MobileHero({
   featured,
+  featuredPicture = null,
   deal,
   bundle,
   categories,
@@ -74,6 +88,8 @@ export default function MobileHero({
   /** category banners: the same slides the desktop hero shows */
   cats?: CatSlide[]
   featured: HeroProduct[]
+  /** the owner's picture for the first slide (none = draw the featured products) */
+  featuredPicture?: HeroPicture | null
   deal: DealTileData | null
   bundle: BundleTileData | null
   categories: HeroCategory[]
@@ -88,7 +104,7 @@ export default function MobileHero({
   slides.push({
     key: "brand",
     node: (
-      <Banner tint={BRAND_TINT} label="KeenCares" visual={<Photos items={featured} lead />}>
+      <Banner tint={BRAND_TINT} label="KeenCares" ownPicture={!!featuredPicture} visual={featuredPicture ? <Picture picture={featuredPicture} lead /> : <Photos items={featured} lead />}>
         <Head first lines={t(["Right product,", "right care"], ["সঠিক পণ্য,", "সঠিক যত্ন"])} />
         <p className="text-[14px] font-medium leading-snug text-blk-ink">{t("100% original. Cash on delivery.", "100% অরিজিনাল। ক্যাশ অন ডেলিভারি।")}</p>
         <CtaButton size="sm" href="#best-sellers">{t("Best sellers", "বেস্ট সেলার")}</CtaButton>
@@ -157,7 +173,7 @@ export default function MobileHero({
     slides.push({
       key: c.handle,
       node: (
-        <Banner tint={c.theme.tint} label={c.name} visual={<Photos items={c.products} />}>
+        <Banner tint={c.theme.tint} label={c.name} ownPicture={!!c.picture} visual={c.picture ? <Picture picture={c.picture} /> : <Photos items={c.products} />}>
           <Head lines={parts.length > 1 ? [parts[0] + " &", parts[1]] : [c.name]} />
           {c.description && <p className="line-clamp-2 text-[14px] font-medium leading-snug text-blk-ink">{c.description}</p>}
           <CtaButton size="sm" href={`/categories/${c.handle}`}>{t("Shop now", "এখনই কিনুন")}</CtaButton>

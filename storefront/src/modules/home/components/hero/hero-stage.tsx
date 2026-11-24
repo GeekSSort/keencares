@@ -10,7 +10,7 @@ import BundleTile from "./bundle-tile"
 import DealTile from "./deal-tile"
 import SupportTile from "./support-tile"
 import TrustStrip from "./trust-strip"
-import type { BundleTileData, CatSlide, DealTileData, HeroProduct } from "./types"
+import type { BundleTileData, CatSlide, DealTileData, HeroPicture, HeroProduct } from "./types"
 
 const DURATION = 6500
 
@@ -37,7 +37,7 @@ type Slide = {
 /* ------------------------------------------------------------------ */
 
 /** The home hero on wide screens: a carousel panel, then today's deal and the help card (and a bundle when there is one). */
-export default function HeroStage({ featured, cats, deal, bundle }: { featured: HeroProduct[]; cats: CatSlide[]; deal: DealTileData | null; bundle: BundleTileData | null }) {
+export default function HeroStage({ featured, featuredPicture = null, cats, deal, bundle }: { featured: HeroProduct[]; featuredPicture?: HeroPicture | null; cats: CatSlide[]; deal: DealTileData | null; bundle: BundleTileData | null }) {
   const tr = useT()
   const [i, setI] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -72,6 +72,18 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
   // the slide's picture: its products standing on one big pale circle
   // `lead` is the first slide: its middle product is the picture the page paints first (the LCP candidate), so it loads with high priority
   // and eagerly (never lazy together with high). The other slides only mount when shown, so they keep the default priority.
+  // A slide with an uploaded picture shows that finished picture (products on their own circle, as keencares.com does) and nothing of ours
+  // behind it. `contain` + `object-bottom` keeps the whole picture in the 520 x 504 area, as the live site does.
+  const picture = ({ src, optimise }: HeroPicture, lead = false) => (
+    <div className="relative mx-auto h-full w-full max-w-full group-data-[moved=true]/hero:motion-safe:animate-kc-pop" style={par(8)}>
+      {optimise ? (
+        <Image src={src} alt="" fill sizes="520px" {...(lead ? { fetchPriority: "high" as const, loading: "eager" as const } : {})} className="object-contain object-bottom" />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element -- an address /_next/image may not resize (the owner pasted it from elsewhere)
+        <img src={src} alt="" className="absolute inset-0 h-full w-full object-contain object-bottom" />
+      )}
+    </div>
+  )
   const showcase = (products: HeroProduct[], lead = false) => (
     // sized by the height the hero has left (so hero + cards fit one screen), never wider than its column
     <div className="relative isolate mx-auto aspect-square max-h-[560px] max-w-full bg-[var(--tint)] small:h-full">
@@ -101,7 +113,7 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
     lines: tr(["Right product,", "right care"], ["সঠিক পণ্য,", "সঠিক যত্ন"]),
     sub: tr("Original supplements, health care and beauty from the USA, UK and Korea.", "আমেরিকা, ইংল্যান্ড ও কোরিয়ার অরিজিনাল সাপ্লিমেন্ট, হেলথকেয়ার ও বিউটি পণ্য।"),
     actions: <CtaButton size="lg" href="#best-sellers">{tr("Shop best sellers", "বেস্ট সেলার কিনুন")}</CtaButton>,
-    visual: showcase(featured, true),
+    visual: featuredPicture ? picture(featuredPicture, true) : showcase(featured, true),
   })
 
   for (const c of cats) {
@@ -113,7 +125,7 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
       lines: parts.length > 1 ? [parts[0] + " &", parts[1]] : [c.name],
       sub: c.description || "",
       actions: <CtaButton size="lg" href={`/categories/${c.handle}`}>{tr(`Shop ${c.name}`, `${c.name} কিনুন`)}</CtaButton>,
-      visual: showcase(c.products),
+      visual: c.picture ? picture(c.picture) : showcase(c.products),
     })
   }
 

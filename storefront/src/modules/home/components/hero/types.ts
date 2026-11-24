@@ -19,6 +19,9 @@ export type DealTileData = {
 
 export type BundleTileData = { title: string; percent: number; total: string; original: string; images: string[]; count: number }
 
+/** An uploaded slide picture. `optimise` is decided on the server (`canOptimise()` reads a server-only setting) so the page hydrates the same everywhere. */
+export type HeroPicture = { src: string; optimise: boolean }
+
 export type HeroProduct = { handle: string; title: string; thumbnail: string; price?: string; variantId?: string | null }
 
 export type CatSlide = {
@@ -27,4 +30,6 @@ export type CatSlide = {
   description?: string | null
   theme: CategoryTheme
   products: HeroProduct[]
+  /** the finished picture the owner uploaded for this slide (category page > "Picture in the big banner"); none = draw the products ourselves */
+  picture?: HeroPicture | null
 }
