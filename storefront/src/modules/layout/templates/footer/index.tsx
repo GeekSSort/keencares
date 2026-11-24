@@ -44,7 +44,7 @@ export default async function Footer() {
 
   return (
     // Figma "KeenCares — Home", frame Footer: contact cards, brand / shop / help / company columns, payments and delivery, the wordmark
-    <footer className="overflow-hidden border-t border-blk-ink bg-white text-blk-ink">
+    <footer className="flex min-h-[calc(100dvh-var(--kc-head))] flex-col overflow-hidden border-t border-blk-ink bg-white text-blk-ink">
       {/* contact cards */}
       <div className="content-container w-full pt-6 small:pt-5">
         <ul className={`grid grid-cols-2 max-small:grid-cols-1 gap-2.5 small:gap-3 ${contact.length === 4 ? "small:grid-cols-4" : "small:grid-cols-3"}`}>
@@ -174,7 +174,7 @@ export default async function Footer() {
       </div>
 
       {/* giant wordmark */}
-      <p aria-hidden lang="en" className="kc-head mt-6 select-none whitespace-nowrap text-center text-[22vw] leading-[0.88] tracking-[-0.8px] text-blk-green small:mt-2 small:text-[min(7vw,84px)] small:leading-[72px]">
+      <p aria-hidden lang="en" className="kc-head mt-6 select-none whitespace-nowrap text-center text-[22vw] leading-[0.88] tracking-[-0.8px] text-blk-green small:my-auto small:text-[max(0px,min(13vw,calc(100dvh-var(--kc-head)-560px)))] medium:text-[max(0px,min(13vw,calc(100dvh-var(--kc-head)-450px)))] small:leading-[0.88]">
         keencares
       </p>
       <div className="mt-4 border-t border-blk-ink/15 small:mt-0">
