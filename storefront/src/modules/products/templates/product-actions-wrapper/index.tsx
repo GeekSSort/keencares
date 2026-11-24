@@ -8,9 +8,11 @@ import ProductActions from "@modules/products/components/product-actions"
 export default async function ProductActionsWrapper({
   id,
   region,
+  packs,
 }: {
   id: string
   region: HttpTypes.StoreRegion
+  packs?: { on: boolean; options: number[] }
 }) {
   const product = await listProducts({
     queryParams: { id: [id] },
@@ -21,5 +23,5 @@ export default async function ProductActionsWrapper({
     return null
   }
 
-  return <ProductActions product={product} region={region} />
+  return <ProductActions product={product} region={region} packs={packs} />
 }

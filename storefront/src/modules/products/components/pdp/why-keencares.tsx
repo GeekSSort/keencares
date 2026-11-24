@@ -1,5 +1,7 @@
 import { Icon } from "@modules/common/icons/kc-icons"
-import { getT } from "@lib/i18n/server"
+import { getProductPage } from "@lib/data/kc"
+import { getLang, getT } from "@lib/i18n/server"
+import { fill, pick } from "@lib/util/page-text"
 import { SITE } from "@lib/site"
 
 /**
@@ -9,7 +11,11 @@ import { SITE } from "@lib/site"
  */
 export default async function WhyKeenCares() {
   const t = await getT()
-  const rows = [
+  const lang = (await getLang()) === "bn" ? "bn" : "en"
+  const page = (await getProductPage()).compare
+  if (!page.on) return null
+  const vars = { request_days: SITE.returns.requestDays, return_days: SITE.returns.returnDays }
+  const standard = [
     {
       q: t("Where it comes from", "কোথা থেকে আসে"),
       us: t("Authorised importers and distributors", "অনুমোদিত আমদানিকারক ও ডিস্ট্রিবিউটর"),
@@ -31,9 +37,11 @@ export default async function WhyKeenCares() {
       them: t("Return rules are not always clear", "রিটার্নের নিয়ম সব সময় স্পষ্ট নয়"),
     },
   ]
+  // any complete row the owner wrote replaces the whole standard table
+  const rows = page.rows.length ? page.rows.map((r) => ({ q: fill(pick(r.q, lang), vars), us: fill(pick(r.us, lang), vars), them: fill(pick(r.them, lang), vars) })) : standard
   return (
     <div data-testid="why-keencares">
-      <h2 className="kc-shout mb-6 text-[36px] leading-none small:text-[52px]">{t("Why buy it from KeenCares", "কেন কিনবেন কিনকেয়ার্স থেকে")}</h2>
+      <h2 className="kc-shout mb-6 text-[36px] leading-none small:text-[52px]">{pick(page.title, lang) || t("Why buy it from KeenCares", "কেন কিনবেন কিনকেয়ার্স থেকে")}</h2>
       <div className="overflow-hidden rounded-[26px] border border-blk-ink/15 bg-white">
         <div className="kc-light grid grid-cols-[1fr_1fr] bg-blk-deep text-[16px] font-bold text-white small:grid-cols-[200px_1fr_1fr] small:text-[18px]">
           <span className="hidden px-5 py-4 small:block" />

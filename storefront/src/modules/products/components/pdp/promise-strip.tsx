@@ -1,4 +1,6 @@
+import { getProductPage } from "@lib/data/kc"
 import { arrival } from "@lib/util/arrival"
+import { fill, pick } from "@lib/util/page-text"
 import { getLang, getT } from "@lib/i18n/server"
 import { SITE } from "@lib/site"
 import { Icon } from "@modules/common/icons/kc-icons"
@@ -9,11 +11,17 @@ import { Icon } from "@modules/common/icons/kc-icons"
  */
 export default async function PromiseStrip() {
   const t = await getT()
-  const loc = (await getLang()) === "bn" ? "bn-BD-u-nu-latn" : "en-GB"
+  const lang = (await getLang()) === "bn" ? "bn" : "en"
+  const page = (await getProductPage()).strip
+  if (!page.on) return null
+  const loc = lang === "bn" ? "bn-BD-u-nu-latn" : "en-GB"
+  const dhaka = arrival(loc, ...SITE.delivery.insideDays, true)
+  // the owner's wording for a position (Settings > Store > Product page), or the standard promise when that box is empty
+  const own = (i: number) => fill(pick(page.lines[i], lang), { dhaka })
   const items = [
-    { icon: "shield" as const, text: t("100% original, from authorised distributors", "100% অরিজিনাল, অনুমোদিত ডিস্ট্রিবিউটর থেকে") },
-    { icon: "cash" as const, text: t("Cash on delivery", "ক্যাশ অন ডেলিভারি") },
-    { icon: "truck" as const, text: t(`Dhaka delivery ${arrival(loc, ...SITE.delivery.insideDays, true)}`, `ঢাকায় ডেলিভারি ${arrival(loc, ...SITE.delivery.insideDays, true)}`) },
+    { icon: "shield" as const, text: own(0) || t("100% original, from authorised distributors", "100% অরিজিনাল, অনুমোদিত ডিস্ট্রিবিউটর থেকে") },
+    { icon: "cash" as const, text: own(1) || t("Cash on delivery", "ক্যাশ অন ডেলিভারি") },
+    { icon: "truck" as const, text: own(2) || t(`Dhaka delivery ${dhaka}`, `ঢাকায় ডেলিভারি ${dhaka}`) },
   ]
   return (
     <div className="kc-light hidden bg-blk-deep text-white small:block" data-testid="promise-strip">

@@ -2,6 +2,7 @@
 
 import { getT } from "@lib/i18n/server"
 import { friendlyError } from "@lib/util/friendly-error"
+import type { Pair } from "@lib/util/page-text"
 import { sdk } from "@lib/config"
 
 export type ConfirmView = {
@@ -122,6 +123,30 @@ export async function reportClientError(input: { path: string; message?: string;
   } catch {
     // the shop may be the very thing that is down; there is nothing to do about it here
   }
+}
+
+/** The owner's wording for the shared blocks of the product page (admin: Settings > Store > Product page). An empty text means the standard wording built into each block. */
+export type ProductPageSettings = {
+  strip: { on: boolean; lines: Pair[] }
+  compare: { on: boolean; title: Pair; rows: { q: Pair; us: Pair; them: Pair }[] }
+  help: { on: boolean; title: Pair; text: Pair }
+  packs: { on: boolean; options: number[] }
+}
+const NONE: Pair = { en: "", bn: "" }
+// not exported: a "use server" file may export only async functions
+const STANDARD_PRODUCT_PAGE: ProductPageSettings = {
+  strip: { on: true, lines: [NONE, NONE, NONE] },
+  compare: { on: true, title: NONE, rows: [] },
+  help: { on: true, title: NONE, text: NONE },
+  packs: { on: true, options: [1, 2, 3] },
+}
+
+/** Cached for a minute, so a change in the admin shows within that time; if the shop cannot be reached every block shows its standard wording. */
+export async function getProductPage(): Promise<ProductPageSettings> {
+  return sdk.client
+    .fetch<{ product_page?: ProductPageSettings }>("/store/kc/product-page", { next: { revalidate: 60, tags: ["product-page"] }, cache: "force-cache" })
+    .then((r) => r.product_page ?? STANDARD_PRODUCT_PAGE)
+    .catch(() => STANDARD_PRODUCT_PAGE)
 }
 
 export type DisplaySettings = { discount_pill: boolean; hero_image: string }

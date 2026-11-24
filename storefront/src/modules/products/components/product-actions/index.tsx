@@ -24,6 +24,8 @@ type ProductActionsProps = {
   product: HttpTypes.StoreProduct
   region: HttpTypes.StoreRegion
   disabled?: boolean
+  /** the owner's "Choose a pack" settings (Settings > Store > Product page); none = on, with 1, 2 and 3 */
+  packs?: { on: boolean; options: number[] }
 }
 
 const optionsAsKeymap = (variantOptions: HttpTypes.StoreProductVariant["options"]) =>
@@ -35,7 +37,7 @@ const optionsAsKeymap = (variantOptions: HttpTypes.StoreProductVariant["options"
 const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || ""
 const PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE || ""
 
-export default function ProductActions({ product, disabled }: ProductActionsProps) {
+export default function ProductActions({ product, disabled, packs }: ProductActionsProps) {
   const t = useT()
   const router = useRouter()
   const pathname = usePathname()
@@ -162,8 +164,8 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
         )}
       </div>
 
-      {!restricted && canBuy && maxQty >= 2 && (
-        <PackPicker qty={qty} setQty={setQty} max={maxQty} unit={current?.calculated_price_number} currency={current?.currency_code} sub={String(product.metadata?.kc_net_qty || "")} />
+      {!restricted && canBuy && packs?.on !== false && (
+        <PackPicker qty={qty} setQty={setQty} max={maxQty} options={packs?.options ?? [1, 2, 3]} unit={current?.calculated_price_number} currency={current?.currency_code} sub={String(product.metadata?.kc_net_qty || "")} />
       )}
 
       {restricted ? (
@@ -280,10 +282,12 @@ const formatTotal = (n: number, currency: string) =>
  * "Choose a pack": 1, 2 or 3 packs as radio rows that set the quantity and show the total. There is no "save" label and no "best value" tag
  * on purpose: the shop has no pack discount yet, so the rows promise nothing but the plain total (a saving would need a pricing rule in the cart).
  */
-function PackPicker({ qty, setQty, max, unit, currency, sub }: { qty: number; setQty: (n: number) => void; max: number; unit?: number; currency?: string; sub: string }) {
+function PackPicker({ qty, setQty, max, options, unit, currency, sub }: { qty: number; setQty: (n: number) => void; max: number; options: number[]; unit?: number; currency?: string; sub: string }) {
   const t = useT()
   if (!unit || !currency) return null
-  const opts = [1, 2, 3].filter((n) => n <= max)
+  // only the counts the shop has in stock, and a picker of a single choice is no picker
+  const opts = options.filter((n) => n <= max)
+  if (opts.length < 2) return null
   return (
     <fieldset className="grid gap-2.5" data-testid="pack-picker">
       <legend className="mb-2.5 text-[18px] font-bold">{t("Choose a pack", "প্যাক বেছে নিন")}</legend>

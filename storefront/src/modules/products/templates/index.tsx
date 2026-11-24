@@ -9,7 +9,7 @@ import React, { Suspense } from "react"
 
 import { getBoughtTogether, getReviews } from "@lib/data/pdp"
 import { benefitLines } from "@lib/util/benefit"
-import { getDisplay } from "@lib/data/kc"
+import { getDisplay, getProductPage } from "@lib/data/kc"
 import { themeFor } from "@lib/util/category-theme"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { HttpTypes } from "@medusajs/types"
@@ -58,7 +58,7 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
   const category = product.categories?.[0]
   const theme = themeFor(category?.handle)
   const videos = productVideos(product.metadata)
-  const [reviews, together, display] = await Promise.all([getReviews(product.id, { limit: 5 }), getBoughtTogether(product.id), getDisplay()])
+  const [reviews, together, display, pageSettings] = await Promise.all([getReviews(product.id, { limit: 5 }), getBoughtTogether(product.id), getDisplay(), getProductPage()])
   const { cheapestPrice } = getProductPrice({ product })
   const faq = await faqFor(product)
   const providers = await listCartPaymentMethods(region.id)
@@ -116,7 +116,7 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
 
   const sections = [
     { id: "details", label: t("Details", "বিস্তারিত") },
-    { id: "why-us", label: t("Why KeenCares", "কেন কিনকেয়ার্স") },
+    ...(pageSettings.compare.on ? [{ id: "why-us", label: t("Why KeenCares", "কেন কিনকেয়ার্স") }] : []),
     { id: "reviews", label: t("Reviews", "রিভিউ"), count: reviews.summary.count },
     ...(faq.length ? [{ id: "faq", label: t("Questions", "প্রশ্ন"), count: faq.length }] : []),
     ...(videos.length ? [{ id: "videos", label: t("Videos", "ভিডিও"), count: videos.length }] : []),
@@ -164,7 +164,7 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
             sold={together.sold}
           />
           <Suspense fallback={<ProductActions disabled={true} product={product} region={region} />}>
-            <ProductActionsWrapper id={product.id} region={region} />
+            <ProductActionsWrapper id={product.id} region={region} packs={pageSettings.packs} />
           </Suspense>
           <PayChips providers={providers} />
           <DeliveryBox price={cheapestPrice?.calculated_price_number} online={onlinePaymentsLabel(providers, t)} />
@@ -186,9 +186,11 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
             <ProductDetails product={product} />
           </section>
 
-          <section id="why-us" className="scroll-mt-[calc(var(--kc-head)+16px)] pt-8 small:scroll-mt-[220px] small:pt-14">
-            <WhyKeenCares />
-          </section>
+          {pageSettings.compare.on && (
+            <section id="why-us" className="scroll-mt-[calc(var(--kc-head)+16px)] pt-8 small:scroll-mt-[220px] small:pt-14">
+              <WhyKeenCares />
+            </section>
+          )}
 
           <section id="reviews" className="scroll-mt-[calc(var(--kc-head)+16px)] pt-8 small:scroll-mt-[220px] small:pt-14">
             <div className="small:hidden">
