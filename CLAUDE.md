@@ -18,7 +18,7 @@ Context for AI coding assistants (and new developers) working in this repo. Read
 | Part | Version |
 |---|---|
 | backend | **Medusa 2.22.2** (Node 22.22.0+), admin at `/app` |
-| storefront | **Next.js 16.3** (App Router, Turbopack, `output: "standalone"`), **React 19.3** |
+| storefront | **Next.js 16.4** (App Router, Turbopack, `output: "standalone"`), **React 19.3** |
 | Styling | **Tailwind 3.4** + Medusa UI preset |
 | TypeScript | 5.9 |
 | Lint | ESLint 9 flat config |
@@ -309,6 +309,16 @@ Without keys, SMS and e-mail are **logged**, not sent. Look for `[sms:dev]`, `[e
 - `app/[countryCode]/(main)/layout.tsx` no longer awaits the cart, customer and popups before it renders: the header (`Nav`, whose menu reads every category's products), the bag count (`TopBarWithBag`, `TabBarWithBag`), the cart-mismatch notice and the popups are small async components inside `<Suspense>`, so the page and footer stream first. The fallbacks are the real bars with a count of 0 and a header-height spacer, so nothing jumps. Add a new thing that needs the cart the same way, never as an await at the top of the layout.
 - **Reads of one person's data (`retrieveCart`, `listCartShippingMethods`, `retrieveCustomer`, orders) are `cache: "no-store"`.** They used to be `force-cache` tagged with the 24 h `_medusa_cache_id` cookie; after the cookie rotated, a revalidate could miss the old entry and show a stale bag or profile. Shared catalogue reads keep their tags.
 - The first photo of the phone hero is `fetchPriority="high"` and eager (it is the phone's LCP picture).
+
+## Hardening rules from the front-end audit (storefront and backend)
+- **JSON-LD:** always `jsonLd()` from `lib/util/json-ld.ts` for a `<script type="application/ld+json">`, never bare `JSON.stringify` (a `</script>` in a product name would break out of the tag). Checked by `json-ld.check.mts`. Category pages also emit `CollectionPage` + `ItemList` + `BreadcrumbList`.
+- **Backend calls have time limits** (`lib/config.ts`): a read gives up after 12 s and is tried once more after a dropped connection or a 502/503/504 (never after a timeout, 4xx or 500); a write gets 45 s and is **never repeated** (a second try could place a second order). The checkout and Add buttons say what happened when a write fails.
+- **Add-to-bag animations run only after success** (QuickAdd, product page, Bought together, bundles); the analytics "add to cart" listens to that animation's event (`kc:cart-bump`), so a failed add is not counted.
+- **CSP is report-only** (`next.config.js`, `Content-Security-Policy-Report-Only`): the browser logs what it would block and blocks nothing. After watching the live console for a while, rename it to `Content-Security-Policy` and replace `'unsafe-inline'` in `script-src` with nonces. A new third-party script or API host needs adding to the list.
+- **Per-number caps:** `budget(max, windowMs)` in `lib/rate-limit.ts` caps use per key (the support form sends at most 2 receipt SMS per phone number per day; the ticket is still made). The limiter normalises the path (`/x/` and `/X` share a bucket).
+- **Lazy pieces:** the install prompt, pull to refresh, promo popup and WebMCP tools load after hydration through `modules/layout/components/lazy` (`next/dynamic`, `ssr: false` only works in a client file).
+- **Carousel:** the desktop hero has a Pause button, and its live region is off while it plays itself. Low-contrast `text-blk-ink/40..60` is now `/70` (AA on the cream page).
+- Not done, on purpose: `hreflang` (the language is a cookie on one address, so there is nothing to point to; it needs language URLs), the origin accepting only Cloudflare's addresses (a firewall job on the server, see the note in `lib/rate-limit.ts`), moving reads off server actions, optimistic bag updates, merging `ProductPreview` with `CatalogCard`, and deleting the unused files.
 
 ## Code layout rules (checked by `lib/__tests__/layering.unit.spec.ts`)
 - No import cycles. `lib/*` never imports `api/` or `admin/`; `admin/*` never imports the backend (it talks to it over HTTP); `modules/*` import only the leaf lib files on an allowlist in that test (phone, dates, urls, double-payment, telegram), which themselves import nothing container-aware.

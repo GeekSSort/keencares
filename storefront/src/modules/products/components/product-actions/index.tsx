@@ -86,13 +86,14 @@ export default function ProductActions({ product, disabled }: ProductActionsProp
     if (!selectedVariant?.id) return
     setError(null)
     setAdding(mode)
-    if (mode === "cart") flyToCart(document.querySelector("[aria-roledescription=carousel] img") as HTMLImageElement | null)
     try {
       const key = `${selectedVariant.id}:${qty}`
       if (!(mode === "buy" && inBag.current === key)) {
         await must(addToCart({ variantId: selectedVariant.id, quantity: qty, countryCode }))
         inBag.current = key
       }
+      // the photo flies only once the bag really has it (the analytics "add to cart" listens to that animation's event)
+      if (mode === "cart") flyToCart(document.querySelector("[aria-roledescription=carousel] img") as HTMLImageElement | null)
       if (mode === "buy") {
         router.push(publicPath(String(countryCode), "/checkout?step=address"))
         return

@@ -22,6 +22,7 @@ import PromoBanners from "@modules/home/components/promo-banners"
 import WinterShelf from "@modules/home/components/winter-shelf"
 import WhyKeenCares, { QuickAnswers } from "@modules/home/components/why-keencares"
 import { publicPath } from "@lib/util/country-path"
+import { jsonLd } from "@lib/util/json-ld"
 
 // Order: the hero, the category tiles, Top Products (the tabbed block: Trending, New arrivals, Best sellers, On sale), All products (the
 // newest, with category chips), Winter care, the Supplements, Sexual Wellness and Beauty shelves, Why KeenCares, the quick answers (FAQ),
@@ -176,7 +177,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
       <Hero
         pool={heroPool}
         lead={heroLead}

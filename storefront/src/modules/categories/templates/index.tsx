@@ -4,6 +4,9 @@ import { listCollections } from "@lib/data/collections"
 import { listEveryProduct } from "@lib/data/products"
 import { getT } from "@lib/i18n/server"
 import { toCatalogItem } from "@lib/util/catalog-item"
+import { publicPath } from "@lib/util/country-path"
+import { getBaseURL } from "@lib/util/env"
+import { jsonLd } from "@lib/util/json-ld"
 import type { CatalogSort } from "@lib/util/catalog"
 import { themeFor } from "@lib/util/category-theme"
 import { HttpTypes } from "@medusajs/types"
@@ -45,8 +48,33 @@ export default async function CategoryTemplate({
   // an old `?brand=` link: the brand (a collection) is a filter now
   const brandHandle = brand ? await listCollections({ fields: "id,handle", limit: "100" }).then(({ collections }) => collections.find((c) => c.handle === brand)?.handle).catch(() => undefined) : undefined
 
+  // search engines: this page is a list of products (the first 24 are named; the sitemap reaches the rest)
+  const origin = getBaseURL().replace(/\/$/, "")
+  const url = (path: string) => `${origin}${publicPath(countryCode, path)}`
+  const ld = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        name: category.name,
+        url: url(`/categories/${category.handle}`),
+        ...(category.description ? { description: category.description } : {}),
+        mainEntity: {
+          "@type": "ItemList",
+          numberOfItems: items.length,
+          itemListElement: items.slice(0, 24).map((i, n) => ({ "@type": "ListItem", position: n + 1, url: url(`/products/${i.handle}`), name: i.title })),
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [...[...parents].reverse(), category].map((c, n) => ({ "@type": "ListItem", position: n + 1, name: c.name, item: url(`/categories/${c.handle}`) })),
+      },
+    ],
+  }
+
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
       <CatalogHero
         countryCode={countryCode}
         crumbs={[...[...parents].reverse().map((p) => ({ label: p.name, href: `/categories/${p.handle}` })), { label: category.name, href: `/categories/${category.handle}` }]}

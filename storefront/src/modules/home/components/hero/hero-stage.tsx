@@ -41,6 +41,8 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
   const tr = useT()
   const [i, setI] = useState(0)
   const [paused, setPaused] = useState(false)
+  // the visitor's own stop button (WCAG 2.2.2: moving content that starts by itself needs a way to stop it)
+  const [stopped, setStopped] = useState(false)
   const [reduced, setReduced] = useState(false)
   const stage = useRef<HTMLDivElement>(null)
   const swipe = useRef<{ x: number; y: number } | null>(null)
@@ -117,10 +119,10 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
   const total = slides.length
   const go = useCallback((d: 1 | -1) => setI((n) => (n + d + total) % total), [total])
   useEffect(() => {
-    if (paused || reduced || total < 2) return
+    if (paused || stopped || reduced || total < 2) return
     const id = setTimeout(() => go(1), DURATION)
     return () => clearTimeout(id)
-  }, [i, paused, reduced, go, total])
+  }, [i, paused, stopped, reduced, go, total])
 
   if (!total) return null
   const slide = slides[Math.min(i, total - 1)]
@@ -164,7 +166,8 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
           style={{ background: slide.tint, ["--circle" as string]: `color-mix(in srgb, ${slide.tint} 40%, white)` }}
         >
           <div className="grid flex-1 grid-cols-1 items-center gap-6 px-8 pt-8 small:min-h-0 small:grid-cols-[minmax(0,1fr)_520px] small:px-16 small:pt-0">
-            <div key={slide.key} className="relative z-10 self-center" aria-live="polite">
+            {/* the slide is announced when the visitor changes it, never while it changes by itself every few seconds */}
+            <div key={slide.key} className="relative z-10 self-center" aria-live={stopped || reduced ? "polite" : "off"}>
               {/* not an <h1>: the phone title above is the page's one <h1>; this is the same title for wide screens */}
               <p role="heading" aria-level={1} className={`kc-shout ${/[ঀ-৿]/.test(slide.lines[0]) ? "kc-bn" : ""} text-[56px] small:text-[clamp(56px,7.2vw,104px)]`} style={{ lineHeight: 0.923 }}>
                 {slide.lines.map((line, n) => (
@@ -188,13 +191,20 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
                       <span
                         key={`${i}-${n}`}
                         className={`block h-full origin-left bg-blk-deep ${n === i && !reduced ? "motion-safe:animate-kc-progress" : ""}`}
-                        style={{ transform: n < i || (n === i && reduced) ? "scaleX(1)" : n === i ? undefined : "scaleX(0)", animationDuration: `${DURATION}ms`, animationPlayState: paused ? "paused" : "running" }}
+                        style={{ transform: n < i || (n === i && reduced) ? "scaleX(1)" : n === i ? undefined : "scaleX(0)", animationDuration: `${DURATION}ms`, animationPlayState: paused || stopped ? "paused" : "running" }}
                       />
                     </span>
                   </button>
                 ))}
               </div>
               <div className="ml-auto flex shrink-0 gap-2">
+                {!reduced && (
+                  <button type="button" onClick={() => setStopped((v) => !v)} aria-pressed={stopped} aria-label={stopped ? tr("Play slides", "স্লাইড চালু করুন") : tr("Pause slides", "স্লাইড থামান")} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-blk-deep transition-colors hover:bg-white">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                      {stopped ? <path d="M7 4.5v15l12-7.5z" /> : <path d="M6 4h4v16H6zM14 4h4v16h-4z" />}
+                    </svg>
+                  </button>
+                )}
                 {([-1, 1] as const).map((d) => (
                   <button key={d} type="button" onClick={() => go(d)} aria-label={d === 1 ? tr("Next slide", "পরের স্লাইড") : tr("Previous slide", "আগের স্লাইড")} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-blk-deep transition-colors hover:bg-white">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden className={d === -1 ? "rotate-180" : ""}>

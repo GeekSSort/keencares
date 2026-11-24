@@ -36,7 +36,8 @@ export function clientIp(req: IpSource): string {
 export function rateLimit(max: number, windowMs: number) {
   const hits = new Map<string, number[]>()
   return (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
-    const key = `${clientIp(req)}:${req.path}`
+    // the path is normalised, so "/x/" and "/X" share the bucket of "/x" and cannot be used to start a fresh count
+    const key = `${clientIp(req)}:${req.path.toLowerCase().replace(/\/+$/, "")}`
     const now = Date.now()
     const list = (hits.get(key) || []).filter((t) => now - t < windowMs)
     if (list.length >= max) {
@@ -47,5 +48,25 @@ export function rateLimit(max: number, windowMs: number) {
     hits.set(key, list)
     if (hits.size > 5000) for (const [k, v] of hits) if (!v.some((t) => now - t < windowMs)) hits.delete(k)
     next()
+  }
+}
+
+/**
+ * A cap per key (a phone number, say) rather than per IP: `allow(key)` is true while the key has used fewer than `max` in the
+ * window, and counts the use. For things one caller could aim at someone else, such as an SMS sent to any number typed in a form.
+ */
+export function budget(max: number, windowMs: number) {
+  const used = new Map<string, number[]>()
+  return (key: string): boolean => {
+    const now = Date.now()
+    const list = (used.get(key) || []).filter((t) => now - t < windowMs)
+    if (list.length >= max) {
+      used.set(key, list)
+      return false
+    }
+    list.push(now)
+    used.set(key, list)
+    if (used.size > 5000) for (const [k, v] of used) if (!v.some((t) => now - t < windowMs)) used.delete(k)
+    return true
   }
 }

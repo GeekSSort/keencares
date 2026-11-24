@@ -5,6 +5,7 @@ import { faqGroups } from "@modules/info/faq-data"
 import InfoPage from "@modules/info/info-page"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Metadata } from "next"
+import { jsonLd as toLd } from "@lib/util/json-ld"
 
 export const metadata: Metadata = {
   title: "FAQ",
@@ -32,7 +33,7 @@ export default async function FaqPage(props: { params: Promise<{ countryCode: st
         <>ক্রেতারা যা সবচেয়ে বেশি জানতে চান। আপনার প্রশ্ন নেই? <LocalizedClientLink href="/contact" className="font-bold underline underline-offset-4">আমাদের লিখুন</LocalizedClientLink> অথবা কল করুন {SITE.phoneDisplay}।</>
       )}
     >
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toLd(jsonLd) }} />
       {/* phones: grouped expandable rows */}
       <div className="grid gap-7 small:hidden">
         {GROUPS.map((g) => (

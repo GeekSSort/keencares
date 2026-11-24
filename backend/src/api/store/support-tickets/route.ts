@@ -4,9 +4,14 @@ import { SMS } from "../../../lib/sms-texts"
 import { normalizeBdPhone } from "../../../lib/phone"
 import { sendEmail, ticketCustomerEmail, ticketStaffEmail } from "../../../lib/emails"
 import { sendSms } from "../../../lib/sms"
+import { budget } from "../../../lib/rate-limit"
 import { TG, tellOwner } from "../../../lib/telegram"
 import { createTicket, REPLY_HOURS, shopInbox, TOPICS } from "../../../lib/support"
 import { TicketBodyType } from "./validators"
+
+// The form takes any phone number, so anyone could aim the receipt SMS at someone else: two texts per number per day, however many
+// tickets (the ticket itself is still made, and the staff e-mail still goes out).
+const smsAllowed = budget(2, 24 * 60 * 60_000)
 
 /** Contact form → support ticket. SMS with the ticket number to the customer, e-mail to the shop. */
 export async function POST(req: MedusaRequest<TicketBodyType>, res: MedusaResponse) {
@@ -25,7 +30,7 @@ export async function POST(req: MedusaRequest<TicketBodyType>, res: MedusaRespon
   })
   const t = { ...ticket, topicLabel: TOPICS[ticket.topic] || ticket.topic, reply_hours: REPLY_HOURS }
 
-  await sendSms(req.scope, phone, SMS.ticket(ticket.number), "support-ticket")
+  if (smsAllowed(phone)) await sendSms(req.scope, phone, SMS.ticket(ticket.number), "support-ticket")
   await sendEmail(req.scope, shopInbox(), ticketStaffEmail(t), "support-ticket-staff")
   if (ticket.email) await sendEmail(req.scope, ticket.email, ticketCustomerEmail(t), "support-ticket")
   await tellOwner(TG.ticket({ number: ticket.number, name: ticket.name, phone, topic: t.topicLabel, message: ticket.message }))

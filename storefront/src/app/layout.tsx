@@ -1,8 +1,7 @@
 import { allowIndexing, getBaseURL } from "@lib/util/env"
 import { Metadata, Viewport } from "next"
 import Analytics from "@modules/layout/components/analytics"
-import WebMcp from "@modules/layout/components/webmcp"
-import Pwa from "@modules/layout/components/app-shell/pwa"
+import { LazyPwa, LazyWebMcp } from "@modules/layout/components/lazy"
 import { THEME_SCRIPT } from "@modules/layout/components/theme/theme-script"
 import { LangProvider } from "@lib/i18n/client"
 import { getLang, getT } from "@lib/i18n/server"
@@ -62,9 +61,9 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-full focus:bg-blk-ink focus:px-5 focus:py-3 focus:font-bold focus:text-white">{t("Skip to content", "মূল অংশে যান")}</a>
         <LangProvider lang={lang}>
           <main id="main" tabIndex={-1} className="relative outline-none">{props.children}</main>
-          <Pwa />
+          <LazyPwa />
           <Analytics />
-          <WebMcp />
+          <LazyWebMcp />
         </LangProvider>
       </body>
     </html>
