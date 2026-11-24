@@ -134,7 +134,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
   const allItems = allPool.map((p) => ({
     key: p.id,
     cats: (p.categories ?? []).map((c) => c.handle).filter((h): h is string => !!h),
-    node: <ProductPreview product={p} />,
+    node: <ProductPreview product={p} hoverAdd />,
   }))
   const allChips = topCategories.filter((c) => allItems.some((i) => i.cats.includes(c.handle))).map((c) => ({ handle: c.handle, name: c.name }))
 
@@ -208,7 +208,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
             <ul key={x.key} className="-mx-4 flex scroll-px-4 snap-x gap-3 overflow-x-auto px-4 no-scrollbar xsmall:-mx-6 xsmall:scroll-px-6 xsmall:px-6 small:mx-0 small:grid small:grid-cols-4 small:gap-4 small:overflow-visible small:px-0 small:[&>li:nth-child(n+5)]:hidden medium:grid-cols-5 medium:[&>li:nth-child(5)]:flex">
               {x.products.map((p, pi) => (
                 <li key={p.id} className="flex w-[44%] shrink-0 snap-start xsmall:w-[38%] small:w-auto">
-                  <ProductPreview product={p} eager={si === 0 && pi < 5} />
+                  <ProductPreview product={p} eager={si === 0 && pi < 5} hoverAdd />
                 </li>
               ))}
             </ul>
