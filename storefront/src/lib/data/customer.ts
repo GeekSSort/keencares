@@ -22,7 +22,9 @@ export const retrieveCustomer =
   async (): Promise<HttpTypes.StoreCustomer | null> => {
     const authHeaders = await getAuthHeaders()
 
-    if (!authHeaders) return null
+    // getAuthHeaders() returns {} for a visitor with no sign-in cookie (an object is always truthy), so test for the token itself:
+    // otherwise every anonymous page view makes a /store/customers/me call that is certain to fail
+    if (!("authorization" in authHeaders)) return null
 
     const headers = {
       ...authHeaders,
