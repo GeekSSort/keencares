@@ -45,6 +45,8 @@ export default async function Footer() {
   return (
     // Figma "KeenCares — Home", frame Footer: contact cards, brand / shop / help / company columns, payments and delivery, the wordmark
     <footer className="flex min-h-[calc(100dvh-var(--kc-head))] flex-col overflow-hidden bg-blk-page text-blk-ink">
+      {/* a thin rule as wide as the content column (not the whole screen) */}
+      <div className="content-container"><div className="border-t border-blk-ink/15" /></div>
       {/* contact cards */}
       <div className="content-container w-full pt-6 small:pt-5">
         <ul className={`grid grid-cols-2 max-small:grid-cols-1 gap-2.5 small:gap-3 ${contact.length === 4 ? "small:grid-cols-4" : "small:grid-cols-3"}`}>
@@ -131,7 +133,8 @@ export default async function Footer() {
       </div>
 
       {/* payments + delivery */}
-      <div className="mt-6 border-t border-blk-ink/15 small:mt-3">
+      <div className="mt-6 small:mt-3">
+      <div className="content-container"><div className="border-t border-blk-ink/15" /></div>
       <div className="content-container flex w-full flex-col gap-4 pt-5 small:flex-row small:items-center small:justify-between small:pt-3">
         <div className="flex flex-wrap items-center gap-2 max-small:grid max-small:grid-cols-5">
           <span className="mr-1 basis-full max-small:col-span-5 text-[14px] font-bold uppercase tracking-wide small:basis-auto">{tr("We accept", "পেমেন্ট")}</span>
@@ -177,7 +180,8 @@ export default async function Footer() {
       <p aria-hidden lang="en" className="kc-head mt-6 select-none whitespace-nowrap text-center text-[22vw] leading-[0.88] tracking-[-0.8px] text-blk-green small:my-auto small:text-[max(0px,min(13vw,calc(100dvh-var(--kc-head)-560px)))] medium:text-[max(0px,min(13vw,calc(100dvh-var(--kc-head)-450px)))] small:leading-[0.88]">
         keencares
       </p>
-      <div className="mt-4 border-t border-blk-ink/15 small:mt-0">
+      <div className="mt-4 small:mt-0">
+        <div className="content-container"><div className="border-t border-blk-ink/15" /></div>
         <div className="content-container flex flex-col items-center gap-2 py-3 text-center text-[14px] small:grid small:grid-cols-[1fr_auto_1fr] small:py-1 small:text-left">
           <span>© {new Date().getFullYear()} KeenCares. {tr("All rights reserved.", "সর্বস্বত্ব সংরক্ষিত।")}{licences.length ? ` · ${licences.join(" · ")}` : ""}</span>
           <a href="https://geekssort.com" target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7">
