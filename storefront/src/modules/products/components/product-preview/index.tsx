@@ -51,7 +51,7 @@ export default async function ProductPreview({
         title={product.title}
       >
         <div
-          className="relative aspect-[4/5] shrink-0 overflow-hidden rounded-[22px] transition-transform duration-300 group-hover:-translate-y-1 small:urd-[28]"
+          className="relative aspect-[4/5] small:aspect-square shrink-0 overflow-hidden rounded-[22px] transition-transform duration-300 group-hover:-translate-y-1 small:urd-[28]"
           style={{ background: theme.tint }}
         >
           {image ? (
@@ -83,7 +83,7 @@ export default async function ProductPreview({
 
         <div className="flex flex-1 flex-col pt-3 small:pt-4">
           <h3
-            className="min-h-[2.6em] text-[14px] font-medium leading-[1.3] text-blk-ink max-small:text-center small:fs-[22]"
+            className="min-h-[2.6em] text-[14px] font-medium leading-[1.3] text-blk-ink max-small:text-center small:text-[16px]"
             data-testid="product-title"
           >
             {product.title}
@@ -96,7 +96,7 @@ export default async function ProductPreview({
 
       {singleVariant && !soldOut && (
         // Same box as the photo, so the button always sits on its corner
-        <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[4/5]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[4/5] small:aspect-square">
           <div
             className={`pointer-events-auto absolute bottom-2.5 right-2.5 small:bottom-3 small:right-3 medium:bottom-4 medium:right-4 ${
               hoverAdd
