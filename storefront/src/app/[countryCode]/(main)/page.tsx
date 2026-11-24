@@ -11,6 +11,7 @@ import { getRegion } from "@lib/data/regions"
 import { getTagIds } from "@lib/data/tags"
 import { getT } from "@lib/i18n/server"
 import { getProductPrice } from "@lib/util/get-product-price"
+import AllProducts from "@modules/home/components/all-products"
 import BlogTeaser from "@modules/home/components/blog-teaser"
 import CategoryBento from "@modules/home/components/category-bento"
 import Hero, { pickHero } from "@modules/home/components/hero"
@@ -22,9 +23,13 @@ import WinterShelf from "@modules/home/components/winter-shelf"
 import WhyKeenCares, { QuickAnswers } from "@modules/home/components/why-keencares"
 import { publicPath } from "@lib/util/country-path"
 
-// Order: the hero, the category tiles, Top Products (the tabbed block: Trending, New arrivals, Best sellers, On sale), Winter care,
-// the Sexual Wellness and Beauty shelves, Why KeenCares, the quick answers (FAQ), the blog and the footer. Admin banners can go after any of them.
-const SHELVES = ["sexual-wellness", "beauty"]
+// Order: the hero, the category tiles, Top Products (the tabbed block: Trending, New arrivals, Best sellers, On sale), All products (the
+// newest, with category chips), Winter care, the Supplements, Sexual Wellness and Beauty shelves, Why KeenCares, the quick answers (FAQ),
+// the blog and the footer. Admin banners can go after any of them.
+const SHELVES = ["supplements", "sexual-wellness", "beauty"]
+/** "All products": how many of the newest products it holds, and the least that is worth a section */
+const ALL_SIZE = 30
+const MIN_ALL = 6
 /** a category shelf needs at least this many products to be shown */
 const MIN_SHELF = 3
 /** a tab with fewer products than this is left out rather than shown thin */
@@ -124,6 +129,15 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
     { key: "sale", label: t("On sale", "অফারে"), hint: t("Original products at a lower price", "আসল পণ্য, কম দামে"), href: "/store", seeAll: t("See all offers", "সব অফার দেখুন"), products: shelf(onSale) },
   ].filter((x) => x.products.length >= MIN_TAB)
 
+  // "All products": the newest showable products with the categories they are in (for the chips); the chips are the categories that have one
+  const allPool = newest.filter(showable).slice(0, ALL_SIZE)
+  const allItems = allPool.map((p) => ({
+    key: p.id,
+    cats: (p.categories ?? []).map((c) => c.handle).filter((h): h is string => !!h),
+    node: <ProductPreview product={p} />,
+  }))
+  const allChips = topCategories.filter((c) => allItems.some((i) => i.cats.includes(c.handle))).map((c) => ({ handle: c.handle, name: c.name }))
+
   const base = getBaseURL()
   const ld = [
     {
@@ -204,6 +218,17 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       {slot("after_best_sellers")}
       {slot("after_trending")}
       {slot("after_new_arrivals")}
+      {allItems.length >= MIN_ALL && (
+        <AllProducts
+          title={t("All products", "সব পণ্য")}
+          allLabel={t("All", "সব")}
+          moreLabel={t("Show more", "আরও দেখুন")}
+          seeAllLabel={t("See all products", "সব পণ্য দেখুন")}
+          groupLabel={t("Categories", "ক্যাটাগরি")}
+          chips={allChips}
+          items={allItems}
+        />
+      )}
       <PromoBanners banners={only("brands").slice(0, 6)} layout="grid" cols={3} phone={1} scroll tile="poster" title={t("Top brands and offers", "সেরা ব্র্যান্ড ও অফার")} />
       <PromoBanners banners={only("offers").slice(0, 4)} layout="grid" cols={4} scroll title={t("Limited time offers", "সীমিত সময়ের অফার")} />
       {winter.length >= MIN_TAB && <WinterShelf products={winter} />}
