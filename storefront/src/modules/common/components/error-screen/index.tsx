@@ -2,7 +2,11 @@
 
 import { useT } from "@lib/i18n/client"
 import { Mascot } from "@modules/common/components/cartoons"
+import { reportClientError } from "@lib/data/kc"
 import { useEffect } from "react"
+
+/** an error is reported once per page view, however many times the screen redraws */
+const reported = new Set<string>()
 
 /**
  * What a shopper sees when a page fails to load (a dropped connection, a backend restart). Used by every `error.tsx`.
@@ -13,6 +17,12 @@ export default function ErrorScreen({ error, retry, compact = false }: { error: 
   const t = useT()
   useEffect(() => {
     console.error(error)
+    const key = error.digest || error.message
+    if (key && !reported.has(key)) {
+      reported.add(key)
+      // a server error has only a digest in production (its message is hidden); a browser error carries its own message
+      void reportClientError({ path: window.location.pathname, message: error.digest ? undefined : error.message, digest: error.digest })
+    }
   }, [error])
 
   return (
