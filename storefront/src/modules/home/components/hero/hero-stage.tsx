@@ -74,15 +74,16 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
   // and eagerly (never lazy together with high). The other slides only mount when shown, so they keep the default priority.
   const showcase = (products: HeroProduct[], lead = false) => (
     // sized by the height the hero has left (so hero + cards fit one screen), never wider than its column
-    <div className="relative mx-auto aspect-square max-h-[560px] max-w-full small:h-full">
-      {/* --circle is the slide's tint lightened (set on the panel). Each photo sits on a patch of the same colour and is multiplied
-          into it, so the white of the product photos disappears and the circle looks like one clean surface. */}
+    <div className="relative isolate mx-auto aspect-square max-h-[560px] max-w-full bg-[var(--tint)] small:h-full">
+      {/* --tint is the panel's colour and --circle the lightened circle (both set on the panel). This box is its own stacking context
+          painted in the panel colour, and every product (the link, so its transform and pop animation stay inside the blend) is multiplied
+          into what is behind it: panel and circle together. The white of a photo then vanishes everywhere, inside and outside the circle. */}
       <span aria-hidden className="absolute inset-[3%] rounded-full bg-[var(--circle)]" style={par(-10)} />
       {products.slice(0, 3).map((p, n) => (
-        <LocalizedClientLink key={p.handle} href={`/products/${p.handle}`} aria-label={`${p.title}${p.price ? `, ${p.price}` : ""}`} className={`group absolute ${SPOTS[n].cls}`} style={par(SPOTS[n].depth)}>
+        <LocalizedClientLink key={p.handle} href={`/products/${p.handle}`} aria-label={`${p.title}${p.price ? `, ${p.price}` : ""}`} className={`group absolute mix-blend-multiply ${SPOTS[n].cls}`} style={par(SPOTS[n].depth)}>
           <span className="block group-data-[moved=true]/hero:motion-safe:animate-kc-pop" style={{ animationDelay: `${0.12 + n * 0.12}s` }}>
-            <span className="relative block aspect-[3/4] rounded-[28px] !bg-[var(--circle)] transition-transform duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-2 group-hover:scale-105">
-              <Image src={p.thumbnail} alt="" fill sizes="240px" {...(lead && n === 0 ? { fetchPriority: "high" as const, loading: "eager" as const } : {})} className="object-contain mix-blend-multiply brightness-[1.05]" />
+            <span className="relative block aspect-[3/4] transition-transform duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-2 group-hover:scale-105">
+              <Image src={p.thumbnail} alt="" fill sizes="240px" {...(lead && n === 0 ? { fetchPriority: "high" as const, loading: "eager" as const } : {})} className="object-contain brightness-[1.05]" />
             </span>
             <span aria-hidden className="mx-auto mt-1 block h-3 w-3/4 rounded-full bg-blk-deep/15 blur-md" />
           </span>
@@ -163,7 +164,7 @@ export default function HeroStage({ featured, cats, deal, bundle }: { featured: 
             if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1)
           }}
           className="group/hero kc-light relative isolate flex flex-col overflow-hidden rounded-[36px] text-blk-deep outline-none transition-colors duration-700 ease-out focus-visible:ring-4 focus-visible:ring-blk-green small:h-[512px]"
-          style={{ background: slide.tint, ["--circle" as string]: `color-mix(in srgb, ${slide.tint} 40%, white)` }}
+          style={{ background: slide.tint, ["--tint" as string]: slide.tint, ["--circle" as string]: `color-mix(in srgb, ${slide.tint} 40%, white)` }}
         >
           <div className="grid flex-1 grid-cols-1 items-center gap-6 px-8 pt-8 small:min-h-0 small:grid-cols-[minmax(0,1fr)_520px] small:px-16 small:pt-0">
             {/* the slide is announced when the visitor changes it, never while it changes by itself every few seconds */}
