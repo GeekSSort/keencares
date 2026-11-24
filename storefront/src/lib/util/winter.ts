@@ -1,5 +1,7 @@
-// The winter page's filters (Figma "KeenCares — Winter Care"): what kind of product each one is, worked out from its name,
-// and the filtering and sorting of the list. Pure, so `winter.check.mts` can run it without the shop.
+// The winter page's own part of the catalogue (Figma "KeenCares — Winter Care"): what kind of product each one is, worked out from
+// its name. The filtering, sorting and counting are the shared ones in `catalog.ts`, re-exported here under the winter names.
+import { counts as countKinds, type CatalogFilter, type CatalogItem, type CatalogSort } from "./catalog.ts"
+export { activeCount, matches, NO_FILTER, priceCeiling, sortItems } from "./catalog.ts"
 
 export type WinterType = "body-lotions" | "creams" | "baby" | "hair" | "bath"
 
@@ -31,70 +33,9 @@ export function typesOf(title: string): WinterType[] {
   return out
 }
 
-export type WinterItem = {
-  id: string
-  handle: string
-  title: string
-  thumbnail: string | null
-  /** the price as shown (৳1,090) and as a number */
-  price: string | null
-  priceNumber: number
-  /** the crossed-out price when on sale */
-  original: string | null
-  brand: { handle: string; title: string } | null
-  inStock: boolean
-  /** a single variant in stock can go straight into the bag */
-  variantId: string | null
-  created: number
-  types: WinterType[]
-}
-
-export type WinterSort = "new" | "price_asc" | "price_desc"
-
-export type WinterFilter = {
-  types: WinterType[]
-  brands: string[]
-  /** the price range; `max` null means no top */
-  min: number
-  max: number | null
-  inStock: boolean
-}
-
-export const NO_FILTER: WinterFilter = { types: [], brands: [], min: 0, max: null, inStock: false }
-
-/** a product matches when it is in any chosen type and any chosen brand, inside the price range, and in stock if asked */
-export const matches = (i: WinterItem, f: WinterFilter) =>
-  (!f.types.length || i.types.some((t) => f.types.includes(t))) &&
-  (!f.brands.length || (!!i.brand && f.brands.includes(i.brand.handle))) &&
-  i.priceNumber >= f.min &&
-  (f.max == null || i.priceNumber <= f.max) &&
-  (!f.inStock || i.inStock)
-
-export function sortItems(items: WinterItem[], sort: WinterSort): WinterItem[] {
-  const by: Record<WinterSort, (a: WinterItem, z: WinterItem) => number> = {
-    new: (a, z) => z.created - a.created,
-    price_asc: (a, z) => a.priceNumber - z.priceNumber,
-    price_desc: (a, z) => z.priceNumber - a.priceNumber,
-  }
-  return [...items].sort(by[sort])
-}
-
-/** how many filters are switched on (the phone's Filter button shows it) */
-export const activeCount = (f: WinterFilter) => f.types.length + f.brands.length + (f.min > 0 || f.max != null ? 1 : 0) + (f.inStock ? 1 : 0)
-
-/** the top of the price slider: the dearest product, rounded up to the next ৳1,000 */
-export const priceCeiling = (items: WinterItem[]) => Math.max(1000, Math.ceil(Math.max(0, ...items.map((i) => i.priceNumber)) / 1000) * 1000)
+export type WinterItem = CatalogItem
+export type WinterSort = CatalogSort
+export type WinterFilter = CatalogFilter
 
 /** how many products each type and each brand has, for the numbers beside the filters */
-export function counts(items: WinterItem[]) {
-  const types = new Map<WinterType, number>()
-  const brands = new Map<string, { title: string; n: number }>()
-  for (const i of items) {
-    for (const t of i.types) types.set(t, (types.get(t) ?? 0) + 1)
-    if (i.brand) brands.set(i.brand.handle, { title: i.brand.title, n: (brands.get(i.brand.handle)?.n ?? 0) + 1 })
-  }
-  return {
-    types: WINTER_TYPES.filter((t) => types.has(t.key)).map((t) => ({ ...t, n: types.get(t.key)! })),
-    brands: [...brands].map(([handle, b]) => ({ handle, title: b.title, n: b.n })).sort((a, z) => z.n - a.n || a.title.localeCompare(z.title)),
-  }
-}
+export const counts = (items: WinterItem[]) => countKinds(items, WINTER_TYPES)
