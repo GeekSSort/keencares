@@ -18,6 +18,9 @@ const X = ({ size = 14 }: { size?: number }) => (
 )
 
 /**
+ * `kc-light` on the wrapper: the `--cat-*` colours are fixed (a dark ink on pale soft/white surfaces), so the catalogue is a light
+ * island in dark mode like the colour blocks are (with its own pale page colour behind it); without it `bg-white` turned dark and left dark text on it.
+ *
  * The product catalogue every category-style page shares (Figma "Product catalog", first drawn for the Winter page): on computers the
  * Filter Products card beside the results, with grid or list, sort, the filters in use as chips and every matching product in one
  * list (no page numbers); on phones a sticky bar with the count, Filter and Sort, a three-across grid and the filters in a bottom
@@ -106,7 +109,7 @@ export default function Catalog({
   )
 
   return (
-    <div id="catalog" data-testid={testId} style={theme} className="relative scroll-mt-32 max-small:bg-[color:var(--cat-page)]">
+    <div id="catalog" data-testid={testId} style={theme} className="kc-light relative scroll-mt-32 max-small:bg-[color:var(--cat-page)] dark:bg-[color:var(--cat-page)]">
       {/* a page's own picture behind the cards (Winter: snow falling through the whole product area) */}
       {backdrop && (
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
