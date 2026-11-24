@@ -4,7 +4,7 @@
 FROM node:22-alpine AS build
 WORKDIR /repo/docs
 COPY docs/package.json docs/package-lock.json ./
-RUN npm ci
+RUN --mount=type=cache,id=kc-docs-npm,target=/root/.npm npm ci
 COPY . /repo
 RUN npm run build
 
