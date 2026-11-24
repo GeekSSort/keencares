@@ -107,7 +107,11 @@ curl() { # Dokploy's deploy webhook: "building" means bringing the toy stack up 
     *) command curl "$@" ;;
   esac
 }
-runmain() { ( main "$@" ) >"$W/main.out" 2>&1; local r=$?; { echo "--- $*  (exit $r)"; cat "$W/main.out"; } >> /tmp/kc-toy-main.log; echo $r; }
+runmain() { # run the script's main(); print its output indented when it did not exit 0 (so a failure explains itself); echo the exit code
+  ( main "$@" ) >"$W/main.out" 2>&1; local r=$?
+  if [ "$r" != 0 ] || [ -n "${TOY_VERBOSE:-}" ]; then sed 's/^/      | /' "$W/main.out" >&2; fi
+  echo "$r"
+}
 fresh() { echo d1 > "$W/dep"; echo done > "$W/status"; : > "$W/triggers"; }
 
 echo "  a) a good deploy (v4)"
