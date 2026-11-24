@@ -2,6 +2,7 @@
 """Lists storefront source files that nothing reaches. Run from storefront/: python3 ../tools/unused-files.py
 Starts from everything under src/app, proxy.ts and the *.check.mts scripts and follows import / export-from / import() through the
 @lib, @modules and relative paths. A file it prints is not imported by anything live (kept on purpose: see CLAUDE.md)."""
+import os, re, sys, json
 root=os.getcwd(); src=os.path.join(root,"src")
 alias={"@lib/":"src/lib/","@modules/":"src/modules/","@styles/":"src/styles/","@/":"src/"}
 try:
