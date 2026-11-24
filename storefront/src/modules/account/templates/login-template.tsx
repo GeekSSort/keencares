@@ -444,6 +444,7 @@ const emailError = (msg: unknown, t: ReturnType<typeof useT>): string | null => 
   if (typeof msg !== "string") return null
   const m = msg.replace(/^Error:\s*/, "")
   if (/already exists/i.test(m)) return t("An account with this email already exists. Please sign in.", "এই ইমেইলে আগেই অ্যাকাউন্ট আছে। লগইন করুন।")
+  if (/too many attempts/i.test(m)) return t("Too many attempts. Please wait a few minutes and try again.", "অনেকবার চেষ্টা করা হয়েছে। কয়েক মিনিট পর আবার চেষ্টা করুন।")
   if (/invalid email or password/i.test(m)) return t("Wrong email or password", "ইমেইল বা পাসওয়ার্ড ভুল")
   return m
 }

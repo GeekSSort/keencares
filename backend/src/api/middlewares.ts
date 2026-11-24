@@ -121,6 +121,11 @@ export default defineMiddlewares({
     { matcher: "/admin/kc/counter/price", method: "POST", middlewares: [validateAndTransformBody(PriceBody)] },
     { matcher: "/admin/kc/counter/expiry", method: "POST", middlewares: [validateAndTransformBody(ExpiryBody)] },
     { matcher: "/admin/kc/counter/barcode", method: "POST", middlewares: [validateAndTransformBody(BarcodeBody)] },
+    // sign in and sign up with an email and password: a wrong guess costs the attacker an attempt, per shopper IP
+    // (the storefront forwards it on non-GET calls); 10 in 10 minutes is far above a person fumbling a password
+    { matcher: "/auth/customer/emailpass", method: "POST", middlewares: [rateLimit(10, 10 * 60_000)] },
+    { matcher: "/auth/customer/emailpass/register", method: "POST", middlewares: [rateLimit(10, 10 * 60_000)] },
+    { matcher: "/store/customers", method: "POST", middlewares: [rateLimit(10, 10 * 60_000)] },
     { matcher: "/store/otp/request", method: "POST", middlewares: [rateLimit(8, 10 * 60_000)] },
     { matcher: "/store/otp/verify", method: "POST", middlewares: [rateLimit(20, 10 * 60_000)] },
     { matcher: "/store/phone-auth/*", method: "POST", middlewares: [rateLimit(15, 10 * 60_000)] },
