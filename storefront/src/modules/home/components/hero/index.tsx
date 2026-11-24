@@ -1,4 +1,5 @@
 import { Bundle } from "@lib/data/bundles"
+import { getDisplay } from "@lib/data/kc"
 import { getRatingSummaries } from "@lib/data/pdp"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { convertToLocale } from "@lib/util/money"
@@ -96,6 +97,7 @@ export default async function Hero({
   bundles: Bundle[]
 }) {
   const { deal, featured } = pickHero(pool, lead)
+  if (deal) deal.showPill = (await getDisplay()).discount_pill
   // the deal card shows the product's stars; a failed or empty lookup just leaves them out
   if (deal) deal.rating = (await getRatingSummaries([deal.id]))[deal.id] ?? null
   const bun = pickBundle(bundles)

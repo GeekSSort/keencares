@@ -702,6 +702,28 @@
     ]
    }
   },
+  "/store/kc/display": {
+   "get": {
+    "tags": [
+     "Shop content"
+    ],
+    "summary": "What the shop window shows today: whether the round \"% Off\" sticker is drawn over product pictures",
+    "description": "`discount_pill` is off unless the owner turns it on in the admin (Settings > Store > Display). It only says whether to draw the sticker; the new price and the crossed-out old price always show and are never changed by it.\n\n**Returns:** `{ \"display\": { \"discount_pill\": false } }`",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Missing or invalid input. Body: { message }"
+     }
+    },
+    "security": [
+     {
+      "publishableKey": []
+     }
+    ]
+   }
+  },
   "/store/blog-posts": {
    "get": {
     "tags": [
@@ -4864,6 +4886,31 @@
     ],
     "summary": "Shop rules (the cashier's discount limit, the owner's number for the daily SMS)",
     "description": "Shop rules (the cashier's discount limit, the owner's number for the daily SMS); POST saves.",
+    "security": [
+     {
+      "adminToken": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "401": {
+      "description": "Not signed in"
+     },
+     "403": {
+      "description": "Owner only"
+     }
+    }
+   }
+  },
+  "/admin/kc/display": {
+   "get": {
+    "tags": [
+     "Admin app: settings and content (owner)"
+    ],
+    "summary": "What the shop window shows (the \"% off\" sticker over products on or off, off by default)",
+    "description": "What the shop window shows (the \"% off\" sticker over products on or off, off by default); POST saves.",
     "security": [
      {
       "adminToken": []

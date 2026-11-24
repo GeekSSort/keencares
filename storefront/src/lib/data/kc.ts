@@ -108,6 +108,20 @@ export async function getPopularIds(days: number, limit = 24) {
     .catch(() => [] as string[])
 }
 
+export type DisplaySettings = { discount_pill: boolean }
+
+/**
+ * What the shop window shows, set in the admin (Settings > Store > Display). Today that is one switch: the round "% off" sticker over a
+ * product's picture. It is OFF unless the owner turns it on; if the shop cannot be reached it stays off. Cached for a minute, so a change
+ * in the admin shows within that time. The prices themselves (the new price and the crossed-out old one) never depend on it.
+ */
+export async function getDisplay(): Promise<DisplaySettings> {
+  return sdk.client
+    .fetch<{ display?: { discount_pill?: boolean } }>("/store/kc/display", { next: { revalidate: 60, tags: ["display"] }, cache: "force-cache" })
+    .then((r) => ({ discount_pill: r.display?.discount_pill === true }))
+    .catch(() => ({ discount_pill: false }))
+}
+
 export type PromoBanner = { id: string; title: string; image: string; image_mobile: string | null; link: string | null; placement: string } // placement: a home page slot such as "after_hero" (see the admin Banners page for the list)
 
 /** Banners that are live right now. Cached for a minute, so a scheduled banner appears or comes down within that time. */

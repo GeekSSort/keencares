@@ -13,9 +13,11 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import ArrowCircle from "@modules/common/components/arrow-circle"
 import NativeDialog from "@modules/common/components/native-dialog"
 import { useParams, usePathname, useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { publicPath } from "@lib/util/country-path"
-import { useBagCount } from "@lib/util/bag-store"
+import { bagVersionNow, trackBag, useBagCount, useBagVersion } from "@lib/util/bag-store"
+import { deleteLineItem, getDrawerCart, updateLineItem } from "@lib/data/cart"
+import type { DrawerOps } from "@modules/kc-cart/line-item"
 
 /** The drawer is desktop-only: on phones the Bag tab goes to /cart instead. */
 const isPhone = () => typeof window !== "undefined" && !window.matchMedia("(min-width: 1024px)").matches
@@ -29,6 +31,68 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
   const router = useRouter()
   const { countryCode } = useParams() as { countryCode: string }
   const total = useBagCount(itemCount(cart))
+
+  // The drawer keeps its own copy of the lines. Removing or changing a line updates it at once and the server's answer (the fresh
+  // cart) settles it a moment later, without the whole page being drawn again (that took 2 to 4 seconds). A new cart from a page the
+  // server drew replaces it, and when something was added elsewhere (a product card) the lines are fetched as the drawer opens.
+  const [live, setLiveState] = useState<HttpTypes.StoreCart | null | undefined>(cart)
+  // the same value in a ref, so a change can take a snapshot of the list as it is right now (a state value could be a render behind)
+  const liveRef = useRef<HttpTypes.StoreCart | null | undefined>(cart)
+  const setLive = (c: HttpTypes.StoreCart | null | undefined) => {
+    liveRef.current = c
+    setLiveState(c)
+  }
+  const [liveVersion, setLiveVersion] = useState(0)
+  const [problem, setProblem] = useState<string | null>(null)
+  const version = useBagVersion()
+  const chain = useRef<Promise<unknown>>(Promise.resolve())
+  useEffect(() => {
+    setLive(cart)
+    setLiveVersion(bagVersionNow())
+  }, [cart])
+  useEffect(() => {
+    if (!open || version === liveVersion) return
+    let current = true
+    getDrawerCart().then((r) => {
+      if (current && !r.error) {
+        setLive(r.cart ?? null)
+        setLiveVersion(bagVersionNow())
+      }
+    })
+    return () => {
+      current = false
+    }
+  }, [open, version, liveVersion])
+  /** change the list now, tell the server one change at a time (so a quick double tap cannot arrive out of order), keep what it answers */
+  const change = (item: HttpTypes.StoreCartLineItem, next: (items: HttpTypes.StoreCartLineItem[]) => HttpTypes.StoreCartLineItem[], delta: number, send: () => Promise<{ error?: string; cart?: HttpTypes.StoreCart | null }>, failed: string) => {
+    setProblem(null)
+    const before = liveRef.current
+    setLive(before ? { ...before, items: next(before.items || []) } : before)
+    const run = chain.current.then(async () => {
+      try {
+        const r = await trackBag(delta, async () => {
+          const res = await send()
+          if (res.error) throw new Error(res.error)
+          return res
+        }, { own: true })
+        setLive(r.cart ?? null)
+        setLiveVersion(bagVersionNow())
+        return true
+      } catch (e: any) {
+        // put the list back as it was, then (when the server can be reached) settle it from the server's own view of the bag
+        setLive(before)
+        getDrawerCart().then((r) => { if (!r.error) setLive(r.cart ?? null) }).catch(() => undefined)
+        setProblem(e?.message || failed)
+        return false
+      }
+    })
+    chain.current = run
+    return run
+  }
+  const drawerOps: DrawerOps = {
+    remove: (item) => change(item, (items) => items.filter((i) => i.id !== item.id), -Number(item.quantity), () => deleteLineItem(item.id, { fresh: true }), t("Couldn't remove", "সরানো যায়নি")),
+    setQty: (item, q) => change(item, (items) => items.map((i) => (i.id === item.id ? { ...i, quantity: q } : i)), q - Number(item.quantity), () => updateLineItem({ lineId: item.id, quantity: q, fresh: true }), t("Couldn't update", "বদলানো যায়নি")),
+  }
   const onCheckout = pathname.includes("/checkout") || pathname.endsWith("/cart")
 
   useEffect(() => {
@@ -44,8 +108,8 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
   // The drawer does NOT open by itself when something is added: the button pops, the count changes and the photo flies into it, and
   // the shopper opens the drawer with the Bag button. (It used to slide in after every Add, over and over when buying several things.)
   useEffect(() => setOpen(false), [pathname])
-  const subtotal = shelfSubtotal(cart)
-  const currency = cart?.currency_code || "bdt"
+  const subtotal = shelfSubtotal(live)
+  const currency = live?.currency_code || cart?.currency_code || "bdt"
 
   return (
     <>
@@ -83,13 +147,14 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
                 <button autoFocus onClick={() => setOpen(false)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white transition-colors hover:bg-blk-lime" aria-label={t("Close bag", "ব্যাগ বন্ধ করুন")}><Icon name="x" size={18} /></button>
               </header>
 
-              {cart?.items?.length ? (
+              {live?.items?.length ? (
                 <>
                   <div className="px-6 pb-3">
                     <FreeDeliveryBar subtotal={subtotal} currency={currency} soft />
                   </div>
                   <div className="flex-1 overflow-y-auto overflow-x-hidden px-6 pb-4 pt-1">
-                    <CartLines cart={cart} compact card />
+                    <CartLines cart={live} compact card drawer={drawerOps} />
+                    {problem && <p role="alert" className="mt-2 text-[14px] font-semibold text-red-700">{problem}</p>}
                   </div>
                   <footer className="rounded-t-[28px] bg-white px-6 pb-[max(env(safe-area-inset-bottom),24px)] pt-6 shadow-[0_-14px_32px_rgb(14_40_26/0.07)]">
                     <div className="flex items-end justify-between gap-4">

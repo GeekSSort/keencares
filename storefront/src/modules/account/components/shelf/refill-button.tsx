@@ -23,6 +23,7 @@ export default function RefillButton({ variantId, label }: { variantId: string; 
         setDone(true)
         navigator.vibrate?.(12)
         window.dispatchEvent(new Event("kc:cart-bump"))
+        window.dispatchEvent(new Event("kc:cart-added"))
       } catch (e) {
         setProblem(friendlyError(e instanceof Error ? e.message : "", t("Could not add it. Please try again.", "যোগ করা যায়নি। আবার চেষ্টা করুন।"), t))
       }

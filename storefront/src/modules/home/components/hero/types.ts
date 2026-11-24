@@ -9,6 +9,8 @@ export type DealTileData = {
   price: string
   original: string
   percent: number
+  /** draw the round "% Off" badge over the photo (the admin's Display switch); the prices are shown either way */
+  showPill?: boolean
   save: string
   variantId: string | null
   /** the product's review average and count, when it has reviews */

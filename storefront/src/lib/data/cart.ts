@@ -122,24 +122,36 @@ export async function updateCart(data: HttpTypes.StoreUpdateCart) {
  * so "That code isn't valid" or "not that many left in stock" never showed in the live shop. The bag actions below
  * return the message instead; the browser turns it back into an error with `must()` (lib/util/must.ts).
  */
-export type ActionResult = { error?: string }
+export type ActionResult = { error?: string; cart?: HttpTypes.StoreCart | null }
 async function asResult(run: () => Promise<unknown>): Promise<ActionResult> {
   try {
-    await run()
-    return {}
+    const r = await run()
+    // a few actions hand back the fresh cart, so the caller can update itself without the page being rendered again
+    return r && typeof r === "object" && "cart" in r ? { cart: (r as { cart: HttpTypes.StoreCart | null }).cart } : {}
   } catch (e: any) {
     return { error: e?.message || "Something went wrong. Please try again." }
   }
 }
 
-export async function addToCart(input: { variantId: string; quantity: number; countryCode: string }) {
+/**
+ * `quiet: true` = do not render the page again afterwards. Every action that changes the cart used to refresh the whole page (about a
+ * second of server rendering and a big payload), which is what made Add and Remove feel slow. A caller whose page does not show the
+ * bag's lines (a product card, the product page) passes `quiet`; the bag count is kept by `lib/util/bag-store.ts` and the bag drawer
+ * fetches its own lines. The cart is read with `no-store`, so nothing cached needs to be invalidated.
+ */
+export async function addToCart(input: { variantId: string; quantity: number; countryCode: string; quiet?: boolean }) {
   return asResult(() => addToCartOrThrow(input))
 }
-export async function updateLineItem(input: { lineId: string; quantity: number }) {
+/** `fresh: true` (the bag drawer): no page refresh, and the fresh cart comes back in the result. */
+export async function updateLineItem(input: { lineId: string; quantity: number; fresh?: boolean }) {
   return asResult(() => updateLineItemOrThrow(input))
 }
-export async function deleteLineItem(lineId: string) {
-  return asResult(() => deleteLineItemOrThrow(lineId))
+export async function deleteLineItem(lineId: string, opts?: { fresh?: boolean }) {
+  return asResult(() => deleteLineItemOrThrow(lineId, opts?.fresh))
+}
+/** The bag drawer's lines, read when it opens after something was added elsewhere. */
+export async function getDrawerCart() {
+  return asResult(async () => ({ cart: await retrieveCart() }))
 }
 export async function applyPromotions(codes: string[]) {
   return asResult(() => applyPromotionsOrThrow(codes))
@@ -149,10 +161,12 @@ async function addToCartOrThrow({
   variantId,
   quantity,
   countryCode,
+  quiet,
 }: {
   variantId: string
   quantity: number
   countryCode: string
+  quiet?: boolean
 }) {
   if (!variantId) {
     throw new Error("Missing variant ID when adding to cart")
@@ -179,6 +193,7 @@ async function addToCartOrThrow({
       headers
     )
     .then(async () => {
+      if (quiet) return // no page refresh: see addToCart
       const cartCacheTag = await getCacheTag("carts")
       revalidateTag(cartCacheTag, { expire: 0 })
 
@@ -191,9 +206,11 @@ async function addToCartOrThrow({
 async function updateLineItemOrThrow({
   lineId,
   quantity,
+  fresh,
 }: {
   lineId: string
   quantity: number
+  fresh?: boolean
 }) {
   if (!lineId) {
     throw new Error("Missing lineItem ID when updating line item")
@@ -212,6 +229,7 @@ async function updateLineItemOrThrow({
   await sdk.store.cart
     .updateLineItem(cartId, lineId, { quantity }, {}, headers)
     .then(async () => {
+      if (fresh) return // the bag drawer: no page refresh, the caller gets the fresh cart below
       const cartCacheTag = await getCacheTag("carts")
       revalidateTag(cartCacheTag, { expire: 0 })
 
@@ -219,9 +237,10 @@ async function updateLineItemOrThrow({
       revalidateTag(fulfillmentCacheTag, { expire: 0 })
     })
     .catch(medusaError)
+  if (fresh) return { cart: await retrieveCart() }
 }
 
-async function deleteLineItemOrThrow(lineId: string) {
+async function deleteLineItemOrThrow(lineId: string, fresh?: boolean) {
   if (!lineId) {
     throw new Error("Missing lineItem ID when deleting line item")
   }
@@ -239,6 +258,7 @@ async function deleteLineItemOrThrow(lineId: string) {
   await sdk.store.cart
     .deleteLineItem(cartId, lineId, {}, headers)
     .then(async () => {
+      if (fresh) return // the bag drawer: no page refresh, the caller gets the fresh cart below
       const cartCacheTag = await getCacheTag("carts")
       revalidateTag(cartCacheTag, { expire: 0 })
 
@@ -246,6 +266,7 @@ async function deleteLineItemOrThrow(lineId: string) {
       revalidateTag(fulfillmentCacheTag, { expire: 0 })
     })
     .catch(medusaError)
+  if (fresh) return { cart: await retrieveCart() }
 }
 
 export async function setShippingMethod({

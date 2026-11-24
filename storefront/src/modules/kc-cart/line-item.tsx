@@ -17,6 +17,12 @@ const variantLabel = (item: HttpTypes.StoreCartLineItem) => {
 
 export type RemovedLine = { variantId: string; quantity: number; title: string }
 
+/**
+ * The bag drawer manages its own lines: it updates them the moment something is tapped and reconciles with what the server returns,
+ * without the page being drawn again (that took seconds). `remove` / `setQty` resolve to false when the server refused.
+ */
+export type DrawerOps = { remove: (item: HttpTypes.StoreCartLineItem) => Promise<boolean>; setQty: (item: HttpTypes.StoreCartLineItem, quantity: number) => Promise<boolean> }
+
 /** One product line: photo, name, price (with the "was" price), quantity stepper and remove. */
 export default function LineItem({
   item,
@@ -25,6 +31,7 @@ export default function LineItem({
   locked = false,
   card = false,
   onRemoved,
+  drawer,
 }: {
   item: HttpTypes.StoreCartLineItem
   currency: string
@@ -32,6 +39,7 @@ export default function LineItem({
   locked?: boolean // bundle items: no stepper / remove
   card?: boolean // the bag drawer: a soft white card with a big photo, the price under the name and a bin icon
   onRemoved?: (line: RemovedLine) => void
+  drawer?: DrawerOps
 }) {
   const t = useT()
   const [pending, start] = useTransition()
@@ -45,7 +53,11 @@ export default function LineItem({
   const unit = Number(item.unit_price)
   const money = (n: number) => convertToLocale({ amount: n, currency_code: currency })
 
-  const setQty = (q: number) =>
+  const setQty = (q: number) => {
+    if (drawer) {
+      void drawer.setQty(item, q)
+      return
+    }
     start(async () => {
       setError(null)
       setShownQty(q)
@@ -55,7 +67,15 @@ export default function LineItem({
         setError(e?.message || t("Couldn't update", "বদলানো যায়নি"))
       }
     })
+  }
   const remove = () => {
+    if (drawer) {
+      // the drawer drops the line from its own list at once (this row disappears), and offers Undo when the server has confirmed
+      void drawer.remove(item).then((ok) => {
+        if (ok && item.variant_id) onRemoved?.({ variantId: item.variant_id, quantity: Number(item.quantity), title: item.product_title || item.title || t("Item", "পণ্য") })
+      })
+      return
+    }
     setRemoving(true)
     start(async () => {
       try {
