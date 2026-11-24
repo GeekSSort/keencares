@@ -20,7 +20,11 @@
 
 ## Automatic deploys (merge and it updates)
 
-Merge into **`staging`** and the staging stack rebuilds (`.github/workflows/deploy-dokploy.yml` runs on the push; CI already ran on the pull request and does not run again); merge into **`main`** and production rebuilds after CI passes on that push. Flow: pull request with CI, merge, the deploy workflow, then the server script `deploy/dokploy-deploy.sh`, which asks Dokploy to rebuild that branch's stack, waits for Dokploy's verdict (`running` > `done` / `error`), and checks the API, admin, shop, one product page and one category page. The workflow is red when any of that fails. Run it by hand: Actions > Deploy (Dokploy) > Run workflow.
+Two paths, so GitHub Actions minutes (the Free plan has about 2,000 a month for the whole organization) are not spent waiting for builds:
+
+- **Staging: by webhook, zero Actions minutes.** GitHub calls Dokploy's own deploy webhook on every push to `staging`; Dokploy rebuilds that stack from its branch. CI already ran on the pull request and does not run again. Setup below ("Staging by webhook").
+- **Production: after CI, trigger and return.** A push to `main` runs CI; when it passes, `.github/workflows/deploy-dokploy.yml` asks Dokploy (through the server script, `deploy/dokploy-deploy.sh`, in its `nowait` mode) to rebuild production and **returns at once** instead of waiting for the build. Production is never on a webhook, so broken code cannot go live by a push alone. The same workflow's **Run workflow** button rebuilds either stack by hand.
+- Dokploy's own **Deploy** button on a stack always works, even when GitHub Actions is out of minutes.
 
 - The workflow's one secret is `DOKPLOY_SSH_KEY`. Its public half is in the server's `~/.ssh/authorized_keys` as `restrict,command="/usr/local/bin/keencares-dokploy-deploy" ssh-ed25519 AAAA... keencares-github-actions`: that key can run the script and nothing else. After changing the script, install it again by hand (`install -m 755 deploy/dokploy-deploy.sh /usr/local/bin/keencares-dokploy-deploy`).
 - Each Dokploy stack must have **Autodeploy on** and its branch set (production `main`, staging `staging`): Dokploy refuses the trigger otherwise. The script finds the stacks by Dokploy's app names (`production`, `staging` at the top of the script); if a stack is recreated, change the name there.
@@ -29,6 +33,17 @@ Merge into **`staging`** and the staging stack rebuilds (`.github/workflows/depl
 - Until the shop moves off the old VPS, `main` also deploys there through `deploy.yml`; delete that workflow after the move.
 
 Staging builds from a `staging` branch. Its own database means a stack never touches the other's data. Run `sync-settings` once from the Dokploy terminal after the first deploy (the seed scripts only on an empty database).
+
+## Staging by webhook (one-time setup, in GitHub)
+
+1. In Dokploy open the **stack-staging** stack, tab **Deployments**: copy the **Webhook URL** (it ends in a secret token; treat it like a password and never commit it).
+2. In GitHub open the repository, **Settings, Webhooks, Add webhook**. Payload URL: that URL. Content type: `application/json`. Leave the secret empty (the URL is the secret). Events: **Just the push event**. Active. Add webhook.
+3. GitHub sends a ping at once (a green tick under **Recent Deliveries**); Dokploy ignores it. To test for real, open the latest push delivery and press **Redeliver**: Dokploy starts a build of `staging` (watch the stack's Deployments tab).
+4. Dokploy builds only when the pushed branch is the stack's branch (`staging`) and **Autodeploy** is on (it is). A push to another branch is ignored, so one webhook is enough.
+- **Do not add a webhook for the production stack.** Production deploys only through the gated workflow above.
+- A missed delivery stays missed (no automatic retry): open the delivery in GitHub and press Redeliver, or press Deploy in Dokploy.
+- The webhook goes to `http://<server>:3000` (the Dokploy panel, plain HTTP). Later hardening: put the panel behind HTTPS, or limit port 3000 to GitHub's webhook addresses.
+- After changing `dokploy-deploy.sh`, install it again on the server (see above); until then the workflow still works: it stops waiting after 2 minutes.
 
 ## Dokploy কী, আর কেন
 
