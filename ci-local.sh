@@ -77,6 +77,15 @@ deploy_files() {
   SERVER_IP=203.0.113.10 SHOP_PORT=3040 API_PORT=4040 SHOP_URL=http://203.0.113.10:3040 API_URL=http://203.0.113.10:4040 \
     docker compose -f docker-compose.yml -f docker-compose.ip.yml config --quiet
   docker compose -f docker-compose.dokploy.yml config --quiet
+  # the entry script that runs the deploy script on the server: which script it picks and when it refuses (no Docker, a second)
+  bash deploy/tests/entry.sh
+  # the deploy script's backup, last-good tagging and rollback, tried on a toy Docker stack (needs Docker; about 30 s). On a pull request
+  # only when something under deploy/ (or this file, or the workflows) changed.
+  if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+    if touched deploy; then bash deploy/tests/toy-stack.sh; else echo "nothing under deploy/ changed: toy-stack test skipped"; fi
+  else
+    echo "no Docker here: toy-stack test skipped"
+  fi
 }
 
 if [ "${1:-}" = "--linux" ]; then

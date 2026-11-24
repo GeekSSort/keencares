@@ -1,10 +1,16 @@
 name: Deploy (Dokploy)
-# Production: after CI passes on a push to `main`, this run asks Dokploy to rebuild the production stack and returns at once. It does NOT
-# wait for the build (a build is 1 to 23 minutes of billed runner time on the Free plan's ~2,000 a month).
-# Staging: not here. GitHub calls Dokploy's own deploy webhook on every push to `staging` (zero Actions minutes; setup in
-# deploy/DOKPLOY.md, "Staging by webhook"). The Run workflow button below can still rebuild either stack by hand.
-# The one secret is DOKPLOY_SSH_KEY; on the server that key can only run deploy/dokploy-deploy.sh, never a shell.
+# Staging: a push to `staging` (a promotion from `dev`). Production: after CI passes on a push to `main` (a promotion from `staging`).
+# The run SSHes to the Dokploy server, where deploy/dokploy-deploy.sh (fetched at the commit being deployed, via deploy/deploy-entry.sh):
+# backs up the database (production), asks Dokploy to rebuild from the branch, waits for its verdict, checks the shop, and if the checks
+# fail switches back to the last good images and exits red. The repository is public, so waiting costs no Actions minutes.
+# The Run workflow button can also deploy either stack by hand or roll it back to the last good images.
+# The one secret is DOKPLOY_SSH_KEY; on the server that key can only run that script, never a shell.
+permissions:
+  contents: read
 on:
+  push:
+    branches: [staging]
+    paths-ignore: ["docs/**", "**.md", "desktop/**", "mobile/**", "app/**"]
   workflow_run:
     workflows: [CI]
     branches: [main]
@@ -12,13 +18,18 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: Which stack to rebuild from its branch
+        description: Which stack
         type: choice
         options: [staging, production]
         required: true
+      action:
+        description: deploy = rebuild from its branch; rollback = go back to the last good images (no rebuild)
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
 # one deploy per stack at a time; a second push waits for the first instead of cutting it off
 concurrency:
-  group: dokploy-${{ inputs.target || 'production' }}
+  group: dokploy-${{ inputs.target || (github.event_name == 'push' && 'staging') || 'production' }}
   cancel-in-progress: false
 
 env:
@@ -31,9 +42,10 @@ jobs:
   deploy:
     if: >-
       github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'push' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 45
     steps:
       - name: Work out which stack
         id: t
@@ -41,11 +53,15 @@ jobs:
           EVENT: ${{ github.event_name }}
           SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
           INPUT: ${{ inputs.target }}
+          ACTION: ${{ inputs.action }}
         run: |
-          # workflow_run is only configured for main, so anything that is not the button is production
-          if [ "$EVENT" = workflow_dispatch ]; then target="$INPUT"; else target=production; fi
+          # a push is to staging; a workflow_run is only configured for main, so it is production; the button says which
+          if [ "$EVENT" = workflow_dispatch ]; then target="$INPUT"; elif [ "$EVENT" = push ]; then target=staging; else target=production; fi
+          # what the server script is told: "<stack> <full commit sha>" to deploy, "<stack> rollback" to go back
+          if [ "$ACTION" = rollback ]; then cmd="$target rollback"; else cmd="$target $SHA"; fi
           echo "target=$target" >> "$GITHUB_OUTPUT"
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "cmd=$cmd" >> "$GITHUB_OUTPUT"
 
       - name: Set up the deploy key
         env:
@@ -57,21 +73,15 @@ jobs:
           printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/dokploy
           echo "$DOKPLOY_HOST $DOKPLOY_HOST_KEY" > ~/.ssh/known_hosts
 
-      - name: Ask Dokploy to rebuild ${{ steps.t.outputs.target }}
+      - name: ${{ inputs.action == 'rollback' && 'Roll back' || 'Deploy' }} ${{ steps.t.outputs.target }}
         env:
-          TARGET: ${{ steps.t.outputs.target }}
-          SHA: ${{ steps.t.outputs.sha }}
+          CMD: ${{ steps.t.outputs.cmd }}
         run: |
-          # "nowait": the server script stops once Dokploy has accepted the trigger. The copy of the script installed on the server may
-          # still be the older one that waits for the whole build; the trigger has gone out within seconds either way, so after 2 minutes
-          # (exit 124) the run ends and the build carries on in Dokploy.
-          set +e
-          timeout 120 ssh -i ~/.ssh/dokploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-              -o ServerAliveInterval=30 -o ServerAliveCountMax=20 \
-              "root@$DOKPLOY_HOST" "$TARGET $SHA nowait"
-          code=$?
-          if [ "$code" = 124 ]; then echo "::notice::The server script waited for the build; the trigger was sent. Install the newer deploy/dokploy-deploy.sh on the server so this step returns at once."; exit 0; fi
-          exit "$code"
+          # the server script waits for the build and the checks and exits 1 if anything failed (a rollback included); keepalives hold the
+          # session open through the build
+          ssh -i ~/.ssh/dokploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -o ServerAliveInterval=30 -o ServerAliveCountMax=40 \
+              "root@$DOKPLOY_HOST" "$CMD"
 
       - name: Remove the key
         if: always()

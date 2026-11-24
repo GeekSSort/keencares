@@ -18,15 +18,40 @@
 | Payment / SMS / courier / Telegram keys | real | empty or sandbox: nothing real is sent |
 | Manual (optional) | `COMPOSE_PROFILES=docs`, `DOCS_DOMAIN`, `DOCS_PASSWORD` | leave out |
 
-## Automatic deploys (merge and it updates)
+## Automatic deploys (promote and it updates)
 
-Two paths, so GitHub Actions minutes (the Free plan has about 2,000 a month for the whole organization) are not spent waiting for builds:
+The branch flow is `dev` → `staging` → `main` (see CLAUDE.md, "Git"). Nothing deploys from `dev`.
 
-- **Staging: by webhook, zero Actions minutes.** GitHub calls Dokploy's own deploy webhook on every push to `staging`; Dokploy rebuilds that stack from its branch. CI already ran on the pull request and does not run again. Setup below ("Staging by webhook").
-- **Production: after CI, trigger and return.** A push to `main` runs CI; when it passes, `.github/workflows/deploy-dokploy.yml` asks Dokploy (through the server script, `deploy/dokploy-deploy.sh`, in its `nowait` mode) to rebuild production and **returns at once** instead of waiting for the build. Production is never on a webhook, so broken code cannot go live by a push alone. The same workflow's **Run workflow** button rebuilds either stack by hand.
-- Dokploy's own **Deploy** button on a stack always works, even when GitHub Actions is out of minutes.
+- **Staging:** a push to `staging` (a promotion from `dev`) runs `.github/workflows/deploy-dokploy.yml`.
+- **Production:** a push to `main` (a promotion from `staging`) runs CI, and when CI passes the same workflow deploys production.
+- **The Run workflow button** (Actions, "Deploy (Dokploy)") deploys either stack by hand, or **rolls it back** (`action: rollback`).
+- Dokploy's own **Deploy** button on a stack always works, even if GitHub is down.
 
-- The workflow's one secret is `DOKPLOY_SSH_KEY`. Its public half is in the server's `~/.ssh/authorized_keys` as `restrict,command="/usr/local/bin/keencares-dokploy-deploy" ssh-ed25519 AAAA... keencares-github-actions`: that key can run the script and nothing else. After changing the script, install it again by hand (`install -m 755 deploy/dokploy-deploy.sh /usr/local/bin/keencares-dokploy-deploy`).
+What the workflow does on the server (`deploy/dokploy-deploy.sh`, fetched at the commit being deployed by `deploy/deploy-entry.sh`):
+1. **Production only: back up the database** (`/var/backups/keencares/production-<time>-<sha>.sql.gz`, the newest 7 kept). No backup, no deploy.
+2. The first time, remember the healthy running images as the **last good** ones.
+3. Ask Dokploy to rebuild from the branch (the stack's own Autodeploy trigger), and wait for its verdict (up to 30 minutes, queued behind other builds if needed).
+4. **Check the shop:** API health, admin login, the shop, a product page and a category page.
+5. **Checks pass:** the new images become the last good ones; the run is green. **Checks fail:** it switches back to the last good images **by itself** (no rebuild, a few seconds), checks again, and the run is **red** ("ROLLED BACK" in the log). A build that fails leaves the running stack untouched.
+
+The repository is public, so waiting for the build costs no Actions minutes. If it ever goes private again, the Free plan has only about 2,000 minutes a month for the whole organization: use `... <sha> nowait` in the workflow (it only asks Dokploy and returns) and check Dokploy's Deployments tab instead.
+
+**Rolling back by hand** (only works once the entry script below is installed; an older script would start a deploy instead): Actions, Deploy (Dokploy), Run workflow, stack `production`, action `rollback`. Or on the server: `SSH_ORIGINAL_COMMAND="production rollback" /usr/local/bin/keencares-dokploy-deploy`. `... status` lists the last good images, the newest backups and the end of the deploy log (`/var/log/keencares-deploy.log`). A migration the new version ran stays in the database, so keep migrations additive (add, never rename or drop in the same release); if one is not, restore the backup: `gunzip -c <backup>.sql.gz | docker exec -i <app>-postgres-1 psql -U medusa -d medusa` (stop the backend first).
+
+**Installing the entry script (once, as root, on the Dokploy server).** It is the only file kept by hand; it runs the repository's script for the commit being deployed, so there is nothing to reinstall after a change:
+
+```
+curl -fsSL https://raw.githubusercontent.com/GeekSSort/keencares/<a commit that has deploy/deploy-entry.sh>/deploy/deploy-entry.sh -o /tmp/e.sh \
+  && bash -n /tmp/e.sh && install -m 755 /tmp/e.sh /usr/local/bin/keencares-dokploy-deploy
+```
+
+The deploy key in `~/.ssh/authorized_keys` already points at that path: `restrict,command="/usr/local/bin/keencares-dokploy-deploy" ssh-ed25519 AAAA... keencares-github-actions`.
+
+**Safety rules built in.** The entry script runs `rollback`, `status` and `backup` only from a script that carries the `kc-deploy-interface: 2` marker (it tries `main`, then `staging`, then `dev`), because an older script would read those words as a commit label and start a deploy. The deploy script itself accepts only a command word or a hex commit as its second word, so a typo such as `rolback` is refused instead of deploying. Tests: `bash deploy/tests/entry.sh` (no Docker, a second).
+
+**Tests.** `bash deploy/tests/toy-stack.sh` runs the backup, last-good tagging, the checks and the rollback on a toy Docker stack with a deliberately broken release (about 30 s, needs Docker; CI runs it when something under `deploy/` changes). A rollback cannot be tried on the real server, so keep that test green.
+
+- The workflow's one secret is `DOKPLOY_SSH_KEY`. Its public half is in the server's `~/.ssh/authorized_keys` as `restrict,command="/usr/local/bin/keencares-dokploy-deploy" ssh-ed25519 AAAA... keencares-github-actions`: that key can run the script and nothing else.  The script itself is never reinstalled: the entry script fetches it from the repository for each deploy.
 - Each Dokploy stack must have **Autodeploy on** and its branch set (production `main`, staging `staging`): Dokploy refuses the trigger otherwise. The script finds the stacks by Dokploy's app names (`production`, `staging` at the top of the script); if a stack is recreated, change the name there.
 - **Names on the shared network:** every stack's backend and storefront join `dokploy-network` (Traefik needs that), and on it the service name `backend` belongs to *every* stack, so production and staging used to answer to each other's name. The storefront now reaches its own backend as `backend-<STACK>` (`backend-kc`, `backend-kcs`), a name only that stack has. Give a new stack its own `STACK` and keep service names out of `MEDUSA_BACKEND_URL`.
 - The trigger is Dokploy's own deploy webhook, called on the server (`localhost:3000`), so its token never leaves the machine.
@@ -34,16 +59,6 @@ Two paths, so GitHub Actions minutes (the Free plan has about 2,000 a month for 
 
 Staging builds from a `staging` branch. Its own database means a stack never touches the other's data. Run `sync-settings` once from the Dokploy terminal after the first deploy (the seed scripts only on an empty database).
 
-## Staging by webhook (one-time setup, in GitHub)
-
-1. In Dokploy open the **stack-staging** stack, tab **Deployments**: copy the **Webhook URL** (it ends in a secret token; treat it like a password and never commit it).
-2. In GitHub open the repository, **Settings, Webhooks, Add webhook**. Payload URL: that URL. Content type: `application/json`. Leave the secret empty (the URL is the secret). Events: **Just the push event**. Active. Add webhook.
-3. GitHub sends a ping at once (a green tick under **Recent Deliveries**); Dokploy ignores it. To test for real, open the latest push delivery and press **Redeliver**: Dokploy starts a build of `staging` (watch the stack's Deployments tab).
-4. Dokploy builds only when the pushed branch is the stack's branch (`staging`) and **Autodeploy** is on (it is). A push to another branch is ignored, so one webhook is enough.
-- **Do not add a webhook for the production stack.** Production deploys only through the gated workflow above.
-- A missed delivery stays missed (no automatic retry): open the delivery in GitHub and press Redeliver, or press Deploy in Dokploy.
-- The webhook goes to `http://<server>:3000` (the Dokploy panel, plain HTTP). Later hardening: put the panel behind HTTPS, or limit port 3000 to GitHub's webhook addresses.
-- After changing `dokploy-deploy.sh`, install it again on the server (see above); until then the workflow still works: it stops waiting after 2 minutes.
 
 ## Dokploy কী, আর কেন
 
