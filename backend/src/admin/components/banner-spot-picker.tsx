@@ -19,6 +19,12 @@ function Shape({ place }: { place: keyof typeof SPOTS }) {
     case "offers": return <span className="mx-auto grid w-[46%] grid-cols-2 gap-[3px]">{[0, 1, 2, 3].map((i) => <span key={i} className="aspect-square rounded-[2px] bg-[#00873F]/45" />)}</span>
     case "concerns": return <span className="grid w-full grid-cols-6 gap-[3px]">{[0, 1, 2, 3, 4, 5].map((i) => <span key={i} className="aspect-square rounded-[2px] bg-[#00873F]/45" />)}</span>
     case "brands": return <span className="grid w-full grid-cols-3 gap-[3px]">{[0, 1, 2].map((i) => <span key={i} className="aspect-[1200/520] rounded-[2px] bg-[#00873F]/45" />)}</span>
+    case "slide": return (
+      <span className="flex w-full items-center gap-2 py-1">
+        <span className="flex-1 space-y-[3px]"><span className="block h-[5px] w-[85%] rounded-[2px] bg-[#00873F]/45" /><span className="block h-[5px] w-[60%] rounded-[2px] bg-[#00873F]/45" /><span className="mt-1 block h-[6px] w-[34%] rounded-full bg-[#00873F]/60" /></span>
+        <span className="block h-9 w-9 shrink-0 rounded-full bg-[#00873F]/45" />
+      </span>
+    )
     case "strip": return <span className="block h-[5px] w-full rounded-[2px] bg-[#00873F]/45" />
     default: return <span className="block h-[10px] w-full rounded-[2px] bg-[#00873F]/45">{box}</span>
   }

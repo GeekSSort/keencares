@@ -8,7 +8,8 @@ import MobileHero from "./mobile-hero"
 import { themeFor } from "@lib/util/category-theme"
 import HeroStage from "./hero-stage"
 import { canOptimise } from "@lib/util/banner-image"
-import type { BundleTileData, CatSlide, DealTileData, HeroPicture, HeroProduct } from "./types"
+import type { PromoBanner } from "@lib/data/kc"
+import type { BundleTileData, CatSlide, CustomSlide, DealTileData, HeroPicture, HeroProduct } from "./types"
 
 const pictureOf = (src?: string | null): HeroPicture | null => (src ? { src, optimise: canOptimise(src) } : null)
 
@@ -91,6 +92,7 @@ export default async function Hero({
   lead = 0,
   categories,
   bundles,
+  slides,
 }: {
   /** how many products at the front of the pool are best sellers / trending */
   lead?: number
@@ -98,6 +100,8 @@ export default async function Hero({
   pool: HttpTypes.StoreProduct[]
   categories: { handle: string; name: string; description?: string | null; heroImage?: string; products: HttpTypes.StoreProduct[] }[]
   bundles: Bundle[]
+  /** the live banners placed as "Slide in the big slider" */
+  slides?: PromoBanner[]
 }) {
   const { deal, featured } = pickHero(pool, lead)
   const display = await getDisplay()
@@ -105,6 +109,11 @@ export default async function Hero({
   // the deal card shows the product's stars; a failed or empty lookup just leaves them out
   if (deal) deal.rating = (await getRatingSummaries([deal.id]))[deal.id] ?? null
   const bun = pickBundle(bundles)
+  // the owner's own slides, in the order they set (at most 6, so the slider stays short); a slide with no picture is skipped
+  const customSlides: CustomSlide[] = (slides ?? [])
+    .filter((b) => b.image)
+    .slice(0, 6)
+    .map((b) => ({ id: b.id, title: b.title, picture: pictureOf(b.image) as HeroPicture, link: b.link, button: b.button_label || "" }))
   // every category that has photos gets a banner; the desktop stage shows the first four
   const allCats: CatSlide[] = categories
     // a slide needs two products to draw, or a finished picture of its own
@@ -121,6 +130,7 @@ export default async function Hero({
   return (
     <>
       <MobileHero
+        customSlides={customSlides}
         featuredPicture={pictureOf(display.hero_image)}
         featured={featured}
         deal={deal}
@@ -132,7 +142,7 @@ export default async function Hero({
         })}
       />
       <div className="hidden small:block">
-        <HeroStage featuredPicture={pictureOf(display.hero_image)} featured={featured} cats={cats} deal={deal} bundle={bun} />
+        <HeroStage customSlides={customSlides} featuredPicture={pictureOf(display.hero_image)} featured={featured} cats={cats} deal={deal} bundle={bun} />
       </div>
     </>
   )

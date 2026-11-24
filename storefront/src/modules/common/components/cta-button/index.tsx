@@ -10,10 +10,17 @@ const SIZE = {
 } as const
 
 export default function CtaButton({ href, children, size = "md", className = "" }: { href: string; children: React.ReactNode; size?: keyof typeof SIZE; className?: string }) {
-  return (
-    <LocalizedClientLink href={href} className={`${BASE} ${SIZE[size]} ${className}`}>
+  const cls = `${BASE} ${SIZE[size]} ${className}`
+  const inner = (
+    <>
       {children}
       <ArrowCircle tone="lime" small={size === "sm"} large={size === "lg"} className="transition-transform duration-300 group-hover/cta:rotate-[-35deg]" />
-    </LocalizedClientLink>
+    </>
+  )
+  // a full web address (a slide the owner linked to another site) opens in a new tab; everything else stays inside the shop
+  return /^https?:\/\//.test(href) ? (
+    <a href={href} target="_blank" rel="noreferrer" className={cls}>{inner}</a>
+  ) : (
+    <LocalizedClientLink href={href.startsWith("/") || href.startsWith("#") ? href : `/${href}`} className={cls}>{inner}</LocalizedClientLink>
   )
 }

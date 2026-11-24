@@ -10,7 +10,7 @@ import BundleTile from "./bundle-tile"
 import DealTile from "./deal-tile"
 import SupportTile from "./support-tile"
 import TrustStrip from "./trust-strip"
-import type { BundleTileData, CatSlide, DealTileData, HeroPicture, HeroProduct } from "./types"
+import type { BundleTileData, CatSlide, CustomSlide, DealTileData, HeroPicture, HeroProduct } from "./types"
 
 const DURATION = 6500
 
@@ -20,6 +20,8 @@ const SPOTS = [
   { cls: "left-[14%] bottom-[18%] w-[26%] rotate-[-4deg]", depth: 18 },
   { cls: "right-[14%] bottom-[18%] w-[26%] rotate-[4deg]", depth: 12 },
 ]
+// the owner's own slides take these pale colours in turn (cream, pink, blue, lavender, mint, sage)
+const SLIDE_TINTS = ["#FFF1D6", "#FDE2EB", "#DCEFF8", "#EAE6FF", "#DDF3E4", "#E3F4E8"]
 // the first slide is the brand's own: pale green, the same tint the supplements category uses
 const BRAND_THEME = themeFor("supplements")
 
@@ -37,7 +39,7 @@ type Slide = {
 /* ------------------------------------------------------------------ */
 
 /** The home hero on wide screens: a carousel panel, then today's deal and the help card (and a bundle when there is one). */
-export default function HeroStage({ featured, featuredPicture = null, cats, deal, bundle }: { featured: HeroProduct[]; featuredPicture?: HeroPicture | null; cats: CatSlide[]; deal: DealTileData | null; bundle: BundleTileData | null }) {
+export default function HeroStage({ featured, featuredPicture = null, customSlides = [], cats, deal, bundle }: { featured: HeroProduct[]; featuredPicture?: HeroPicture | null; customSlides?: CustomSlide[]; cats: CatSlide[]; deal: DealTileData | null; bundle: BundleTileData | null }) {
   const tr = useT()
   const [i, setI] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -115,6 +117,19 @@ export default function HeroStage({ featured, featuredPicture = null, cats, deal
     actions: <CtaButton size="lg" href="#best-sellers">{tr("Shop best sellers", "বেস্ট সেলার কিনুন")}</CtaButton>,
     visual: featuredPicture ? picture(featuredPicture, true) : showcase(featured, true),
   })
+
+  // the owner's own slides (Admin > Banners > "Slide in the big slider") come right after the brand slide
+  for (const [n, c] of customSlides.entries()) {
+    slides.push({
+      key: `slide-${c.id}`,
+      label: c.title,
+      tint: SLIDE_TINTS[n % SLIDE_TINTS.length],
+      lines: [c.title],
+      sub: "",
+      actions: c.link ? <CtaButton size="lg" href={c.link}>{c.button || tr("Shop now", "এখনই কিনুন")}</CtaButton> : null,
+      visual: picture(c.picture),
+    })
+  }
 
   for (const c of cats) {
     const parts = c.name.split(" & ")

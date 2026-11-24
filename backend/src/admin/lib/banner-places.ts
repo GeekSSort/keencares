@@ -8,7 +8,7 @@
 export const ALL_PLACES = [
   "after_hero", "after_best_sellers", "after_why", "after_categories", "after_reviews", "after_trending", "after_shelves",
   "after_order_story", "after_new_arrivals", "after_faq", "after_blog",
-  "strip", "deals", "brands", "offers", "concerns", "app", "pill",
+  "strip", "deals", "brands", "offers", "concerns", "app", "pill", "slide",
 ] as const
 export type Place = (typeof ALL_PLACES)[number]
 
@@ -27,6 +27,7 @@ export type Spot = {
 
 const wide = { w: 1600, h: 400 }
 export const SPOTS: Record<Exclude<Place, "after_trending" | "after_new_arrivals" | "after_reviews" | "after_order_story">, Spot> = {
+  slide: { name: { en: "Slide in the big slider", bn: "বড় স্লাইডারের একটি স্লাইড" }, what: { en: "An extra slide with your own picture, headline and button. It takes turns with the shop's own slides.", bn: "আপনার নিজের ছবি, শিরোনাম ও বোতামসহ একটি বাড়তি স্লাইড। দোকানের নিজের স্লাইডের সঙ্গে পালা করে দেখায়।" }, count: { en: "Up to 6", bn: "৬টি পর্যন্ত" }, size: { w: 1040, h: 1008 }, phone: false },
   after_hero: { name: { en: "Big poster under the slider", bn: "স্লাইডারের নিচে বড় পোস্টার" }, what: { en: "A wide poster right under the big slider. Up to 5 take turns.", bn: "বড় স্লাইডারের ঠিক নিচে চওড়া পোস্টার। ৫টি পর্যন্ত পালা করে দেখায়।" }, count: { en: "Up to 5", bn: "৫টি পর্যন্ত" }, size: wide, phone: true },
   strip: { name: { en: "Thin strip", bn: "পাতলা স্ট্রিপ" }, what: { en: "A thin line of picture under the posters, good for a short message.", bn: "পোস্টারের নিচে পাতলা ছবির লাইন, ছোট বার্তার জন্য ভালো।" }, count: { en: "1", bn: "১টি" }, size: { w: 1600, h: 160 }, phone: false },
   deals: { name: { en: "Deals", bn: "ডিল" }, what: { en: "Four squares side by side with the heading “Deals you cannot miss”.", bn: "“এই অফারগুলো মিস করবেন না” শিরোনামসহ পাশাপাশি চারটি চতুর্ভুজ।" }, count: { en: "Up to 4", bn: "৪টি পর্যন্ত" }, size: { w: 800, h: 800 }, phone: false },
@@ -75,7 +76,7 @@ export type MapBlock =
 /** The home page from top to bottom. Sections only show where the spots are; spots are what a banner can take. */
 export const PAGE_MAP: MapBlock[] = [
   { kind: "section", label: { en: "Menu", bn: "মেনু" }, h: 14 },
-  { kind: "section", label: { en: "Big slider", bn: "বড় স্লাইডার" }, h: 40 },
+  { kind: "spot", place: "slide" },
   { kind: "spot", place: "after_hero" },
   { kind: "spot", place: "strip" },
   { kind: "spot", place: "deals" },
