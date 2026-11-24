@@ -48,7 +48,9 @@ expect "tag_good succeeds" tag_good
 expect "the :good image exists" sh -c 'docker image inspect kctoy-backend:good >/dev/null 2>&1'
 
 echo "2. database backup (kept 3 deep)"
-waitfor 'docker exec kctoy-postgres-1 pg_isready -U medusa'
+# the postgres image first runs a temporary server (unix socket only) to initialise, stops it, then starts the real one: ask over TCP, which
+# only the real one answers, and make sure a query works
+waitfor 'docker exec kctoy-postgres-1 pg_isready -h 127.0.0.1 -U medusa && docker exec kctoy-postgres-1 psql -h 127.0.0.1 -U medusa -d medusa -c "select 1"'
 docker exec kctoy-postgres-1 psql -U medusa -d medusa -c "create table t(v text); insert into t values ('hello-backup');" >/dev/null
 # a real dump is bigger than the 1000-byte sanity limit: pad the table
 docker exec kctoy-postgres-1 psql -U medusa -d medusa -c "create table pad as select md5(g::text) as m from generate_series(1,400) g;" >/dev/null
