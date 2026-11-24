@@ -32,27 +32,39 @@ latest() { q "select \"deploymentId\" from deployment where \"composeId\"='$CID'
 # Dokploy keeps only the last few deployment records per stack, so the COUNT can stay the same when a new one is added:
 # a new deployment is a different newest id, not a bigger count
 before=$(latest)
-echo "==> $TARGET: asking Dokploy to deploy branch $BRANCH${SHA:+ (commit ${SHA:0:7})}"
-# Dokploy only accepts the trigger as a push event for the branch it tracks, and only with autodeploy on
-body=$(mktemp); trap 'rm -f "$body"' EXIT
-code=$(curl -s -m 30 -o "$body" -w '%{http_code}' -X POST "http://localhost:3000/api/deploy/compose/$TOK" \
-  -H 'Content-Type: application/json' -H 'x-github-event: push' \
-  --data "{\"ref\":\"refs/heads/$BRANCH\",\"head_commit\":{\"message\":\"GitHub Actions ${SHA:0:7}\"}}")
-[ "$code" = 200 ] || { echo "Dokploy refused the deploy (HTTP $code): $(cut -c1-200 "$body")"; echo "Is Autodeploy switched on for the $TARGET stack?"; exit 1; }
+# Dokploy also deploys on its own the moment a push lands (its Autodeploy), minutes before CI finishes and this script runs.
+# When the newest deployments already include this commit (running or done), wait for that one instead of asking for a second
+# build, which Dokploy would ignore and this script would call "did not start a deployment". The commit is in the record's title
+# or description (a push shows "Commit: <sha>", a trigger from here carries the short sha).
+DEP=""
+if [ -n "${SHA:-}" ]; then
+  DEP=$(q "select \"deploymentId\" from deployment where \"composeId\"='$CID' and status in ('running','done') and (coalesce(title,'')||' '||coalesce(description,'')) ilike '%${SHA:0:7}%' order by \"createdAt\" desc limit 1" 2>/dev/null || true)
+fi
+if [ -n "$DEP" ]; then
+  echo "==> $TARGET: Dokploy already deployed commit ${SHA:0:7} on its own ($DEP), so no second build is asked for"
+else
+  echo "==> $TARGET: asking Dokploy to deploy branch $BRANCH${SHA:+ (commit ${SHA:0:7})}"
+  # Dokploy only accepts the trigger as a push event for the branch it tracks, and only with autodeploy on
+  body=$(mktemp); trap 'rm -f "$body"' EXIT
+  code=$(curl -s -m 30 -o "$body" -w '%{http_code}' -X POST "http://localhost:3000/api/deploy/compose/$TOK" \
+    -H 'Content-Type: application/json' -H 'x-github-event: push' \
+    --data "{\"ref\":\"refs/heads/$BRANCH\",\"head_commit\":{\"message\":\"GitHub Actions ${SHA:0:7}\"}}")
+  [ "$code" = 200 ] || { echo "Dokploy refused the deploy (HTTP $code): $(cut -c1-200 "$body")"; echo "Is Autodeploy switched on for the $TARGET stack?"; exit 1; }
 
-# the new deployment record appears a moment after the trigger (or later, when another stack is building)
-for _ in $(seq 1 60); do
-  [ "$(latest)" != "$before" ] && break
-  sleep 2
-done
-DEP=$(latest)
-if [ -z "$DEP" ] || [ "$DEP" = "$before" ]; then
-  echo "Dokploy did not start a deployment."
-  # Dokploy answers 200 even when it ignores the trigger (wrong branch, Autodeploy off, a build already queued), so show what it said
-  echo "    Dokploy answered (HTTP $code): $(cut -c1-300 "$body")"
-  echo "    Tracked branch: $BRANCH. Newest deployment before and after: ${before:-none} / ${DEP:-none}"
-  echo "    Check on the $TARGET stack: Autodeploy is on, the branch above is the one you pushed, and no other build is stuck."
-  exit 1
+  # the new deployment record appears a moment after the trigger (or later, when another stack is building)
+  for _ in $(seq 1 60); do
+    [ "$(latest)" != "$before" ] && break
+    sleep 2
+  done
+  DEP=$(latest)
+  if [ -z "$DEP" ] || [ "$DEP" = "$before" ]; then
+    echo "Dokploy did not start a deployment."
+    # Dokploy answers 200 even when it ignores the trigger (wrong branch, Autodeploy off, a build already queued), so show what it said
+    echo "    Dokploy answered (HTTP $code): $(cut -c1-300 "$body")"
+    echo "    Tracked branch: $BRANCH. Newest deployment before and after: ${before:-none} / ${DEP:-none}"
+    echo "    Check on the $TARGET stack: Autodeploy is on, the branch above is the one you pushed, and no other build is stuck."
+    exit 1
+  fi
 fi
 
 # wait for Dokploy's verdict (a build is 1 to 15 minutes); a line every 30 s keeps the ssh session alive
