@@ -7,6 +7,7 @@ import PreviewPrice from "./price"
 import QuickAdd from "../quick-add"
 import { themeFor } from "@lib/util/category-theme"
 import { getT } from "@lib/i18n/server"
+import { getDisplay } from "@lib/data/kc"
 
 export const isSoldOut = (product: HttpTypes.StoreProduct) =>
   !!product.variants?.length &&
@@ -32,7 +33,7 @@ export default async function ProductPreview({
   isFeatured?: boolean
   region?: HttpTypes.StoreRegion
 }) {
-  const t = await getT()
+  const [t, display] = await Promise.all([getT(), getDisplay()])
   const { cheapestPrice } = getProductPrice({ product })
   const image = product.thumbnail || product.images?.[0]?.url
   const soldOut = isSoldOut(product)
@@ -69,7 +70,8 @@ export default async function ProductPreview({
               <PlaceholderImage size={24} />
             </div>
           )}
-          {discount > 0 && !soldOut && (
+          {/* the round "% Off" sticker over the picture: drawn only when the owner has switched it on (admin > Settings > Store > Display); the prices below always show */}
+          {display.discount_pill && discount > 0 && !soldOut && (
             <span className="absolute left-2.5 top-3 -rotate-[8deg] rounded-full border-2 border-blk-ink bg-blk-sticker px-3 py-0.5 text-[14px] font-extrabold text-blk-ink transition-transform duration-300 group-hover:rotate-[4deg] group-hover:scale-105 small:left-4 small:top-4 small:px-4 small:py-1 small:fs-[22]">
               {t(`${discount}% Off`, `${discount}% ছাড়`)}
             </span>

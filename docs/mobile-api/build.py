@@ -51,6 +51,7 @@ ep("GET", "/store/kc/popular", "Shop content", "public", "Best-selling product i
 ep("GET", "/store/kc/products/{id}/together", "Shop content", "public", "Products customers bought together with this one",
    params=[("id", P, True, "product id")], returns='{ "product_ids": ["prod_..."], "sold": 42 }', notes="`sold` is how many pieces of this product were sold in total.")
 ep("GET", "/store/kc/tax", "Shop content", "public", "What the shop calls its sales tax and whether shelf prices include it", returns='{ "tax": { "on": true, "name": "VAT", "rate": 15, "included": true } }', notes="Money is in whole taka (BDT), never in paisa or cents.")
+ep("GET", "/store/kc/display", "Shop content", "public", "What the shop window shows today: whether the round \"% Off\" sticker is drawn over product pictures", returns='{ "display": { "discount_pill": false } }', notes="`discount_pill` is off unless the owner turns it on in the admin (Settings > Store > Display). It only says whether to draw the sticker; the new price and the crossed-out old price always show and are never changed by it.")
 ep("GET", "/store/blog-posts", "Blog", "public", "Published articles (without the body)",
    params=[("tag", Q, False, ""), ("lang", Q, False, "`en` or `bn`"), ("limit", Q, False, "default 12, max 50"), ("offset", Q, False, "")],
    returns='{ "posts": [ { "id", "title", "slug", "excerpt", "cover_image", "tags", "author", "lang", "published_at", "reading_minutes" } ], "count", "limit", "offset" }')
@@ -209,6 +210,7 @@ OWNER_SETUP = [
  ("GET", "/admin/kc/tax", "Tax settings and what is owed this month and last; POST saves them. Also `/admin/kc/tax/category`, `/admin/kc/tax/products`."),
  ("GET", "/admin/kc/couriers", "Courier connection status and settings (never the secrets); POST saves; `/admin/kc/couriers/test` checks the keys; POST `/admin/kc/courier-sync` checks courier updates now."),
  ("GET", "/admin/kc/rules", "Shop rules (the cashier's discount limit, the owner's number for the daily SMS); POST saves."),
+ ("GET", "/admin/kc/display", "What the shop window shows (the \"% off\" sticker over products on or off, off by default); POST saves."),
  ("POST", "/admin/kc/staff/{id}", "The owner sets a staff login's role `{ role }` (`cashier` or owner)."),
  ("GET", "/admin/kc/activity", "The history of changes, newest first (`?q=&group=&actor=&from=&to=&offset=&limit=`)."),
  ("GET", "/admin/kc/meta", "Meta (Facebook) ads connection status; POST saves; `/admin/kc/meta/test` checks it."),
