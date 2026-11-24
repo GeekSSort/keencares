@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# kc-deploy-interface: 2   (the entry script runs this file for rollback / status / backup only if this line is here; an older script would read
+#                             those words as a commit label and start a deploy instead)
 # What the GitHub Actions key may do on the Dokploy server, and nothing else. It is run through deploy/deploy-entry.sh (installed once on
 # the server), which fetches THIS file as it is at the commit being deployed, so the deploy logic always matches the code it deploys.
 #
@@ -116,10 +118,14 @@ main() {
   local w1 w2 w3
   read -r w1 w2 w3 _ <<<"$ARGS"
   TARGET="${w1:-}"
+  # the second word is a command word or a commit (7 to 40 hex characters); anything else (a typo such as "rolback") is refused instead of
+  # being read as a commit label, which would start a deploy
   case "${w2:-}" in
     rollback|status|backup|nowait) MODE="$w2"; SHA="" ;;
-    *) SHA=$(printf '%s' "${w2:-}" | tr -cd 'a-f0-9' | cut -c1-40); MODE="${w3:-}" ;;
+    "") MODE=""; SHA="" ;;
+    *) if [[ "$w2" =~ ^[0-9a-f]{7,40}$ ]]; then SHA="$w2"; MODE="${w3:-}"; else echo "unknown command '$w2'. usage: production|staging [commit] [nowait] | production|staging rollback|status|backup"; exit 2; fi ;;
   esac
+  case "${MODE:-}" in ""|nowait|rollback|status|backup) ;; *) echo "unknown option '$MODE'"; exit 2 ;; esac
   case "$TARGET" in
     production) APP="${KC_APP:-keencares-stack-stdb5v}" ;;
     staging)    APP="${KC_APP:-keencares-stackstaging-2jzfli}" ;;

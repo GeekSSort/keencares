@@ -145,6 +145,10 @@ echo "  e) the manual commands"
 rc=$(runmain "production rollback"); expect "rollback command exits 0" test "$rc" = 0
 rc=$(runmain "production status"); expect "status command exits 0 and lists the last good image" sh -c "test $rc = 0 && grep -q 'last good backend image' '$W/main.out'"
 rc=$(runmain "elsewhere"); expect "an unknown stack is refused (exit 2)" test "$rc" = 2
+: > "$W/triggers"
+rc=$(runmain "production rolback"); expect "a typo like 'rolback' is refused (exit 2), not read as a commit" test "$rc" = 2
+rc=$(runmain "production abcdef1 frobnicate"); expect "an unknown option is refused (exit 2)" test "$rc" = 2
+expect "neither asked Dokploy for a build" test "$(wc -l < "$W/triggers" | tr -d ' ')" = 0
 
 echo
 if [ "$fails" = 0 ]; then echo "toy stack: all checks passed"; else echo "toy stack: $fails FAILED"; exit 1; fi

@@ -47,6 +47,8 @@ curl -fsSL https://raw.githubusercontent.com/GeekSSort/keencares/<a commit that 
 
 The deploy key in `~/.ssh/authorized_keys` already points at that path: `restrict,command="/usr/local/bin/keencares-dokploy-deploy" ssh-ed25519 AAAA... keencares-github-actions`.
 
+**Safety rules built in.** The entry script runs `rollback`, `status` and `backup` only from a script that carries the `kc-deploy-interface: 2` marker (it tries `main`, then `staging`, then `dev`), because an older script would read those words as a commit label and start a deploy. The deploy script itself accepts only a command word or a hex commit as its second word, so a typo such as `rolback` is refused instead of deploying. Tests: `bash deploy/tests/entry.sh` (no Docker, a second).
+
 **Tests.** `bash deploy/tests/toy-stack.sh` runs the backup, last-good tagging, the checks and the rollback on a toy Docker stack with a deliberately broken release (about 30 s, needs Docker; CI runs it when something under `deploy/` changes). A rollback cannot be tried on the real server, so keep that test green.
 
 - The workflow's one secret is `DOKPLOY_SSH_KEY`. Its public half is in the server's `~/.ssh/authorized_keys` as `restrict,command="/usr/local/bin/keencares-dokploy-deploy" ssh-ed25519 AAAA... keencares-github-actions`: that key can run the script and nothing else.  The script itself is never reinstalled: the entry script fetches it from the repository for each deploy.
