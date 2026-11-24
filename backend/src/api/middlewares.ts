@@ -17,6 +17,8 @@ import { BarcodeBody, CashClosingBody, CashClosingEditBody, CostBody, CounterPay
 import { PurchaseBody, PurchaseEditBody, PurchasePayBody, SupplierPayBody } from "./admin/kc/purchases/validators"
 import { RulesBody } from "./admin/kc/rules/validators"
 import { DisplayBody } from "./admin/kc/display/validators"
+import { ClientErrorBody } from "./store/kc/client-error/validators"
+import { reportServerErrors } from "../lib/error-alerts"
 import { CourierBody, CourierTestBody } from "./admin/kc/couriers/validators"
 import { MetaBody } from "./admin/kc/meta/validators"
 import { ContactBody, CrmSettingsBody, LastsBody } from "./admin/kc/crm/validators"
@@ -43,6 +45,9 @@ const spreadsheet = multer({ storage: multer.memoryStorage(), limits: { fileSize
 
 export default defineMiddlewares({
   routes: [
+    // every route: a 5xx answer is reported to the owner on Telegram (de-duplicated and capped), see lib/error-alerts.ts
+    ...["/store*", "/admin*", "/auth*"].map((matcher) => ({ matcher, middlewares: [reportServerErrors] })),
+    { matcher: "/store/kc/client-error", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), validateAndTransformBody(ClientErrorBody)] },
     ...["/store/orders/:id", "/store/kc/orders/:id/invoice"].map((matcher) => ({
       matcher,
       method: "GET" as const,

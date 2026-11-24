@@ -108,6 +108,22 @@ export async function getPopularIds(days: number, limit = 24) {
     .catch(() => [] as string[])
 }
 
+/**
+ * The error screen tells the shop that a page broke, and the owner hears about it on Telegram (the backend de-duplicates and caps it).
+ * Only the page's address (no query string), a short message and Next's error digest are sent, nothing about the visitor. Never throws.
+ */
+export async function reportClientError(input: { path: string; message?: string; digest?: string }): Promise<void> {
+  try {
+    await sdk.client.fetch("/store/kc/client-error", {
+      method: "POST",
+      body: { path: input.path.split("?")[0].slice(0, 200), message: input.message?.slice(0, 300), digest: input.digest?.slice(0, 80) },
+      signal: AbortSignal.timeout(5000),
+    })
+  } catch {
+    // the shop may be the very thing that is down; there is nothing to do about it here
+  }
+}
+
 export type DisplaySettings = { discount_pill: boolean }
 
 /**

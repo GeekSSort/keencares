@@ -1,5 +1,6 @@
 "use client"
 
+import { reportClientError } from "@lib/data/kc"
 import { useEffect, useState } from "react"
 
 /**
@@ -10,6 +11,7 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
   const [bn, setBn] = useState(false)
   useEffect(() => {
     console.error(error)
+    void reportClientError({ path: window.location.pathname, message: error.digest ? undefined : error.message, digest: error.digest })
     setBn(/(?:^|; )kc_lang=bn/.test(document.cookie))
   }, [error])
 

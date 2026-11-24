@@ -724,6 +724,55 @@
     ]
    }
   },
+  "/store/kc/client-error": {
+   "post": {
+    "tags": [
+     "Shop content"
+    ],
+    "summary": "A page hit its error screen: tells the shop (the owner hears about it on Telegram)",
+    "description": "Rate-limited to 10 per 10 minutes per IP. Nothing is stored. The same problem is sent to the owner at most once every 15 minutes, and at most 6 messages an hour in all. Send no personal data.\n\n**Returns:** `204, nothing`",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Missing or invalid input. Body: { message }"
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "path": {
+          "type": "string",
+          "description": "the page's address, no query string"
+         },
+         "message": {
+          "type": "string",
+          "description": "short message, up to 300 characters"
+         },
+         "digest": {
+          "type": "string",
+          "description": "the error digest Next gives a server error"
+         }
+        },
+        "required": [
+         "path"
+        ]
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "publishableKey": []
+     }
+    ]
+   }
+  },
   "/store/blog-posts": {
    "get": {
     "tags": [
