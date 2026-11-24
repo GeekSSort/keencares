@@ -921,7 +921,7 @@ Restore into an **empty** database, i.e. on a fresh server or after `docker comp
   - `yarn test:unit` in `backend/` for the unit tests.
   - `bash e2e/run.sh` runs the Playwright suite against mock gateways: COD checkout, phone sign-up and sign-in, order tracking, the admin order desk, SEO, accessibility, visual snapshots and the 390px phone layout. See `e2e/README.md`.
   - `node tools/mock-gateways/server.js` fakes SSLCommerz, bKash, Steadfast, Pathao and SMS on port 4010, so nothing real is charged or texted.
-- **CI:** GitHub Actions runs the typecheck, lint and unit tests on every pull request and push (`.github/workflows/ci.yml`, about 2 minutes); the slow money-flow test runs only by hand. `deploy.yml` deploys over SSH after CI passes on `main`.
+- **CI:** GitHub Actions runs the typecheck, lint and unit tests on every pull request and push (`.github/workflows/ci.yml`, about 2 minutes); the slow money-flow test runs only by hand. `deploy-dokploy.yml` rebuilds the Dokploy stack after CI passes (`main` = production, `staging` = staging).
 - **More context:** `CLAUDE.md` holds the conventions, the design system and the version rules.
 
 ---
