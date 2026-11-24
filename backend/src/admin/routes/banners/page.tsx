@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Empty, LoadError, RowsSkeleton } from "../../components/kc"
 import { Callout, Hero, StatCard, Steps } from "../../components/visual"
+import { BannerSpotPicker } from "../../components/banner-spot-picker"
+import { hasPhonePicture, placeName, sizeOf, type Place } from "../../lib/banner-places"
 import { uploadImage } from "../../lib/blog"
 import { T } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
@@ -15,36 +17,8 @@ type Banner = {
 }
 type Form = Omit<Banner, "id" | "starts_at" | "ends_at"> & { id?: string; starts_at: string; ends_at: string }
 
-// where a banner shows, top to bottom (the same list as the API validator): a home page section it follows, or a layout of its own
-const PLACES = {
-  after_hero: "Near the top, under the big slider: up to 5 posters (also the poster at the top of the phone app)",
-  strip: "Thin strip under the big slider (1600 × 160)",
-  deals: "Deals row: 4 square posters side by side, with a heading (800 × 800)",
-  after_best_sellers: "Under Best sellers",
-  after_trending: "Under Trending now",
-  after_new_arrivals: "Under New arrivals",
-  brands: "Brand posters: 3 or 6 wide posters (1200 × 520)",
-  offers: "Offer tiles: 4 squares as 2 by 2, with a heading (800 × 800)",
-  after_categories: "Under Shop by category",
-  concerns: "Shop by concern: 6 to 8 square tiles (600 × 600)",
-  after_why: "Under Why KeenCares",
-  after_reviews: "Under Reviews",
-  after_shelves: "Under the category shelves",
-  after_order_story: "Under the order story",
-  after_faq: "Under Quick answers",
-  after_blog: "At the bottom, above the footer",
-  app: "Phone app only: its own slider, up to 5 posters (800 × 400)",
-  pill: "Menu pill: a coloured word in the menu, up to 3 (no picture)",
-} as const
-type Place = keyof typeof PLACES
-// the places most banners go; the full list opens with "more places"
-const COMMON: Place[] = ["after_hero", "strip", "deals", "offers", "brands", "concerns", "app", "pill", "after_best_sellers", "after_categories", "after_trending", "after_new_arrivals", "after_blog"]
-// the picture each place wants; anything not listed is a wide 1600 × 400 poster
-const SIZE: Partial<Record<Place, { w: number; h: number }>> = { strip: { w: 1600, h: 160 }, deals: { w: 800, h: 800 }, brands: { w: 1200, h: 520 }, offers: { w: 800, h: 800 }, concerns: { w: 600, h: 600 }, app: { w: 800, h: 400 } }
-const sizeOf = (p: Place) => SIZE[p] ?? { w: 1600, h: 400 }
-const sizeHint = (p: Place) => { const { w, h } = sizeOf(p); return `${w === h ? "A square" : "A wide"} picture works best (about ${w} × ${h}).` }
-// these show one picture for every screen, so a separate phone picture is not offered
-const NO_PHONE: Place[] = ["strip", "deals", "offers", "concerns", "app", "pill"]
+// where a banner can go, in plain words, and the picture size each place wants: admin/lib/banner-places.ts (the same list as the API validator)
+const sizeHint = (p: Place) => { const { w, h } = sizeOf(p); return `${w === h ? "A square" : "A wide"} picture works best: make it about ${w} wide and ${h} tall.` }
 const tap = "outline-none transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
 const choice = (on: boolean) => `rounded-xl px-4 py-3 text-left ${tap} ${on ? "bg-ui-bg-highlight shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`
 const EMPTY: Form = { title: "", image: "", image_mobile: null, link: "", placement: "after_hero", active: true, starts_at: "", ends_at: "", rank: 0 }
@@ -150,17 +124,7 @@ const BannersPage = () => {
       {form && (
         <div className="space-y-7 px-6 py-6">
           <Steps items={[
-            { title: <T en="Where does it show?" bn="কোথায় দেখাবে?" />, body: (
-              <div className="space-y-3">
-            <div role="radiogroup" aria-label="Where it shows" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {(more ? Object.entries(PLACES) : Object.entries(PLACES).filter(([k]) => COMMON.includes(k as Place) || k === form.placement)).map(([k, v]) => (
-                <button key={k} type="button" role="radio" aria-checked={form.placement === k} onClick={() => set("placement", k as Place)} className={choice(form.placement === k)}>
-                  <span className="txt-compact-small-plus text-ui-fg-base">{v}</span>
-                </button>
-              ))}
-            </div>
-              </div>
-            ) },
+            { title: <T en="Where does it show?" bn="কোথায় দেখাবে?" />, body: <BannerSpotPicker value={form.placement} onChange={(p) => set("placement", p)} /> },
             pill
               ? { title: <T en="What does the pill say?" bn="পিলে কী লেখা থাকবে?" />, body: (
                 <div className="max-w-[360px] space-y-1.5">
@@ -207,7 +171,7 @@ const BannersPage = () => {
 
 {/* the rest is rarely needed: dates, a separate phone picture, the order among banners in the same place */}
           {!more ? (
-            <Callout tone="blue" icon={<InformationCircleSolid />}>Shows from now until you switch it off. <button type="button" className="text-ui-fg-interactive outline-none hover:underline focus-visible:underline" onClick={() => setMore(true)}>Set dates{NO_PHONE.includes(form.placement) ? "" : ", a phone picture"} or see more places</button></Callout>
+            <Callout tone="blue" icon={<InformationCircleSolid />}>Shows from now until you switch it off. <button type="button" className="text-ui-fg-interactive outline-none hover:underline focus-visible:underline" onClick={() => setMore(true)}>Set dates{hasPhonePicture(form.placement) ? " or add a phone picture" : ""}</button></Callout>
           ) : (
             <section className="space-y-4 rounded-2xl border border-ui-tag-blue-border bg-ui-tag-blue-bg p-4">
               <div className="grid gap-3 sm:grid-cols-3">
@@ -216,7 +180,7 @@ const BannersPage = () => {
                 <div className="space-y-1.5"><Label htmlFor="b-rank">Position among banners here</Label><Input id="b-rank" type="number" size="small" value={form.rank} onChange={(e) => set("rank", Number(e.target.value))} /><Text size="xsmall" className="text-ui-fg-muted">1 shows first.</Text></div>
               </div>
               {badDates && <Text size="small" className="text-ui-fg-error">The stop time must be after the start time.</Text>}
-              {!NO_PHONE.includes(form.placement) && <div className="max-w-[320px]">{picker("image_mobile", "A different picture for phones (optional)", "About 800 × 400. Without it, phones show the wide picture, smaller.")}</div>}
+              {hasPhonePicture(form.placement) && <div className="max-w-[320px]">{picker("image_mobile", "A different picture for phones (optional)", "About 800 × 400. Without it, phones show the wide picture, smaller.")}</div>}
             </section>
           )}
 
@@ -250,13 +214,13 @@ const BannersPage = () => {
                 <Badge size="2xsmall" color={s.color}>{s.label}</Badge>
               </div>
               <Text size="xsmall" className="tabular-nums text-ui-fg-muted">
-                {PLACES[b.placement] ?? b.placement} · {when(b.starts_at) ? `from ${when(b.starts_at)}` : "from now"} · {when(b.ends_at) ? `until ${when(b.ends_at)}` : "no end date"}
+                {placeName(b.placement)} · {when(b.starts_at) ? `from ${when(b.starts_at)}` : "from now"} · {when(b.ends_at) ? `until ${when(b.ends_at)}` : "no end date"}
               </Text>
               {b.link && <Text size="xsmall" className="truncate text-ui-fg-subtle max-md:whitespace-normal max-md:break-all">→ {b.link}</Text>}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <Switch checked={b.active} onCheckedChange={() => toggle.mutate(b)} aria-label={`${b.title}: switched on`} />
-              <Button size="small" variant="secondary" onClick={() => { setMore(!!(b.starts_at || b.ends_at || b.image_mobile || !COMMON.includes(b.placement))); setForm({ ...b, link: b.link ?? "", starts_at: toLocal(b.starts_at), ends_at: toLocal(b.ends_at) }); window.scrollTo({ top: 0 }) }}>Edit</Button>
+              <Button size="small" variant="secondary" onClick={() => { setMore(!!(b.starts_at || b.ends_at || b.image_mobile)); setForm({ ...b, link: b.link ?? "", starts_at: toLocal(b.starts_at), ends_at: toLocal(b.ends_at) }); window.scrollTo({ top: 0 }) }}>Edit</Button>
               <Button size="small" variant="transparent" className="h-8 w-8 p-0" aria-label={`Delete ${b.title}`} onClick={async () => {
                 if (await prompt({ title: "Delete this banner?", description: `"${b.title}" will be removed from the shop.`, confirmText: "Delete" })) remove.mutate(b.id)
               }}><Trash /></Button>
