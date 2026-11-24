@@ -2,6 +2,7 @@
 
 import { addToCart } from "@lib/data/cart"
 import { must } from "@lib/util/must"
+import { trackBag } from "@lib/util/bag-store"
 import { useT } from "@lib/i18n/client"
 import { flyToCart } from "@lib/util/fly-to-cart"
 import { getProductPrice } from "@lib/util/get-product-price"
@@ -39,7 +40,7 @@ export default function BoughtTogether({
   const { countryCode } = useParams() as { countryCode: string }
   const lines = useMemo(() => [product, ...others].map(lineFor).filter((l): l is Line => !!l).slice(0, 3), [product, others])
   const [picked, setPicked] = useState<Record<string, boolean>>(() => Object.fromEntries(lines.map((l) => [l.variantId, true])))
-  const [state, setState] = useState<"idle" | "adding" | "done">("idle")
+  const [state, setState] = useState<"idle" | "adding" | "done" | "error">("idle")
   const box = useRef<HTMLDivElement>(null)
   const phoneBox = useRef<HTMLDivElement>(null)
 
@@ -51,16 +52,25 @@ export default function BoughtTogether({
   const addAll = async () => {
     setState("adding")
     const root = phoneBox.current?.offsetParent ? phoneBox.current : box.current
+    try {
+      await trackBag(chosen.length, async () => {
+        for (const l of chosen) await must(addToCart({ variantId: l.variantId, quantity: 1, countryCode, quiet: true }))
+      })
+    } catch {
+      // some of them may already be in the bag; say it did not finish rather than showing a tick
+      setState("error")
+      setTimeout(() => setState("idle"), 3500)
+      return
+    }
     root?.querySelectorAll<HTMLImageElement>("[data-fbt-img] img").forEach((img, i) => {
       if (picked[lines[i]?.variantId]) setTimeout(() => flyToCart(img), i * 120)
     })
-    for (const l of chosen) await must(addToCart({ variantId: l.variantId, quantity: 1, countryCode }))
     setState("done")
     setTimeout(() => setState("idle"), 2200)
   }
 
   const toggle = (id: string) => setPicked((p) => ({ ...p, [id]: !p[id] }))
-  const label = state === "adding" ? t("Adding…", "যোগ হচ্ছে…") : state === "done" ? t("Added to bag", "ব্যাগে যোগ হয়েছে") : chosen.length === 1 ? t("Add to bag", "ব্যাগে যোগ করুন") : t(`Add all ${chosen.length}`, `${chosen.length}টিই নিন`)
+  const label = state === "error" ? t("Could not add. Try again", "যোগ হয়নি। আবার চেষ্টা করুন") : state === "adding" ? t("Adding…", "যোগ হচ্ছে…") : state === "done" ? t("Added to bag", "ব্যাগে যোগ হয়েছে") : chosen.length === 1 ? t("Add to bag", "ব্যাগে যোগ করুন") : t(`Add all ${chosen.length}`, `${chosen.length}টিই নিন`)
 
   return (
     <>
@@ -120,9 +130,9 @@ export default function BoughtTogether({
         </button>
       </div>
     </section>
-    <section ref={box} aria-labelledby="fbt-title" className="hidden rounded-[32px] border-2 border-blk-ink bg-blk-paper p-5 small:block small:p-8">
+    <section ref={box} aria-labelledby="fbt-title" className="hidden rounded-[30px] bg-blk-sage p-5 small:block small:p-6">
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <h2 id="fbt-title" className="kc-shout text-[36px] small:text-[56px] leading-none">{t("Frequently bought together", "অনেকে একসাথে কেনেন")}</h2>
+        <h2 id="fbt-title" className="kc-shout text-[36px] small:text-[52px] leading-none">{t("Bought together", "একসাথে কিনুন")}</h2>
         {fromOrders && <p className="text-[14px] font-bold text-blk-ink/70">{t("Based on real KeenCares orders", "KeenCares-এর আসল অর্ডার থেকে")}</p>}
       </div>
 
@@ -142,7 +152,7 @@ export default function BoughtTogether({
                     onChange={() => setPicked((p) => ({ ...p, [l.variantId]: !p[l.variantId] }))}
                     aria-label={`${i === 0 ? t("This item: ", "এই পণ্য: ") : ""}${l.product.title}`}
                   />
-                  <span data-fbt-img className="relative block aspect-square overflow-hidden rounded-3xl border-2 border-blk-ink bg-white transition-transform duration-300 group-hover:-rotate-2 peer-focus-visible:ring-4 peer-focus-visible:ring-blk-green/40">
+                  <span data-fbt-img className="relative block aspect-square overflow-hidden rounded-[20px] bg-white transition-transform duration-300 peer-focus-visible:ring-4 peer-focus-visible:ring-blk-green/40">
                     {l.product.thumbnail && <Image src={l.product.thumbnail} alt="" fill sizes="170px" className="object-contain p-3" />}
                     <span className={`absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full border-2 border-blk-ink transition-all duration-300 ${on ? "scale-100 bg-blk-green text-white" : "scale-90 bg-white text-transparent"}`}>
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" aria-hidden><path d="m5 12 5 5 9-10" /></svg>
@@ -159,7 +169,7 @@ export default function BoughtTogether({
           })}
         </ul>
 
-        <div className="w-full rounded-3xl border-2 border-blk-ink bg-white p-5 shadow-[5px_5px_0_rgb(var(--kc-shadow))] medium:w-[300px] medium:shrink-0">
+        <div className="w-full rounded-[22px] bg-white p-5 medium:w-[300px] medium:shrink-0">
           <p className="text-[14px] font-bold text-blk-ink/70">{t(`Total for ${chosen.length} item${chosen.length === 1 ? "" : "s"}`, `${chosen.length}টি পণ্যের মোট`)}</p>
           <p key={total} className="kc-shout text-[44px] leading-tight motion-safe:animate-kc-pop">{money(total)}</p>
           <button
@@ -167,7 +177,7 @@ export default function BoughtTogether({
             disabled={state === "adding"}
             className="mt-3 inline-flex h-[52px] w-full items-center justify-center gap-2 rounded-full border-2 border-blk-ink bg-blk-green py-3.5 text-[16px] font-black text-white transition-all hover:-translate-y-0.5 hover:bg-blk-ink disabled:opacity-60"
           >
-            {state === "adding" ? t("Adding…", "যোগ হচ্ছে…") : state === "done" ? <><Icon name="check" size={18} className="shrink-0" />{t("Added to bag", "ব্যাগে যোগ হয়েছে")}</> : chosen.length === 1 ? t("Add to bag", "ব্যাগে যোগ করুন") : t(`Add all ${chosen.length} to bag`, `${chosen.length}টিই ব্যাগে যোগ করুন`)}
+            {state === "error" ? label : state === "adding" ? t("Adding…", "যোগ হচ্ছে…") : state === "done" ? <><Icon name="check" size={18} className="shrink-0" />{t("Added to bag", "ব্যাগে যোগ হয়েছে")}</> : chosen.length === 1 ? t("Add to bag", "ব্যাগে যোগ করুন") : t(`Add all ${chosen.length} to bag`, `${chosen.length}টিই ব্যাগে যোগ করুন`)}
           </button>
         </div>
       </div>

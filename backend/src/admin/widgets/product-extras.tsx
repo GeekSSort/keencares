@@ -4,16 +4,17 @@ import { Plus, Trash } from "@medusajs/icons"
 import { Button, Container, Heading, Input, Label, Switch, Text, Textarea, toast } from "@medusajs/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
+import { progress } from "../lib/page-checklist"
 import { sdk } from "../lib/sdk"
 
 type Video = { url: string; title?: string }
 type Qa = { q: string; a: string }
 const MAX_QA = 10
 const TEXT_FIELDS = [
-  { key: "kc_highlights", label: "Key benefits (one per line)", area: true, hint: "Shown as ticks under the price" },
+  { key: "kc_highlights", label: "Key benefits (one per line)", area: true, hint: "Shown as ticks under the price. Optional: write a line as \"Title | one sentence\" to put a sentence on the big benefit cards" },
   { key: "kc_who", label: "Who can use it", area: true, hint: "Shown as its own part of the product page" },
   { key: "kc_how_to_use", label: "How to use / dosage", area: true },
-  { key: "kc_ingredients", label: "Ingredients", area: true },
+  { key: "kc_ingredients", label: "Ingredients (one per line)", area: true, hint: "Optional: write a line as \"Name: what it does\" to show a two-column row" },
   { key: "kc_warnings", label: "Warnings", area: true },
 ] as const
 const SHORT_FIELDS = [
@@ -71,6 +72,7 @@ const ProductExtras = ({ data: product }: DetailWidgetProps<AdminProduct>) => {
         <div>
           <Heading level="h2">Product page details</Heading>
           <Text size="small" className="text-ui-fg-subtle">Facts, benefits, questions and videos shown on the shop's product page.</Text>
+          <Text size="xsmall" className="tabular-nums text-ui-fg-muted" data-testid="page-progress">{(() => { const p = progress(values, product.description); return `${p.done} of ${p.total} page details filled in${p.missing.length ? `. Missing: ${p.missing.map((i) => i.en).join(", ")}` : ""}` })()}</Text>
         </div>
         <Button size="small" isLoading={save.isPending} onClick={() => save.mutate()}>Save</Button>
       </div>

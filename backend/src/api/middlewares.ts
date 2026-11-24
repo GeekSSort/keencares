@@ -16,6 +16,10 @@ import { PostBody, PostUpdateBody } from "./admin/blog-posts/validators"
 import { BarcodeBody, CashClosingBody, CashClosingEditBody, CostBody, CounterPaymentEditBody, CounterReturnBody, CounterSaleBody, DueCollectBody, ExpiryBody, HeldBody, OfflineSalesBody, PriceBody, StockBody } from "./admin/kc/counter/validators"
 import { PurchaseBody, PurchaseEditBody, PurchasePayBody, SupplierPayBody } from "./admin/kc/purchases/validators"
 import { RulesBody } from "./admin/kc/rules/validators"
+import { DisplayBody } from "./admin/kc/display/validators"
+import { ProductPageBody } from "./admin/kc/product-page/validators"
+import { ClientErrorBody } from "./store/kc/client-error/validators"
+import { reportServerErrors } from "../lib/error-alerts"
 import { CourierBody, CourierTestBody } from "./admin/kc/couriers/validators"
 import { MetaBody } from "./admin/kc/meta/validators"
 import { ContactBody, CrmSettingsBody, LastsBody } from "./admin/kc/crm/validators"
@@ -42,6 +46,9 @@ const spreadsheet = multer({ storage: multer.memoryStorage(), limits: { fileSize
 
 export default defineMiddlewares({
   routes: [
+    // every route: a 5xx answer is reported to the owner on Telegram (de-duplicated and capped), see lib/error-alerts.ts
+    ...["/store*", "/admin*", "/auth*"].map((matcher) => ({ matcher, middlewares: [reportServerErrors] })),
+    { matcher: "/store/kc/client-error", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), validateAndTransformBody(ClientErrorBody)] },
     ...["/store/orders/:id", "/store/kc/orders/:id/invoice"].map((matcher) => ({
       matcher,
       method: "GET" as const,
@@ -58,6 +65,8 @@ export default defineMiddlewares({
     { matcher: "/admin/kc/staff/:id", method: "POST", middlewares: [validateAndTransformBody(StaffRoleBody)] },
     { matcher: "/admin/kc/writeoffs", method: "POST", middlewares: [validateAndTransformBody(WriteOffBody)] },
     { matcher: "/admin/kc/rules", method: "POST", middlewares: [validateAndTransformBody(RulesBody)] },
+    { matcher: "/admin/kc/display", method: "POST", middlewares: [validateAndTransformBody(DisplayBody)] },
+    { matcher: "/admin/kc/product-page", method: "POST", middlewares: [validateAndTransformBody(ProductPageBody)] },
     { matcher: "/admin/kc/couriers", method: "POST", middlewares: [validateAndTransformBody(CourierBody)] },
     { matcher: "/admin/kc/meta", method: "POST", middlewares: [validateAndTransformBody(MetaBody)] },
     { matcher: "/admin/kc/couriers/test", method: "POST", middlewares: [validateAndTransformBody(CourierTestBody)] },
@@ -121,6 +130,11 @@ export default defineMiddlewares({
     { matcher: "/admin/kc/counter/price", method: "POST", middlewares: [validateAndTransformBody(PriceBody)] },
     { matcher: "/admin/kc/counter/expiry", method: "POST", middlewares: [validateAndTransformBody(ExpiryBody)] },
     { matcher: "/admin/kc/counter/barcode", method: "POST", middlewares: [validateAndTransformBody(BarcodeBody)] },
+    // sign in and sign up with an email and password: a wrong guess costs the attacker an attempt, per shopper IP
+    // (the storefront forwards it on non-GET calls); 10 in 10 minutes is far above a person fumbling a password
+    { matcher: "/auth/customer/emailpass", method: "POST", middlewares: [rateLimit(10, 10 * 60_000)] },
+    { matcher: "/auth/customer/emailpass/register", method: "POST", middlewares: [rateLimit(10, 10 * 60_000)] },
+    { matcher: "/store/customers", method: "POST", middlewares: [rateLimit(10, 10 * 60_000)] },
     { matcher: "/store/otp/request", method: "POST", middlewares: [rateLimit(8, 10 * 60_000)] },
     { matcher: "/store/otp/verify", method: "POST", middlewares: [rateLimit(20, 10 * 60_000)] },
     { matcher: "/store/phone-auth/*", method: "POST", middlewares: [rateLimit(15, 10 * 60_000)] },

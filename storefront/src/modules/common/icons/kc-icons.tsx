@@ -18,6 +18,15 @@ export const BagIcon = ({ className, size }: P) => (
     <path d="M9 8V6a3 3 0 0 1 6 0v2" />
   </svg>
 )
+/** The cart in the header: a market basket (rim, tapered body, handle, two ribs). */
+export const BasketIcon = ({ className, size }: P) => (
+  <svg {...base(size)} strokeWidth={2} className={className}>
+    <path d="M3 10h18" />
+    <path d="m5 10 1.4 8.4A2 2 0 0 0 8.4 20h7.2a2 2 0 0 0 2-1.6L19 10" />
+    <path d="M8.5 10 12 4l3.5 6" />
+    <path d="M10 13.5v3M14 13.5v3" />
+  </svg>
+)
 export const UserIcon = ({ className, size }: P) => (
   <svg {...base(size)} className={className}>
     <circle cx="12" cy="8" r="4" />

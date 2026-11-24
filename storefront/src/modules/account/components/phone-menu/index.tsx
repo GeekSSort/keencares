@@ -2,10 +2,24 @@
 
 import { signout } from "@lib/data/customer"
 import { ListGroup, ListRow } from "@modules/mobile/list"
+import { applyTheme } from "@modules/layout/components/theme/theme-toggle"
 import { useSwitchLang } from "@modules/layout/components/theme/lang-toggle"
 import { useT } from "@lib/i18n/client"
 import { useParams } from "next/navigation"
-import { useTransition } from "react"
+import { useEffect, useState, useTransition } from "react"
+
+type Mode = "light" | "dark"
+const KEY = "kc-theme"
+
+const readSaved = (): Mode | null => {
+  try {
+    const v = localStorage.getItem(KEY)
+    return v === "dark" || v === "light" ? v : null
+  } catch {
+    return null
+  }
+}
+const deviceMode = (): Mode => (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
 
 /** iOS switch (51 x 31). */
 export function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: (v: boolean) => void }) {
@@ -16,7 +30,7 @@ export function Switch({ on, label, onChange }: { on: boolean; label: string; on
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
-      className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 ${on ? "bg-blk-green" : "bg-blk-ink/15"}`}
+      className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 before:absolute before:-inset-2 before:content-[''] ${on ? "bg-blk-green" : "bg-blk-ink/15"}`}
     >
       <span
         className={`absolute left-[2px] top-[2px] h-[27px] w-[27px] rounded-full bg-[#fff] shadow-[0_2px_6px_rgba(0,0,0,0.2)] transition-transform duration-200 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)] ${on ? "translate-x-[20px]" : ""}`}
@@ -25,11 +39,46 @@ export function Switch({ on, label, onChange }: { on: boolean; label: string; on
   )
 }
 
-/** The language switch for the Account screens (the shop is light mode only, so there is no Appearance group any more). */
+/** Dark mode switch + "Use device setting" — same storage and <html> class as the desktop ThemeToggle. */
 export function ThemeRows() {
   const t = useT()
   const { lang, pending, switchLang } = useSwitchLang()
   const toBn = lang === "en"
+  const [dark, setDark] = useState(false)
+  const [device, setDevice] = useState(true)
+
+  useEffect(() => {
+    setDark(document.documentElement.classList.contains("dark"))
+    setDevice(readSaved() === null)
+    const mq = window.matchMedia("(prefers-color-scheme: dark)")
+    const onChange = () => {
+      if (readSaved()) return
+      const next = deviceMode()
+      applyTheme(next)
+      setDark(next === "dark")
+    }
+    mq.addEventListener("change", onChange)
+    return () => mq.removeEventListener("change", onChange)
+  }, [])
+
+  const setMode = (on: boolean) => {
+    const next: Mode = on ? "dark" : "light"
+    applyTheme(next)
+    try { localStorage.setItem(KEY, next) } catch {}
+    setDark(on)
+    setDevice(false)
+  }
+  const followDevice = (on: boolean) => {
+    if (on) {
+      try { localStorage.removeItem(KEY) } catch {}
+      const next = deviceMode()
+      applyTheme(next)
+      setDark(next === "dark")
+    } else {
+      try { localStorage.setItem(KEY, dark ? "dark" : "light") } catch {}
+    }
+    setDevice(on)
+  }
 
   return (
     <>
@@ -47,12 +96,16 @@ export function ThemeRows() {
               lang={toBn ? "bn" : "en"}
               aria-label={toBn ? "বাংলায় দেখুন" : "Switch to English"}
               data-testid="lang-row-button"
-              className={`flex h-9 shrink-0 items-center rounded-full border-2 border-blk-ink bg-white px-4 text-[14px] font-bold text-blk-ink transition-colors active:bg-blk-paper ${pending ? "opacity-60" : ""}`}
+              className={`flex h-11 shrink-0 items-center rounded-full border-2 border-blk-ink bg-white px-4 text-[14px] font-bold text-blk-ink transition-colors active:bg-blk-paper ${pending ? "opacity-60" : ""}`}
             >
               {toBn ? "বাংলা" : "English"}
             </button>
           }
         />
+      </ListGroup>
+      <ListGroup title={t("Appearance", "ডিসপ্লে")} footer={device ? t("Follows your phone's light or dark setting.", "ফোনের লাইট বা ডার্ক সেটিং অনুযায়ী চলবে।") : undefined}>
+        <ListRow title={t("Dark mode", "ডার্ক মোড")} icon="moon" tint="bg-blk-green text-white" trailing={<Switch on={dark} label={t("Dark mode", "ডার্ক মোড")} onChange={setMode} />} />
+        <ListRow title={t("Use device setting", "ফোনের সেটিং অনুযায়ী")} icon="mobile" tint="bg-blk-ink/10 text-blk-ink" trailing={<Switch on={device} label={t("Use device setting", "ফোনের সেটিং অনুযায়ী")} onChange={followDevice} />} />
       </ListGroup>
     </>
   )

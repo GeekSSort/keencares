@@ -80,6 +80,14 @@ export const TG = {
       plural(o.items, "item"),
     ].join("\n"),
 
+  // something broke for a visitor: the backend answered with a 5xx, or a page in the browser hit its error screen. Never includes who it was.
+  error: (e: { kind: "server" | "page"; where: string; detail?: string; count?: number }): string =>
+    [
+      `🚨 ${b(e.kind === "server" ? "Server error" : "A page broke")}${e.count && e.count > 1 ? `  ×${e.count}` : ""}`,
+      esc(e.where),
+      ...(e.detail ? [`<blockquote>${esc(e.detail.slice(0, 200))}</blockquote>`] : []),
+    ].join("\n"),
+
   ticket: (t: { number: string; name: string; phone: string; topic: string; message: string }): string =>
     [
       `💬 ${b("Support ticket")}  ${esc(t.number)}`,

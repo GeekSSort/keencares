@@ -1,7 +1,7 @@
 "use client"
 
 import { getReviews, markHelpful, Review, ReviewPage, ReviewPhoto } from "@lib/data/pdp"
-import { useFocusTrap } from "@lib/hooks/use-focus-trap"
+import NativeDialog from "@modules/common/components/native-dialog"
 import { T } from "@lib/i18n"
 import { useT } from "@lib/i18n/client"
 import { useEffect, useRef, useState, useTransition } from "react"
@@ -44,14 +44,14 @@ export default function Reviews({ productId, productTitle, initial }: { productI
   const photos = initial.photos
 
   return (
-    <div className="grid gap-8 medium:grid-cols-[340px_1fr]">
+    <div className="grid gap-8 medium:grid-cols-[300px_1fr]">
       {/* ---- summary ---- */}
       <aside className="self-start medium:sticky medium:top-[220px]">
-        <div className="rounded-[28px] border-2 border-blk-ink bg-blk-lime p-6 shadow-[5px_5px_0_rgb(var(--kc-shadow))]">
+        <div className="rounded-[26px] border border-blk-ink/15 bg-white p-6">
           <div className="flex items-end gap-3">
-            <span className="kc-shout text-[80px] leading-[0.8]">{summary.count ? summary.average.toFixed(1) : "-"}</span>
+            <span className="kc-shout text-[64px] leading-none">{summary.count ? summary.average.toFixed(1) : "-"}</span>
             <div className="pb-1">
-              <Stars value={summary.average} size={20} fill="#10201A" />
+              <Stars value={summary.average} size={20} fill="#E49B00" flat />
               <p className="mt-1 text-[14px] font-bold">{t(`${summary.count} review${summary.count === 1 ? "" : "s"}`, `${summary.count}টি রিভিউ`)}</p>
             </div>
           </div>
@@ -64,12 +64,12 @@ export default function Reviews({ productId, productTitle, initial }: { productI
                   <button
                     onClick={() => apply({ ...filter, rating: on ? undefined : r, with_photos: false })}
                     disabled={!n}
-                    className={`group flex w-full items-center gap-2 rounded-full px-2 py-1 text-[14px] font-bold transition-colors disabled:opacity-40 ${on ? "bg-blk-ink text-white" : "hover:bg-white/60"}`}
+                    className={`group flex w-full items-center gap-2 rounded-full px-2 py-1 text-[14px] font-bold transition-colors disabled:opacity-40 ${on ? "bg-blk-ink text-white" : "hover:bg-blk-paper"}`}
                     aria-pressed={on}
                   >
                     <span className="w-6">{r}★</span>
-                    <span className="relative h-3 flex-1 overflow-hidden rounded-full border-2 border-blk-ink bg-white">
-                      <span className="absolute inset-y-0 left-0 origin-left rounded-full bg-blk-green motion-safe:animate-[kc-bar_1s_cubic-bezier(.2,.8,.2,1)_both]" style={{ width: `${(n / max) * 100}%`, animationDelay: `${(5 - r) * 90}ms` }} />
+                    <span className="relative h-2 flex-1 overflow-hidden rounded-full bg-blk-paper">
+                      <span className="absolute inset-y-0 left-0 origin-left rounded-full bg-amber-500 motion-safe:animate-[kc-bar_1s_cubic-bezier(.2,.8,.2,1)_both]" style={{ width: `${(n / max) * 100}%`, animationDelay: `${(5 - r) * 90}ms` }} />
                     </span>
                     <span className="w-7 text-right tabular-nums">{n}</span>
                   </button>
@@ -178,9 +178,9 @@ function ReviewCard({ r, index, onPhoto }: { r: Review; index: number; onPhoto: 
   const colour = ["bg-blk-lime", "bg-blk-paper", "bg-blk-green text-white"][r.name.length % 3]
 
   return (
-    <li className="rounded-[28px] border-2 border-blk-ink bg-white p-5 small:p-6 motion-safe:animate-kc-fade-up" style={{ animationDelay: `${index * 70}ms` }}>
+    <li className="rounded-[22px] border border-blk-ink/15 bg-white p-5 motion-safe:animate-kc-fade-up" style={{ animationDelay: `${index * 70}ms` }}>
       <div className="flex items-start gap-3">
-        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink ${colour} text-[16px] font-black`}>{initials}</span>
+        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${colour} text-[16px] font-black`}>{initials}</span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-[16px] font-black">{r.name}</span>
@@ -192,7 +192,7 @@ function ReviewCard({ r, index, onPhoto }: { r: Review; index: number; onPhoto: 
             )}
             <span className="text-[14px] text-blk-ink/70">{ago(r.created_at, t)}</span>
           </div>
-          <Stars value={r.rating} size={15} className="mt-1" />
+          <Stars value={r.rating} size={15} className="mt-1" fill="#E49B00" flat />
         </div>
       </div>
       {r.title && <p className="mt-3 text-[16px] font-black">{r.title}</p>}
@@ -205,7 +205,7 @@ function ReviewCard({ r, index, onPhoto }: { r: Review; index: number; onPhoto: 
       {r.images.length > 0 && (
         <div className="mt-3 flex gap-2">
           {r.images.map((u, i) => (
-            <button key={u} onClick={() => onPhoto(i)} className="h-20 w-20 overflow-hidden rounded-2xl border-2 border-blk-ink transition-transform hover:-rotate-2 hover:scale-105" aria-label={t(`Open photo ${i + 1}`, `ছবি ${i + 1} খুলুন`)}>
+            <button key={u} onClick={() => onPhoto(i)} className="h-20 w-20 overflow-hidden rounded-2xl border border-blk-ink/15 transition-transform hover:scale-105" aria-label={t(`Open photo ${i + 1}`, `ছবি ${i + 1} খুলুন`)}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={u} alt="" loading="lazy" className="h-full w-full object-cover" />
             </button>
@@ -229,20 +229,16 @@ function ReviewCard({ r, index, onPhoto }: { r: Review; index: number; onPhoto: 
 function Lightbox({ photos, index, onClose, onIndex }: { photos: ReviewPhoto[]; index: number; onClose: () => void; onIndex: (i: number) => void }) {
   const t = useT()
   const p = photos[index]
-  const trap = useRef<HTMLDivElement>(null)
-  useFocusTrap(trap)
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
       if (e.key === "ArrowRight") onIndex((index + 1) % photos.length)
       if (e.key === "ArrowLeft") onIndex((index - 1 + photos.length) % photos.length)
     }
     document.addEventListener("keydown", k)
-    document.body.style.overflow = "hidden"
-    return () => { document.removeEventListener("keydown", k); document.body.style.overflow = "" }
-  }, [index, photos.length, onClose, onIndex])
+    return () => document.removeEventListener("keydown", k)
+  }, [index, photos.length, onIndex])
   return (
-    <div ref={trap} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t("Customer photo", "ক্রেতার ছবি")} className="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-4 bg-[#0A110D]/90 p-4 backdrop-blur-sm" onClick={onClose}>
+    <NativeDialog onClose={onClose} closedBy="closerequest" aria-label={t("Customer photo", "ক্রেতার ছবি")} className="h-dvh w-dvw flex-col items-center justify-center gap-4 bg-[#0A110D]/90 p-4 open:flex" onClick={(e) => e.target === e.currentTarget && onClose()}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img key={p.url} src={p.url} alt={t(`Photo from ${p.name}`, `${p.name}-এর ছবি`)} className="max-h-[75vh] max-w-full rounded-[24px] border-2 border-white object-contain motion-safe:animate-kc-pop" onClick={(e) => e.stopPropagation()} />
       <p className="rounded-full bg-white px-4 py-1.5 text-[14px] font-bold">{p.rating}★ · {p.name} · {index + 1}/{photos.length}</p>
@@ -253,7 +249,7 @@ function Lightbox({ photos, index, onClose, onIndex }: { photos: ReviewPhoto[]; 
           <button onClick={(e) => { e.stopPropagation(); onIndex((index + 1) % photos.length) }} className="absolute right-3 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white text-[24px] font-black" aria-label={t("Next photo", "পরের ছবি")}>›</button>
         </>
       )}
-    </div>
+    </NativeDialog>
   )
 }
 

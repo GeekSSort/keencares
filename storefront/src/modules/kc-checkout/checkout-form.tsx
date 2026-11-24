@@ -140,7 +140,19 @@ export default function CheckoutForm({
       localStorage.setItem(SAVED, JSON.stringify({ name: f.name, phone: f.phone, email: f.email, district: f.district, area: f.area, address: f.address }))
     } catch {}
     start(async () => {
-      const r = await placeKcOrder({ ...f, shipping_option_id: option.id, provider_id: provider, countryCode })
+      let r: Awaited<ReturnType<typeof placeKcOrder>>
+      try {
+        r = await placeKcOrder({ ...f, shipping_option_id: option.id, provider_id: provider, countryCode })
+      } catch {
+        // the connection dropped: the order may or may not have reached the shop, so say that, and do not invite a double order
+        setFormError(
+          t(
+            "We could not confirm your order because the connection dropped. Before you order again, check for our confirmation SMS or look it up under Track order, so you do not order twice.",
+            "ইন্টারনেট চলে যাওয়ায় অর্ডারটি নিশ্চিত হয়নি। আবার অর্ডার করার আগে কনফার্মেশন এসএমএস দেখুন বা অর্ডার ট্র্যাক করুন, যাতে দুইবার অর্ডার না হয়।"
+          )
+        )
+        return
+      }
       if (!r.ok) {
         setFormError(r.error || t("Something went wrong", "কিছু একটা সমস্যা হয়েছে"))
         if (r.field) setErrors((er) => ({ ...er, [r.field!]: r.error || "" }))
@@ -225,7 +237,7 @@ export default function CheckoutForm({
               </button>
             </div>
             <label htmlFor="co-district" className={`${label} hidden small:inline`}>{t("District", "জেলা")}</label>
-            <select id="co-district" {...aria("district")} value={f.district} onChange={set("district")} className={`${input(errors.district)} hidden appearance-none small:block bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2214%22 height=%2214%22 viewBox=%220 0 24 24%22><path d=%22M6 9l6 6 6-6%22 fill=%22none%22 stroke=%22%2310201A%22 stroke-width=%223%22/></svg>')] bg-[right_16px_center] bg-no-repeat pr-10`} data-testid="shipping-city-input">
+            <select id="co-district" {...aria("district")} value={f.district} onChange={set("district")} className={`${input(errors.district)} hidden appearance-none small:block bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2214%22 height=%2214%22 viewBox=%220 0 24 24%22><path d=%22M6 9l6 6 6-6%22 fill=%22none%22 stroke=%22%230E281A%22 stroke-width=%223%22/></svg>')] bg-[right_16px_center] bg-no-repeat pr-10`} data-testid="shipping-city-input">
               <option value="">{t("Choose district…", "জেলা বেছে নিন…")}</option>
               <optgroup label={t("Inside Dhaka", "ঢাকার ভিতরে")}>
                 <option value={INSIDE_DHAKA}>{placeLabel(INSIDE_DHAKA, lang)}</option>

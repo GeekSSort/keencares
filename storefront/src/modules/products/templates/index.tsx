@@ -8,13 +8,21 @@ import { getT } from "@lib/i18n/server"
 import React, { Suspense } from "react"
 
 import { getBoughtTogether, getReviews } from "@lib/data/pdp"
+import { benefitLines } from "@lib/util/benefit"
+import { getDisplay, getProductPage } from "@lib/data/kc"
 import { themeFor } from "@lib/util/category-theme"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { HttpTypes } from "@medusajs/types"
 import Breadcrumbs from "@modules/common/components/breadcrumbs"
 import ProductActions from "@modules/products/components/product-actions"
 import BoughtTogetherServer from "@modules/products/components/pdp/bought-together-server"
+import BuyAccordion from "@modules/products/components/pdp/buy-accordion"
 import DeliveryBox from "@modules/products/components/pdp/delivery-box"
+import HelpBlock from "@modules/products/components/pdp/help-block"
+import PromiseStrip from "@modules/products/components/pdp/promise-strip"
+import PayChips from "@modules/products/components/pdp/pay-chips"
+import WhyChoose from "@modules/products/components/pdp/why-choose"
+import WhyKeenCares from "@modules/products/components/pdp/why-keencares"
 import MediaGallery from "@modules/products/components/pdp/media-gallery"
 import ProductDetails from "@modules/products/components/pdp/product-details"
 import ProductFaq, { faqFor } from "@modules/products/components/pdp/product-faq"
@@ -32,6 +40,7 @@ import { notFound } from "next/navigation"
 
 import ProductActionsWrapper from "./product-actions-wrapper"
 import { publicPath } from "@lib/util/country-path"
+import { jsonLd } from "@lib/util/json-ld"
 
 type ProductTemplateProps = {
   product: HttpTypes.StoreProduct
@@ -49,9 +58,18 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
   const category = product.categories?.[0]
   const theme = themeFor(category?.handle)
   const videos = productVideos(product.metadata)
-  const [reviews, together] = await Promise.all([getReviews(product.id, { limit: 5 }), getBoughtTogether(product.id)])
+  const [reviews, together, display, pageSettings] = await Promise.all([getReviews(product.id, { limit: 5 }), getBoughtTogether(product.id), getDisplay(), getProductPage()])
   const { cheapestPrice } = getProductPrice({ product })
   const faq = await faqFor(product)
+  const providers = await listCartPaymentMethods(region.id)
+  const highlights = benefitLines(product.metadata?.kc_highlights)
+  const mrp = Number(product.metadata?.kc_mrp) || 0
+  const pct =
+    cheapestPrice?.price_type === "sale"
+      ? Number(cheapestPrice.percentage_diff)
+      : mrp > (cheapestPrice?.calculated_price_number ?? Infinity)
+        ? Math.round(((mrp - cheapestPrice!.calculated_price_number) / mrp) * 100)
+        : 0
 
   const base = getBaseURL().replace(/\/$/, "")
   const inStock = product.variants?.some((v: any) => !v.manage_inventory || v.allow_backorder || (v.inventory_quantity ?? 0) > 0) ?? true
@@ -98,16 +116,18 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
 
   const sections = [
     { id: "details", label: t("Details", "বিস্তারিত") },
+    ...(pageSettings.compare.on ? [{ id: "why-us", label: t("Why KeenCares", "কেন কিনকেয়ার্স") }] : []),
+    { id: "reviews", label: t("Reviews", "রিভিউ"), count: reviews.summary.count },
     ...(faq.length ? [{ id: "faq", label: t("Questions", "প্রশ্ন"), count: faq.length }] : []),
     ...(videos.length ? [{ id: "videos", label: t("Videos", "ভিডিও"), count: videos.length }] : []),
-    { id: "reviews", label: t("Reviews", "রিভিউ"), count: reviews.summary.count },
   ]
 
   return (
     <>
+      <PromiseStrip />
       <Track name="ViewContent" ids={[product.id]} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
-      {faq.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
+      {faq.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(faqLd) }} />}
       {/* phones: the app top bar floats over the photo — no breadcrumbs */}
       <div className="content-container hidden pt-5 small:block">
         <Breadcrumbs
@@ -122,7 +142,7 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
       <div className="content-container grid grid-cols-1 gap-0 pb-2 small:grid-cols-12 small:gap-14 small:py-8" data-testid="product-container">
         {/* phones: edge-to-edge photos under the floating bar */}
         <div className="-mx-4 self-start xsmall:-mx-6 small:sticky small:top-[160px] small:col-span-6 small:mx-0">
-          <MediaGallery images={images} videos={videos} tint={theme.tint} badge={null} title={product.title} />
+          <MediaGallery images={images} videos={videos} tint={theme.tint} badge={display.discount_pill && pct > 0 ? t(`${pct}% Off`, `${pct}% ছাড়`) : null} title={product.title} />
         </div>
 
         {/* phones: a white sheet that slides up over the bottom of the gallery */}
@@ -144,9 +164,11 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
             sold={together.sold}
           />
           <Suspense fallback={<ProductActions disabled={true} product={product} region={region} />}>
-            <ProductActionsWrapper id={product.id} region={region} />
+            <ProductActionsWrapper id={product.id} region={region} packs={pageSettings.packs} />
           </Suspense>
-          <DeliveryBox price={cheapestPrice?.calculated_price_number} online={onlinePaymentsLabel(await listCartPaymentMethods(region.id), t)} />
+          <PayChips providers={providers} />
+          <DeliveryBox price={cheapestPrice?.calculated_price_number} online={onlinePaymentsLabel(providers, t)} />
+          <BuyAccordion product={product} />
         </div>
       </div>
 
@@ -155,7 +177,29 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
           <SectionNav sections={sections} />
 
           <section id="details" className="scroll-mt-[calc(var(--kc-head)+16px)] pt-6 small:scroll-mt-[220px] small:pt-14">
+            {/* benefits first, then the facts: the reasons come before the ingredients and the warnings */}
+            {highlights.length >= 2 && (
+              <div className="mb-10 hidden small:block">
+                <WhyChoose highlights={highlights} />
+              </div>
+            )}
             <ProductDetails product={product} />
+          </section>
+
+          {pageSettings.compare.on && (
+            <section id="why-us" className="scroll-mt-[calc(var(--kc-head)+16px)] pt-8 small:scroll-mt-[220px] small:pt-14">
+              <WhyKeenCares />
+            </section>
+          )}
+
+          <section id="reviews" className="scroll-mt-[calc(var(--kc-head)+16px)] pt-8 small:scroll-mt-[220px] small:pt-14">
+            <div className="small:hidden">
+              <MobileReviews productId={product.id} productTitle={product.title} initial={reviews} />
+            </div>
+            <div className="hidden small:block">
+              <h2 className="kc-shout mb-6 text-[56px] leading-none">{t("Reviews", "রিভিউ")}</h2>
+              <Reviews productId={product.id} productTitle={product.title} initial={reviews} />
+            </div>
           </section>
 
           {faq.length > 0 && (
@@ -184,20 +228,13 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
             </section>
           )}
 
-          <section id="reviews" className="scroll-mt-[calc(var(--kc-head)+16px)] pt-8 small:scroll-mt-[220px] small:pt-14">
-            <div className="small:hidden">
-              <MobileReviews productId={product.id} productTitle={product.title} initial={reviews} />
-            </div>
-            <div className="hidden small:block">
-              <h2 className="kc-shout mb-6 text-[56px] leading-none">{t("Reviews", "রিভিউ")}</h2>
-              <Reviews productId={product.id} productTitle={product.title} initial={reviews} />
-            </div>
-          </section>
         </div>
 
         <Suspense fallback={<div className="content-container py-16"><SkeletonRelatedProducts /></div>}>
           <ProductRails product={product} countryCode={countryCode} />
         </Suspense>
+
+        <HelpBlock />
 
         <RecentlyViewed
           current={{ id: product.id, handle: product.handle!, title: product.title, thumbnail: product.thumbnail, price: cheapestPrice?.calculated_price }}

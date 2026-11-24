@@ -32,8 +32,8 @@ export default function ConfirmOrder({ initial, token }: { initial: ConfirmView;
         <div key={state} className="animate-kc-pop">
           {state === "confirmed" ? (
             <svg viewBox="0 0 52 52" className="mx-auto h-24 w-24" aria-hidden>
-              <circle cx="26" cy="26" r="24" fill="#BDEB3B" stroke="#10201A" strokeWidth="2" />
-              <path d="M15 27l7 7 15-16" fill="none" stroke="#10201A" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"
+              <circle cx="26" cy="26" r="24" fill="#E0FA58" stroke="#0E281A" strokeWidth="2" />
+              <path d="M15 27l7 7 15-16" fill="none" stroke="#0E281A" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"
                 className="[stroke-dasharray:40] [stroke-dashoffset:40] motion-safe:animate-[kc-draw_.6s_.25s_ease-out_forwards] motion-reduce:[stroke-dashoffset:0]" />
             </svg>
           ) : (

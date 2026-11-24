@@ -18,6 +18,9 @@ permissions: {}
 
 jobs:
   add:
+    # the repository is public: anyone can open an issue, and this job holds a powerful token, so only the organisation's own people
+    # (and the owner) get a card. Everyone else's issue is simply not added.
+    if: contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association)
     runs-on: ubuntu-latest
     env:
       PROJECT_ID: PVT_kwDOCsot8c4BrlAL

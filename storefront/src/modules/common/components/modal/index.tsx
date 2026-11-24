@@ -1,106 +1,76 @@
-import { Dialog, Transition } from "@headlessui/react"
+"use client"
+
 import { clx } from "@medusajs/ui"
-import React, { Fragment } from "react"
+import React, { createContext, useContext, useId } from "react"
 import { useT } from "@lib/i18n/client"
 
 import { ModalProvider, useModal } from "@lib/context/modal-context"
+import NativeDialog from "@modules/common/components/native-dialog"
 import X from "@modules/common/icons/x"
 
 type ModalProps = {
   isOpen: boolean
   close: () => void
   size?: "small" | "medium" | "large"
-  search?: boolean
   children: React.ReactNode
   'data-testid'?: string
 }
 
+// the heading's id, so the dialog is named by its title
+const TitleId = createContext<string | undefined>(undefined)
+
+/** A centred modal on the native `<dialog>` (see `NativeDialog`). Use `Modal.Title`, `Modal.Body` and `Modal.Footer` inside it. */
 const Modal = ({
   isOpen,
   close,
   size = "medium",
-  search = false,
   children,
   'data-testid': dataTestId
 }: ModalProps) => {
-  return (
-    <Transition appear show={isOpen} as={Fragment}>
-      <Dialog as="div" className="relative z-[75]" onClose={close}>
-        <Transition.Child
-          as={Fragment}
-          enter="ease-out duration-300"
-          enterFrom="opacity-0"
-          enterTo="opacity-100"
-          leave="ease-in duration-200"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
-        >
-          <div className="fixed inset-0 h-screen bg-[#0A110D]/50 backdrop-blur-sm" />
-        </Transition.Child>
+  const titleId = useId()
+  if (!isOpen) return null
 
-        <div className="fixed inset-0 overflow-y-hidden">
-          <div
-            className={clx(
-              "flex min-h-full h-full justify-center p-4 text-center",
-              {
-                "items-center": !search,
-                "items-start": search,
-              }
-            )}
-          >
-            <Transition.Child
-              as={Fragment}
-              enter="ease-out duration-300"
-              enterFrom="opacity-0 scale-95"
-              enterTo="opacity-100 scale-100"
-              leave="ease-in duration-200"
-              leaveFrom="opacity-100 scale-100"
-              leaveTo="opacity-0 scale-95"
-            >
-              <Dialog.Panel
-                data-testid={dataTestId}
-                className={clx(
-                  "flex flex-col justify-start w-full transform overflow-y-auto p-5 text-left align-middle transition-all max-h-[85svh] h-fit",
-                  {
-                    "max-w-md": size === "small",
-                    "max-w-xl": size === "medium",
-                    "max-w-3xl": size === "large",
-                    "bg-transparent shadow-none": search,
-                    "rounded-[28px] border-2 border-blk-ink bg-white text-blk-ink shadow-[4px_4px_0_rgb(var(--kc-shadow))]": !search,
-                  }
-                )}
-              >
-                <ModalProvider close={close}>{children}</ModalProvider>
-              </Dialog.Panel>
-            </Transition.Child>
-          </div>
-        </div>
-      </Dialog>
-    </Transition>
+  return (
+    <NativeDialog
+      onClose={close}
+      aria-labelledby={titleId}
+      data-testid={dataTestId}
+      className={clx(
+        "mx-auto my-auto h-fit max-h-[85svh] w-[calc(100%-2rem)] flex-col justify-start overflow-y-auto rounded-[28px] border-2 border-blk-ink bg-white p-5 text-left text-blk-ink shadow-[4px_4px_0_rgb(var(--kc-shadow))] backdrop:backdrop-blur-sm open:flex motion-safe:animate-kc-pop",
+        {
+          "max-w-md": size === "small",
+          "max-w-xl": size === "medium",
+          "max-w-3xl": size === "large",
+        }
+      )}
+    >
+      <TitleId.Provider value={titleId}>
+        <ModalProvider close={close}>{children}</ModalProvider>
+      </TitleId.Provider>
+    </NativeDialog>
   )
 }
 
 const Title: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { close } = useModal()
+  const id = useContext(TitleId)
   const t = useT()
 
   return (
-    <Dialog.Title className="mb-3 flex items-center justify-between">
-      <div className="text-[20px] font-black">{children}</div>
-      <div>
-        <button type="button" onClick={close} aria-label={t("Close", "বন্ধ করুন")} className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full active:bg-blk-paper" data-testid="close-modal-button">
-          <X size={20} />
-        </button>
-      </div>
-    </Dialog.Title>
+    <h2 id={id} className="mb-3 flex items-center justify-between">
+      <span className="text-[20px] font-black">{children}</span>
+      <button type="button" onClick={close} aria-label={t("Close", "বন্ধ করুন")} className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full active:bg-blk-paper" data-testid="close-modal-button">
+        <X size={20} />
+      </button>
+    </h2>
   )
 }
 
 const Description: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return (
-    <Dialog.Description className="flex text-small-regular text-ui-fg-base items-center justify-center pt-2 pb-4 h-full">
+    <p className="flex text-small-regular text-ui-fg-base items-center justify-center pt-2 pb-4 h-full">
       {children}
-    </Dialog.Description>
+    </p>
   )
 }
 

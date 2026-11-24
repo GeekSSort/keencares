@@ -1,8 +1,8 @@
 "use client"
 
 import BrandLogo from "@modules/layout/components/theme/brand-logo"
-import { Dialog, DialogPanel, Transition, TransitionChild } from "@headlessui/react"
-import { Fragment, useState } from "react"
+import NativeDialog from "@modules/common/components/native-dialog"
+import { useState } from "react"
 
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { themeFor } from "@lib/util/category-theme"
@@ -29,32 +29,13 @@ const SideMenu = ({ categories }: SideMenuProps) => {
         <MenuIcon />
       </button>
 
-      <Transition show={open} as={Fragment}>
-        <Dialog onClose={close} className="relative z-[60]">
-          <TransitionChild
-            as={Fragment}
-            enter="transition-opacity duration-200"
-            enterFrom="opacity-0"
-            enterTo="opacity-100"
-            leave="transition-opacity duration-150"
-            leaveFrom="opacity-100"
-            leaveTo="opacity-0"
-          >
-            <div className="fixed inset-0 bg-[#0A110D]/50" aria-hidden />
-          </TransitionChild>
-          <TransitionChild
-            as={Fragment}
-            enter="transition-transform duration-200 ease-out"
-            enterFrom="-translate-x-full"
-            enterTo="translate-x-0"
-            leave="transition-transform duration-150 ease-in"
-            leaveFrom="translate-x-0"
-            leaveTo="-translate-x-full"
-          >
-            <DialogPanel
-              className="fixed inset-y-0 left-0 w-[86%] max-w-sm bg-white flex flex-col"
-              data-testid="nav-menu-popup"
-            >
+      {open && (
+        <NativeDialog
+          onClose={close}
+          aria-label={tr("Menu", "মেনু")}
+          data-testid="nav-menu-popup"
+          className="mr-auto h-dvh w-[86%] max-w-sm flex-col bg-white text-blk-ink open:flex motion-safe:animate-[kc-slide-in-left_.2s_ease-out]"
+        >
               <div className="flex items-center justify-between h-16 px-5 border-b border-kc-line">
                 <BrandLogo className="h-8 w-auto" />
                 <button onClick={close} aria-label={tr("Close menu", "মেনু বন্ধ করুন")} data-testid="close-menu-button">
@@ -116,10 +97,8 @@ const SideMenu = ({ categories }: SideMenuProps) => {
               <p className="px-5 py-4 text-[14px] text-kc-muted border-t border-kc-line">
                 {tr("Cash on delivery all over Bangladesh", "সারা দেশে ক্যাশ অন ডেলিভারি")}
               </p>
-            </DialogPanel>
-          </TransitionChild>
-        </Dialog>
-      </Transition>
+        </NativeDialog>
+      )}
     </>
   )
 }

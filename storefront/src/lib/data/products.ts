@@ -110,16 +110,18 @@ export const listProductsWithSort = async ({
 }> => {
   const limit = queryParams?.limit || 12
 
-  const {
-    response: { products, count },
-  } = await listProducts({
-    pageParam: 0,
-    queryParams: {
-      ...queryParams,
-      limit: 100,
-    },
-    countryCode,
-  })
+  // The whole list is read (100 at a time, up to MAX_LISTED) so a sort or a search sees every product and the shopper can scroll
+  // to the last one; the backend's own page is only 100 long.
+  const BATCH = 100
+  const MAX_LISTED = 1000
+  let products: HttpTypes.StoreProduct[] = []
+  let count = 0
+  for (let batch = 1; products.length < MAX_LISTED; batch++) {
+    const r = await listProducts({ pageParam: batch, queryParams: { ...queryParams, limit: BATCH }, countryCode })
+    products = products.concat(r.response.products)
+    count = r.response.count
+    if (!r.response.products.length || products.length >= count) break
+  }
 
   // a search keeps the shopper's price sort, but "Latest" (the default) gives way to the best match
   const sorted = sortProducts(products, sortBy)
@@ -140,4 +142,26 @@ export const listProductsWithSort = async ({
     nextPage,
     queryParams,
   }
+}
+
+/**
+ * Every product that matches `queryParams`, a hundred at a time (the catalogue pages filter and sort in the browser, so they need the
+ * whole list, not one page). Stops at `max` so a very big list cannot make the page heavy; a shorter list than `max` is complete.
+ */
+export const listEveryProduct = async ({
+  countryCode,
+  queryParams,
+  max = 300,
+}: {
+  countryCode: string
+  queryParams?: HttpTypes.FindParams & HttpTypes.StoreProductListParams
+  max?: number
+}): Promise<HttpTypes.StoreProduct[]> => {
+  const all: HttpTypes.StoreProduct[] = []
+  for (let page = 1; all.length < max; page++) {
+    const { response, nextPage } = await listProducts({ pageParam: page, countryCode, queryParams: { ...queryParams, limit: 100 } })
+    all.push(...response.products)
+    if (!nextPage || !response.products.length) break
+  }
+  return all.slice(0, max)
 }

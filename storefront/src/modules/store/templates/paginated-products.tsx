@@ -2,14 +2,16 @@ import { SITE } from "@lib/site"
 import { getT } from "@lib/i18n/server"
 import { listProductsWithSort } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
+import InfiniteList from "@modules/common/components/infinite-list"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { pillClass } from "@modules/common/components/pill"
 import ProductPreview from "@modules/products/components/product-preview"
-import { Pagination } from "@modules/store/components/pagination"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 
+/** products drawn at once, and added each time the shopper reaches the bottom */
 const PRODUCT_LIMIT = 12
 
-type PaginatedProductsParams = {
+type ProductListParams = {
   limit: number
   collection_id?: string[]
   category_id?: string[]
@@ -19,9 +21,15 @@ type PaginatedProductsParams = {
   q?: string
 }
 
+const GRID = "grid w-full grid-cols-2 gap-x-3 gap-y-6 small:grid-cols-3 small:gap-x-6 small:gap-y-10 medium:grid-cols-4"
+
+/**
+ * A product list with no pages: the first batch is drawn here, the rest load as the shopper scrolls (see `InfiniteList`). The old
+ * `page` prop is still accepted so the pages that pass it keep working, but it is ignored: an old `?page=2` link opens the list from
+ * the top.
+ */
 export default async function PaginatedProducts({
   sortBy,
-  page,
   collectionId,
   categoryId,
   tagId,
@@ -30,7 +38,8 @@ export default async function PaginatedProducts({
   countryCode,
 }: {
   sortBy?: SortOptions
-  page: number
+  /** ignored: there are no pages any more */
+  page?: number
   collectionId?: string
   categoryId?: string
   tagId?: string
@@ -39,74 +48,40 @@ export default async function PaginatedProducts({
   countryCode: string
 }) {
   const t = await getT()
-  const queryParams: PaginatedProductsParams = {
-    limit: 12,
-  }
-
-  if (collectionId) {
-    queryParams["collection_id"] = [collectionId]
-  }
-
-  if (categoryId) {
-    queryParams["category_id"] = [categoryId]
-  }
-
-  if (tagId) {
-    queryParams["tag_id"] = [tagId]
-  }
-
-  if (q) {
-    queryParams["q"] = q
-  }
-
-  if (productsIds) {
-    queryParams["id"] = productsIds
-  }
-
-  if (sortBy === "created_at") {
-    queryParams["order"] = "created_at"
-  }
+  const queryParams: ProductListParams = { limit: PRODUCT_LIMIT }
+  if (collectionId) queryParams["collection_id"] = [collectionId]
+  if (categoryId) queryParams["category_id"] = [categoryId]
+  if (tagId) queryParams["tag_id"] = [tagId]
+  if (q) queryParams["q"] = q
+  if (productsIds) queryParams["id"] = productsIds
+  if (sortBy === "created_at") queryParams["order"] = "created_at"
 
   const region = await getRegion(countryCode)
-
-  if (!region) {
-    return null
-  }
+  if (!region) return null
 
   const {
     response: { products, count },
-  } = await listProductsWithSort({
-    page,
-    queryParams,
-    sortBy,
-    countryCode,
-  })
-
-  const totalPages = Math.ceil(count / PRODUCT_LIMIT)
+  } = await listProductsWithSort({ page: 1, queryParams, sortBy, countryCode })
 
   if (!products.length) {
-    // a page number past the end still has products behind it; anything else is a real "nothing here"
-    const pastEnd = count > 0
     return (
-      <div className="w-full rounded-[28px] border-2 border-blk-ink bg-blk-paper p-6 small:p-10" data-testid="products-empty">
-        <h2 className="kc-shout text-[32px] leading-none small:text-[44px]">
-          {pastEnd ? t("No more products on this page", "এই পাতায় আর পণ্য নেই") : q ? t(`Nothing found for “${q}”`, `“${q}” খুঁজে কিছু পাওয়া যায়নি`) : t("Nothing here yet", "এখানে এখনো কিছু নেই")}
+      <div className="kc-light w-full rounded-[28px] bg-blk-sage p-6 text-blk-ink small:p-10" data-testid="products-empty">
+        <h2 className="kc-shout text-[32px] leading-none text-blk-deep small:text-[44px]">
+          {q ? t(`Nothing found for “${q}”`, `“${q}” খুঁজে কিছু পাওয়া যায়নি`) : t("Nothing here yet", "এখানে এখনো কিছু নেই")}
         </h2>
         <p className="mt-3 max-w-[52ch] text-[16px] text-blk-ink/80">
-          {pastEnd
-            ? t("This list is shorter than that page number.", "এই তালিকায় এত পাতা নেই।")
-            : q
-              ? t(
-                  "Check the spelling, try the brand name or a shorter word. If we don't stock it, call us and we will try to get it for you.",
-                  "বানান দেখে নিন, ব্র্যান্ডের নাম বা ছোট শব্দ দিয়ে খুঁজুন। আমাদের কাছে না থাকলে কল করুন, আমরা এনে দেওয়ার চেষ্টা করব।"
-                )
-              : t("No products match this filter right now.", "এই ফিল্টারে এখন কোনো পণ্য নেই।")}
+          {q
+            ? t(
+                "Check the spelling, try the brand name or a shorter word. If we don't stock it, call us and we will try to get it for you.",
+                "বানান দেখে নিন, ব্র্যান্ডের নাম বা ছোট শব্দ দিয়ে খুঁজুন। আমাদের কাছে না থাকলে কল করুন, আমরা এনে দেওয়ার চেষ্টা করব।"
+              )
+            : t("No products match this filter right now.", "এই ফিল্টারে এখন কোনো পণ্য নেই।")}
         </p>
         <div className="mt-5 flex flex-wrap gap-2">
-          <LocalizedClientLink href="/store" className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-blk-ink px-6 text-[16px] font-bold text-white">
+          <LocalizedClientLink href="/store" className={pillClass({ variant: "dark", size: "lg", className: "text-[16px]" })}>
             {t("See all products", "সব পণ্য দেখুন")}
           </LocalizedClientLink>
-          <a href={`tel:${SITE.phone}`} className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-white px-6 text-[16px] font-bold text-blk-ink">
+          <a href={`tel:${SITE.phone}`} className={pillClass({ variant: "outline", size: "lg", className: "bg-white text-[16px]" })}>
             {t("Call", "কল করুন")} {SITE.phoneDisplay}
           </a>
         </div>
@@ -114,28 +89,36 @@ export default async function PaginatedProducts({
     )
   }
 
+  // The server action behind the scroll: the same query, the next batch, already drawn as list items. It may only use plain values
+  // from here (queryParams, sortBy, countryCode), which Next carries along encrypted, so no helper functions are used inside it.
+  async function more(n: number) {
+    "use server"
+    const r = await listProductsWithSort({ page: n, queryParams, sortBy, countryCode })
+    return {
+      nodes: r.response.products.map((p) => (
+        <li key={p.id} className="flex min-w-0">
+          <ProductPreview product={p} />
+        </li>
+      )),
+      done: n * PRODUCT_LIMIT >= r.response.count,
+    }
+  }
+
   return (
     <>
       <h2 className="sr-only">{t("Products", "পণ্য")}</h2>
-      <ul
-        className="grid grid-cols-2 w-full small:grid-cols-3 medium:grid-cols-4 gap-x-3 gap-y-6 small:gap-x-6 small:gap-y-10"
-        data-testid="products-list"
-      >
-        {products.map((p, i) => {
-          return (
-            <li key={p.id} className="flex min-w-0">
-              <ProductPreview product={p} region={region} eager={i < 4} />
-            </li>
-          )
-        })}
-      </ul>
-      {totalPages > 1 && (
-        <Pagination
-          data-testid="product-pagination"
-          page={page}
-          totalPages={totalPages}
-        />
-      )}
+      <InfiniteList
+        className={GRID}
+        testId="products-list"
+        initial={products.map((p, i) => (
+          <li key={p.id} className="flex min-w-0">
+            <ProductPreview product={p} eager={i < 4} />
+          </li>
+        ))}
+        initialDone={PRODUCT_LIMIT >= count}
+        load={more}
+        endLabel={t(`That is all ${count} products`, `মোট ${count}টি পণ্য সবই দেখানো হয়েছে`)}
+      />
     </>
   )
 }

@@ -1,6 +1,7 @@
 import { getT } from "@lib/i18n/server"
 import { daysLabel, SITE } from "@lib/site"
 import { DeliveryVan, HandoverScene, PackingScene } from "@modules/common/components/cartoons"
+import SectionHeading from "@modules/common/components/section-heading"
 import { SectionHead } from "@modules/mobile/list"
 
 const D = SITE.delivery
@@ -14,11 +15,11 @@ export default async function OrderStory() {
     { title: t("Handed to you", "আপনার হাতে"), text: t("Open the parcel in front of the rider. Happy with it? Then you pay.", "রাইডারের সামনে পার্সেল খুলে দেখুন। ঠিক থাকলে তবেই টাকা দিন।") },
   ]
   return (
-    <section className="kc-screen py-7 small:py-[clamp(24px,5vh,96px)]">
-      <div className="content-container w-full">
+    <section className="kc-screen py-7 small:py-6">
+      <div className="content-wide">
         <div className="small:hidden"><SectionHead title={title} /></div>
-        <h2 className="kc-shout hidden text-[clamp(48px,9vh,88px)] text-blk-ink small:block">{title}</h2>
-        <div className="mt-0 rounded-2xl border-2 border-blk-ink bg-blk-paper px-3 pt-4 small:mt-[clamp(16px,4vh,48px)] small:rounded-[28px] small:px-8 small:pt-8">
+        <SectionHeading className="hidden small:block">{title}</SectionHeading>
+        <div className="kc-light mt-0 rounded-[22px] bg-blk-sage px-3 pt-4 text-blk-ink small:mt-[clamp(16px,4vh,48px)] small:urd-[28] small:px-8 small:pt-8">
           {/* the three scenes share one ground line; the van crosses the middle third */}
           <div className="grid grid-cols-3 items-end" aria-hidden>
             <PackingScene className="w-full" />
@@ -31,8 +32,8 @@ export default async function OrderStory() {
         <ol className="mt-3 grid grid-cols-3 gap-2 small:mt-6 small:gap-6">
           {STEPS.map((s, i) => (
             <li key={s.title} className="text-center small:text-left">
-              <p className="flex flex-col items-center gap-1.5 text-[14px] font-black leading-tight small:flex-row small:gap-3 small:text-[24px]">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime text-[14px] text-blk-ink small:h-9 small:w-9 small:text-[16px]">{i + 1}</span>
+              <p className="flex flex-col items-center gap-1.5 text-[14px] font-black leading-tight small:flex-row small:gap-3 small:fs-[24]">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blk-lime text-[14px] text-blk-ink small:h-9 small:w-9 small:text-[16px]">{i + 1}</span>
                 {s.title}
               </p>
               <p className="mt-1 text-[12px] leading-snug text-blk-ink/70 small:mt-2 small:text-[16px]">{s.text}</p>

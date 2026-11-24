@@ -8,6 +8,8 @@ import { getCacheOptions } from "./cookies"
 export const listRegions = async () => {
   const next = {
     ...(await getCacheOptions("regions")),
+    // these were kept until a redeploy; five minutes means an admin change shows up on its own
+    revalidate: 300,
   }
 
   return sdk.client

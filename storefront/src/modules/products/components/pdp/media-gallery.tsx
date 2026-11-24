@@ -64,7 +64,7 @@ export default function MediaGallery({
       <div className="group/stage relative">
         <div
           ref={track}
-          className="flex aspect-square w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] small:rounded-[32px] small:border-2 small:border-blk-ink [&::-webkit-scrollbar]:hidden"
+          className="flex aspect-square w-full max-small:max-h-[min(100vw,60dvh)] snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] small:rounded-[32px] [&::-webkit-scrollbar]:hidden"
           style={{ background: tint }}
           role="region"
           tabIndex={0}
@@ -107,7 +107,7 @@ export default function MediaGallery({
                     <img src={it.video.thumb} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80 transition-transform duration-700 group-hover/play:scale-105" />
                   )}
                   <span className="relative flex h-20 w-20 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-transform duration-300 group-hover/play:scale-110 motion-safe:animate-[kc-pulse-ring_2s_ease-out_infinite]">
-                    <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden><path d="M8 5v14l11-7z" fill="#10201A" /></svg>
+                    <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden><path d="M8 5v14l11-7z" fill="#0E281A" /></svg>
                   </span>
                   {it.video.title && (
                     <span className="absolute inset-x-4 bottom-4 rounded-2xl bg-white/95 px-4 py-2 text-left text-[16px] font-bold text-blk-ink">{it.video.title}</span>
@@ -125,7 +125,7 @@ export default function MediaGallery({
         )}
         {items.length > 1 && (
           <>
-            <span className="pointer-events-none absolute right-4 top-4 hidden rounded-full bg-blk-ink/85 px-3 py-1 text-[12px] font-bold text-white small:block">
+            <span className="pointer-events-none absolute bottom-4 right-4 hidden rounded-full bg-white px-3 py-1 text-[13px] font-semibold text-blk-ink small:block">
               {active + 1} / {items.length}
             </span>
             {(["prev", "next"] as const).map((d) => (
@@ -141,7 +141,7 @@ export default function MediaGallery({
             {/* dots (phones) */}
             <div className="pointer-events-none absolute inset-x-0 bottom-9 flex items-center justify-center gap-1.5 small:hidden" aria-hidden>
               {items.map((it, i) => (
-                <span key={it.id} className={`h-[7px] rounded-full transition-all duration-300 ${i === active ? "w-[18px] bg-[#10201A]/80" : "w-[7px] bg-[#10201A]/25"}`} />
+                <span key={it.id} className={`h-[7px] rounded-full transition-all duration-300 ${i === active ? "w-[18px] bg-[#0E281A]/80" : "w-[7px] bg-[#0E281A]/25"}`} />
               ))}
             </div>
           </>
@@ -149,14 +149,14 @@ export default function MediaGallery({
       </div>
 
       {items.length > 1 && (
-        <ul className="hidden gap-3 overflow-x-auto pb-1 small:flex">
+        <ul className="hidden grid-cols-5 gap-2.5 small:grid">
           {items.map((it, i) => (
-            <li key={it.id} className="shrink-0">
+            <li key={it.id}>
               <button
                 onClick={() => go(i)}
                 aria-label={it.type === "video" ? t(`Show video ${it.video.title || ""}`, `ভিডিও দেখুন ${it.video.title || ""}`) : t(`Show photo ${i + 1}`, `ছবি ${i + 1} দেখুন`)}
                 aria-current={i === active}
-                className={`relative h-20 w-20 overflow-hidden rounded-2xl border-2 transition-all duration-300 ${i === active ? "-rotate-3 scale-105 border-blk-ink shadow-[3px_3px_0_rgb(var(--kc-shadow))]" : "border-transparent hover:-translate-y-0.5 hover:border-blk-ink/40"}`}
+                className={`relative aspect-square w-full overflow-hidden rounded-2xl border-2 transition-colors ${i === active ? "border-blk-ink" : "border-transparent hover:border-blk-ink/40"}`}
                 style={{ background: tint }}
               >
                 {it.type === "image" ? (
@@ -168,7 +168,7 @@ export default function MediaGallery({
                       <img src={it.video.thumb} alt="" className="absolute inset-0 h-full w-full object-cover opacity-70" />
                     )}
                     <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-blk-lime">
-                      <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden><path d="M8 5v14l11-7z" fill="#10201A" /></svg>
+                      <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden><path d="M8 5v14l11-7z" fill="#0E281A" /></svg>
                     </span>
                   </span>
                 )}

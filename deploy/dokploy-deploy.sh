@@ -1,108 +1,253 @@
 #!/usr/bin/env bash
-# What the GitHub Actions key may do on the Dokploy server, and nothing else: "production" or "staging" (plus the commit,
-# used as a label). It asks Dokploy to rebuild that stack from its branch, waits for Dokploy's own verdict, then checks that
-# the shop answers. The key gets no shell. Exit 0 only when Dokploy says done AND the checks pass.
+# kc-deploy-interface: 2   (the entry script runs this file for rollback / status / backup only if this line is here; an older script would read
+#                             those words as a commit label and start a deploy instead)
+# What the GitHub Actions key may do on the Dokploy server, and nothing else. It is run through deploy/deploy-entry.sh (installed once on
+# the server), which fetches THIS file as it is at the commit being deployed, so the deploy logic always matches the code it deploys.
 #
-# Installed once on the server, as root (see deploy/DOKPLOY.md, "Automatic deploys"):
-#   install -m 755 deploy/dokploy-deploy.sh /usr/local/bin/keencares-dokploy-deploy
+#   <stack> [<commit>]            deploy: back up the database (production), ask Dokploy to rebuild the stack from its branch, wait for
+#                                 its verdict, check the shop, and if the checks fail switch back to the last good images
+#   <stack> [<commit>] nowait     only ask Dokploy to rebuild; do not wait, check or roll back
+#   <stack> rollback              switch the stack back to the last good images (no rebuild) and check it
+#   <stack> status                the last good images, the newest backups and the end of the deploy log
+#   <stack> backup                just back up the database
+# <stack> is "production" or "staging". The key gets no shell. Exit 0 only when the stack was deployed AND the checks passed.
+#
+# How the rollback works (nothing is rebuilt): every successful deploy tags the running backend and storefront images as `:good`. Dokploy
+# builds images named <app>-<service>; a rollback tags `:good` as `:latest` and runs `docker compose up -d --no-build`. A migration the
+# new version ran stays in the database, so keep migrations additive; the backup taken before the deploy is the way back if one is not.
+#
+# Install once, as root (see deploy/DOKPLOY.md, "Automatic deploys"):
+#   install -m 755 deploy/deploy-entry.sh /usr/local/bin/keencares-dokploy-deploy
 #   echo 'restrict,command="/usr/local/bin/keencares-dokploy-deploy" ssh-ed25519 AAAA... keencares-github-actions' >> ~/.ssh/authorized_keys
-# After changing this file, install it again by hand: a deploy does not replace the copy it is running from.
 set -uo pipefail
 
-read -r TARGET SHA _ <<<"${SSH_ORIGINAL_COMMAND:-${*:-}}"
-SHA=$(printf '%s' "${SHA:-}" | tr -cd 'a-f0-9' | cut -c1-40)
-case "${TARGET:-}" in
-  production) APP=keencares-stack-stdb5v ;;
-  staging)    APP=keencares-stackstaging-2jzfli ;;
-  *) echo "usage: production|staging [commit]"; exit 2 ;;
-esac
+# --- settings (the KC_* ones are overridden by the tests, never by the key: a forced ssh command cannot set the environment)
+LOG="${KC_LOG:-/var/log/keencares-deploy.log}"
+BACKUP_DIR="${KC_BACKUP_DIR:-/var/backups/keencares}"
+KEEP_BACKUPS="${KC_KEEP_BACKUPS:-7}"
+SERVICES="${KC_SERVICES:-backend storefront}"
+COMPOSE_FILE_NAME="${KC_COMPOSE_FILE:-docker-compose.dokploy.yml}"
 
-exec 9>"/var/lock/keencares-dokploy-$TARGET.lock"
-flock -w 1800 9 || { echo "Another $TARGET deploy is still running. Nothing was changed."; exit 1; }
+# --- the pieces (functions, so the tests can call them on a toy stack)
+say() { echo "$@"; }
 
-DB=$(docker ps --format '{{.Names}}' | grep -E '^dokploy-postgres' | head -1)
-[ -n "$DB" ] || { echo "Dokploy's database container is not running."; exit 1; }
-q() { docker exec "$DB" psql -U dokploy -d dokploy -tA -c "$1"; }
+compose_dir() { echo "${KC_COMPOSE_DIR:-/etc/dokploy/compose/$APP/code}"; }
+img() { echo "$APP-$1"; }   # the image Dokploy's compose build gives a service: <project>-<service>
 
-ROW=$(q "select \"composeId\"||'|'||\"refreshToken\"||'|'||coalesce(\"customGitBranch\",'') from compose where \"appName\"='$APP'")
-IFS='|' read -r CID TOK BRANCH <<<"$ROW"
-[ -n "$CID" ] && [ -n "$TOK" ] && [ -n "$BRANCH" ] || { echo "Dokploy has no $TARGET stack ($APP) with a branch set."; exit 1; }
+have_good() { local s; for s in $SERVICES; do docker image inspect "$(img "$s"):good" >/dev/null 2>&1 || return 1; done; }
 
-latest() { q "select \"deploymentId\" from deployment where \"composeId\"='$CID' order by \"createdAt\" desc limit 1"; }
-# Dokploy keeps only the last few deployment records per stack, so the COUNT can stay the same when a new one is added:
-# a new deployment is a different newest id, not a bigger count
-before=$(latest)
-# Dokploy also deploys on its own the moment a push lands (its Autodeploy), minutes before CI finishes and this script runs.
-# When the newest deployments already include this commit (running or done), wait for that one instead of asking for a second
-# build, which Dokploy would ignore and this script would call "did not start a deployment". The commit is in the record's title
-# or description (a push shows "Commit: <sha>", a trigger from here carries the short sha).
-DEP=""
-if [ -n "${SHA:-}" ]; then
-  DEP=$(q "select \"deploymentId\" from deployment where \"composeId\"='$CID' and status in ('running','done') and (coalesce(title,'')||' '||coalesce(description,'')) ilike '%${SHA:0:7}%' order by \"createdAt\" desc limit 1" 2>/dev/null || true)
-fi
-if [ -n "$DEP" ]; then
-  echo "==> $TARGET: Dokploy already deployed commit ${SHA:0:7} on its own ($DEP), so no second build is asked for"
-else
-  echo "==> $TARGET: asking Dokploy to deploy branch $BRANCH${SHA:+ (commit ${SHA:0:7})}"
-  # Dokploy only accepts the trigger as a push event for the branch it tracks, and only with autodeploy on
-  body=$(mktemp); trap 'rm -f "$body"' EXIT
-  code=$(curl -s -m 30 -o "$body" -w '%{http_code}' -X POST "http://localhost:3000/api/deploy/compose/$TOK" \
-    -H 'Content-Type: application/json' -H 'x-github-event: push' \
-    --data "{\"ref\":\"refs/heads/$BRANCH\",\"head_commit\":{\"message\":\"GitHub Actions ${SHA:0:7}\"}}")
-  [ "$code" = 200 ] || { echo "Dokploy refused the deploy (HTTP $code): $(cut -c1-200 "$body")"; echo "Is Autodeploy switched on for the $TARGET stack?"; exit 1; }
-
-  # the new deployment record appears a moment after the trigger (or later, when another stack is building)
-  for _ in $(seq 1 60); do
-    [ "$(latest)" != "$before" ] && break
-    sleep 2
+# remember the images that are running now as the last good ones
+tag_good() {
+  local s id
+  for s in $SERVICES; do
+    id=$(docker inspect -f '{{.Image}}' "$APP-$s-1" 2>/dev/null) || id=""
+    [ -n "$id" ] || { say "    (no running $s container, its image is not remembered)"; return 1; }
+    docker tag "$id" "$(img "$s"):good" || return 1
   done
-  DEP=$(latest)
-  if [ -z "$DEP" ] || [ "$DEP" = "$before" ]; then
-    echo "Dokploy did not start a deployment."
-    # Dokploy answers 200 even when it ignores the trigger (wrong branch, Autodeploy off, a build already queued), so show what it said
-    echo "    Dokploy answered (HTTP $code): $(cut -c1-300 "$body")"
-    echo "    Tracked branch: $BRANCH. Newest deployment before and after: ${before:-none} / ${DEP:-none}"
-    echo "    Check on the $TARGET stack: Autodeploy is on, the branch above is the one you pushed, and no other build is stuck."
+  say "==> remembered the running images as the last good ones"
+}
+
+# the checks: the same ones that would have caught a broken storefront build. Returns 0 when everything answers, 1 otherwise.
+run_checks() {
+  if [ -n "${KC_CHECK_CMD:-}" ]; then bash -c "$KC_CHECK_CMD"; return; fi
+  local ENVF; ENVF="$(compose_dir)/.env"
+  local val SHOP API PK ok=1
+  val() { grep -E "^$1=" "$ENVF" | head -1 | cut -d= -f2- | tr -d '"'; }
+  SHOP=$(val SHOP_DOMAIN); API=$(val API_DOMAIN); PK=$(val MEDUSA_PUBLISHABLE_KEY)
+  get() { curl -sk -m 40 --resolve "$1:443:127.0.0.1" -o /dev/null -w '%{http_code}' "https://$1$2" -H "x-publishable-api-key: $PK"; }
+  check() { # <label> <host> <path>
+    # the backend answers only after its health check passes (up to ~90 s start period plus migrations), and Traefik hides it until then
+    local _
+    for _ in $(seq 1 40); do [ "$(get "$2" "$3")" = 200 ] && { say "    ok   $1  https://$2$3"; return 0; }; sleep 5; done
+    say "    FAIL $1  https://$2$3 (HTTP $(get "$2" "$3"))"; ok=0
+  }
+  check "API  " "$API"  /health
+  check "Admin" "$API"  /app/login
+  check "Shop " "$SHOP" /
+  # a product and a category page: they read the backend while rendering
+  if [ -n "$PK" ]; then
+    local H C
+    H=$(curl -sk -m 30 --resolve "$API:443:127.0.0.1" -H "x-publishable-api-key: $PK" "https://$API/store/products?limit=1&fields=handle" | grep -o '"handle":"[^"]*"' | head -1 | cut -d'"' -f4)
+    if [ -n "$H" ]; then check "Product page" "$SHOP" "/products/$H"; else say "    (no products yet, product page not checked)"; fi
+    C=$(curl -sk -m 30 --resolve "$API:443:127.0.0.1" -H "x-publishable-api-key: $PK" "https://$API/store/product-categories?limit=1&fields=handle" | grep -o '"handle":"[^"]*"' | head -1 | cut -d'"' -f4)
+    if [ -n "$C" ]; then check "Category page" "$SHOP" "/categories/$C"; fi
+  fi
+  [ "$ok" = 1 ]
+}
+
+# a compressed dump of the stack's database, kept KEEP_BACKUPS deep. Returns 1 when there is no usable dump.
+backup_db() {
+  local pg="$APP-postgres-1" ts file
+  mkdir -p "$BACKUP_DIR" || return 1
+  ts=$(date +%Y%m%d-%H%M%S)
+  file="$BACKUP_DIR/$TARGET-$ts-${SHA:0:7}.sql.gz"
+  if ! docker exec "$pg" pg_dump -U "${KC_PG_USER:-medusa}" -d "${KC_PG_DB:-medusa}" --no-owner 2>/dev/null | gzip > "$file.part"; then
+    rm -f "$file.part"; say "Could not dump the database ($pg)."; return 1
+  fi
+  # a dump of an empty or broken database is a few hundred bytes; a real one is far larger
+  if [ "$(wc -c < "$file.part")" -lt 1000 ]; then rm -f "$file.part"; say "The database dump is suspiciously small; not using it."; return 1; fi
+  mv "$file.part" "$file"
+  # shellcheck disable=SC2012
+  ls -1t "$BACKUP_DIR/$TARGET"-*.sql.gz 2>/dev/null | tail -n +"$((KEEP_BACKUPS + 1))" | while read -r old; do rm -f "$old"; done
+  say "==> database backed up: $file ($(du -h "$file" | cut -f1))"
+}
+
+# switch back to the last good images without a rebuild, then check
+rollback() {
+  have_good || { say "No last-good images are remembered yet (the first successful deploy remembers them). Nothing was changed."; return 1; }
+  local s
+  for s in $SERVICES; do docker tag "$(img "$s"):good" "$(img "$s"):latest" || return 1; done
+  say "==> rolling $TARGET back to the last good images"
+  ( cd "$(compose_dir)" && docker compose -p "$APP" -f "$COMPOSE_FILE_NAME" up -d --no-build $SERVICES ) || { say "docker compose could not start the previous images."; return 1; }
+  run_checks
+}
+
+status() {
+  say "stack: $TARGET ($APP)"
+  for s in $SERVICES; do
+    if docker image inspect "$(img "$s"):good" >/dev/null 2>&1; then say "  last good $s image: built $(docker image inspect -f '{{.Created}}' "$(img "$s"):good" | cut -c1-19)"
+    else say "  last good $s image: none yet"; fi
+  done
+  say "newest backups:"; ls -1t "$BACKUP_DIR/$TARGET"-*.sql.gz 2>/dev/null | head -3 | sed 's/^/  /' || true
+  say "end of the deploy log:"; tail -n 8 "$LOG" 2>/dev/null | sed 's/^/  /' || true
+}
+
+# --- the deploy itself (Dokploy-specific; only runs when the file is executed, not when a test sources it)
+main() {
+  local ARGS="${SSH_ORIGINAL_COMMAND:-${*:-}}"
+  local w1 w2 w3
+  read -r w1 w2 w3 _ <<<"$ARGS"
+  TARGET="${w1:-}"
+  # the second word is a command word or a commit (7 to 40 hex characters); anything else (a typo such as "rolback") is refused instead of
+  # being read as a commit label, which would start a deploy
+  case "${w2:-}" in
+    rollback|status|backup|nowait) MODE="$w2"; SHA="" ;;
+    "") MODE=""; SHA="" ;;
+    *) if [[ "$w2" =~ ^[0-9a-f]{7,40}$ ]]; then SHA="$w2"; MODE="${w3:-}"; else echo "unknown command '$w2'. usage: production|staging [commit] [nowait] | production|staging rollback|status|backup"; exit 2; fi ;;
+  esac
+  case "${MODE:-}" in ""|nowait|rollback|status|backup) ;; *) echo "unknown option '$MODE'"; exit 2 ;; esac
+  case "$TARGET" in
+    production) APP="${KC_APP:-keencares-stack-stdb5v}" ;;
+    staging)    APP="${KC_APP:-keencares-stackstaging-2jzfli}" ;;
+    *) echo "usage: production|staging [commit] [nowait] | production|staging rollback|status|backup"; exit 2 ;;
+  esac
+
+  # keep going if the ssh session drops (a runner timeout, a network blip): a half-finished deploy is worse than a long one. Everything
+  # is also appended to a log on the server.
+  trap '' HUP
+  mkdir -p "$(dirname "$LOG")" 2>/dev/null || true
+  exec > >(tee -a "$LOG") 2>&1
+  say "===== $(date -u +%FT%TZ) $TARGET ${MODE:-deploy} ${SHA:+${SHA:0:7}} ====="
+
+  exec 9>"${KC_LOCK_DIR:-/var/lock}/keencares-dokploy-$TARGET.lock"
+  flock -w 1800 9 || { say "Another $TARGET deploy is still running. Nothing was changed."; exit 1; }
+
+  case "${MODE:-}" in
+    status)   status; exit 0 ;;
+    backup)   backup_db; exit $? ;;
+    rollback) rollback && { say "==> $TARGET is back on the last good images and answering"; exit 0; } || { say "==> the rollback did not leave $TARGET healthy"; exit 1; } ;;
+  esac
+
+  local DB ROW CID TOK BRANCH before DEP body code status LOGF
+  DB=$(docker ps --format '{{.Names}}' | grep -E '^dokploy-postgres' | head -1)
+  [ -n "$DB" ] || { say "Dokploy's database container is not running."; exit 1; }
+  q() { docker exec "$DB" psql -U dokploy -d dokploy -tA -c "$1"; }
+
+  ROW=$(q "select \"composeId\"||'|'||\"refreshToken\"||'|'||coalesce(\"customGitBranch\",'') from compose where \"appName\"='$APP'")
+  IFS='|' read -r CID TOK BRANCH <<<"$ROW"
+  [ -n "$CID" ] && [ -n "$TOK" ] && [ -n "$BRANCH" ] || { say "Dokploy has no $TARGET stack ($APP) with a branch set."; exit 1; }
+
+  latest() { q "select \"deploymentId\" from deployment where \"composeId\"='$CID' order by \"createdAt\" desc limit 1"; }
+  before=$(latest)
+
+  # production: no deploy without a backup (staging holds test data and is not backed up unless KC_BACKUP_STAGING=1)
+  if [ "$TARGET" = production ] || [ "${KC_BACKUP_STAGING:-0}" = 1 ]; then
+    backup_db || { say "==> no backup, so no deploy. Nothing was changed."; exit 1; }
+  fi
+  # the first time there is nothing to go back to: if the stack is healthy now, its images are the first "good" ones
+  if ! have_good && [ "${MODE:-}" != nowait ]; then
+    if run_checks >/dev/null 2>&1; then tag_good; else say "    (the stack is not healthy before this deploy, so there is no last-good image to remember)"; fi
+  fi
+
+  # Dokploy also deploys on its own the moment a push lands (its Autodeploy), minutes before CI finishes and this script runs.
+  # When the newest deployments already include this commit (running or done), wait for that one instead of asking for a second
+  # build, which Dokploy would ignore. The commit is in the record's title or description.
+  DEP=""
+  if [ -n "${SHA:-}" ]; then
+    DEP=$(q "select \"deploymentId\" from deployment where \"composeId\"='$CID' and status in ('running','done') and (coalesce(title,'')||' '||coalesce(description,'')) ilike '%${SHA:0:7}%' order by \"createdAt\" desc limit 1" 2>/dev/null || true)
+  fi
+  if [ -n "$DEP" ]; then
+    say "==> $TARGET: Dokploy already deployed commit ${SHA:0:7} on its own ($DEP), so no second build is asked for"
+    [ "${MODE:-}" = nowait ] && exit 0
+  else
+    say "==> $TARGET: asking Dokploy to deploy branch $BRANCH${SHA:+ (commit ${SHA:0:7})}"
+    # Dokploy only accepts the trigger as a push event for the branch it tracks, and only with autodeploy on
+    body=$(mktemp); trap 'rm -f "$body"' EXIT; trap '' HUP
+    code=$(curl -s -m 30 -o "$body" -w '%{http_code}' -X POST "http://localhost:3000/api/deploy/compose/$TOK" \
+      -H 'Content-Type: application/json' -H 'x-github-event: push' \
+      --data "{\"ref\":\"refs/heads/$BRANCH\",\"head_commit\":{\"message\":\"GitHub Actions ${SHA:0:7}\"}}")
+    [ "$code" = 200 ] || { say "Dokploy refused the deploy (HTTP $code): $(cut -c1-200 "$body")"; say "Is Autodeploy switched on for the $TARGET stack?"; exit 1; }
+
+    if [ "${MODE:-}" = nowait ]; then
+      # Dokploy answers 200 even when it ignores a trigger, so one cheap look for the record is worth having; a build queued behind
+      # another one has no record yet, which is fine here
+      for _ in $(seq 1 10); do [ "$(latest)" != "$before" ] && break; sleep 2; done
+      if [ "$(latest)" != "$before" ]; then say "==> $TARGET: build started ($(latest)); not waiting for it"
+      else say "==> $TARGET: Dokploy accepted the trigger; no build record yet (queued behind another build, or ignored): not waiting"; fi
+      exit 0
+    fi
+
+    # the new deployment record appears a moment after the trigger, or much later: Dokploy builds one thing at a time on the whole
+    # server, so while another stack is building this one waits in line, up to 20 minutes. With nothing running anywhere, a trigger that
+    # starts nothing is a real failure and is reported after 2 minutes.
+    running_now() { q "select count(*) from deployment where status='running'" 2>/dev/null || echo 0; }
+    for i in $(seq 1 240); do
+      [ "$(latest)" != "$before" ] && break
+      if [ "$i" -ge 24 ] && [ "$(running_now)" = 0 ]; then break; fi
+      [ $((i % 12)) -eq 0 ] && say "    queued behind another build ($((i * 5)) s, $(running_now) running on the server)"
+      sleep 5
+    done
+    DEP=$(latest)
+    if [ -z "$DEP" ] || [ "$DEP" = "$before" ]; then
+      say "Dokploy did not start a deployment."
+      say "    Dokploy answered (HTTP $code): $(cut -c1-300 "$body")"
+      say "    Tracked branch: $BRANCH. Newest deployment before and after: ${before:-none} / ${DEP:-none}"
+      say "    Check on the $TARGET stack: Autodeploy is on, the branch above is the one you pushed, and no other build is stuck."
+      exit 1
+    fi
+  fi
+
+  # wait for Dokploy's verdict (a build is 1 to 23 minutes, so up to 30 here); a line every 30 s keeps the ssh session alive
+  status=running
+  for i in $(seq 1 360); do
+    status=$(q "select status from deployment where \"deploymentId\"='$DEP'")
+    [ "$status" != running ] && break
+    [ $((i % 6)) -eq 0 ] && say "    still building ($((i * 5)) s)"
+    sleep 5
+  done
+  LOGF=$(q "select \"logPath\" from deployment where \"deploymentId\"='$DEP'")
+  if [ "$status" != done ]; then
+    # a failed build leaves the running containers alone (compose builds first and only then recreates), so there is nothing to roll back
+    say "Dokploy says: $status"; q "select coalesce(\"errorMessage\",'') from deployment where \"deploymentId\"='$DEP'" | head -5
+    [ -f "$LOGF" ] && { say "--- last lines of the build log:"; tail -n 25 "$LOGF" | cut -c1-200; }
+    say "==> the build did not finish, so the running $TARGET was not touched"
     exit 1
   fi
-fi
+  say "==> Dokploy built and started it ($DEP)"
 
-# wait for Dokploy's verdict (a build is 1 to 15 minutes); a line every 30 s keeps the ssh session alive
-status=running
-for i in $(seq 1 120); do
-  status=$(q "select status from deployment where \"deploymentId\"='$DEP'")
-  [ "$status" != running ] && break
-  [ $((i % 6)) -eq 0 ] && echo "    still building ($((i * 5)) s)"
-  sleep 5
-done
-LOGF=$(q "select \"logPath\" from deployment where \"deploymentId\"='$DEP'")
-if [ "$status" != done ]; then
-  echo "Dokploy says: $status"; q "select coalesce(\"errorMessage\",'') from deployment where \"deploymentId\"='$DEP'" | head -5
-  [ -f "$LOGF" ] && { echo "--- last lines of the build log:"; tail -n 25 "$LOGF" | cut -c1-200; }
+  if run_checks; then
+    tag_good
+    say "==> $TARGET is up and answering"; exit 0
+  fi
+  say "==> $TARGET was deployed but a check failed"
+  if [ "${KC_NO_ROLLBACK:-0}" != 1 ] && have_good; then
+    if rollback; then say "==> ROLLED BACK: $TARGET is running the last good images again. The new version needs fixing before the next deploy."
+    else say "==> the rollback did not leave $TARGET healthy either: look at it now (docker ps, the deploy log, the backup in $BACKUP_DIR)"; fi
+  else
+    say "==> no last-good images to go back to"
+  fi
   exit 1
-fi
-echo "==> Dokploy built and started it ($DEP)"
-
-# the checks: the same ones that would have caught a broken storefront build
-ENVF="/etc/dokploy/compose/$APP/code/.env"
-val() { grep -E "^$1=" "$ENVF" | head -1 | cut -d= -f2- | tr -d '"'; }
-SHOP=$(val SHOP_DOMAIN); API=$(val API_DOMAIN); PK=$(val MEDUSA_PUBLISHABLE_KEY)
-get() { curl -sk -m 40 --resolve "$1:443:127.0.0.1" -o /tmp/kc-check.$$ -w '%{http_code}' "https://$1$2" -H "x-publishable-api-key: $PK"; }
-ok=1
-check() { # <label> <host> <path>
-  # the backend answers only after its health check passes (up to ~90 s start period plus migrations), and Traefik hides it until then
-  for _ in $(seq 1 40); do [ "$(get "$2" "$3")" = 200 ] && { echo "    ok   $1  https://$2$3"; return 0; }; sleep 5; done
-  echo "    FAIL $1  https://$2$3 (HTTP $(get "$2" "$3"))"; ok=0
 }
-check "API  " "$API"  /health
-check "Admin" "$API"  /app/login
-check "Shop " "$SHOP" /
-# a product, a category and a collection page: they read the backend while rendering
-if [ -n "$PK" ]; then
-  H=$(curl -sk -m 30 --resolve "$API:443:127.0.0.1" -H "x-publishable-api-key: $PK" "https://$API/store/products?limit=1&fields=handle" | grep -o '"handle":"[^"]*"' | head -1 | cut -d'"' -f4)
-  [ -n "$H" ] && check "Product page" "$SHOP" "/products/$H" || echo "    (no products yet, product page not checked)"
-  C=$(curl -sk -m 30 --resolve "$API:443:127.0.0.1" -H "x-publishable-api-key: $PK" "https://$API/store/product-categories?limit=1&fields=handle" | grep -o '"handle":"[^"]*"' | head -1 | cut -d'"' -f4)
-  [ -n "$C" ] && check "Category page" "$SHOP" "/categories/$C"
-fi
-rm -f /tmp/kc-check.$$
-[ "$ok" = 1 ] && { echo "==> $TARGET is up and answering"; exit 0; } || { echo "==> $TARGET was deployed but a check failed"; exit 1; }
+
+# run it only when executed (a test sources this file to call the functions)
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then main "$@"; fi

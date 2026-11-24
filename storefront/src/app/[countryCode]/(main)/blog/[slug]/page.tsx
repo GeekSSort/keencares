@@ -14,6 +14,7 @@ import CoverImage from "@modules/blog/components/cover-image"
 import { notFound } from "next/navigation"
 import { publicPath } from "@lib/util/country-path"
 import { OG_IMAGE, ogCommon } from "@lib/util/seo"
+import { jsonLd as toLd } from "@lib/util/json-ld"
 
 type Props = { params: Promise<{ slug: string; countryCode: string }> }
 
@@ -75,7 +76,7 @@ export default async function BlogPostPage(props: Props) {
 
   return (
     <article lang={post.lang}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toLd(jsonLd) }} />
 
       <header className="content-container pt-1 text-center small:pt-12">
         <Breadcrumbs countryCode={countryCode} items={[{ label: tr("Blog", "ব্লগ"), href: "/blog" }, { label: post.title, href: `/blog/${post.slug}` }]} className="mb-4 [&_ol]:justify-center" />

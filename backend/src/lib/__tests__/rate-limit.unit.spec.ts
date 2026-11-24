@@ -1,4 +1,4 @@
-import { clientIp, rateLimit } from "../rate-limit"
+import { budget, clientIp, rateLimit } from "../rate-limit"
 
 const STOREFRONT = "::ffff:172.18.0.5" // a container on the Docker network
 const OUTSIDER = "203.0.113.9" // a public address connecting directly
@@ -37,5 +37,30 @@ describe("rateLimit", () => {
     expect(clientIp({ headers: {}, socket: { remoteAddress: STOREFRONT } })).toBe("172.18.0.5")
     expect(clientIp({ headers: { "x-forwarded-for": "not-an-ip" }, socket: { remoteAddress: "127.0.0.1" } })).toBe("127.0.0.1")
     expect(clientIp({ headers: { "x-forwarded-for": "198.51.100.1, 10.0.0.2" }, socket: { remoteAddress: "::1" } })).toBe("198.51.100.1")
+  })
+})
+
+describe("rateLimit paths", () => {
+  it("counts /x, /x/ and /X as one route", () => {
+    const limiter = rateLimit(1, 60_000)
+    const send = (path: string) => {
+      let status = 200
+      const req: any = { path, socket: { remoteAddress: OUTSIDER }, headers: {} }
+      limiter(req, { status: (s: number) => ((status = s), { json: () => undefined }) } as any, () => undefined)
+      return status
+    }
+    expect(send("/store/otp/request")).toBe(200)
+    expect(send("/store/otp/request/")).toBe(429)
+    expect(send("/Store/OTP/Request")).toBe(429)
+  })
+})
+
+describe("budget", () => {
+  it("allows a key a few uses, then says no, and keeps keys apart", () => {
+    const allow = budget(2, 60_000)
+    expect(allow("01711111111")).toBe(true)
+    expect(allow("01711111111")).toBe(true)
+    expect(allow("01711111111")).toBe(false)
+    expect(allow("01722222222")).toBe(true)
   })
 })

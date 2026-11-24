@@ -39,6 +39,7 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
     for (const i of order.items || []) if (i.variant_id) await must(addToCart({ variantId: i.variant_id, quantity: Number(i.quantity), countryCode })).catch(() => null)
     setAgain("done")
     window.dispatchEvent(new Event("kc:cart-bump"))
+    window.dispatchEvent(new Event("kc:cart-added"))
   }
 
   // Bangla month names with the usual digits

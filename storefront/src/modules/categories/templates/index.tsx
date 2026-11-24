@@ -1,132 +1,107 @@
 import { notFound } from "next/navigation"
-import { Suspense } from "react"
 
-import InteractiveLink from "@modules/common/components/interactive-link"
-import SkeletonProductGrid from "@modules/skeletons/templates/skeleton-product-grid"
-import { getT } from "@lib/i18n/server"
-import RefinementList from "@modules/store/components/refinement-list"
-import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
-import PaginatedProducts from "@modules/store/templates/paginated-products"
-import { HttpTypes } from "@medusajs/types"
-import { themeFor } from "@lib/util/category-theme"
 import { listCollections } from "@lib/data/collections"
-import { listProducts } from "@lib/data/products"
-import { LargeTitle } from "@modules/mobile/list"
-import Breadcrumbs from "@modules/common/components/breadcrumbs"
-import MobileSortBar from "@modules/store/components/refinement-list/mobile-sort-bar"
+import { listEveryProduct } from "@lib/data/products"
+import { getT } from "@lib/i18n/server"
+import { toCatalogItem } from "@lib/util/catalog-item"
+import { publicPath } from "@lib/util/country-path"
+import { getBaseURL } from "@lib/util/env"
+import { jsonLd } from "@lib/util/json-ld"
+import type { CatalogSort } from "@lib/util/catalog"
+import { themeFor } from "@lib/util/category-theme"
+import { HttpTypes } from "@medusajs/types"
+import Catalog from "@modules/catalog/catalog"
+import CatalogHero from "@modules/catalog/hero"
+import { categoryCatalogTheme, themeStyle } from "@modules/catalog/theme"
 
+/** an old `?sortBy=` link keeps working: the names the shop's old sort menu used */
+const SORTS: Record<string, CatalogSort> = { created_at: "new", price_asc: "price_asc", price_desc: "price_desc" }
+
+/**
+ * A category page: the shared catalogue page (`modules/catalog`), the same one the Winter page uses, in the category's colour. The
+ * hero says what the category is; the catalogue below has the filter sidebar, sort, grid / list and the phone sheets. All the
+ * category's products are loaded and filtered in the browser, so there are no page numbers.
+ */
 export default async function CategoryTemplate({
   category,
   sortBy,
-  page,
   brand,
   countryCode,
 }: {
   category: HttpTypes.StoreProductCategory
-  sortBy?: SortOptions
-  page?: string
+  sortBy?: string
   brand?: string
   countryCode: string
 }) {
-  const pageNumber = page ? parseInt(page) : 1
-  const sort = sortBy || "created_at"
-
   if (!category || !countryCode) notFound()
-
-  const parents = [] as HttpTypes.StoreProductCategory[]
-
-  const getParents = (category: HttpTypes.StoreProductCategory) => {
-    if (category.parent_category) {
-      parents.push(category.parent_category)
-      getParents(category.parent_category)
-    }
-  }
-
-  getParents(category)
+  const t = await getT()
   const theme = themeFor(category.handle)
 
-  // product count for the phone large title
-  const count = await listProducts({ countryCode, queryParams: { category_id: [category.id], limit: 1, fields: "id" } })
-    .then(({ response }) => response.count)
-    .catch(() => null)
-  const children = category.category_children ?? []
-  // brands that actually have products in this category
-  const brands = await listProducts({ countryCode, queryParams: { category_id: [category.id], limit: 100, fields: "id,*collection" } })
-    .then(({ response }) => {
-      const seen = new Map<string, string>()
-      response.products.forEach((p) => p.collection && seen.set(p.collection.handle, p.collection.title))
-      return Array.from(seen, ([handle, title]) => ({ handle, title })).sort((a, b) => a.title.localeCompare(b.title))
-    })
-    .catch(() => [])
-  const activeBrand = brands.length ? await listCollections({ fields: "id,handle", limit: "100" }).then(({ collections }) => collections.find((c) => c.handle === brand)).catch(() => undefined) : undefined
+  const parents = [] as HttpTypes.StoreProductCategory[]
+  for (let c = category; c.parent_category; c = c.parent_category) parents.push(c.parent_category)
 
-  const t = await getT()
+  const products = await listEveryProduct({ countryCode, queryParams: { category_id: [category.id] } }).catch(() => [] as HttpTypes.StoreProduct[])
+  const rows = products.map((p) => toCatalogItem(p))
+  const items = rows.map((r) => r.item)
+  const sale = Math.round(Math.max(0, ...rows.map((r) => r.saving)))
+
+  // an old `?brand=` link: the brand (a collection) is a filter now
+  const brandHandle = brand ? await listCollections({ fields: "id,handle", limit: "100" }).then(({ collections }) => collections.find((c) => c.handle === brand)?.handle).catch(() => undefined) : undefined
+
+  // search engines: this page is a list of products (the first 24 are named; the sitemap reaches the rest)
+  const origin = getBaseURL().replace(/\/$/, "")
+  const url = (path: string) => `${origin}${publicPath(countryCode, path)}`
+  const ld = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        name: category.name,
+        url: url(`/categories/${category.handle}`),
+        ...(category.description ? { description: category.description } : {}),
+        mainEntity: {
+          "@type": "ItemList",
+          numberOfItems: items.length,
+          itemListElement: items.slice(0, 24).map((i, n) => ({ "@type": "ListItem", position: n + 1, url: url(`/products/${i.handle}`), name: i.title })),
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [...[...parents].reverse(), category].map((c, n) => ({ "@type": "ListItem", position: n + 1, name: c.name, item: url(`/categories/${c.handle}`) })),
+      },
+    ],
+  }
 
   return (
     <>
-    <div className="content-container pt-3 small:hidden [&_ol]:justify-center">
-      <Breadcrumbs countryCode={countryCode} items={[...[...parents].reverse().map((p) => ({ label: p.name, href: `/categories/${p.handle}` })), { label: category.name, href: `/categories/${category.handle}` }]} />
-    </div>
-    {/* Phone: large title (the top bar has the back button) */}
-    <LargeTitle
-      title={category.name}
-      sub={count != null ? t(`${count} ${count === 1 ? "product" : "products"}`, `${count}টি পণ্য`) : undefined}
-    />
-    {/* Desktop: colour-block banner in the category's colour */}
-    <section className="hidden border-b-2 border-blk-ink small:block" style={{ background: theme.bg, color: theme.fg }}>
-      <div className="content-container py-12 small:py-16">
-        <Breadcrumbs schema={false} className="mb-3 !text-inherit [&_[aria-current]]:!text-inherit [&_a:hover]:!text-inherit" countryCode={countryCode} items={[...[...parents].reverse().map((p) => ({ label: p.name, href: `/categories/${p.handle}` })), { label: category.name, href: `/categories/${category.handle}` }]} />
-        {/* not an <h1>: the phone title above is the page's one <h1>; this is the same title for wide screens */}
-        <p role="heading" aria-level={1} className="kc-shout text-[64px] small:text-[128px] motion-safe:animate-kc-fade-up" data-testid="category-page-title">
-          {category.name}
-        </p>
-        {category.description && (
-          <p className="mt-4 max-w-prose text-[16px] font-medium">{category.description}</p>
-        )}
-      </div>
-    </section>
-    <div
-      className="flex flex-col small:flex-row small:items-start pb-6 small:py-6 content-container"
-      data-testid="category-container"
-    >
-      <MobileSortBar
-        sortBy={sort}
-        links={children.map((c) => ({ href: `/categories/${c.handle}`, label: c.name }))}
-        brands={brands}
-        activeBrand={activeBrand?.handle}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
+      <CatalogHero
+        countryCode={countryCode}
+        crumbs={[...[...parents].reverse().map((p) => ({ label: p.name, href: `/categories/${p.handle}` })), { label: category.name, href: `/categories/${category.handle}` }]}
+        title={category.name}
+        blurb={category.description}
+        count={items.length}
+        sale={sale}
+        images={items.filter((i) => i.thumbnail).slice(0, 3).map((i) => ({ src: i.thumbnail!, alt: i.title }))}
+        bg={theme.bg}
+        fg={theme.fg}
+        links={(category.category_children ?? []).map((c) => ({ href: `/categories/${c.handle}`, label: c.name }))}
       />
-      <RefinementList sortBy={sort} brands={brands} activeBrand={activeBrand?.handle} data-testid="sort-by-container" />
-      <div className="w-full">
-        {category.category_children && (
-          <div className="mb-8 hidden text-base-large small:block">
-            <ul className="grid grid-cols-1 gap-2">
-              {category.category_children?.map((c) => (
-                <li key={c.id}>
-                  <InteractiveLink href={`/categories/${c.handle}`}>
-                    {c.name}
-                  </InteractiveLink>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <Suspense
-          fallback={
-            <SkeletonProductGrid
-              numberOfProducts={category.products?.length ?? 8}
-            />
-          }
-        >
-          <PaginatedProducts
-            sortBy={sort}
-            page={pageNumber}
-            categoryId={category.id}
-            collectionId={activeBrand?.id}
-            countryCode={countryCode}
-          />
-        </Suspense>
-      </div>
-    </div>
-  </>
+      <Catalog
+        key={category.id}
+        items={items}
+        initialBrands={brandHandle ? [brandHandle] : []}
+        initialSort={SORTS[sortBy ?? ""] ?? "new"}
+        theme={themeStyle(categoryCatalogTheme(category.handle))}
+        testId="category-container"
+        text={{
+          title: category.name,
+          crumbHref: "/store",
+          crumbHint: t("See every product", "সব পণ্য দেখুন"),
+          empty: t("No products match these filters.", "এই ফিল্টারে কোনো পণ্য নেই।"),
+          done: t("That's all {n} products", "এই {n}টিই পণ্য"),
+        }}
+      />
+    </>
   )
 }

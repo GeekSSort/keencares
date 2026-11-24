@@ -2,6 +2,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { getBaseURL } from "@lib/util/env"
 import { getT } from "@lib/i18n/server"
 import { publicPath } from "@lib/util/country-path"
+import { jsonLd } from "@lib/util/json-ld"
 
 export type Crumb = { label: string; href?: string }
 
@@ -28,7 +29,7 @@ export default async function Breadcrumbs({ items, countryCode, className = "", 
           <li key={i} className="flex items-center gap-1.5 min-w-0">
             {i > 0 && <span aria-hidden className="text-blk-ink/70">/</span>}
             {c.href && (trailOnly || i < all.length - 1) ? (
-              <LocalizedClientLink href={c.href} className="hover:text-blk-leaf hover:underline underline-offset-4 transition-colors">
+              <LocalizedClientLink href={c.href} className="kc-hit max-small:inline-flex max-small:min-h-11 max-small:items-center hover:text-blk-leaf hover:underline underline-offset-4 transition-colors">
                 {c.label}
               </LocalizedClientLink>
             ) : (
@@ -37,7 +38,7 @@ export default async function Breadcrumbs({ items, countryCode, className = "", 
           </li>
         ))}
       </ol>
-      {schema && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />}
+      {schema && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />}
     </nav>
   )
 }

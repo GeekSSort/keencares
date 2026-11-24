@@ -7,6 +7,8 @@ import { getCacheOptions } from "./cookies"
 export const retrieveCollection = async (id: string) => {
   const next = {
     ...(await getCacheOptions("collections")),
+    // these were kept until a redeploy; five minutes means an admin change shows up on its own
+    revalidate: 300,
   }
 
   return sdk.client
@@ -25,6 +27,8 @@ export const listCollections = async (
 ): Promise<{ collections: HttpTypes.StoreCollection[]; count: number }> => {
   const next = {
     ...(await getCacheOptions("collections")),
+    // these were kept until a redeploy; five minutes means an admin change shows up on its own
+    revalidate: 300,
   }
 
   queryParams.limit = queryParams.limit || "100"
@@ -47,6 +51,8 @@ export const getCollectionByHandle = async (
 ): Promise<HttpTypes.StoreCollection> => {
   const next = {
     ...(await getCacheOptions("collections")),
+    // these were kept until a redeploy; five minutes means an admin change shows up on its own
+    revalidate: 300,
   }
 
   return sdk.client

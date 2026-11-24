@@ -9,6 +9,7 @@ import { useT } from "@lib/i18n/client"
 import { useParams, usePathname, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { publicPath, relPath } from "@lib/util/country-path"
+import { useBagCount } from "@lib/util/bag-store"
 
 /** Tab roots: no back button there. */
 const ROOTS = ["", "/categories", "/store", "/cart", "/account"]
@@ -98,7 +99,7 @@ function DefaultBar({ back }: { back: boolean }) {
   return (
     <header
       className={`sticky top-0 z-50 pt-[env(safe-area-inset-top)] transition-[background-color,border-color] duration-200 small:hidden ${
-        collapsed ? "border-b border-blk-ink/10 bg-white/85 backdrop-blur-xl backdrop-saturate-150" : "border-b border-transparent bg-white"
+        collapsed ? "border-b border-blk-ink/10 bg-blk-page/85 backdrop-blur-xl backdrop-saturate-150" : "border-b border-transparent bg-blk-page"
       }`}
     >
       <div className="grid h-[52px] grid-cols-[52px_minmax(0,1fr)_52px] items-center px-1">
@@ -132,7 +133,7 @@ function HomeBar() {
   return (
     <>
       {/* installed app / web view: keeps the page from showing through behind the phone's status bar */}
-      <div aria-hidden className="fixed inset-x-0 top-0 z-[51] h-[env(safe-area-inset-top)] bg-white small:hidden" />
+      <div aria-hidden className="fixed inset-x-0 top-0 z-[51] h-[env(safe-area-inset-top)] bg-blk-page small:hidden" />
       <div className="flex h-[calc(56px+env(safe-area-inset-top))] items-center justify-between px-4 pt-[env(safe-area-inset-top)] small:hidden">
         <BrandLogo className="h-9 w-auto" />
         <div className="flex items-center gap-1">
@@ -142,21 +143,22 @@ function HomeBar() {
           </a>
         </div>
       </div>
-      <div className="sticky top-[env(safe-area-inset-top)] z-50 bg-white/90 px-4 pb-2.5 pt-1.5 backdrop-blur-xl backdrop-saturate-150 small:hidden">
+      <div className="sticky top-[env(safe-area-inset-top)] z-50 bg-blk-page/90 px-4 pb-2.5 pt-1.5 backdrop-blur-xl backdrop-saturate-150 small:hidden">
         <button
           type="button"
           onClick={() => window.dispatchEvent(new Event("kc:open-search"))}
           className="flex h-12 w-full items-center gap-2 rounded-full border-2 border-blk-ink bg-white pl-4 pr-1 text-left text-[16px] text-blk-ink/70 transition-colors active:bg-blk-paper"
         >
           <span className="min-w-0 flex-1 truncate">{t("Search vitamin D, sunscreen…", "ভিটামিন ডি, সানস্ক্রিন খুঁজুন…")}</span>
-          <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blk-green text-white"><Icon name="search" size={18} /></span>
+          <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blk-ink text-white"><Icon name="search" size={18} /></span>
         </button>
       </div>
     </>
   )
 }
 
-function ProductBar({ bagCount }: { bagCount: number }) {
+function ProductBar({ bagCount: serverCount }: { bagCount: number }) {
+  const bagCount = useBagCount(serverCount)
   const goBack = useBack()
   const t = useT()
   const [solid, setSolid] = useState(false)
@@ -177,12 +179,12 @@ function ProductBar({ bagCount }: { bagCount: number }) {
   }
   // over the photo the buttons are fixed white discs with ink icons: the photo well stays white in dark mode too
   const round = `flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
-    solid ? "text-blk-ink active:bg-blk-ink/10" : "bg-[#FFFFFF]/90 text-[#10201A] shadow-[0_1px_6px_rgba(0,0,0,0.12)] backdrop-blur active:bg-[#FFFFFF]"
+    solid ? "text-blk-ink active:bg-blk-ink/10" : "bg-[#FFFFFF]/90 text-[#0E281A] shadow-[0_1px_6px_rgba(0,0,0,0.12)] backdrop-blur active:bg-[#FFFFFF]"
   }`
   return (
     <header
       className={`fixed inset-x-0 top-0 z-50 pt-[env(safe-area-inset-top)] transition-[background-color,border-color] duration-200 small:hidden ${
-        solid ? "border-b border-blk-ink/10 bg-white/85 backdrop-blur-xl backdrop-saturate-150" : "border-b border-transparent bg-transparent"
+        solid ? "border-b border-blk-ink/10 bg-blk-page/85 backdrop-blur-xl backdrop-saturate-150" : "border-b border-transparent bg-transparent"
       }`}
     >
       <div className="flex h-[52px] items-center gap-2 px-3">

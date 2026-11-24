@@ -125,8 +125,8 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
         <Confetti />
         <div className="content-container relative flex flex-col items-center py-12 text-center small:py-20">
           <svg viewBox="0 0 52 52" className="h-24 w-24 motion-safe:animate-kc-pop small:h-28 small:w-28" aria-hidden>
-            <circle cx="26" cy="26" r="24" fill="#BDEB3B" stroke="#10201A" strokeWidth="2" />
-            <path d="M15 27l7 7 15-16" fill="none" stroke="#10201A" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"
+            <circle cx="26" cy="26" r="24" fill="#E0FA58" stroke="#0E281A" strokeWidth="2" />
+            <path d="M15 27l7 7 15-16" fill="none" stroke="#0E281A" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"
               className="[stroke-dasharray:40] [stroke-dashoffset:40] motion-safe:animate-[kc-draw_.6s_.35s_ease-out_forwards] motion-reduce:[stroke-dashoffset:0]" />
           </svg>
           <p className="mt-6 text-[16px] font-bold uppercase tracking-[0.14em] text-blk-lime">{orderNo}</p>

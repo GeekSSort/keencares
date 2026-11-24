@@ -15,7 +15,17 @@ job() { # job <name> <function>
   if ( set -e; "$2" ); then echo "--- $1: PASS"; else echo "--- $1: FAIL"; failed+=("$1"); fi
 }
 
+# On a pull request, a part the change does not touch is skipped (a storefront-only change needs no backend tests, and the other way round),
+# so minutes are not spent re-checking what did not move. Anywhere else (a laptop, a push to main, a manual run) everything runs.
+# GITHUB_BASE_REF is set by GitHub only on pull requests.
+touched() { # touched <top-level dir>
+  [ -z "${GITHUB_BASE_REF:-}" ] && return 0
+  git fetch --quiet --depth=1 origin "$GITHUB_BASE_REF" 2>/dev/null || return 0
+  git diff --name-only FETCH_HEAD HEAD | grep -qE "^($1)/|^ci-local\.sh$|^\.github/"
+}
+
 backend() {
+  touched backend || { echo "nothing under backend/ changed: skipped"; return 0; }
   cd backend
   $Y install --immutable
   # src/admin is vite-built ESM: TS1479/TS1470 there are expected (see CLAUDE.md)
@@ -25,10 +35,16 @@ backend() {
 }
 
 storefront() {
+  touched storefront || { echo "nothing under storefront/ changed: skipped"; return 0; }
   cd storefront
   $Y install --immutable
   npx tsc --noEmit
   npx eslint src --quiet
+  # the pure helpers' own checks (filters, addresses, JSON-LD, SEO, the shelf rule...): a few seconds, and they used to run only by hand
+  for f in $(git ls-files 'src/**/*.check.mts'); do node --experimental-strip-types --no-warnings "$f" > /tmp/kc-check.log 2>&1 || { echo "FAIL $f"; cat /tmp/kc-check.log; exit 1; }; done
+  # a production build catches what tsc cannot (a bad import in a route, a server/client mix-up). It needs no running backend: the shop's
+  # pages are all rendered on request. The two values are placeholders so the build can start.
+  MEDUSA_BACKEND_URL=http://127.0.0.1:1 NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=pk_ci NEXT_TELEMETRY_DISABLED=1 npx next build
 }
 
 # The shop's money flows end to end on a throwaway stack: the till, returns, credit, write-offs, the books and the
@@ -61,6 +77,18 @@ deploy_files() {
   SERVER_IP=203.0.113.10 SHOP_PORT=3040 API_PORT=4040 SHOP_URL=http://203.0.113.10:3040 API_URL=http://203.0.113.10:4040 \
     docker compose -f docker-compose.yml -f docker-compose.ip.yml config --quiet
   docker compose -f docker-compose.dokploy.yml config --quiet
+  # the entry script that runs the deploy script on the server: which script it picks and when it refuses (no Docker, a second)
+  bash deploy/tests/entry.sh
+  # the uptime watcher: the checks and the incident issue logic (python3 and curl, no Docker)
+  bash deploy/tests/uptime.sh
+  bash deploy/tests/uptime-incident.sh
+  # the deploy script's backup, last-good tagging and rollback, tried on a toy Docker stack (needs Docker; about 30 s). On a pull request
+  # only when something under deploy/ (or this file, or the workflows) changed.
+  if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+    if touched deploy; then bash deploy/tests/toy-stack.sh; else echo "nothing under deploy/ changed: toy-stack test skipped"; fi
+  else
+    echo "no Docker here: toy-stack test skipped"
+  fi
 }
 
 if [ "${1:-}" = "--linux" ]; then

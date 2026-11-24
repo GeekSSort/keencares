@@ -21,13 +21,11 @@ type Params = {
 
 export async function generateMetadata(props: Params): Promise<Metadata> {
   const { countryCode } = await props.params
-  const { page } = await props.searchParams
-  const n = Math.max(1, Number(page) || 1)
   return {
-    title: n > 1 ? `All products, page ${n}` : "All products",
+    title: "All products",
     description: DESCRIPTION,
-    // page 2, 3... are real pages of their own; sort and search variants are not, so they point back here
-    alternates: { canonical: `${publicPath(countryCode, "/store")}${n > 1 ? `?page=${n}` : ""}` },
+    // the list has no pages (it loads as you scroll); sort and search variants point back here
+    alternates: { canonical: publicPath(countryCode, "/store") },
   }
 }
 

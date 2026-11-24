@@ -22,47 +22,6 @@
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
-/* Stand-in fonts shown until the real ones arrive. Each is Arial scaled to the real font's width and line height (measured from the
-   font files), so the headline and body text do not jump when the real font replaces it (CLS). */
-@font-face {
-  font-family: 'Hind Siliguri Fallback';
-  font-weight: 400 600;
-  src: local('Arial'), local('Helvetica Neue'), local('Roboto');
-  size-adjust: 98.9%;
-  ascent-override: 112.8%;
-  descent-override: 50.7%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: 'Hind Siliguri Fallback';
-  font-weight: 700 900;
-  src: local('Arial Bold'), local('Helvetica Neue Bold'), local('Roboto Bold');
-  size-adjust: 96.3%;
-  ascent-override: 115.9%;
-  descent-override: 52%;
-  line-gap-override: 0%;
-}
-/* Asap Condensed (home page and footer headings): Arial Bold scaled to its width and line metrics, measured in Chromium against
-   the shipped woff2 (700 and 800 measure the same) */
-@font-face {
-  font-family: 'Asap Condensed Fallback';
-  font-weight: 700 900;
-  src: local('Arial Bold'), local('Helvetica Neue Bold'), local('Roboto Bold');
-  size-adjust: 74.8%;
-  ascent-override: 124.3%;
-  descent-override: 28.1%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: 'Anek Bangla Fallback';
-  font-weight: 600 900;
-  src: local('Arial Bold'), local('Helvetica Neue Bold'), local('Roboto Bold');
-  size-adjust: 76.3%;
-  ascent-override: 163.9%;
-  descent-override: 80.8%;
-  line-gap-override: 0%;
-}
-
 
 @layer utilities {
   /* Chrome, Safari and Opera */
@@ -112,8 +71,29 @@
 }
 
 @layer components {
+  /* the page column of every inner page (store, categories, product, blog, account, checkout, info pages): the live site's column,
+     1440px at most with 24px on each side. The hero, header, home sections and footer use the same one. */
   .content-container {
     @apply max-w-[1440px] w-full mx-auto px-4 xsmall:px-6;
+  }
+  /* the wide column: header, category bar, the home sections and the footer. Same as .content-container, so every page lines up. */
+  .content-wide {
+    @apply max-w-[1440px] w-full mx-auto px-4 xsmall:px-6;
+  }
+
+  /* The reset every NativeDialog starts from (browsers give <dialog> a margin, padding, border, a max size and a Canvas colour).
+     :where() keeps it at zero specificity and it sits in the components layer, so any utility class on a dialog wins. */
+  :where(dialog.kc-dialog) {
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    max-width: none;
+    max-height: none;
+    background: transparent;
+    color: inherit;
+  }
+  :where(dialog.kc-dialog)::backdrop {
+    background: rgb(10 17 13 / 0.5);
   }
 
   .contrast-btn {
@@ -177,12 +157,12 @@
 /* Re-point Medusa UI's colour variables to the brand so every built-in
    button, radio, link and focus ring uses KeenCares green. */
 :root:root {
-  --button-inverted: #10201a;
+  --button-inverted: #0E281A;
   --button-inverted-hover: #00873F;
   --button-inverted-pressed: #00733a;
   --bg-interactive: #00873F;
   --fg-interactive: #00733a;
-  --fg-interactive-hover: #10201a;
+  --fg-interactive-hover: #0E281A;
   --border-interactive: #00873F;
   /* these follow the theme: fixed hexes here used to beat Medusa UI's own dark values and left dark text on dark surfaces */
   --bg-subtle: rgb(var(--kc-paper));
@@ -205,14 +185,14 @@ html {
 }
 /* Tall, tight headline style for the colour-block sections */
 .kc-shout {
-  font-family: "Anek Bangla Variable", "Anek Bangla Fallback", "Hind Siliguri", "Hind Siliguri Fallback", system-ui, sans-serif;
+  font-family: "Anek Bangla Variable", "Hind Siliguri", system-ui, sans-serif;
   font-weight: 800;
   font-stretch: 80%;
   line-height: 0.88;
   letter-spacing: -0.035em;
   word-spacing: 0.16em;
 }
-/* Home page / footer headings (Figma "KeenCares — Home"): Asap Condensed, Bangla falls back to Anek Bangla */
+/* Footer headings (Figma "KeenCares — Home"): Asap Condensed, Bangla falls back to Anek Bangla */
 .kc-head {
   font-family: "Asap Condensed", "Asap Condensed Fallback", "Anek Bangla Variable", "Anek Bangla Fallback", "Hind Siliguri", system-ui, sans-serif;
   font-weight: 800;
@@ -242,6 +222,18 @@ html .kc-shout:lang(bn) {
 html [class*="tracking-"]:lang(bn) {
   letter-spacing: normal;
 }
+
+/* Dialogs (modules/common/components/native-dialog): a native modal <dialog> makes the page behind inert but does not stop it
+   scrolling. These two rules do (Chrome's guide "prevent-page-scroll-under-modal-dialog"). Never lock the page with overflow: hidden
+   or position: fixed on html or body instead: that drops the scrollbar, shifts the layout and breaks sticky bars. Where a browser
+   (Safari today) ignores them on a dialog that does not overflow, the dialog is still modal and the page behind still inert. */
+dialog:modal { overscroll-behavior: contain; }
+dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
+
+/* Form fields the person has used and left wrong (required, too short, not an e-mail): a red edge. :user-invalid, unlike :invalid, waits
+   for the person to touch the field, so a fresh form is not covered in red. modules/common/components/form-validity keeps aria-invalid
+   in step with this, for screen readers. */
+:is(input, textarea, select):user-invalid { border-color: #b91c1c; }
 
 /* Focus ring: the browser's own (two-tone in Chromium, so it shows on white, ink and brand green alike), set off a
    little. A brand-green ring used to disappear on the green hero. */
@@ -275,18 +267,18 @@ html [class*="tracking-"]:lang(bn) {
 .kc-prose h2 { font-family: "Anek Bangla Variable", "Hind Siliguri", sans-serif; font-weight: 800; font-stretch: 85%; font-size: 36px; line-height: 1.05; margin-top: 1.6em; scroll-margin-top: 11rem; letter-spacing: -0.02em; }
 .kc-prose h3 { font-weight: 700; font-size: 23px; margin-top: 1.4em; scroll-margin-top: 11rem; }
 .kc-prose a { color: rgb(var(--kc-leaf)); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.kc-prose a:hover { background: #BDEB3B; color: #10201a; }
+.kc-prose a:hover { background: #E0FA58; color: #0E281A; }
 .kc-prose ul { list-style: none; padding-left: 0; }
 .kc-prose ul > li { position: relative; padding-left: 1.6em; }
-.kc-prose ul > li::before { content: ""; position: absolute; left: 0.2em; top: 0.62em; width: 0.6em; height: 0.6em; border-radius: 999px; background: #00873F; border: 2px solid #10201a; }
+.kc-prose ul > li::before { content: ""; position: absolute; left: 0.2em; top: 0.62em; width: 0.6em; height: 0.6em; border-radius: 999px; background: #00873F; border: 2px solid #0E281A; }
 .kc-prose ol { list-style: decimal; padding-left: 1.4em; }
 .kc-prose ol > li::marker { font-weight: 800; color: #00873F; }
 .kc-prose li + li { margin-top: 0.4em; }
-.kc-prose blockquote { border: 2px solid #10201a; background: #BDEB3B; color: #10201a; border-radius: 22px; padding: 1em 1.3em; font-weight: 600; box-shadow: 5px 5px 0 #10201a; }
+.kc-prose blockquote { border: 2px solid #0E281A; background: #E0FA58; color: #0E281A; border-radius: 22px; padding: 1em 1.3em; font-weight: 600; box-shadow: 5px 5px 0 #0E281A; }
 .kc-prose blockquote p { margin: 0; }
-.kc-prose img { width: 100%; border-radius: 24px; border: 2px solid #10201a; }
+.kc-prose img { width: 100%; border-radius: 24px; border: 2px solid #0E281A; }
 .kc-prose code { background: #f3f6f1; border-radius: 6px; padding: 0.1em 0.35em; font-size: 0.9em; }
-.kc-prose hr { border: 0; border-top: 2px dashed #10201a33; margin: 2.2em 0; }
+.kc-prose hr { border: 0; border-top: 2px dashed #0E281A33; margin: 2.2em 0; }
 .kc-prose table { width: 100%; border-collapse: collapse; font-size: 16px; }
 .kc-prose th, .kc-prose td { border: 2px solid rgb(var(--kc-ink)); padding: 0.5em 0.8em; text-align: left; }
 .kc-prose th { background: #e3f4e8; }
@@ -310,9 +302,9 @@ html [class*="tracking-"]:lang(bn) {
 
 @keyframes kc-draw { to { stroke-dashoffset: 0; } }
 @keyframes kc-pulse-ring {
-  0% { box-shadow: 4px 4px 0 #10201A, 0 0 0 0 rgba(189, 235, 59, 0.7); }
-  70% { box-shadow: 4px 4px 0 #10201A, 0 0 0 22px rgba(189, 235, 59, 0); }
-  100% { box-shadow: 4px 4px 0 #10201A, 0 0 0 0 rgba(189, 235, 59, 0); }
+  0% { box-shadow: 4px 4px 0 #0E281A, 0 0 0 0 rgba(189, 235, 59, 0.7); }
+  70% { box-shadow: 4px 4px 0 #0E281A, 0 0 0 22px rgba(189, 235, 59, 0); }
+  100% { box-shadow: 4px 4px 0 #0E281A, 0 0 0 0 rgba(189, 235, 59, 0); }
 }
 @keyframes kc-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes kc-heart { 0% { transform: scale(1); } 30% { transform: scale(1.35) rotate(-8deg); } 60% { transform: scale(0.9); } 100% { transform: scale(1); } }
@@ -330,7 +322,9 @@ html [class*="tracking-"]:lang(bn) {
 
 /* ---------- App-like feel on phones ---------- */
 :root { --kc-head: calc(52px + env(safe-area-inset-top)); }
-@media (min-width: 1024px) { :root { --kc-head: 143px; } }
+/* the sticky header on a computer is its 92 + 64 fluid units (the logo row and the category bar in layout/templates/nav and mega-menu), so
+   the offset follows the same unit: 156 x --u (104px at 1440 x 900). Change the header's uh- heights and this together. */
+@media (min-width: 1024px) { :root { --kc-head: calc(156 * var(--u)); } }
 
 /* Cartoons (modules/common/components/cartoons): short loops on parts of an inline SVG. No motion when reduced. */
 .kc-toon [class^="t-"], .kc-toon [class*=" t-"] { transform-box: fill-box; } /* only the animated parts: placed groups keep SVG coordinates */
@@ -382,12 +376,18 @@ html [class*="tracking-"]:lang(bn) {
   .kc-story-van .t-wheel { transform-origin: center; animation: kc-story-wheel 8s linear infinite; }
 }
 
-/* Home page, desktop: each section is one screen tall (the part below the sticky header) with its content
-   centred, so a section is seen whole without scrolling. Sizes inside use vh clamps to fit from ~800px tall;
-   it is a min-height, so on a shorter window a section grows instead of clipping. */
+/* Home page, desktop: each section is as tall as its content (like keencares.com), not one screen. Chrome's guide
+   "interactions-in-complex-layouts": the sections below the first are self-contained, so the browser skips rendering one until it
+   is near the window and keeps changes inside it from re-laying-out the page. `auto` makes it remember the size once it has been
+   drawn, and the placeholder before that is close to a section's usual height, so little shifts as they scroll in. Ignored where
+   unsupported (nothing is lost). Not on phones. */
 @media (min-width: 1024px) {
-  .kc-screen { min-height: calc(100dvh - var(--kc-head)); display: flex; flex-direction: column; justify-content: center; scroll-margin-top: var(--kc-head); }
+  .kc-screen { scroll-margin-top: var(--kc-head); content-visibility: auto; contain-intrinsic-size: auto 600px; }
 }
+/* the space the phone tab bar takes above the bottom edge (a 64px dock and a 12px gap): page content, the search screen and the sticky bars clear it */
+:root { --kc-tab: 76px; }
+/* a short window (a phone on its side, a small phone): the dock is 52px tall and 6px up, icons only */
+@media (max-height: 600px) { :root { --kc-tab: 64px; } }
 html { -webkit-tap-highlight-color: transparent; }
 a, button, [role="button"], label, summary, select { touch-action: manipulation; }
 @media (hover: none) {
@@ -395,7 +395,17 @@ a, button, [role="button"], label, summary, select { touch-action: manipulation;
   a:active, button:not(:disabled):active, [role="button"]:active, summary:active, label:has(> input[type="radio"]):active { scale: 0.97; transition: scale 0.08s; }
   a, button, [role="button"], summary { transition: scale 0.18s cubic-bezier(0.16,1,0.3,1); }
 }
+/* An app does not offer to select text on a button or save a picture on a long press. Only chrome is covered, never text a person may want
+   to copy (prices, descriptions), and never inputs or labels (WebKit cannot edit an input inside a user-select:none parent). */
+@media (hover: none) {
+  button, [role="button"], [role="tab"], summary, nav a, img { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  img, a { -webkit-user-drag: none; }
+}
+/* A tap area of at least 44px without changing the layout: put .kc-hit on a small link or chip (it needs no padding of its own). */
+.kc-hit { position: relative; }
+.kc-hit::after { content: ""; position: absolute; inset: -12px -6px; }
 @keyframes kc-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes kc-slide-in-left { from { transform: translateX(-100%); } to { transform: none; } }
 /* ---- Screen transitions (React <ViewTransition>, see (main)/template.tsx) ----
    Phones: iOS push / pop. The bars carry their own view-transition-name so they stay put.
    Desktop: a quick crossfade only. */
@@ -439,12 +449,23 @@ body { overscroll-behavior-y: none; }
    Dark is a deep green-black, not pure black, so it still feels KeenCares.
    ------------------------------------------------------------------ */
 :root {
-  --kc-ink: 16 32 26; /* #10201A */
+  --kc-ink: 14 40 26; /* #0E281A */
   --kc-white: 255 255 255;
   --kc-paper: 243 246 241; /* #F3F6F1 */
-  --kc-shadow: 16 32 26;
+  --kc-shadow: 14 40 26;
   --kc-muted: 91 107 98;
   --kc-leaf: 0 115 58; /* #00733A */
+  /* colour-block tokens: the same in both themes (see the .kc-light rules below) */
+  /* Measured from the design reference (flat fills, not guessed). */
+  --kc-lime: 224 250 88; /* #E0FA58 the bright accent: pills, badges, arrow dots */
+  --kc-sticker: 190 248 36; /* #BEF824 the vivid lime of the tilted discount sticker on product photos */
+  --kc-deep: 13 51 29; /* #0D331D deep brand green: big headings on pale surfaces, the help card */
+  --kc-sage: 236 243 225; /* #ECF3E1 pale green card surface (deal card) */
+  --kc-page: 250 248 244; /* #FAF8F4 warm page background: body, header, category bar */
+  /* Fluid size unit for the big desktop pieces (the fs-/uh-/uw-… utilities in tailwind.config.js). 1px on a 1728 x 1000 screen or
+     bigger, shrinking with the window's width and height, never below 0.6px. `fs-[96]` is 96px at the reference size. It was
+     0.0579vw / 0.1vh / 0.72px until the desktop was made about 20% smaller (a 1440 x 900 window: 0.83px before, 0.67px now). */
+  --u: clamp(0.6px, min(0.0465vw, 0.085vh), 1px);
   color-scheme: light;
 }
 .dark {
@@ -454,23 +475,24 @@ body { overscroll-behavior-y: none; }
   --kc-shadow: 0 0 0;
   --kc-muted: 152 171 160;
   --kc-leaf: 60 203 122; /* #3CCB7A: 4.5:1 on the translucent tab bar as well as on surfaces */
+  --kc-page: 10 17 13; /* page sits a step below surfaces */
   color-scheme: dark;
 }
 .dark body {
-  background-color: rgb(10 17 13); /* page sits a step below surfaces */
+  background-color: rgb(var(--kc-page));
 }
 
 /* Colour blocks keep their light-mode inks in both themes: dark text on
    lime/sun/rose/sky, white text on green/cobalt/violet — and anything
    nested inside (cards in the green footer) stays a light island. */
 .kc-light,
-.dark :is(.bg-blk-lime, .bg-blk-sun, .bg-blk-rose, .bg-blk-sky, .bg-blk-tangerine,
-  .bg-blk-green, .bg-blk-cobalt, .bg-blk-violet, .bg-blk-plum,
+.dark :is(.bg-blk-lime, .bg-blk-sticker, .bg-blk-sun, .bg-blk-rose, .bg-blk-sky, .bg-blk-tangerine, .bg-blk-sage,
+  .bg-blk-green, .bg-blk-cobalt, .bg-blk-violet, .bg-blk-plum, .bg-blk-deep,
   .bg-\[\#25D366\], .bg-\[\#E2136E\], .bg-\[\#F6921E\], .bg-\[\#8C3494\]) {
-  --kc-ink: 16 32 26;
+  --kc-ink: 14 40 26;
   --kc-white: 255 255 255;
   --kc-paper: 243 246 241;
-  --kc-shadow: 16 32 26;
+  --kc-shadow: 14 40 26;
   --kc-leaf: 0 115 58;
   color-scheme: light;
 }
@@ -478,10 +500,10 @@ body { overscroll-behavior-y: none; }
 /* Text that inherits its colour (no text-* class) reads correctly on blocks.
    Kept at element-level specificity: beats preflight's "a, button { color: inherit }"
    (it comes later) but loses to any text-* utility. */
-:where(.dark) :is(div, span, p, a, button, li, section, aside, footer, label):where(.bg-blk-lime, .bg-blk-sun, .bg-blk-rose, .bg-blk-sky, .bg-blk-tangerine, .kc-light) {
-  color: #10201a;
+:where(.dark) :is(div, span, p, a, button, li, section, aside, footer, label):where(.bg-blk-lime, .bg-blk-sticker, .bg-blk-sun, .bg-blk-rose, .bg-blk-sky, .bg-blk-tangerine, .bg-blk-sage, .kc-light) {
+  color: #0E281A;
 }
-:where(.dark) :is(div, span, p, a, button, li, section, aside, footer, label):where(.bg-blk-green, .bg-blk-cobalt, .bg-blk-violet, .bg-blk-plum, .kc-light.bg-blk-ink) {
+:where(.dark) :is(div, span, p, a, button, li, section, aside, footer, label):where(.bg-blk-green, .bg-blk-cobalt, .bg-blk-violet, .bg-blk-plum, .bg-blk-deep, .kc-light.bg-blk-ink) {
   color: #fff;
 }
 
@@ -493,8 +515,8 @@ body { overscroll-behavior-y: none; }
 
 /* Browser surfaces carry the brand too: selection, caret, scrollbars, numerals. */
 ::selection {
-  background: #BDEB3B;
-  color: #10201a;
+  background: #E0FA58;
+  color: #0E281A;
 }
 input,
 textarea {
@@ -513,7 +535,7 @@ html {
 }
 ::-webkit-scrollbar-track {
   background: #f3f6f1;
-  border-left: 1px solid rgb(16 32 26 / 0.12);
+  border-left: 1px solid rgb(14 40 26 / 0.12);
 }
 ::-webkit-scrollbar-thumb {
   background: #00873f;
@@ -521,13 +543,13 @@ html {
   border-radius: 999px;
   min-height: 48px;
 }
-::-webkit-scrollbar-thumb:hover { background: #10201a; }
-::-webkit-scrollbar-thumb:active { background: #bdeb3b; border-color: #10201a; }
+::-webkit-scrollbar-thumb:hover { background: #0E281A; }
+::-webkit-scrollbar-thumb:active { background: #E0FA58; border-color: #0E281A; }
 ::-webkit-scrollbar-corner { background: #f3f6f1; }
 .dark ::-webkit-scrollbar-track, .dark ::-webkit-scrollbar-corner { background: rgb(10 17 13); border-left-color: rgb(228 238 231 / 0.12); }
 .dark ::-webkit-scrollbar-thumb { background: #3ccb7a; border-color: rgb(10 17 13); }
 .dark ::-webkit-scrollbar-thumb:hover { background: #e4eee7; }
-.dark ::-webkit-scrollbar-thumb:active { background: #bdeb3b; }
+.dark ::-webkit-scrollbar-thumb:active { background: #E0FA58; }
 @supports not selector(::-webkit-scrollbar) {
   html { scrollbar-color: #00873f #f3f6f1; }
   html.dark { scrollbar-color: #3ccb7a rgb(10 17 13); }

@@ -1,0 +1,34 @@
+name: Uptime
+# Every 10 minutes: is the LIVE shop answering, seen from outside the server? A failure opens an issue assigned to the owner (GitHub e-mails
+# and pushes it); the issue closes itself when the shop is back. Staging is behind Cloudflare Access, so it is not watched here.
+# Scheduled workflows run only from the default branch (main) and can start several minutes late; GitHub also pauses them after 60 days
+# without any activity in the repository. The repository is public, so the minutes are free.
+# Optional: add the repository secrets TG_TOKEN (the bot's token) and TG_CHAT (the owner's chat id) and it also writes to Telegram.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+permissions:
+  contents: read
+  issues: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the live shop
+        id: check
+        run: |
+          set +e
+          bash deploy/uptime-check.sh | tee result.txt
+          echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+      - name: Open, update or close the incident
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT: ${{ secrets.TG_CHAT }}
+        run: bash deploy/uptime-incident.sh "${{ steps.check.outputs.code }}" result.txt

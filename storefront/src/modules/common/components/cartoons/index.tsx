@@ -1,9 +1,9 @@
 // Small cartoon characters drawn in the four brand colours. They loop gently (bob, blink, wave, drive) through the
 // .kc-toon rules in globals.css and stand still when the visitor prefers reduced motion. Decorative: always aria-hidden.
 // Outlines use currentColor so they flip with the theme; faces and fills are fixed.
-const INK = "#10201A"
+const INK = "#0E281A"
 const GREEN = "#00873F"
-const LIME = "#BDEB3B"
+const LIME = "#E0FA58"
 
 type Mood = "happy" | "confused" | "carry"
 const LINE = { stroke: "currentColor", strokeWidth: 6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, fill: "none" }
