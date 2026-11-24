@@ -19,13 +19,12 @@ import ProductSection from "@modules/home/components/product-section"
 import ProductPreview from "@modules/products/components/product-preview"
 import ProductTabs, { type HomeTab } from "@modules/home/components/product-tabs"
 import PromoBanners from "@modules/home/components/promo-banners"
-import WinterShelf from "@modules/home/components/winter-shelf"
 import WhyKeenCares, { QuickAnswers } from "@modules/home/components/why-keencares"
 import { publicPath } from "@lib/util/country-path"
 import { jsonLd } from "@lib/util/json-ld"
 
 // Order: the hero, the category tiles, Top Products (the tabbed block: Trending, New arrivals, Best sellers, On sale), All products (the
-// newest, with category chips), Winter care, the Supplements, Sexual Wellness and Beauty shelves, Why KeenCares, the quick answers (FAQ),
+// newest, with category chips), the Supplements, Sexual Wellness and Beauty shelves, Why KeenCares, the quick answers (FAQ),
 // the blog and the footer. Admin banners can go after any of them.
 const SHELVES = ["supplements", "sexual-wellness", "beauty"]
 /** "All products": how many of the newest products it holds, and the least that is worth a section */
@@ -57,7 +56,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       .catch(() => ({ products: [], count: 0 }))
 
   const [tagIds, categories] = await Promise.all([
-    getTagIds(["best-seller", "trending", "winter"]),
+    getTagIds(["best-seller", "trending"]),
     listCategories({ fields: "id,name,handle,description,rank,parent_category_id,metadata" }),
   ])
 
@@ -66,7 +65,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
     .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
 
   // what the home page may show: in stock, with a photo, and not prescription-only. Intimate products (Sexual Wellness) stay out of the
-  // mixed rows (hero, tabs, Winter) and appear only on their own shelf, which asks for them with `intimate`.
+  // mixed rows (hero, tabs) and appear only on their own shelf, which asks for them with `intimate`.
   const isShowable = (p: HttpTypes.StoreProduct, intimate: boolean) =>
     !!p.thumbnail &&
     p.metadata?.kc_restricted !== true &&
@@ -85,9 +84,8 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       ps.filter(showable).length ? ps : bySales(await getPopularIds(fallbackDays, 24))
     )
 
-  const [bestSellers, winterPool, trending, newest, onSalePool, perCategory, bundles, banners] = await Promise.all([
+  const [bestSellers, trending, newest, onSalePool, perCategory, bundles, banners] = await Promise.all([
     tagged("best-seller", 90),
-    tagIds.winter ? list({ tag_id: [tagIds.winter], limit: 24 }).then((r) => r.products) : Promise.resolve([] as HttpTypes.StoreProduct[]),
     tagged("trending", 14),
     list({ limit: 30, order: "-created_at" }).then((r) => r.products),
     list({ limit: 100, order: "-created_at" }).then((r) => r.products),
@@ -114,8 +112,6 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
   const inHero = new Set([deal?.handle])
   const shelf = (ps: HttpTypes.StoreProduct[]) => ps.filter((p) => showable(p) && !inHero.has(p.handle)).slice(0, TAB_SIZE)
 
-  // the Winter section is only the products tagged `winter` (admin > Products > Tags); no tag, or fewer than a shelf's worth, and it is left out
-  const winter = winterPool.filter(showable).slice(0, 10)
 
   const onSale = onSalePool
     .map((p) => ({ p, price: getProductPrice({ product: p }).cheapestPrice }))
@@ -232,8 +228,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       )}
       <PromoBanners banners={only("brands").slice(0, 6)} layout="grid" cols={3} phone={1} scroll tile="poster" title={t("Top brands and offers", "সেরা ব্র্যান্ড ও অফার")} />
       <PromoBanners banners={only("offers").slice(0, 4)} layout="grid" cols={4} scroll title={t("Limited time offers", "সীমিত সময়ের অফার")} />
-      {winter.length >= MIN_TAB && <WinterShelf products={winter} />}
-      {/* the two shelves under Winter care: Sexual Wellness, then Beauty (every other category is in the tiles above and the nav) */}
+      {/* the two shelves under All products: Sexual Wellness, then Beauty (every other category is in the tiles above and the nav) */}
       {SHELVES.map((handle) => perCategory.find((c) => c.handle === handle))
         .filter((c) => !!c && c.products.length >= MIN_SHELF)
         .map((c) => (
