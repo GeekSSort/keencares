@@ -4,6 +4,7 @@ import { Plus, Trash } from "@medusajs/icons"
 import { Button, Container, Heading, Input, Label, Switch, Text, Textarea, toast } from "@medusajs/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
+import { progress } from "../lib/page-checklist"
 import { sdk } from "../lib/sdk"
 
 type Video = { url: string; title?: string }
@@ -71,6 +72,7 @@ const ProductExtras = ({ data: product }: DetailWidgetProps<AdminProduct>) => {
         <div>
           <Heading level="h2">Product page details</Heading>
           <Text size="small" className="text-ui-fg-subtle">Facts, benefits, questions and videos shown on the shop's product page.</Text>
+          <Text size="xsmall" className="tabular-nums text-ui-fg-muted" data-testid="page-progress">{(() => { const p = progress(values); return `${p.done} of ${p.total} page details filled in${p.missing.length ? `. Missing: ${p.missing.map((i) => i.en).join(", ")}` : ""}` })()}</Text>
         </div>
         <Button size="small" isLoading={save.isPending} onClick={() => save.mutate()}>Save</Button>
       </div>

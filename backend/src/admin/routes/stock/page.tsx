@@ -327,7 +327,7 @@ const StockPage = () => {
 
   return (
     <Container className="divide-y p-0">
-      <AddProduct open={adding !== null || editing !== null} barcode={adding || ""} editId={editing} onClose={() => { setAdding(null); setEditing(null) }} onAdded={refresh} />
+      <AddProduct open={adding !== null || editing !== null} barcode={adding || ""} editId={editing} checklist onClose={() => { setAdding(null); setEditing(null) }} onAdded={refresh} />
       <Hero icon={<ArchiveBox />} title={t("Inventory", "স্টক")} hint={t("Stock, cost and selling price of every product, on one screen.", "সব পণ্যের স্টক, কেনা দাম ও বিক্রি দাম, এক পর্দায়।")}>
         <Button size="small" variant="secondary" onClick={() => setAdding("")}><T en="Add product" bn="পণ্য যোগ করুন" /></Button>
       </Hero>
