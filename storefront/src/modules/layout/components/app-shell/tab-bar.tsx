@@ -34,9 +34,9 @@ export default function TabBar({ bagCount }: { bagCount: number; categories?: un
     <nav
       aria-label={tr("App navigation", "অ্যাপ মেনু")}
       style={{ viewTransitionName: "kc-tabbar" }}
-      className="kc-light fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+12px)] z-[60] small:hidden"
+      className="kc-light fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+12px)] z-[60] short:bottom-[calc(env(safe-area-inset-bottom)+6px)] small:hidden"
     >
-      <ul className="grid h-16 grid-cols-5 gap-1 rounded-[32px] bg-blk-ink p-1.5 shadow-[0_14px_34px_rgb(14_40_26/0.38)] ring-1 ring-white/10">
+      <ul className="grid h-16 grid-cols-5 gap-1 rounded-[32px] bg-blk-ink p-1.5 short:h-[52px] short:rounded-[26px] short:p-1 shadow-[0_14px_34px_rgb(14_40_26/0.38)] ring-1 ring-white/10">
         {tabs.map((t) => {
           const inner = (
             <span className={`relative flex h-full flex-col items-center justify-center gap-0.5 rounded-[26px] text-[12px] leading-none transition-colors duration-300 ${t.active ? "bg-blk-lime font-extrabold text-blk-ink" : "font-semibold text-white/75"}`}>
@@ -48,7 +48,7 @@ export default function TabBar({ bagCount }: { bagCount: number; categories?: un
                   </span>
                 )}
               </span>
-              {t.label}
+              <span className="short:sr-only">{t.label}</span>
             </span>
           )
           return (

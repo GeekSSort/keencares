@@ -114,9 +114,9 @@ export default function Catalog({
         </div>
       )}
       {/* phones: the sticky bar (Figma "Filter & sort bar") */}
-      <div className="sticky top-[var(--kc-head,0px)] z-30 flex items-center gap-2 border-b border-[color:var(--cat-line)] bg-white px-2.5 py-1.5 small:hidden">
+      <div className="sticky landshort:static top-[var(--kc-head,0px)] z-30 flex items-center gap-2 border-b border-[color:var(--cat-line)] bg-white px-2.5 py-1.5 small:hidden">
         <p className="mr-auto text-[14px] font-bold text-[color:var(--cat-ink)]">{t(`${list.length} products`, `${list.length}টি পণ্য`)}</p>
-        <button type="button" onClick={() => setSheet("filter")} className="inline-flex h-9 items-center gap-1.5 rounded-full border-[1.5px] border-[color:var(--cat-ink)] bg-white pl-3 pr-2 text-[14px] font-semibold text-[color:var(--cat-ink)]">
+        <button type="button" onClick={() => setSheet("filter")} className="inline-flex h-11 items-center gap-1.5 rounded-full border-[1.5px] border-[color:var(--cat-ink)] bg-white pl-3 pr-2 text-[14px] font-semibold text-[color:var(--cat-ink)]">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
             <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
             <circle cx="16" cy="6" r="2" />
@@ -126,7 +126,7 @@ export default function Catalog({
           {t("Filter", "ফিল্টার")}
           {n > 0 ? <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[color:var(--cat-accent)] px-1 text-[12px] font-bold">{n}</span> : <span className="w-1" />}
         </button>
-        <button type="button" onClick={() => setSheet("sort")} className="inline-flex h-9 items-center gap-1.5 rounded-full border-[1.5px] border-[color:var(--cat-ink)] bg-white px-3 text-[14px] font-semibold text-[color:var(--cat-ink)]">
+        <button type="button" onClick={() => setSheet("sort")} className="inline-flex h-11 items-center gap-1.5 rounded-full border-[1.5px] border-[color:var(--cat-ink)] bg-white px-3 text-[14px] font-semibold text-[color:var(--cat-ink)]">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4" />
           </svg>

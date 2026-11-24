@@ -8,7 +8,7 @@ import Image from "next/image"
 
 /** the navy button under each product (Figma "Add to Cart": #0E3A66 on computers, #0B2545 on phones) */
 const BTN =
-  "flex w-full items-center justify-center gap-1.5 rounded-md bg-[color:var(--cat-ink)] text-[12px] font-semibold text-white transition-colors hover:bg-[color:var(--cat-link)] disabled:opacity-70 h-8 small:h-10 small:gap-2 small:rounded-xl small:bg-[color:var(--cat-ink2)] small:text-[16px]"
+  "flex w-full items-center justify-center gap-1.5 rounded-md bg-[color:var(--cat-ink)] text-[12px] font-semibold text-white transition-colors hover:bg-[color:var(--cat-link)] disabled:opacity-70 h-11 small:h-10 small:gap-2 small:rounded-xl small:bg-[color:var(--cat-ink2)] small:text-[16px]"
 
 function Buy({ item, className = BTN }: { item: CatalogItem; className?: string }) {
   const t = useT()

@@ -245,6 +245,13 @@ module.exports = {
   },
   plugins: [
     require("tailwindcss-radix")(),
+    // short windows: `short:` is any window under 600px tall (a phone on its side, a small phone) and slims the bars; `landshort:` is a phone on
+    // its side (landscape, under 520px tall) and also lets the cart's checkout bar scroll with the page. They are plugin variants, not entries in
+    // `screens`: a raw entry there switches off every `max-small:` style on the site.
+    plugin(({ addVariant }) => {
+      addVariant("short", "@media (max-height: 600px)")
+      addVariant("landshort", "@media (orientation: landscape) and (max-height: 520px)")
+    }),
     // Fluid sizes for the big desktop pieces (headings, cards, header, tabs). The numbers are the design reference's pixels at a
     // 1728 x 1000 screen: `fs-[96]` is a 96px font there and shrinks in proportion on smaller windows (see --u in globals.css).
     // fs = font-size, uh/umh/uw = height / min-height / width, upx/upy = padding, ugap = gap, urd = border-radius.

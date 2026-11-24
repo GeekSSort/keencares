@@ -30,7 +30,7 @@ export function Switch({ on, label, onChange }: { on: boolean; label: string; on
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
-      className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 ${on ? "bg-blk-green" : "bg-blk-ink/15"}`}
+      className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-200 before:absolute before:-inset-2 before:content-[''] ${on ? "bg-blk-green" : "bg-blk-ink/15"}`}
     >
       <span
         className={`absolute left-[2px] top-[2px] h-[27px] w-[27px] rounded-full bg-[#fff] shadow-[0_2px_6px_rgba(0,0,0,0.2)] transition-transform duration-200 [transition-timing-function:cubic-bezier(0.32,0.72,0,1)] ${on ? "translate-x-[20px]" : ""}`}
@@ -96,7 +96,7 @@ export function ThemeRows() {
               lang={toBn ? "bn" : "en"}
               aria-label={toBn ? "বাংলায় দেখুন" : "Switch to English"}
               data-testid="lang-row-button"
-              className={`flex h-9 shrink-0 items-center rounded-full border-2 border-blk-ink bg-white px-4 text-[14px] font-bold text-blk-ink transition-colors active:bg-blk-paper ${pending ? "opacity-60" : ""}`}
+              className={`flex h-11 shrink-0 items-center rounded-full border-2 border-blk-ink bg-white px-4 text-[14px] font-bold text-blk-ink transition-colors active:bg-blk-paper ${pending ? "opacity-60" : ""}`}
             >
               {toBn ? "বাংলা" : "English"}
             </button>
