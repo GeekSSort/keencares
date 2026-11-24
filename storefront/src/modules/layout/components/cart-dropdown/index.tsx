@@ -13,13 +13,13 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import ArrowCircle from "@modules/common/components/arrow-circle"
 import NativeDialog from "@modules/common/components/native-dialog"
 import { useParams, usePathname, useRouter } from "next/navigation"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { publicPath } from "@lib/util/country-path"
 
 /** The drawer is desktop-only: on phones the Bag tab goes to /cart instead. */
 const isPhone = () => typeof window !== "undefined" && !window.matchMedia("(min-width: 1024px)").matches
 
-/** Header bag button + slide-in cart drawer (a native modal `<dialog>`, see `NativeDialog`). Opens by itself when something is added. */
+/** Header bag button + slide-in cart drawer (a native modal `<dialog>`, see `NativeDialog`). Opens only when the Bag button is pressed, never by itself when something is added. */
 const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
   const t = useT()
   const [open, setOpen] = useState(false)
@@ -28,7 +28,6 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
   const router = useRouter()
   const { countryCode } = useParams() as { countryCode: string }
   const total = itemCount(cart)
-  const prev = useRef(total)
   const onCheckout = pathname.includes("/checkout") || pathname.endsWith("/cart")
 
   useEffect(() => {
@@ -41,11 +40,8 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
       window.removeEventListener("kc:open-bag", onOpen)
     }
   }, [])
-  // pop the drawer open when the count goes up (not on cart/checkout pages)
-  useEffect(() => {
-    if (total > prev.current && !onCheckout) setTimeout(() => !isPhone() && setOpen(true), 650)
-    prev.current = total
-  }, [total, onCheckout])
+  // The drawer does NOT open by itself when something is added: the button pops, the count changes and the photo flies into it, and
+  // the shopper opens the drawer with the Bag button. (It used to slide in after every Add, over and over when buying several things.)
   useEffect(() => setOpen(false), [pathname])
   const subtotal = shelfSubtotal(cart)
   const currency = cart?.currency_code || "bdt"
