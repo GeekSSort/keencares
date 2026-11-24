@@ -7,7 +7,7 @@ import { Icon } from "@modules/common/icons/kc-icons"
 type Mode = "buy" | "choose" | "notify" | "restricted"
 
 const base =
-  "flex h-[50px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[16px] font-bold transition-[transform,opacity,background-color] duration-150 active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100"
+  "flex h-[50px] short:h-11 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[16px] font-bold transition-[transform,opacity,background-color] duration-150 active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100"
 const primary = `${base} bg-blk-green text-white`
 const secondary = `${base} bg-blk-paper text-blk-leaf`
 
@@ -47,7 +47,7 @@ export default function MobileBuyBar({
   const tel = phone || SITE.phone
   return (
     <div
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-blk-ink/10 bg-white/85 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-2.5 backdrop-blur-xl backdrop-saturate-150 motion-safe:animate-[kc-sheet-up_.45s_cubic-bezier(0.16,1,0.3,1)_both] small:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-blk-ink/10 bg-white/85 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-2.5 short:pb-[max(env(safe-area-inset-bottom),6px)] short:pt-1.5 backdrop-blur-xl backdrop-saturate-150 motion-safe:animate-[kc-sheet-up_.45s_cubic-bezier(0.16,1,0.3,1)_both] small:hidden"
       data-testid="mobile-buy-bar"
     >
       <div className="flex items-center gap-3">

@@ -15,7 +15,7 @@ const ImageGallery = ({ images, tint = "#E3F4E8" }: ImageGalleryProps) => {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="relative aspect-square w-full overflow-hidden rounded-[32px] border-2 border-blk-ink" style={{ background: tint }}>
+      <div className="relative aspect-square w-full max-small:max-h-[min(100vw,60dvh)] overflow-hidden rounded-[32px] border-2 border-blk-ink" style={{ background: tint }}>
         {current?.url && (
           <Image
             src={current.url}

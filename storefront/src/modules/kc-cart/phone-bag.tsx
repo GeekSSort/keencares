@@ -65,7 +65,7 @@ export function PhoneCheckoutBar({ cart }: { cart: HttpTypes.StoreCart }) {
   const t = useT()
   const total = convertToLocale({ amount: Number(cart.total), currency_code: cart.currency_code })
   return (
-    <div className="fixed inset-x-0 bottom-[calc(var(--kc-tab)+env(safe-area-inset-bottom))] z-50 border-t border-blk-ink/10 bg-white/85 px-4 pb-3 pt-3 backdrop-blur-xl backdrop-saturate-150 small:hidden">
+    <div className="fixed landshort:static inset-x-0 bottom-[calc(var(--kc-tab)+env(safe-area-inset-bottom))] z-50 border-t border-blk-ink/10 bg-white/85 px-4 pb-3 pt-3 backdrop-blur-xl backdrop-saturate-150 small:hidden">
       <div className="flex items-center gap-4">
         <div className="shrink-0">
           <p className="text-[14px] leading-tight text-blk-ink/70">{t("Total", "মোট")}</p>

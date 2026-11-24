@@ -386,6 +386,8 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 }
 /* the space the phone tab bar takes above the bottom edge (a 64px dock and a 12px gap): page content, the search screen and the sticky bars clear it */
 :root { --kc-tab: 76px; }
+/* a short window (a phone on its side, a small phone): the dock is 52px tall and 6px up, icons only */
+@media (max-height: 600px) { :root { --kc-tab: 64px; } }
 html { -webkit-tap-highlight-color: transparent; }
 a, button, [role="button"], label, summary, select { touch-action: manipulation; }
 @media (hover: none) {

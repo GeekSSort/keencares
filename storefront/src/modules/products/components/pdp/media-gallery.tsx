@@ -64,7 +64,7 @@ export default function MediaGallery({
       <div className="group/stage relative">
         <div
           ref={track}
-          className="flex aspect-square w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] small:rounded-[32px] small:border-2 small:border-blk-ink [&::-webkit-scrollbar]:hidden"
+          className="flex aspect-square w-full max-small:max-h-[min(100vw,60dvh)] snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] small:rounded-[32px] small:border-2 small:border-blk-ink [&::-webkit-scrollbar]:hidden"
           style={{ background: tint }}
           role="region"
           tabIndex={0}
