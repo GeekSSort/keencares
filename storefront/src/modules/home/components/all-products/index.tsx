@@ -3,14 +3,14 @@
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { pillClass } from "@modules/common/components/pill"
 import SectionHeading from "@modules/common/components/section-heading"
-import { useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 
 export type AllProductsItem = {
   key: string
   /** handles of the categories the product is in, for the chips */
   cats: string[]
-  /** the product card, drawn on the server */
-  node: ReactNode
+  /** the product card, drawn on the server; null for the ones past the first screen, which `loadCards` draws when they are wanted */
+  node: ReactNode | null
 }
 
 /** products shown at first, and added by each press of "Show more" */
@@ -18,8 +18,10 @@ const STEP = 10
 
 /**
  * "All products": the newest products the home page already loaded, with category chips that filter them at once and a "Show more"
- * button (no page numbers). The cards are drawn on the server and handed in, so this only decides which of them are shown. When
- * everything is showing, a button goes on to the full shop (or the chosen category).
+ * button (no page numbers). The first cards are drawn on the server with the page; the rest are drawn by `loadCards` (a server action),
+ * which starts as soon as the shopper hovers, touches or tabs into the section, so by "Show more" or a chip they are usually here already
+ * and the page's HTML does not carry cards nobody has asked for. When everything is showing, a button goes on to the full shop (or the
+ * chosen category).
  */
 export default function AllProducts({
   title,
@@ -29,6 +31,7 @@ export default function AllProducts({
   groupLabel,
   chips,
   items,
+  loadCards,
 }: {
   title: string
   allLabel: string
@@ -37,11 +40,35 @@ export default function AllProducts({
   groupLabel: string
   chips: { handle: string; name: string }[]
   items: AllProductsItem[]
+  /** draws the cards of these products (at most 12 at a time) */
+  loadCards: (ids: string[]) => Promise<{ id: string; node: ReactNode }[]>
 }) {
   const [cat, setCat] = useState<string | null>(null)
   const [shown, setShown] = useState(STEP)
+  const [late, setLate] = useState<Record<string, ReactNode>>({})
+  const asked = useRef(new Set<string>())
   const list = useMemo(() => (cat ? items.filter((i) => i.cats.includes(cat)) : items), [items, cat])
   const more = list.length > shown
+  const nodeOf = (i: AllProductsItem) => i.node ?? late[i.key] ?? null
+
+  // draw the cards that were left out of the page, 12 at a time; a failed request is forgotten so the next hover or tap tries again
+  const fetchMissing = (keys: string[]) => {
+    const wanted = keys.filter((k) => !asked.current.has(k)).slice(0, 12)
+    if (!wanted.length) return
+    wanted.forEach((k) => asked.current.add(k))
+    loadCards(wanted)
+      .then((cards) => setLate((prev) => ({ ...prev, ...Object.fromEntries(cards.map((c) => [c.id, c.node])) })))
+      .catch(() => wanted.forEach((k) => asked.current.delete(k)))
+  }
+  const missingKeys = () => items.filter((i) => !i.node && !late[i.key]).map((i) => i.key)
+  const warm = () => fetchMissing(missingKeys())
+
+  // what is on screen right now but not drawn yet (after a chip or "Show more" that came before the warm-up finished)
+  const visibleMissing = list.slice(0, shown).filter((i) => !nodeOf(i)).map((i) => i.key)
+  useEffect(() => {
+    if (visibleMissing.length) fetchMissing(visibleMissing)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visibleMissing.join(",")])
 
   const choose = (handle: string | null) => {
     setCat(handle)
@@ -49,7 +76,7 @@ export default function AllProducts({
   }
 
   return (
-    <section className="scroll-mt-40" aria-label={title}>
+    <section className="scroll-mt-40" aria-label={title} onPointerEnter={warm} onFocusCapture={warm} onTouchStart={warm}>
       <div className="content-wide py-8 small:py-12">
         <SectionHeading>{title}</SectionHeading>
 
@@ -73,7 +100,7 @@ export default function AllProducts({
         <ul className="mt-6 grid grid-cols-2 gap-3 xsmall:grid-cols-3 small:grid-cols-4 small:gap-4 medium:grid-cols-5" aria-live="polite">
           {list.slice(0, shown).map((i) => (
             <li key={i.key} className="flex">
-              {i.node}
+              {nodeOf(i) ?? <span aria-hidden className="aspect-[4/5] w-full motion-safe:animate-pulse rounded-[22px] bg-blk-sage" />}
             </li>
           ))}
         </ul>
