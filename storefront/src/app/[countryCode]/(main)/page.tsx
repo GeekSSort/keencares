@@ -6,6 +6,7 @@ import { getBaseURL } from "@lib/util/env"
 import { SITE } from "@lib/site"
 import { listCategories } from "@lib/data/categories"
 import { getBanners, getPopularIds } from "@lib/data/kc"
+import { getPills } from "@lib/data/promo-pills"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { getTagIds } from "@lib/data/tags"
@@ -56,9 +57,10 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       .then(({ response }) => response)
       .catch(() => ({ products: [], count: 0 }))
 
-  const [tagIds, categories] = await Promise.all([
+  const [tagIds, categories, pills] = await Promise.all([
     getTagIds(["best-seller", "trending"]),
     listCategories({ fields: "id,name,handle,description,rank,parent_category_id,metadata" }),
+    getPills(t("Winter", "শীত")),
   ])
 
   const topCategories = categories
@@ -202,6 +204,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
         categories={perCategory}
         bundles={bundles}
         slides={banners.filter((b) => b.placement === "slide")}
+        pills={pills}
       />
       {slot("after_hero")}
       <PromoBanners banners={only("strip")} layout="strip" />
