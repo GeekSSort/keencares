@@ -16,6 +16,8 @@ export type MegaCategory = {
   count: number
   products: { handle: string; title: string; thumbnail: string | null; price?: string }[]
   brands: { title: string; handle: string }[]
+  /** subcategories (child categories); the dropdown lists these instead of brands when there are any */
+  subs: { name: string; handle: string }[]
 }
 
 export type NavPill = { label: string; href: string }
@@ -236,23 +238,42 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
             </ul>
 
             <div className="col-span-3">
-              {current.brands.length > 0 && (
+              {current.subs.length > 0 ? (
                 <>
-                  <p className="text-[14px] font-semibold opacity-80">{tr("Brands", "ব্র্যান্ড")}</p>
+                  <p className="text-[14px] font-semibold opacity-80">{tr("Subcategories", "সাব-ক্যাটাগরি")}</p>
                   <ul className="mt-3 flex flex-wrap gap-2">
-                    {current.brands.map((b) => (
-                      <li key={b.handle}>
+                    {current.subs.map((s) => (
+                      <li key={s.handle}>
                         <LocalizedClientLink
-                          href={`/collections/${b.handle}`}
+                          href={`/categories/${s.handle}`}
                           className="inline-flex h-9 items-center rounded-full border-2 px-3.5 text-[14px] font-bold transition-colors hover:bg-white hover:text-blk-ink"
                           style={{ borderColor: theme.fg }}
                         >
-                          {b.title}
+                          {s.name}
                         </LocalizedClientLink>
                       </li>
                     ))}
                   </ul>
                 </>
+              ) : (
+                current.brands.length > 0 && (
+                  <>
+                    <p className="text-[14px] font-semibold opacity-80">{tr("Brands", "ব্র্যান্ড")}</p>
+                    <ul className="mt-3 flex flex-wrap gap-2">
+                      {current.brands.map((b) => (
+                        <li key={b.handle}>
+                          <LocalizedClientLink
+                            href={`/collections/${b.handle}`}
+                            className="inline-flex h-9 items-center rounded-full border-2 px-3.5 text-[14px] font-bold transition-colors hover:bg-white hover:text-blk-ink"
+                            style={{ borderColor: theme.fg }}
+                          >
+                            {b.title}
+                          </LocalizedClientLink>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )
               )}
             </div>
           </div>

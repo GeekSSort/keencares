@@ -57,6 +57,12 @@ async function getMenu(): Promise<MegaCategory[]> {
           price: getProductPrice({ product: p }).cheapestPrice?.calculated_price,
         })),
         brands: Array.from(brands.entries()).slice(0, 8).map(([handle, title]) => ({ handle, title })),
+        // the subcategories made in the admin (Products > Categories), in their order; the menu shows these instead of brands when there are any
+        subs: (c.category_children ?? [])
+          .filter((x) => x.handle)
+          .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
+          .slice(0, 12)
+          .map((x) => ({ name: x.name, handle: x.handle })),
       }
     })
   )
