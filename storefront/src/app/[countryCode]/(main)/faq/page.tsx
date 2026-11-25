@@ -1,3 +1,4 @@
+import { getFreeDeliveryOver } from "@lib/data/kc"
 import { getLang, getT } from "@lib/i18n/server"
 import { SITE } from "@lib/site"
 import { Icon } from "@modules/common/icons/kc-icons"
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 export default async function FaqPage(props: { params: Promise<{ countryCode: string }> }) {
   const { countryCode } = await props.params
   const t = await getT()
-  const GROUPS = faqGroups(await getLang())
+  const GROUPS = faqGroups(await getLang(), await getFreeDeliveryOver())
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",

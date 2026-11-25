@@ -1,3 +1,4 @@
+import { getFreeDeliveryOver } from "@lib/data/kc"
 import { getLang, getT } from "@lib/i18n/server"
 import { daysLabel, hoursLabel, SITE } from "@lib/site"
 import { cardTone } from "@lib/util/category-theme"
@@ -48,7 +49,7 @@ export default async function WhyKeenCares() {
 export async function QuickAnswers() {
   const t = await getT()
   const lang = await getLang()
-  const QUESTIONS = faqGroups(lang).flatMap((g) => g.items).filter((i) => i.home)
+  const QUESTIONS = faqGroups(lang, await getFreeDeliveryOver()).flatMap((g) => g.items).filter((i) => i.home)
   return (
     <section className="kc-screen py-4 small:py-6">
       <div className="content-wide">

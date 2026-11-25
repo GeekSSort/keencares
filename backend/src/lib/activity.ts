@@ -52,7 +52,7 @@ export const HISTORY_GROUPS: Record<string, string[]> = {
   stock: ["stock.", "cost.", "price.", "expiry.", "product.", "autosale."],
   buying: ["purchase.", "supplier.", "expense."],
   customers: ["crm.", "loyalty."],
-  settings: ["rules.", "staff.", "tax.", "medusa."],
+  settings: ["rules.", "staff.", "tax.", "medusa.", "display.", "delivery."],
 }
 
 /** The history, newest first, for the admin History page. `from` / `to` are Dhaka days, "YYYY-MM-DD". */
