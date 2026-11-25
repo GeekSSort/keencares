@@ -109,8 +109,9 @@ export default function LineItem({
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <LocalizedClientLink href={`/products/${item.product_handle}`} className={`line-clamp-2 max-small:-my-3 max-small:py-3 text-[16px] leading-snug text-blk-ink hover:underline ${card ? "font-bold" : `font-semibold ${compact ? "small:text-[14px]" : "small:text-[16px]"}`}`} data-testid="product-title">
-              {item.product_title || item.title}
+            <LocalizedClientLink href={`/products/${item.product_handle}`} className={`block max-small:-my-3 max-small:py-3 text-[16px] leading-snug text-blk-ink hover:underline ${card ? "font-bold" : `font-semibold ${compact ? "small:text-[14px]" : "small:text-[16px]"}`}`} data-testid="product-title">
+              {/* the clamp is on an inner span: with the phone's 44px tap padding on the link itself, overflow:hidden stopped at the padding edge and a third line showed behind the price */}
+              <span className="line-clamp-2">{item.product_title || item.title}</span>
             </LocalizedClientLink>
             {variantLabel(item) && <p className="text-[14px] text-blk-ink/70">{variantLabel(item)}</p>}
           </div>
