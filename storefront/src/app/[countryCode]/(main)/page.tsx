@@ -6,6 +6,7 @@ import { getBaseURL } from "@lib/util/env"
 import { SITE } from "@lib/site"
 import { listCategories } from "@lib/data/categories"
 import { getBanners, getPopularIds } from "@lib/data/kc"
+import { getPills } from "@lib/data/promo-pills"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { getTagIds } from "@lib/data/tags"
@@ -18,6 +19,7 @@ import Hero, { pickHero } from "@modules/home/components/hero"
 import ProductSection from "@modules/home/components/product-section"
 import ProductPreview from "@modules/products/components/product-preview"
 import ProductTabs, { type HomeTab } from "@modules/home/components/product-tabs"
+import { TAB_ITEM, TAB_LIST } from "@modules/home/components/product-tabs/styles"
 import PromoBanners from "@modules/home/components/promo-banners"
 import WhyKeenCares, { QuickAnswers } from "@modules/home/components/why-keencares"
 import { publicPath } from "@lib/util/country-path"
@@ -27,8 +29,8 @@ import { jsonLd } from "@lib/util/json-ld"
 // newest, with category chips), the Supplements, Sexual Wellness and Beauty shelves, Why KeenCares, the quick answers (FAQ),
 // the blog and the footer. Admin banners can go after any of them.
 const SHELVES = ["supplements", "sexual-wellness", "beauty"]
-/** "All products": how many of the newest products it holds, and the least that is worth a section */
-const ALL_SIZE = 30
+/** "All products": how many of the newest products (the ones Top Products does not already show) it holds, and the least that is worth a section */
+const ALL_SIZE = 20
 const MIN_ALL = 6
 /** a category shelf needs at least this many products to be shown */
 const MIN_SHELF = 3
@@ -55,9 +57,10 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       .then(({ response }) => response)
       .catch(() => ({ products: [], count: 0 }))
 
-  const [tagIds, categories] = await Promise.all([
+  const [tagIds, categories, pills] = await Promise.all([
     getTagIds(["best-seller", "trending"]),
     listCategories({ fields: "id,name,handle,description,rank,parent_category_id,metadata" }),
+    getPills(t("Winter", "শীত")),
   ])
 
   const topCategories = categories
@@ -127,7 +130,10 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
   ].filter((x) => x.products.length >= MIN_TAB)
 
   // "All products": the newest showable products with the categories they are in (for the chips); the chips are the categories that have one
-  const allPool = newest.filter(showable).slice(0, ALL_SIZE)
+  // it leaves out what Top Products already shows (the same cards twice made the page long); only when that would leave it thin does it repeat them
+  const inTabs = new Set(shelves.flatMap((x) => x.products.map((p) => p.id)))
+  const unseen = newest.filter((p) => showable(p) && !inTabs.has(p.id))
+  const allPool = (unseen.length >= MIN_ALL ? unseen : newest.filter(showable)).slice(0, ALL_SIZE)
   const allItems = allPool.map((p) => ({
     key: p.id,
     cats: (p.categories ?? []).map((c) => c.handle).filter((h): h is string => !!h),
@@ -166,6 +172,24 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
     },
   ]
 
+  // The cards of a Top Products tab that is not on screen yet, drawn when the shopper opens it. A server action may use plain values from
+  // here only (the region id), never helper functions.
+  const regionId = region.id
+  async function tabCards(ids: string[]) {
+    "use server"
+    const wanted = ids.slice(0, 12)
+    const { response } = await listProducts({ regionId, queryParams: { id: wanted, limit: wanted.length } })
+    const byId = new Map(response.products.map((p) => [p.id, p]))
+    return wanted
+      .map((id) => byId.get(id))
+      .filter((p): p is HttpTypes.StoreProduct => !!p)
+      .map((p) => (
+        <li key={p.id} className={TAB_ITEM}>
+          <ProductPreview product={p} hoverAdd />
+        </li>
+      ))
+  }
+
   // Promotional banners (Admin > Banners) can go after any section. There is deliberately no slot above the hero.
   const slot = (name: string) => <PromoBanners banners={banners.filter((b) => b.placement === name)} />
   // the other layouts: a thin strip, and headed grids of tiles (placements `app` and `pill` are for the phone app and the menu, never the page body)
@@ -180,6 +204,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
         categories={perCategory}
         bundles={bundles}
         slides={banners.filter((b) => b.placement === "slide")}
+        pills={pills}
       />
       {slot("after_hero")}
       <PromoBanners banners={only("strip")} layout="strip" />
@@ -199,19 +224,21 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
           id="best-sellers"
           title={t("Top Products", "সেরা পণ্য")}
           subtitle={t("Trending, new and best-selling originals in one place", "জনপ্রিয়, নতুন ও বেস্ট সেলার আসল পণ্য এক জায়গায়")}
-          tabs={shelves.map(({ products: _products, ...tab }) => tab)}
-        >
-          {shelves.map((x, si) => (
-            // phones scroll all of the tab's products; wide screens show one row (4 columns, 5 from 1280px)
-            <ul key={x.key} className="-mx-4 flex scroll-px-4 snap-x gap-3 overflow-x-auto px-4 no-scrollbar xsmall:-mx-6 xsmall:scroll-px-6 xsmall:px-6 small:mx-0 small:grid small:grid-cols-4 small:gap-4 small:overflow-visible small:px-0 small:[&>li:nth-child(n+5)]:hidden medium:grid-cols-5 medium:[&>li:nth-child(5)]:flex">
-              {x.products.map((p, pi) => (
-                <li key={p.id} className="flex w-[44%] shrink-0 snap-start xsmall:w-[38%] small:w-auto">
-                  <ProductPreview product={p} eager={si === 0 && pi < 5} hoverAdd />
-                </li>
-              ))}
-            </ul>
-          ))}
-        </ProductTabs>
+          tabs={shelves.map(({ products, ...tab }) => ({ ...tab, ids: products.map((p) => p.id) }))}
+          // only the first tab is drawn with the page; the others are drawn when opened (see ProductTabs)
+          panels={{
+            [shelves[0].key]: (
+              <ul className={TAB_LIST}>
+                {shelves[0].products.map((p, pi) => (
+                  <li key={p.id} className={TAB_ITEM}>
+                    <ProductPreview product={p} eager={pi < 5} hoverAdd />
+                  </li>
+                ))}
+              </ul>
+            ),
+          }}
+          loadTab={tabCards}
+        />
       )}
       {slot("after_best_sellers")}
       {slot("after_trending")}

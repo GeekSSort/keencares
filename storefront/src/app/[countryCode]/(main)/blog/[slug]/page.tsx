@@ -79,14 +79,15 @@ export default async function BlogPostPage(props: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toLd(jsonLd) }} />
 
       <header className="content-container pt-1 text-center small:pt-12">
-        <Breadcrumbs countryCode={countryCode} items={[{ label: tr("Blog", "ব্লগ"), href: "/blog" }, { label: post.title, href: `/blog/${post.slug}` }]} className="mb-4 [&_ol]:justify-center" />
+        <Breadcrumbs countryCode={countryCode} items={[{ label: tr("Blog", "ব্লগ"), href: "/blog" }, { label: post.title, href: `/blog/${post.slug}` }]} className="mb-4 max-small:hidden [&_ol]:justify-center" />
+        {/* tags: phones get one scrolling row of 44px chips, computers a centred wrapping group */}
         {!!post.tags?.length && (
-          <div className="mt-2 flex flex-wrap justify-center gap-2">
+          <div className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 small:mx-0 small:flex-wrap small:justify-center small:overflow-visible small:px-0">
             {post.tags.slice(0, 3).map((t) => (
               <LocalizedClientLink
                 key={t}
                 href={`/blog?tag=${encodeURIComponent(t)}`}
-                className="kc-light rounded-full border-2 border-blk-ink px-3 py-0.5 text-[14px] font-bold text-blk-ink transition-transform hover:-translate-y-0.5"
+                className="kc-light inline-flex shrink-0 items-center whitespace-nowrap rounded-full border-2 border-blk-ink px-3 py-0.5 text-[14px] font-bold text-blk-ink transition-transform max-small:h-11 hover:-translate-y-0.5"
                 style={{ background: tagColour(t) }}
               >
                 {t}
@@ -170,7 +171,7 @@ export default async function BlogPostPage(props: Props) {
         <section className="bg-blk-paper py-7 dark:bg-transparent small:border-t-2 small:border-blk-ink small:py-20 small:dark:bg-blk-paper">
           <div className="content-container">
             <h2 className="mb-3 px-4 text-[16px] font-semibold text-blk-ink/70 small:hidden">{tr("Keep reading", "আরও পড়ুন")}</h2>
-            <ul className="overflow-hidden rounded-2xl bg-white small:hidden [&>*+*]:border-t [&>*+*]:border-blk-ink/10">
+            <ul className="overflow-hidden rounded-2xl bg-white small:hidden [&>*+*]:border-t [&>*+*]:border-blk-ink/10 max-xsmall:[&>li:nth-child(3)]:hidden">
               {fallback.map((p) => (
                 <li key={p.id}><PostRow post={p} /></li>
               ))}

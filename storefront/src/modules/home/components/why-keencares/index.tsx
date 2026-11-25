@@ -23,7 +23,7 @@ export default async function WhyKeenCares() {
     { icon: "phone", title: t("Real people", "সরাসরি কথা বলুন"), text: t(`Call ${SITE.phoneDisplay}. ${hoursLabel()}.`, `কল করুন ${SITE.phoneDisplay}। ${hoursLabel("bn")}।`) },
   ]
   return (
-    <section className="kc-screen py-7 small:py-6">
+    <section className="kc-screen py-4 small:py-6">
       <div className="content-wide">
         <div className="small:hidden"><SectionHead title={t("Why KeenCares", "কেন KeenCares")} /></div>
         <SectionHeading className="hidden small:block">{t("Why KeenCares", "কেন KeenCares")}</SectionHeading>
@@ -32,11 +32,11 @@ export default async function WhyKeenCares() {
           {POINTS.map((p, i) => (
             <li
               key={p.title}
-              className="kc-light w-[62%] shrink-0 snap-start rounded-[22px] p-4 text-blk-ink motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-1 small:w-auto small:urd-[28] small:upx-[32] small:upy-[28]"
+              className="kc-light w-[66%] shrink-0 snap-start rounded-[22px] p-3.5 text-blk-ink motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-1 small:w-auto small:urd-[28] small:upx-[32] small:upy-[28]"
               style={{ background: cardTone(i) }}
             >
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-blk-deep small:uh-[56] small:uw-[56]" aria-hidden><Icon name={p.icon} size={22} /></span>
-              <p className="mt-3 text-[18px] font-black leading-tight small:mt-5 small:fs-[28]">{p.title}</p>
+              <p className="mt-2 text-[18px] font-black leading-tight small:mt-5 small:fs-[28]">{p.title}</p>
               <p className="mt-1 text-[14px] font-medium leading-snug text-blk-ink/80 small:mt-2 small:text-[16px]">{p.text}</p>
             </li>
           ))}
@@ -52,7 +52,7 @@ export async function QuickAnswers() {
   const lang = await getLang()
   const QUESTIONS = faqGroups(lang).flatMap((g) => g.items).filter((i) => i.home)
   return (
-    <section className="kc-screen py-7 small:py-6">
+    <section className="kc-screen py-4 small:py-6">
       <div className="content-wide">
         <div className="grid gap-4 small:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] small:gap-12">
           <div>
@@ -65,10 +65,11 @@ export async function QuickAnswers() {
               <Mascot className="h-[clamp(120px,22vh,190px)] w-auto shrink-0" />
             </div>
           </div>
-          <div className="grid gap-3">
+          {/* phones: the first four questions; "See all" in the heading row opens the rest */}
+          <div className="grid gap-3 max-small:gap-2 max-small:[&>details:nth-child(n+5)]:hidden">
             {QUESTIONS.map((i) => (
               <details key={i.q} className="kc-light group rounded-[22px] bg-white text-blk-ink transition-colors open:bg-blk-sage small:urd-[28]">
-                <summary className="flex min-h-[56px] cursor-pointer list-none items-center gap-3 px-5 py-3 text-[16px] font-bold small:min-h-[64px] small:px-6 small:text-[18px] [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-3 px-4 py-2 text-[16px] font-bold small:min-h-[64px] small:py-3 small:px-6 small:text-[18px] [&::-webkit-details-marker]:hidden">
                   <span className="flex-1">{i.q}</span>
                   <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blk-paper text-[22px] leading-none transition-transform duration-300 group-open:rotate-45 group-open:bg-blk-lime">+</span>
                 </summary>
