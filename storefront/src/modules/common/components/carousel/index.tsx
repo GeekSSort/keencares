@@ -11,10 +11,13 @@ export default function Carousel({
   header,
   autoplay = false,
   controls = false,
+  compact = false,
 }: {
   children: React.ReactNode
   tone?: "light" | "dark"
   label: string
+  /** a closer row on phones (12px between cards, free scrolling instead of snapping to every card); computers are the same either way */
+  compact?: boolean
   header?: React.ReactNode
   /** advance one card every few seconds; pauses on hover / focus / touch and while off-screen */
   autoplay?: boolean
@@ -155,7 +158,7 @@ export default function Carousel({
         onPointerLeave={endDrag}
         onClickCapture={onClickCapture}
         onDragStart={(e) => e.preventDefault()}
-        className="-mx-4 px-4 xsmall:-mx-6 xsmall:px-6 flex gap-4 small:gap-6 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-px-4 xsmall:scroll-px-6 cursor-grab select-none"
+        className={`-mx-4 px-4 xsmall:-mx-6 xsmall:px-6 flex ${compact ? "gap-3 snap-x small:snap-mandatory" : "gap-4 snap-x snap-mandatory"} small:gap-6 overflow-x-auto no-scrollbar scroll-px-4 xsmall:scroll-px-6 cursor-grab select-none`}
       >
         {children}
       </ul>
