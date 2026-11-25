@@ -45,6 +45,8 @@ module.exports = {
           deep: "rgb(var(--kc-deep) / <alpha-value>)",
           // pale green surface for soft cards. Same in light and dark (a light island).
           sage: "rgb(var(--kc-sage) / <alpha-value>)",
+          // the one background every product photo sits on (the Baby & Mom blue), so all products look the same wherever they appear
+          photo: "rgb(var(--kc-photo) / <alpha-value>)",
           violet: "#7C4DFF",
           plum: "#5B1A4F",
           sun: "#FFC93C",

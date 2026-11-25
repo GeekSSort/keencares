@@ -15,7 +15,7 @@ type Item = { type: "image"; url: string; id: string } | { type: "video"; video:
 export default function MediaGallery({
   images,
   videos = [],
-  tint = "#E3F4E8",
+  tint = "rgb(var(--kc-photo))",
   badge,
   title,
 }: {
@@ -90,7 +90,7 @@ export default function MediaGallery({
                     loading={i === 0 ? "eager" : undefined}
                     fetchPriority={i === 0 ? "high" : undefined}
                     sizes="(max-width: 1024px) 100vw, 640px"
-                    className="object-contain px-10 pb-12 pt-[calc(env(safe-area-inset-top)+60px)] small:p-14 mix-blend-multiply transition-transform duration-200 ease-out"
+                    className="object-contain px-5 pb-8 pt-[calc(env(safe-area-inset-top)+56px)] small:p-8 mix-blend-multiply transition-transform duration-200 ease-out"
                     style={zoom && i === active ? { transform: "scale(2.2)", transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
                   />
                 </div>

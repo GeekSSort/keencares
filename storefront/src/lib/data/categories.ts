@@ -31,8 +31,11 @@ export const listCategories = async (query?: Record<string, any>) => {
 export const getCategoryByHandle = async (categoryHandle: string[]) => {
   const handle = `${categoryHandle.join("/")}`
 
+  // refreshed every minute like listCategories: with no expiry a subcategory (or a renamed category) added in the admin did not show on
+  // the category page until the next deploy
   const next = {
     ...(await getCacheOptions("categories")),
+    revalidate: 60,
   }
 
   return sdk.client

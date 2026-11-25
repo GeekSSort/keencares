@@ -488,6 +488,7 @@ body { overscroll-behavior-y: none; }
   --kc-sticker: 190 248 36; /* #BEF824 the vivid lime of the tilted discount sticker on product photos */
   --kc-deep: 13 51 29; /* #0D331D deep brand green: big headings on pale surfaces, the help card */
   --kc-sage: 236 243 225; /* #ECF3E1 pale green card surface (deal card) */
+  --kc-photo: 220 239 248; /* #DCEFF8 the background of every product photo (the Baby & Mom blue); the same in dark mode */
   --kc-page: 250 248 244; /* #FAF8F4 warm page background: body, header, category bar */
   /* Fluid size unit for the big desktop pieces (the fs-/uh-/uw-… utilities in tailwind.config.js). 1px on a 1728 x 1000 screen or
      bigger, shrinking with the window's width and height, never below 0.6px. `fs-[96]` is 96px at the reference size. It was

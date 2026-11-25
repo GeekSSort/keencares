@@ -94,7 +94,7 @@ export default function BoughtTogether({
                   onChange={() => toggle(l.variantId)}
                   aria-label={`${i === 0 ? t("This item: ", "এই পণ্য: ") : ""}${l.product.title}`}
                 />
-                <span data-fbt-img className="relative block aspect-square overflow-hidden rounded-2xl bg-blk-paper transition-transform active:scale-[0.97] peer-focus-visible:ring-2 peer-focus-visible:ring-blk-green">
+                <span data-fbt-img className="relative block aspect-square overflow-hidden rounded-2xl bg-blk-photo transition-transform active:scale-[0.97] peer-focus-visible:ring-2 peer-focus-visible:ring-blk-green">
                   {l.product.thumbnail && <Image src={l.product.thumbnail} alt="" fill sizes="132px" className="object-contain p-3 mix-blend-multiply" />}
                   <span
                     className={`absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full transition-colors duration-200 ${
