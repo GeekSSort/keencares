@@ -50,6 +50,8 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
   const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pathname = usePathname()
   const tr = useT()
+  const { countryCode } = (useParams() ?? {}) as { countryCode?: string }
+  const atHome = ["", "/"].includes(relPath(pathname ?? "", countryCode ?? ""))
 
   useEffect(() => setOpen(null), [pathname])
 
@@ -96,6 +98,19 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
               background: theme.bg,
             }}
           />
+          {/* Home first, as plain text like the categories (how arogga.com does it): no icon, no circle. On the home page it is green with a
+              bar under it, as arogga marks the page you are on. The logo also goes home; phones have Home in the tab bar. */}
+          <li className="relative z-10">
+            <LocalizedClientLink
+              href="/"
+              onMouseEnter={hide}
+              onFocus={() => setOpen(null)}
+              aria-current={atHome ? "page" : undefined}
+              className="relative flex h-10 items-center whitespace-nowrap rounded-full px-2.5 text-[14px] font-semibold text-blk-ink transition-colors duration-200 after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:rounded-full after:bg-blk-leaf after:opacity-0 after:transition-opacity hover:text-blk-leaf aria-[current=page]:text-blk-leaf aria-[current=page]:after:opacity-100 medium:px-3 medium:text-[16px] medium:after:inset-x-3"
+            >
+              {tr("Home", "হোম")}
+            </LocalizedClientLink>
+          </li>
           {pills.map((p) => (
             <li key={p.href} className="relative z-10">
               <PillLink
