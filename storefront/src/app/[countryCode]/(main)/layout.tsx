@@ -10,6 +10,7 @@ import { LazyPromoPopup, LazyPullToRefresh } from "@modules/layout/components/la
 import TabBar from "@modules/layout/components/app-shell/tab-bar"
 import Attribution from "@modules/layout/components/attribution"
 import FormValidity from "@modules/common/components/form-validity"
+import FreeDeliveryScope from "@modules/common/components/free-delivery/scope"
 import MobileTopBar from "@modules/mobile/top-bar"
 import CartMismatchBanner from "@modules/layout/components/cart-mismatch-banner"
 import Footer from "@modules/layout/templates/footer"
@@ -42,7 +43,7 @@ async function Popups() {
 
 export default function PageLayout(props: { children: React.ReactNode }) {
   return (
-    <>
+    <FreeDeliveryScope>
       {/* phones get an app top bar per screen; the web header is desktop-only. Its menu reads the categories and their products, so it
           streams in; the placeholder has the header's height so the page does not jump when it arrives */}
       <div className="hidden small:contents">
@@ -70,6 +71,6 @@ export default function PageLayout(props: { children: React.ReactNode }) {
       </Suspense>
       <Attribution />
       <FormValidity />
-    </>
+    </FreeDeliveryScope>
   )
 }

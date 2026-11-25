@@ -1,18 +1,18 @@
 /**
  * Keeps store settings in line with the environment. Safe to run on every deploy.
  *  - Payment methods on the Bangladesh region: cash on delivery + SSLCommerz / bKash when their keys are set
- *  - Free delivery above FREE_DELIVERY_OVER Taka (0 turns it off)
+ *  - Free delivery from the amount the owner set in admin (Settings > Store > Delivery), else FREE_DELIVERY_OVER Taka (0 turns it off)
  *  - ৳-off discount codes and loyalty vouchers are tax-inclusive (take off exactly what they say)
  */
 import { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
-import { updateRegionsWorkflow, updateShippingOptionsWorkflow } from "@medusajs/medusa/core-flows"
+import { updateRegionsWorkflow } from "@medusajs/medusa/core-flows"
+import { applyFreeDelivery, effectiveFreeOver, getDelivery } from "../lib/delivery-settings"
 
 export default async function syncSettings({ container }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   const regionService = container.resolve(Modules.REGION)
   const paymentService = container.resolve(Modules.PAYMENT)
-  const fulfillment = container.resolve(Modules.FULFILLMENT)
 
   // ----- payment methods -----
   const [region] = await regionService.listRegions({ name: "Bangladesh" })
@@ -26,26 +26,12 @@ export default async function syncSettings({ container }: ExecArgs) {
   logger.info(`Payment methods: ${wanted.join(", ")}`)
 
   // ----- free delivery threshold -----
-  const threshold = Number(process.env.FREE_DELIVERY_OVER ?? 0)
-  const options = await fulfillment.listShippingOptions({ name: ["Inside Dhaka", "Outside Dhaka"] }, { relations: ["prices"] } as any)
-  const fee: Record<string, number> = {
+  // the owner's amount (admin Settings > Store > Delivery) wins; FREE_DELIVERY_OVER is the fallback. The fees come from .env here, as before.
+  const threshold = effectiveFreeOver(await getDelivery(container), process.env.FREE_DELIVERY_OVER)
+  await applyFreeDelivery(container, threshold, {
     "Inside Dhaka": Number(process.env.INSIDE_DHAKA_FEE || 70),
     "Outside Dhaka": Number(process.env.OUTSIDE_DHAKA_FEE || 130),
-  }
-  for (const o of options) {
-    const prices: any[] = [
-      { currency_code: "bdt", amount: fee[o.name] },
-      { region_id: region.id, amount: fee[o.name] },
-    ]
-    if (threshold > 0) {
-      prices.push({
-        currency_code: "bdt",
-        amount: 0,
-        rules: [{ attribute: "item_total", operator: "gte", value: threshold }],
-      })
-    }
-    await updateShippingOptionsWorkflow(container).run({ input: [{ id: o.id, prices }] })
-  }
+  })
   logger.info(threshold > 0 ? `Free delivery on orders from ৳${threshold}` : "Free delivery threshold off")
 
   // ----- ৳-off codes take off what they say -----
