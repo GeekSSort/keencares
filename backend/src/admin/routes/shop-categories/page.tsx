@@ -4,6 +4,7 @@ import { Badge, Button, Container, IconButton, Input, Label, Switch, Text, toast
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Link } from "react-router-dom"
+import CategoryProducts, { useShopProducts } from "../../components/category-products"
 import { Empty, LoadError, RowsSkeleton } from "../../components/kc"
 import { Hero } from "../../components/visual"
 import { handleFor } from "../../lib/handle"
@@ -26,6 +27,9 @@ const CategoriesPage = () => {
   const [adding, setAdding] = useState<string | null>(null) // the category whose "Add sub category" box is open
   const [subName, setSubName] = useState("")
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null)
+  const [picking, setPicking] = useState<string | null>(null) // the category whose "Products" panel is open
+  const { data: products } = useShopProducts()
+  const count = (id: string) => (products ?? []).filter((p) => p.categories?.some((x) => x.id === id)).length
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["kc-shop-categories"],
@@ -82,6 +86,7 @@ const CategoriesPage = () => {
         )}
         {!isEditing && (
           <>
+            <Button size="small" variant="secondary" className="max-md:!h-11" onClick={() => setPicking(c.id)}>{products ? t(`Products (${count(c.id)})`, `পণ্য (${count(c.id)})`) : t("Products", "পণ্য")}</Button>
             {!sub && <Button size="small" variant="secondary" className="max-md:!h-11" onClick={() => { setAdding(adding === c.id ? null : c.id); setSubName("") }}><Plus /><T en="Add sub category" bn="সাব ক্যাটাগরি যোগ" /></Button>}
             <Badge size="2xsmall" color={c.is_active === false ? "grey" : "green"} className={c.is_active === false ? "" : "max-md:hidden"}>{c.is_active === false ? t("Hidden", "লুকানো") : t("On the shop", "দোকানে আছে")}</Badge>
             <Switch checked={c.is_active !== false} disabled={update.isPending} aria-label={t(`Show ${c.name} on the shop`, `${c.name} দোকানে দেখান`)} onCheckedChange={(on) => update.mutate({ id: c.id, body: { is_active: on } })} />
@@ -94,8 +99,10 @@ const CategoriesPage = () => {
   }
 
   const subClash = adding ? taken(subName, adding) : false
+  const pickCat = all.find((c) => c.id === picking)
   return (
     <Container className="divide-y p-0">
+      {pickCat && <CategoryProducts key={pickCat.id} cat={pickCat} hasSubs={kidsOf(pickCat.id).length > 0} onClose={() => setPicking(null)} onSaved={refresh} />}
       <Hero icon={<Tag />} title={t("Categories", "ক্যাটাগরি")} hint={t("The groups your products go in, like Supplements or Beauty. Put a sub category inside one when it helps, for example Vitamins inside Supplements.", "যে ভাগে আপনার পণ্য থাকে, যেমন সাপ্লিমেন্টস বা বিউটি। দরকার হলে এর ভেতরে সাব ক্যাটাগরি রাখুন, যেমন সাপ্লিমেন্টসের ভেতরে ভিটামিন।")}>
         <Link to="/categories" className="txt-compact-small-plus text-white underline underline-offset-4 outline-none [text-shadow:0_1px_3px_rgba(0,0,0,.45)] hover:text-white focus-visible:shadow-borders-focus"><T en="More options" bn="আরও অপশন" /></Link>
       </Hero>
