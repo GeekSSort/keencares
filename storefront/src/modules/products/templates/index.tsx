@@ -1,4 +1,5 @@
 import { Track } from "@modules/layout/components/analytics"
+import { timed } from "@lib/util/timing"
 import { listCartPaymentMethods } from "@lib/data/payment"
 import { onlinePaymentsLabel } from "@lib/util/payment-label"
 import { getBaseURL } from "@lib/util/env"
@@ -58,10 +59,16 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
   const category = product.categories?.[0]
   const theme = themeFor(category?.handle)
   const videos = productVideos(product.metadata)
-  const [reviews, together, display, pageSettings] = await Promise.all([getReviews(product.id, { limit: 5 }), getBoughtTogether(product.id), getDisplay(), getProductPage()])
+  // one round of backend calls instead of three (payment methods used to wait for the others, then for the FAQ)
+  const [reviews, together, display, pageSettings, providers, faq] = await Promise.all([
+    timed("product reviews", getReviews(product.id, { limit: 5 })),
+    timed("product bought together", getBoughtTogether(product.id)),
+    getDisplay(),
+    getProductPage(),
+    timed("product payment methods", listCartPaymentMethods(region.id)),
+    faqFor(product),
+  ])
   const { cheapestPrice } = getProductPrice({ product })
-  const faq = await faqFor(product)
-  const providers = await listCartPaymentMethods(region.id)
   const highlights = benefitLines(product.metadata?.kc_highlights)
   const mrp = Number(product.metadata?.kc_mrp) || 0
   const pct =

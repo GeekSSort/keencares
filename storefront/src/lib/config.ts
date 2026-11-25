@@ -1,6 +1,7 @@
 import { getLocaleHeader } from "@lib/util/get-locale-header"
 import Medusa, { FetchArgs, FetchInput } from "@medusajs/js-sdk"
 import { headers as nextHeaders } from "next/headers"
+import { timed } from "@lib/util/timing"
 
 // Defaults to standard port for Medusa server
 let MEDUSA_BACKEND_URL = "http://localhost:9000"
@@ -17,7 +18,7 @@ export const sdk = new Medusa({
 
 const originalFetch = sdk.client.fetch.bind(sdk.client)
 
-sdk.client.fetch = async <T>(
+const send = async <T>(
   input: FetchInput,
   init?: FetchArgs
 ): Promise<T> => {
@@ -67,3 +68,8 @@ sdk.client.fetch = async <T>(
     return originalFetch(input, { ...init, signal: AbortSignal.timeout(12_000) })
   }
 }
+
+// KC_TIMING=1: one server-log line per backend call (method, path without the query, time). A read the data cache answers shows a few
+// milliseconds; a real trip to the backend shows its cost. Off by default and free when off (see lib/util/timing.ts).
+sdk.client.fetch = <T>(input: FetchInput, init?: FetchArgs): Promise<T> =>
+  timed(`api ${(init?.method ?? "GET").toUpperCase()} ${String(input).split("?")[0]}`, send<T>(input, init))
