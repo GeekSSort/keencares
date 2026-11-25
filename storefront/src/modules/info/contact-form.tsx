@@ -1,6 +1,7 @@
 "use client"
 
 import { ContactInput, sendContactMessage } from "@lib/data/kc"
+import { pillClass } from "@modules/common/components/pill"
 import { useT } from "@lib/i18n/client"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon, IconName } from "@modules/common/icons/kc-icons"
@@ -37,7 +38,7 @@ export default function ContactForm({ phoneDisplay, phone }: { phoneDisplay: str
           {t("Your ticket number is", "আপনার টিকিট নম্বর")} <b className="whitespace-nowrap rounded-lg bg-white px-2 py-0.5 font-mono">{done.number}</b>
         </p>
         <p className="mt-2 text-[16px]">{t(`We've sent it to you by SMS. A real person will reply within ${done.reply_hours} hours - usually much sooner.`, `নম্বরটি SMS-এ পাঠিয়েছি। ${done.reply_hours} ঘণ্টার মধ্যে আমাদের একজন উত্তর দেবেন, সাধারণত আরও আগে।`)}</p>
-        <button type="button" onClick={() => setDone(null)} className="mt-6 h-12 rounded-full border-2 border-blk-ink bg-white px-6 text-[16px] font-bold transition-transform active:scale-95">
+        <button type="button" onClick={() => setDone(null)} className={pillClass({ variant: "white", size: "btn", className: "mt-6 text-[16px] transition-transform active:scale-95" })}>
           {t("Send another message", "আরেকটি মেসেজ পাঠান")}
         </button>
       </div>

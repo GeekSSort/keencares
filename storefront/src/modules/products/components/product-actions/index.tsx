@@ -44,7 +44,10 @@ export default function ProductActions({ product, disabled, packs }: ProductActi
   const searchParams = useSearchParams()
   const countryCode = useParams().countryCode as string
 
-  const [options, setOptions] = useState<Record<string, string | undefined>>({})
+  // a product with one variant starts with it chosen, so the first paint already says "Add to bag" (it used to say a greyed "Choose an option" until the effect below ran)
+  const [options, setOptions] = useState<Record<string, string | undefined>>(() =>
+    product.variants?.length === 1 ? optionsAsKeymap(product.variants[0].options) ?? {} : {}
+  )
   const [qty, setQty] = useState(1)
   const [adding, setAdding] = useState<"cart" | "buy" | null>(null)
   const [added, setAdded] = useState(false)

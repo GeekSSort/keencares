@@ -9,7 +9,7 @@
   font-weight: 600 800;
   font-stretch: 80% 100%;
   src: url(/fonts/anek-bangla-bengali.woff2) format('woff2');
-  unicode-range: U+0951-0952,U+0964-0965,U+0980-09FE,U+1CD0,U+1CD2,U+1CD5-1CD6,U+1CD8,U+1CE1,U+1CEA,U+1CED,U+1CF2,U+1CF5-1CF7,U+200C-200D,U+20B9,U+25CC,U+A8F1;
+  unicode-range: U+0951-0952,U+0964-0965,U+0980-09F2,U+09F4-09FE,U+1CD0,U+1CD2,U+1CD5-1CD6,U+1CD8,U+1CE1,U+1CEA,U+1CED,U+1CF2,U+1CF5-1CF7,U+200C-200D,U+20B9,U+25CC,U+A8F1;
 }
 /* Anek Bangla, cut down to the weights (600-800) and widths (80-100%) the site uses: the full file was 448 KB */
 @font-face {
@@ -21,6 +21,28 @@
   src: url(/fonts/anek-bangla-latin.woff2) format('woff2');
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
+
+
+/* Hind Siliguri, self-hosted (the files are copies of @fontsource/hind-siliguri v5.3.0 in public/fonts; weights 400, 600 and 700 only, because each
+   Bengali weight is about 72 KB and font-medium (500) falls back to 400).
+   The taka sign ৳ (U+09F3) lives in the Bengali Unicode block, so every price on every page, even an English one, used to make the browser download
+   the whole Bengali subset of each weight it used (Hind Siliguri about 72 KB per weight, Anek Bangla 198 KB). The Bengali faces below, and Anek's
+   above, therefore leave U+09F3 out of their unicode-range, and the one-glyph "taka" faces (about 0.7 KB each, cut from the same fonts with
+   pyftsubset: `pyftsubset <font>.woff2 --unicodes=U+09F3 --flavor=woff2 --layout-features=''`) supply it. Browsers load every face whose range
+   matches, so the ranges must not overlap: do not put U+09F3 back into a Bengali range. */
+@font-face { font-family: 'Hind Siliguri'; font-style: normal; font-display: swap; font-weight: 400; src: url(/fonts/hind-siliguri-bengali-400.woff2) format('woff2'); unicode-range: U+0951-0952,U+0964-0965,U+0980-09F2,U+09F4-09FE,U+1CD0,U+1CD2,U+1CD5-1CD6,U+1CD8,U+1CE1,U+1CEA,U+1CED,U+1CF2,U+1CF5-1CF7,U+200C-200D,U+20B9,U+25CC,U+A8F1; }
+@font-face { font-family: 'Hind Siliguri'; font-style: normal; font-display: swap; font-weight: 400; src: url(/fonts/hind-siliguri-latin-ext-400.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Hind Siliguri'; font-style: normal; font-display: swap; font-weight: 400; src: url(/fonts/hind-siliguri-latin-400.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Hind Siliguri'; font-style: normal; font-display: swap; font-weight: 600; src: url(/fonts/hind-siliguri-bengali-600.woff2) format('woff2'); unicode-range: U+0951-0952,U+0964-0965,U+0980-09F2,U+09F4-09FE,U+1CD0,U+1CD2,U+1CD5-1CD6,U+1CD8,U+1CE1,U+1CEA,U+1CED,U+1CF2,U+1CF5-1CF7,U+200C-200D,U+20B9,U+25CC,U+A8F1; }
+@font-face { font-family: 'Hind Siliguri'; font-style: normal; font-display: swap; font-weight: 600; src: url(/fonts/hind-siliguri-latin-ext-600.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Hind Siliguri'; font-style: normal; font-display: swap; font-weight: 600; src: url(/fonts/hind-siliguri-latin-600.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Hind Siliguri'; font-style: normal; font-display: swap; font-weight: 700; src: url(/fonts/hind-siliguri-bengali-700.woff2) format('woff2'); unicode-range: U+0951-0952,U+0964-0965,U+0980-09F2,U+09F4-09FE,U+1CD0,U+1CD2,U+1CD5-1CD6,U+1CD8,U+1CE1,U+1CEA,U+1CED,U+1CF2,U+1CF5-1CF7,U+200C-200D,U+20B9,U+25CC,U+A8F1; }
+@font-face { font-family: 'Hind Siliguri'; font-style: normal; font-display: swap; font-weight: 700; src: url(/fonts/hind-siliguri-latin-ext-700.woff2) format('woff2'); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: 'Hind Siliguri'; font-style: normal; font-display: swap; font-weight: 700; src: url(/fonts/hind-siliguri-latin-700.woff2) format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Hind Siliguri'; font-style: normal; font-display: swap; font-weight: 400; src: url(/fonts/hind-siliguri-taka-400.woff2) format('woff2'); unicode-range: U+09F3; }
+@font-face { font-family: 'Hind Siliguri'; font-style: normal; font-display: swap; font-weight: 600; src: url(/fonts/hind-siliguri-taka-600.woff2) format('woff2'); unicode-range: U+09F3; }
+@font-face { font-family: 'Hind Siliguri'; font-style: normal; font-display: swap; font-weight: 700; src: url(/fonts/hind-siliguri-taka-700.woff2) format('woff2'); unicode-range: U+09F3; }
+@font-face { font-family: 'Anek Bangla Variable'; font-style: normal; font-display: swap; font-weight: 600 800; font-stretch: 80% 100%; src: url(/fonts/anek-bangla-taka.woff2) format('woff2'); unicode-range: U+09F3; }
 
 
 @layer utilities {
@@ -239,6 +261,11 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
    little. A brand-green ring used to disappear on the green hero. */
 :focus-visible {
   outline-offset: 2px;
+}
+
+/* Headings break evenly instead of leaving one word alone on the last line (a browser without it just wraps as before). */
+h1, h2, h3 {
+  text-wrap: balance;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -461,6 +488,7 @@ body { overscroll-behavior-y: none; }
   --kc-sticker: 190 248 36; /* #BEF824 the vivid lime of the tilted discount sticker on product photos */
   --kc-deep: 13 51 29; /* #0D331D deep brand green: big headings on pale surfaces, the help card */
   --kc-sage: 236 243 225; /* #ECF3E1 pale green card surface (deal card) */
+  --kc-photo: 220 239 248; /* #DCEFF8 the background of every product photo (the Baby & Mom blue); the same in dark mode */
   --kc-page: 250 248 244; /* #FAF8F4 warm page background: body, header, category bar */
   /* Fluid size unit for the big desktop pieces (the fs-/uh-/uw-… utilities in tailwind.config.js). 1px on a 1728 x 1000 screen or
      bigger, shrinking with the window's width and height, never below 0.6px. `fs-[96]` is 96px at the reference size. It was

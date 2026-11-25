@@ -52,6 +52,7 @@ ep("GET", "/store/kc/products/{id}/together", "Shop content", "public", "Product
    params=[("id", P, True, "product id")], returns='{ "product_ids": ["prod_..."], "sold": 42 }', notes="`sold` is how many pieces of this product were sold in total.")
 ep("GET", "/store/kc/tax", "Shop content", "public", "What the shop calls its sales tax and whether shelf prices include it", returns='{ "tax": { "on": true, "name": "VAT", "rate": 15, "included": true } }', notes="Money is in whole taka (BDT), never in paisa or cents.")
 ep("GET", "/store/kc/display", "Shop content", "public", "What the shop window shows today: whether the round \"% Off\" sticker is drawn over product pictures", returns='{ "display": { "discount_pill": false } }', notes="`discount_pill` is off unless the owner turns it on in the admin (Settings > Store > Display). It only says whether to draw the sticker; the new price and the crossed-out old price always show and are never changed by it.")
+ep("GET", "/store/kc/delivery", "Shop content", "public", "The order amount from which delivery is free", returns='{ "delivery": { "free_over": 5000 } }', notes="Whole taka (BDT) on the items before delivery. `0` means there is no free delivery. The owner sets it in the admin (Settings > Store > Delivery); the checkout already applies it, so this is only for showing \"Free over \u09f35,000\" and a progress bar.")
 ep("POST", "/store/kc/client-error", "Shop content", "public", "A page hit its error screen: tells the shop (the owner hears about it on Telegram)",
    body=[("path", "string", True, "the page's address, no query string"), ("message", "string", False, "short message, up to 300 characters"), ("digest", "string", False, "the error digest Next gives a server error")],
    returns="204, nothing", notes="Rate-limited to 10 per 10 minutes per IP. Nothing is stored. The same problem is sent to the owner at most once every 15 minutes, and at most 6 messages an hour in all. Send no personal data.")
@@ -214,6 +215,7 @@ OWNER_SETUP = [
  ("GET", "/admin/kc/couriers", "Courier connection status and settings (never the secrets); POST saves; `/admin/kc/couriers/test` checks the keys; POST `/admin/kc/courier-sync` checks courier updates now."),
  ("GET", "/admin/kc/rules", "Shop rules (the cashier's discount limit, the owner's number for the daily SMS); POST saves."),
  ("GET", "/admin/kc/display", "What the shop window shows (the \"% off\" sticker over products on or off, off by default); POST saves."),
+ ("GET", "/admin/kc/delivery", "The order amount from which delivery is free (whole taka, 0 = none) and whether the owner set it; POST `{ free_over }` saves it and updates the shipping prices at once."),
  ("POST", "/admin/kc/staff/{id}", "The owner sets a staff login's role `{ role }` (`cashier` or owner)."),
  ("GET", "/admin/kc/activity", "The history of changes, newest first (`?q=&group=&actor=&from=&to=&offset=&limit=`)."),
  ("GET", "/admin/kc/meta", "Meta (Facebook) ads connection status; POST saves; `/admin/kc/meta/test` checks it."),

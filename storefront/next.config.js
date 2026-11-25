@@ -48,6 +48,12 @@ const nextConfig = {
   // no floating "N" badge in development: it sits on top of the phone tab bar
   devIndicators: false,
   poweredByHeader: false,
+  // nothing in the shop links to /search (the search box and the site's SearchAction use /store?q=), but people and search engines try it
+  // (it was a 404): send it to the product list, which keeps the ?q= the visitor typed
+  async redirects() {
+    return [{ source: "/search", destination: "/store", permanent: false }]
+  },
+
   async headers() {
     return [
       // fonts and logos live in public/ and never change under the same name

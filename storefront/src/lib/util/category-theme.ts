@@ -1,7 +1,6 @@
 // One colour block per category: bright, clear colours with dark text (only supplements uses the brand green with white text).
-// Product photos sit on the pale `tint`, never on the bright block, so the colour does not fight the image.
-// `bg` is the block colour, `fg` the text colour
-// that reads on it, `tint` a pale version for product-card backgrounds.
+// Product photos no longer use these: every product photo sits on one colour, `bg-blk-photo` (the Baby & Mom blue, `--kc-photo`).
+// `bg` is the block colour, `fg` the text colour that reads on it, `tint` a pale version (hero panels, catalogue pages).
 export type CategoryTheme = { bg: string; fg: string; tint: string; accent: string }
 
 const THEMES: Record<string, CategoryTheme> = {

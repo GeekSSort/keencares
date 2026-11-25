@@ -1,4 +1,5 @@
 import { listOrders } from "@lib/data/orders"
+import { pillClass } from "@modules/common/components/pill"
 import { listProducts } from "@lib/data/products"
 import { getT } from "@lib/i18n/server"
 import { convertToLocale } from "@lib/util/money"
@@ -61,7 +62,7 @@ export default async function Shelf(props: { params: Promise<{ countryCode: stri
             return (
               <li key={p.id} data-testid="shelf-item" style={{ animationDelay: `${n * 60}ms` }}
                 className="grid grid-cols-[72px_minmax(0,1fr)] items-center gap-x-4 gap-y-3 rounded-[24px] border-2 border-blk-ink bg-white p-4 motion-safe:animate-kc-fade-up small:grid-cols-[88px_minmax(0,1fr)_auto]">
-                <LocalizedClientLink href={`/products/${p.handle}`} className="relative block aspect-square overflow-hidden rounded-2xl border-2 border-blk-ink bg-[#fff]">
+                <LocalizedClientLink href={`/products/${p.handle}`} className="relative block aspect-square overflow-hidden rounded-2xl border-2 border-blk-ink bg-blk-photo">
                   {p.thumbnail && <Image src={p.thumbnail} alt="" fill sizes="88px" className="object-contain p-1.5 mix-blend-multiply" />}
                 </LocalizedClientLink>
                 <div className="min-w-0">
@@ -80,7 +81,7 @@ export default async function Shelf(props: { params: Promise<{ countryCode: stri
                   {oneTap ? (
                     <RefillButton variantId={v.id} label={t(`Refill ${convertToLocale({ amount: price!, currency_code: "bdt" })}`, `আবার কিনুন ${convertToLocale({ amount: price!, currency_code: "bdt" })}`)} />
                   ) : (
-                    <LocalizedClientLink href={`/products/${p.handle}`} className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-white px-5 text-[16px] font-bold">
+                    <LocalizedClientLink href={`/products/${p.handle}`} className={pillClass({ variant: "white", size: "btn-sm" })}>
                       {!stocked ? t("Out of stock. See product", "স্টক নেই। পণ্য দেখুন") : t("Buy again", "আবার কিনুন")}
                     </LocalizedClientLink>
                   )}

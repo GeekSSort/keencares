@@ -25,7 +25,7 @@ function Row({ p, view, stacked }: { p: HttpTypes.StoreProduct; view: string; st
   )
   return (
     <li className="flex items-start gap-3" data-product-card>
-      <LocalizedClientLink href={`/products/${p.handle}`} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-white" aria-label={p.title}>
+      <LocalizedClientLink href={`/products/${p.handle}`} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-blk-photo" aria-label={p.title}>
         {p.thumbnail && <Image src={p.thumbnail} alt="" fill sizes="64px" className="object-contain p-1.5 mix-blend-multiply" />}
       </LocalizedClientLink>
       <div className="min-w-0 flex-1">
@@ -55,7 +55,8 @@ export default async function PostProducts({ products, layout }: { products: Htt
   const t = await getT()
   const view = t("View", "দেখুন")
   const title = t("Buy from this article", "এই লেখার পণ্য")
-  const shown = layout === "rail" ? products.slice(0, 2) : products
+  // two products in both places (the strip used to list them all, which made the end of an article tall)
+  const shown = products.slice(0, 2)
 
   if (layout === "rail") {
     return (

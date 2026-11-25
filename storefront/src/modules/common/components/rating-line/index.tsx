@@ -10,12 +10,12 @@ export default function RatingLine({ rating, className = "" }: { rating?: { aver
       <p className={`flex items-center gap-1.5 text-[16px] medium:text-[18px] ${className}`}>
         <span aria-hidden className="text-amber-600">★</span>
         <span className="font-medium text-amber-600">{rating.average.toFixed(1)}</span>
-        <span className="text-blk-ink/50">({t(`${rating.count} reviews`, `${rating.count}টি রিভিউ`)})</span>
+        <span className="text-blk-ink/70">({t(`${rating.count} reviews`, `${rating.count}টি রিভিউ`)})</span>
       </p>
     )
   }
   return (
-    <p className={`flex items-center gap-1.5 text-[16px] text-blk-ink/50 medium:text-[18px] ${className}`}>
+    <p className={`flex items-center gap-1.5 text-[16px] text-blk-ink/70 medium:text-[18px] ${className}`}>
       <span aria-hidden>☆</span>
       <span>{t("No reviews yet", "এখনও কোনো রিভিউ নেই")}</span>
     </p>

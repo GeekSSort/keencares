@@ -33,9 +33,14 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    # 256 MB cap, and noeviction on purpose: the job queue must never lose a job. The backend watches the fill (job kc-redis-memory) and tells the owner at 70%.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
     volumes:
       - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
 
   backend:
     build:
@@ -45,7 +50,7 @@ services:
     restart: unless-stopped
     depends_on:
       postgres: { condition: service_healthy }
-      redis: { condition: service_started }
+      redis: { condition: service_healthy }
     # Dokploy writes the UI env vars to .env next to this file; without env_file they only fill ${...} below,
     # so the payment / SMS / courier / Telegram keys would never reach the backend
     env_file: [.env]
@@ -148,6 +153,9 @@ services:
         NEXT_PUBLIC_BIN: ${STORE_BIN:-}
         NEXT_PUBLIC_DBID: ${STORE_DBID:-}
     restart: unless-stopped
+    # Next's optimised pictures (AVIF/WebP) live here, so a deploy no longer empties them: the first request for a size takes 3 to 6 seconds
+    volumes:
+      - nextimages:/app/.next/cache/images
     depends_on: [backend]
     environment:
       MEDUSA_BACKEND_URL: http://backend-${STACK:-kc}:9000
@@ -211,10 +219,28 @@ services:
       - traefik.http.services.${STACK:-kc}-docs.loadbalancer.server.port=80
     networks: [default, dokploy-network]
 
+  # What visitors see while the shop restarts after a deploy instead of Traefik's bare "404 page not found" (issue #202). Priority 1 is the lowest, so
+  # the real routers (priority = their rule length, or 10) always win and this answers only when they are missing. It answers 503 with Retry-After.
+  maintenance:
+    build:
+      context: ./deploy/maintenance
+    restart: unless-stopped
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=dokploy-network
+      - traefik.http.routers.${STACK:-kc}-maint.rule=Host(`${SHOP_DOMAIN}`) || Host(`${API_DOMAIN}`)
+      - traefik.http.routers.${STACK:-kc}-maint.entrypoints=websecure
+      - traefik.http.routers.${STACK:-kc}-maint.tls=true
+      - traefik.http.routers.${STACK:-kc}-maint.priority=1
+      - traefik.http.routers.${STACK:-kc}-maint.service=${STACK:-kc}-maint
+      - traefik.http.services.${STACK:-kc}-maint.loadbalancer.server.port=80
+    networks: [default, dokploy-network]
+
 volumes:
   pgdata:
   redisdata:
   uploads:
+  nextimages:
 
 # Only backend and storefront join Dokploy's shared network (Traefik needs to reach them). Postgres and Redis stay
 # on this stack's private default network: on the shared one, a service named "postgres" or "redis" would also

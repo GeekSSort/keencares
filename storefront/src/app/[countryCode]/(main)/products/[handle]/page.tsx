@@ -1,4 +1,5 @@
 import { Metadata } from "next"
+import { timed } from "@lib/util/timing"
 import { notFound } from "next/navigation"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
@@ -86,10 +87,10 @@ export default async function ProductPage(props: Props) {
     notFound()
   }
 
-  const pricedProduct = await listProducts({
+  const pricedProduct = await timed("product page product", listProducts({
     countryCode: params.countryCode,
     queryParams: { handle: params.handle },
-  }).then(({ response }) => response.products[0])
+  }).then(({ response }) => response.products[0]))
 
   if (!pricedProduct) {
     notFound()

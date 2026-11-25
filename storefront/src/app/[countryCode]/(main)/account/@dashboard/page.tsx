@@ -13,11 +13,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function OverviewTemplate() {
   const customer = await retrieveCustomer().catch(() => null)
-  const orders = (await listOrders().catch(() => null)) || null
-
+  // Next renders both account slots on every visit; a signed-out visitor sees the sign-in slot, so stop before asking the backend for
+  // orders (an uncached call that can only fail for a visitor with no login)
   if (!customer) {
     notFound()
   }
+  const orders = (await listOrders().catch(() => null)) || null
 
   return <Overview customer={customer} orders={orders} />
 }

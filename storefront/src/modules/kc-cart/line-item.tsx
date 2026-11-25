@@ -103,14 +103,15 @@ export default function LineItem({
       className={`flex gap-3 ${card ? "gap-4 rounded-[24px] bg-white p-3.5" : `py-3 ${compact ? "" : "small:py-4"}`} transition-all duration-500 ${removing ? "pointer-events-none translate-x-8 opacity-0" : "motion-safe:animate-kc-fade-up"} ${pending && !removing ? "opacity-60" : ""}`}
       data-testid="product-row"
     >
-      <LocalizedClientLink href={`/products/${item.product_handle}`} aria-hidden tabIndex={-1} className={card ? "relative h-[92px] w-[92px] shrink-0 overflow-hidden rounded-2xl bg-blk-sage" : `relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 border-blk-ink bg-white small:rounded-2xl small:bg-kc-mint ${compact ? "" : "small:h-24 small:w-24"}`}>
+      <LocalizedClientLink href={`/products/${item.product_handle}`} aria-hidden tabIndex={-1} className={card ? "relative h-[92px] w-[92px] shrink-0 overflow-hidden rounded-2xl bg-blk-photo" : `relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 border-blk-ink bg-blk-photo small:rounded-2xl ${compact ? "" : "small:h-24 small:w-24"}`}>
         {item.thumbnail && <Image src={item.thumbnail} alt="" fill sizes="96px" className={`object-contain ${card ? "p-2 mix-blend-multiply" : "p-1.5 small:mix-blend-multiply"}`} />}
       </LocalizedClientLink>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <LocalizedClientLink href={`/products/${item.product_handle}`} className={`line-clamp-2 max-small:-my-3 max-small:py-3 text-[16px] leading-snug text-blk-ink hover:underline ${card ? "font-bold" : `font-semibold ${compact ? "small:text-[14px]" : "small:text-[16px]"}`}`} data-testid="product-title">
-              {item.product_title || item.title}
+            <LocalizedClientLink href={`/products/${item.product_handle}`} className={`block max-small:-my-3 max-small:py-3 text-[16px] leading-snug text-blk-ink hover:underline ${card ? "font-bold" : `font-semibold ${compact ? "small:text-[14px]" : "small:text-[16px]"}`}`} data-testid="product-title">
+              {/* the clamp is on an inner span: with the phone's 44px tap padding on the link itself, overflow:hidden stopped at the padding edge and a third line showed behind the price */}
+              <span className="line-clamp-2">{item.product_title || item.title}</span>
             </LocalizedClientLink>
             {variantLabel(item) && <p className="text-[14px] text-blk-ink/70">{variantLabel(item)}</p>}
           </div>

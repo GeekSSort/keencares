@@ -1,4 +1,5 @@
 import { getLang, getT } from "@lib/i18n/server"
+import { pillClass } from "@modules/common/components/pill"
 import { hoursLabel, SITE } from "@lib/site"
 import InfoPage from "@modules/info/info-page"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -132,7 +133,7 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
             <p className="mt-1 text-[16px]">{SITE.address} · {hours}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <a href={SITE.mapUrl} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-white px-5 text-[16px] font-bold shadow-[3px_3px_0_rgb(var(--kc-shadow))] transition-transform hover:-translate-y-0.5">{t("Open map", "ম্যাপে দেখুন")}</a>
+            <a href={SITE.mapUrl} target="_blank" rel="noreferrer" className={pillClass({ variant: "white", size: "btn-sm", className: "shadow-[3px_3px_0_rgb(var(--kc-shadow))] transition-transform hover:-translate-y-0.5" })}>{t("Open map", "ম্যাপে দেখুন")}</a>
             <LocalizedClientLink href="/contact" className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-blk-ink px-5 text-[16px] font-bold text-white transition-transform hover:-translate-y-0.5">{t("Contact us", "যোগাযোগ")}</LocalizedClientLink>
           </div>
         </section>

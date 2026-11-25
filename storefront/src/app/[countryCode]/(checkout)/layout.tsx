@@ -1,4 +1,6 @@
 import { getT } from "@lib/i18n/server"
+import { SITE } from "@lib/site"
+import FreeDeliveryScope from "@modules/common/components/free-delivery/scope"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import BrandLogo from "@modules/layout/components/theme/brand-logo"
 import { Icon } from "@modules/common/icons/kc-icons"
@@ -7,7 +9,7 @@ export default async function CheckoutLayout({ children }: { children: React.Rea
   const t = await getT()
   const STEPS = [t("Bag", "ব্যাগ"), t("Details & payment", "ঠিকানা ও পেমেন্ট"), t("Done", "সম্পন্ন")]
   return (
-    <div className="relative min-h-screen w-full bg-blk-paper">
+    <div className="relative min-h-dvh w-full bg-blk-paper">
       {/* phones: iOS navigation bar (the (main) top bar / tab bar don't exist here) */}
       <header className="sticky top-0 z-40 border-b border-blk-ink/10 bg-white/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 small:hidden">
         <nav className="grid h-[52px] grid-cols-[1fr_auto_1fr] items-center px-2">
@@ -15,10 +17,13 @@ export default async function CheckoutLayout({ children }: { children: React.Rea
             <Icon name="back" size={26} className="shrink-0" />
             {t("Bag", "ব্যাগ")}
           </LocalizedClientLink>
-          <p className="text-[16px] font-semibold">{t("Checkout", "চেকআউট")}</p>
-          <span className="flex h-11 w-11 items-center justify-center justify-self-end text-blk-ink/70" role="img" aria-label={t("Secure checkout", "নিরাপদ চেকআউট")}>
-            <Icon name="lock" size={20} />
-          </span>
+          <div className="text-center leading-tight">
+            <p className="text-[16px] font-semibold">{t("Checkout", "চেকআউট")}</p>
+            <p className="flex items-center justify-center gap-1 text-[12px] text-blk-ink/70"><Icon name="lock" size={12} className="shrink-0" />{t("100% original · Cash on delivery", "100% অরিজিনাল · ক্যাশ অন ডেলিভারি")}</p>
+          </div>
+          <a href={`tel:${SITE.phone}`} className="flex h-11 w-11 items-center justify-center justify-self-end rounded-full text-blk-ink active:bg-blk-ink/10" aria-label={t("Call the shop for help", "সাহায্যের জন্য দোকানে ফোন করুন")}>
+            <Icon name="phone" size={22} />
+          </a>
         </nav>
       </header>
       <header className="hidden border-b-2 border-blk-ink bg-white small:block">
@@ -45,7 +50,7 @@ export default async function CheckoutLayout({ children }: { children: React.Rea
           ))}
         </ol>
       </header>
-      <div className="relative" data-testid="checkout-container">{children}</div>
+      <div className="relative" data-testid="checkout-container"><FreeDeliveryScope>{children}</FreeDeliveryScope></div>
       <footer className="hidden border-t-2 border-blk-ink/10 py-6 small:block text-center text-[14px] text-blk-ink/70">
         {t("Cash on delivery all over Bangladesh - bKash - Cards - 100% original products", "সারা বাংলাদেশে ক্যাশ অন ডেলিভারি - বিকাশ - কার্ড - 100% অরিজিনাল পণ্য")}
       </footer>

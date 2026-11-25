@@ -1,7 +1,6 @@
 import { HomeReview, HomeVideo } from "@lib/data/kc"
 import { getT } from "@lib/i18n/server"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import SectionHeading from "@modules/common/components/section-heading"
 import { Icon } from "@modules/common/icons/kc-icons"
 import { SectionHead } from "@modules/mobile/list"
 import Stars from "@modules/products/components/pdp/stars"
@@ -47,8 +46,7 @@ export default async function ReviewHighlights({ reviews, videos }: { reviews: H
   return (
     <section className="kc-screen py-7 small:py-6">
       <div className="content-wide">
-        <div className="small:hidden"><SectionHead title={t("Reviews", "রিভিউ")} /></div>
-        <SectionHeading className="hidden small:block">{t("Reviews", "রিভিউ")}</SectionHeading>
+        <SectionHead title={t("Reviews", "রিভিউ")} />
         <p className="mb-[clamp(16px,4vh,36px)] mt-3 hidden text-[18px] font-medium text-blk-ink/70 small:block">{t("What customers say, and videos to watch before you buy", "ক্রেতারা কী বলছেন, আর কেনার আগে দেখার মতো ভিডিও")}</p>
         <VideoReels videos={reels} extras={cards} autoplay />
       </div>

@@ -2,14 +2,14 @@
 
 import { useT } from "@lib/i18n/client"
 import { convertToLocale } from "@lib/util/money"
-import { FREE_DELIVERY_OVER } from "@lib/util/cart-groups"
+import { useFreeDeliveryOver } from "@modules/common/components/free-delivery"
 import { Icon } from "@modules/common/icons/kc-icons"
 import { useEffect, useState } from "react"
 
 /** "Add ৳250 more for free delivery" with a bar that fills (and a little party when you get there). */
 export default function FreeDeliveryBar({ subtotal, currency = "bdt", tone = "light", soft = false }: { subtotal: number; currency?: string; tone?: "light" | "dark"; soft?: boolean }) {
   const t = useT()
-  const target = FREE_DELIVERY_OVER
+  const target = useFreeDeliveryOver()
   const pct = target ? Math.min(100, (subtotal / target) * 100) : 0
   const [shown, setShown] = useState(0)
   useEffect(() => {

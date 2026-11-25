@@ -15,9 +15,8 @@ import { BasketIcon } from "@modules/common/icons/kc-icons"
 import AccountLink, { AccountLinkFallback } from "@modules/layout/components/account-link"
 import CartButton from "@modules/layout/components/cart-button"
 import NavLink from "@modules/layout/components/nav-link"
-import MegaMenu, { MegaCategory, NavPill, PILL_HERE, PillLink } from "@modules/layout/components/mega-menu"
-import { getBanners } from "@lib/data/kc"
-import { getTagIds } from "@lib/data/tags"
+import MegaMenu, { MegaCategory, PILL_HERE, PillLink } from "@modules/layout/components/mega-menu"
+import { getPills } from "@lib/data/promo-pills"
 import { MobileSearch, SearchBox } from "@modules/layout/components/search"
 import SideMenu from "@modules/layout/components/side-menu"
 import HideOnScroll from "@modules/layout/components/app-shell/hide-on-scroll"
@@ -25,7 +24,7 @@ import HideOnScroll from "@modules/layout/components/app-shell/hide-on-scroll"
 const COUNTRY = process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"
 
 async function getMenu(): Promise<MegaCategory[]> {
-  const cats = await listCategories({ fields: "id,name,handle,description,rank,parent_category_id" })
+  const cats = await listCategories({ fields: "id,name,handle,description,rank,parent_category_id,*category_children" })
     .then((c) => c.filter((x) => !x.parent_category_id).sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0)))
     .catch(() => [])
 
@@ -34,7 +33,8 @@ async function getMenu(): Promise<MegaCategory[]> {
       const { products, count } = await listProducts({
         countryCode: COUNTRY,
         queryParams: {
-          category_id: [c.id],
+          // the category and its subcategories, so a parent whose products are all filed under subcategories is not empty
+          category_id: [c.id, ...(c.category_children ?? []).map((x) => x.id)],
           limit: 12,
           fields: "id,handle,title,thumbnail,*collection,*variants.calculated_price",
         },
@@ -57,26 +57,15 @@ async function getMenu(): Promise<MegaCategory[]> {
           price: getProductPrice({ product: p }).cheapestPrice?.calculated_price,
         })),
         brands: Array.from(brands.entries()).slice(0, 8).map(([handle, title]) => ({ handle, title })),
+        // the subcategories made in the admin (Products > Categories), in their order; the menu shows these instead of brands when there are any
+        subs: (c.category_children ?? [])
+          .filter((x) => x.handle)
+          .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
+          .slice(0, 12)
+          .map((x) => ({ name: x.name, handle: x.handle })),
       }
     })
   )
-}
-
-/** Promo pills ahead of the categories: Winter (when at least 3 products carry the `winter` tag), then up to 3 set in Admin > Banners. Never throws. */
-async function getPills(winterLabel: string): Promise<NavPill[]> {
-  try {
-    const [banners, tags] = await Promise.all([getBanners(), getTagIds(["winter"])])
-    const winter = tags.winter
-      ? await listProducts({ countryCode: COUNTRY, queryParams: { tag_id: [tags.winter], limit: 3 } })
-          .then(({ response }) => response.products.length >= 3)
-          .catch(() => false)
-      : false
-    const set = banners.filter((b) => b.placement === "pill" && b.title && b.link).slice(0, 3).map((b) => ({ label: b.title, href: b.link as string }))
-    const pills = [...(winter ? [{ label: winterLabel, href: "/winter" }] : []), ...set]
-    return pills.filter((p, i) => pills.findIndex((q) => q.href === p.href) === i)
-  } catch {
-    return []
-  }
 }
 
 export default async function Nav() {

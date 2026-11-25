@@ -724,6 +724,28 @@
     ]
    }
   },
+  "/store/kc/delivery": {
+   "get": {
+    "tags": [
+     "Shop content"
+    ],
+    "summary": "The order amount from which delivery is free",
+    "description": "Whole taka (BDT) on the items before delivery. `0` means there is no free delivery. The owner sets it in the admin (Settings > Store > Delivery); the checkout already applies it, so this is only for showing \"Free over ৳5,000\" and a progress bar.\n\n**Returns:** `{ \"delivery\": { \"free_over\": 5000 } }`",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Missing or invalid input. Body: { message }"
+     }
+    },
+    "security": [
+     {
+      "publishableKey": []
+     }
+    ]
+   }
+  },
   "/store/kc/client-error": {
    "post": {
     "tags": [
@@ -4960,6 +4982,31 @@
     ],
     "summary": "What the shop window shows (the \"% off\" sticker over products on or off, off by default)",
     "description": "What the shop window shows (the \"% off\" sticker over products on or off, off by default); POST saves.",
+    "security": [
+     {
+      "adminToken": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "401": {
+      "description": "Not signed in"
+     },
+     "403": {
+      "description": "Owner only"
+     }
+    }
+   }
+  },
+  "/admin/kc/delivery": {
+   "get": {
+    "tags": [
+     "Admin app: settings and content (owner)"
+    ],
+    "summary": "The order amount from which delivery is free (whole taka, 0 = none) and whether the owner ",
+    "description": "The order amount from which delivery is free (whole taka, 0 = none) and whether the owner set it; POST `{ free_over }` saves it and updates the shipping prices at once.",
     "security": [
      {
       "adminToken": []

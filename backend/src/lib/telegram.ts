@@ -95,6 +95,14 @@ export const TG = {
       `<blockquote>${esc(t.message.slice(0, 300))}</blockquote>`,
     ].join("\n"),
 
+  // the Redis memory cap is nearly full: at 100% it refuses new jobs and events
+  redisFull: (p: { usedMb: number; maxMb: number }): string =>
+    [
+      `⚠️ ${b("Redis is filling up")}`,
+      `${b(`${p.usedMb} MB`)} of ${p.maxMb} MB used (${Math.round((p.usedMb / p.maxMb) * 100)}%). At 100% it refuses new jobs and events, so orders could fail.`,
+      `Raise the memory cap in docker-compose (redis --maxmemory) or ask your developer.`,
+    ].join("\n"),
+
   dayClosed: (d: { sales: number; orders: number; profit: number; diff: number }): string =>
     [
       `🔒 ${b("Day closed")}`,

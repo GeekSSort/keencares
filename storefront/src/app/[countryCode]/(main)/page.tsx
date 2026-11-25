@@ -6,11 +6,14 @@ import { getBaseURL } from "@lib/util/env"
 import { SITE } from "@lib/site"
 import { listCategories } from "@lib/data/categories"
 import { getBanners, getPopularIds } from "@lib/data/kc"
+import { getPills } from "@lib/data/promo-pills"
+import { isShowable } from "@lib/util/showable"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { getTagIds } from "@lib/data/tags"
 import { getT } from "@lib/i18n/server"
 import { getProductPrice } from "@lib/util/get-product-price"
+import { stopwatch, timed } from "@lib/util/timing"
 import AllProducts from "@modules/home/components/all-products"
 import BlogTeaser from "@modules/home/components/blog-teaser"
 import CategoryBento from "@modules/home/components/category-bento"
@@ -18,6 +21,7 @@ import Hero, { pickHero } from "@modules/home/components/hero"
 import ProductSection from "@modules/home/components/product-section"
 import ProductPreview from "@modules/products/components/product-preview"
 import ProductTabs, { type HomeTab } from "@modules/home/components/product-tabs"
+import { TAB_ITEM, TAB_LIST } from "@modules/home/components/product-tabs/styles"
 import PromoBanners from "@modules/home/components/promo-banners"
 import WhyKeenCares, { QuickAnswers } from "@modules/home/components/why-keencares"
 import { publicPath } from "@lib/util/country-path"
@@ -27,8 +31,10 @@ import { jsonLd } from "@lib/util/json-ld"
 // newest, with category chips), the Supplements, Sexual Wellness and Beauty shelves, Why KeenCares, the quick answers (FAQ),
 // the blog and the footer. Admin banners can go after any of them.
 const SHELVES = ["supplements", "sexual-wellness", "beauty"]
-/** "All products": how many of the newest products it holds, and the least that is worth a section */
-const ALL_SIZE = 30
+/** "All products": how many of the newest products (the ones Top Products does not already show) it holds, and the least that is worth a section */
+const ALL_SIZE = 20
+/** the first cards of "All products" are drawn with the page (the block shows 10 at first); the other ten are drawn when the shopper reaches for them */
+const ALL_FIRST = 10
 const MIN_ALL = 6
 /** a category shelf needs at least this many products to be shown */
 const MIN_SHELF = 3
@@ -46,7 +52,8 @@ export const metadata: Metadata = {
 
 export default async function Home(props: { params: Promise<{ countryCode: string }> }) {
   const { countryCode } = await props.params
-  const region = await getRegion(countryCode)
+  const lap = stopwatch("home")
+  const region = await timed("home region", getRegion(countryCode))
   if (!region) return null
   const t = await getT()
 
@@ -55,10 +62,12 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       .then(({ response }) => response)
       .catch(() => ({ products: [], count: 0 }))
 
-  const [tagIds, categories] = await Promise.all([
-    getTagIds(["best-seller", "trending"]),
-    listCategories({ fields: "id,name,handle,description,rank,parent_category_id,metadata" }),
+  const [tagIds, categories, pills] = await Promise.all([
+    timed("home tags", getTagIds(["best-seller", "trending"])),
+    timed("home categories", listCategories({ fields: "id,name,handle,description,rank,parent_category_id,metadata,*category_children" })),
+    timed("home pills", getPills(t("Winter", "শীত"))),
   ])
+  lap("tags, categories and pills ready")
 
   const topCategories = categories
     .filter((c) => !c.parent_category_id)
@@ -66,12 +75,6 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
 
   // what the home page may show: in stock, with a photo, and not prescription-only. Intimate products (Sexual Wellness) stay out of the
   // mixed rows (hero, tabs) and appear only on their own shelf, which asks for them with `intimate`.
-  const isShowable = (p: HttpTypes.StoreProduct, intimate: boolean) =>
-    !!p.thumbnail &&
-    p.metadata?.kc_restricted !== true &&
-    p.metadata?.kc_restricted !== "true" &&
-    (intimate || !p.categories?.some((c) => c.handle === "sexual-wellness")) &&
-    !!p.variants?.some((v: any) => !v.manage_inventory || v.allow_backorder || (v.inventory_quantity ?? 0) > 0)
   const showable = (p: HttpTypes.StoreProduct) => isShowable(p, false)
   // Trending and Best sellers: the products the owner tagged; with no tags, the ones that really sold (last 14 and 90 days)
   const bySales = async (ids: string[]) => {
@@ -85,19 +88,21 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
     )
 
   const [bestSellers, trending, newest, onSalePool, perCategory, bundles, banners] = await Promise.all([
-    tagged("best-seller", 90),
-    tagged("trending", 14),
-    list({ limit: 30, order: "-created_at" }).then((r) => r.products),
-    list({ limit: 100, order: "-created_at" }).then((r) => r.products),
-    Promise.all(
+    timed("home best sellers", tagged("best-seller", 90)),
+    timed("home trending", tagged("trending", 14)),
+    timed("home newest 30", list({ limit: 30, order: "-created_at" }).then((r) => r.products)),
+    timed("home on-sale pool (100)", list({ limit: 100, order: "-created_at" }).then((r) => r.products)),
+    timed("home category rows", Promise.all(
       topCategories.map(async (c) => {
-        const r = await list({ category_id: [c.id], limit: 16 })
+        // a category's card counts and shows its subcategories' products too
+        const r = await list({ category_id: [c.id, ...(c.category_children ?? []).map((x) => x.id)], limit: 16 })
         return { handle: c.handle, name: c.name, description: c.description, image: typeof c.metadata?.kc_image === "string" ? c.metadata.kc_image : "", heroImage: typeof c.metadata?.kc_hero_image === "string" ? c.metadata.kc_hero_image : "", products: r.products, count: r.count }
       })
-    ),
-    listBundles(countryCode),
-    getBanners(),
+    )),
+    timed("home bundles", listBundles(countryCode)),
+    timed("home banners", getBanners()),
   ])
+  lap("all data ready")
 
   // a shelf leaves out what the tabs already show, unless that would leave it thin
   const seen = new Set([...bestSellers, ...trending].map((p) => p.id))
@@ -127,11 +132,15 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
   ].filter((x) => x.products.length >= MIN_TAB)
 
   // "All products": the newest showable products with the categories they are in (for the chips); the chips are the categories that have one
-  const allPool = newest.filter(showable).slice(0, ALL_SIZE)
-  const allItems = allPool.map((p) => ({
+  // it leaves out what Top Products already shows (the same cards twice made the page long); only when that would leave it thin does it repeat them
+  const inTabs = new Set(shelves.flatMap((x) => x.products.map((p) => p.id)))
+  const unseen = newest.filter((p) => showable(p) && !inTabs.has(p.id))
+  const allPool = (unseen.length >= MIN_ALL ? unseen : newest.filter(showable)).slice(0, ALL_SIZE)
+  const allItems = allPool.map((p, n) => ({
     key: p.id,
     cats: (p.categories ?? []).map((c) => c.handle).filter((h): h is string => !!h),
-    node: <ProductPreview product={p} hoverAdd />,
+    // past the first screen the card is drawn later by `allCards` (below), so the page does not carry ten cards nobody has asked for yet
+    node: n < ALL_FIRST ? <ProductPreview product={p} hoverAdd /> : null,
   }))
   const allChips = topCategories.filter((c) => allItems.some((i) => i.cats.includes(c.handle))).map((c) => ({ handle: c.handle, name: c.name }))
 
@@ -166,6 +175,36 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
     },
   ]
 
+  // The cards of a Top Products tab that is not on screen yet, drawn when the shopper opens it. A server action may use plain values from
+  // here only (the region id), never helper functions.
+  const regionId = region.id
+  async function tabCards(ids: string[]) {
+    "use server"
+    const wanted = ids.slice(0, 12)
+    const { response } = await listProducts({ regionId, queryParams: { id: wanted, limit: wanted.length } })
+    const byId = new Map(response.products.map((p) => [p.id, p]))
+    return wanted
+      .map((id) => byId.get(id))
+      .filter((p): p is HttpTypes.StoreProduct => !!p)
+      .map((p) => (
+        <li key={p.id} className={TAB_ITEM}>
+          <ProductPreview product={p} hoverAdd />
+        </li>
+      ))
+  }
+
+  // The cards of "All products" that were left out of the page, drawn when the shopper reaches for them (same rule as `tabCards`).
+  async function allCards(ids: string[]) {
+    "use server"
+    const wanted = ids.slice(0, 12)
+    const { response } = await listProducts({ regionId, queryParams: { id: wanted, limit: wanted.length } })
+    const byId = new Map(response.products.map((p) => [p.id, p]))
+    return wanted.flatMap((id) => {
+      const p = byId.get(id)
+      return p ? [{ id, node: <ProductPreview product={p} hoverAdd /> }] : []
+    })
+  }
+
   // Promotional banners (Admin > Banners) can go after any section. There is deliberately no slot above the hero.
   const slot = (name: string) => <PromoBanners banners={banners.filter((b) => b.placement === name)} />
   // the other layouts: a thin strip, and headed grids of tiles (placements `app` and `pill` are for the phone app and the menu, never the page body)
@@ -180,6 +219,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
         categories={perCategory}
         bundles={bundles}
         slides={banners.filter((b) => b.placement === "slide")}
+        pills={pills}
       />
       {slot("after_hero")}
       <PromoBanners banners={only("strip")} layout="strip" />
@@ -199,19 +239,21 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
           id="best-sellers"
           title={t("Top Products", "সেরা পণ্য")}
           subtitle={t("Trending, new and best-selling originals in one place", "জনপ্রিয়, নতুন ও বেস্ট সেলার আসল পণ্য এক জায়গায়")}
-          tabs={shelves.map(({ products: _products, ...tab }) => tab)}
-        >
-          {shelves.map((x, si) => (
-            // phones scroll all of the tab's products; wide screens show one row (4 columns, 5 from 1280px)
-            <ul key={x.key} className="-mx-4 flex scroll-px-4 snap-x gap-3 overflow-x-auto px-4 no-scrollbar xsmall:-mx-6 xsmall:scroll-px-6 xsmall:px-6 small:mx-0 small:grid small:grid-cols-4 small:gap-4 small:overflow-visible small:px-0 small:[&>li:nth-child(n+5)]:hidden medium:grid-cols-5 medium:[&>li:nth-child(5)]:flex">
-              {x.products.map((p, pi) => (
-                <li key={p.id} className="flex w-[44%] shrink-0 snap-start xsmall:w-[38%] small:w-auto">
-                  <ProductPreview product={p} eager={si === 0 && pi < 5} hoverAdd />
-                </li>
-              ))}
-            </ul>
-          ))}
-        </ProductTabs>
+          tabs={shelves.map(({ products, ...tab }) => ({ ...tab, ids: products.map((p) => p.id) }))}
+          // only the first tab is drawn with the page; the others are drawn when opened (see ProductTabs)
+          panels={{
+            [shelves[0].key]: (
+              <ul className={TAB_LIST}>
+                {shelves[0].products.map((p, pi) => (
+                  <li key={p.id} className={TAB_ITEM}>
+                    <ProductPreview product={p} eager={pi < 5} hoverAdd />
+                  </li>
+                ))}
+              </ul>
+            ),
+          }}
+          loadTab={tabCards}
+        />
       )}
       {slot("after_best_sellers")}
       {slot("after_trending")}
@@ -225,6 +267,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
           groupLabel={t("Categories", "ক্যাটাগরি")}
           chips={allChips}
           items={allItems}
+          loadCards={allCards}
         />
       )}
       <PromoBanners banners={only("brands").slice(0, 6)} layout="grid" cols={3} phone={1} scroll tile="poster" title={t("Top brands and offers", "সেরা ব্র্যান্ড ও অফার")} />
@@ -233,7 +276,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       {SHELVES.map((handle) => perCategory.find((c) => c.handle === handle))
         .filter((c) => !!c && c.products.length >= MIN_SHELF)
         .map((c) => (
-          <ProductSection key={c!.handle} title={c!.name} subtitle={c!.description || undefined} href={`/categories/${c!.handle}`} products={shelfProducts(c!.products.filter((p) => isShowable(p, true)))} layout="carousel" />
+          <ProductSection key={c!.handle} title={c!.name} subtitle={c!.description || undefined} href={`/categories/${c!.handle}`} products={shelfProducts(c!.products.filter((p) => isShowable(p, true)))} />
         ))}
       {slot("after_shelves")}
       <PromoBanners banners={only("concerns").slice(0, 8)} layout="grid" cols={only("concerns").length <= 6 ? 6 : 4} scroll title={t("Shop by concern", "সমস্যা অনুযায়ী কিনুন")} />

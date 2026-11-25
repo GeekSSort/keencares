@@ -4,7 +4,9 @@ import { onlinePaymentsLabel } from "@lib/util/payment-label"
 import { chooseDelivery, placeKcOrder } from "@lib/data/checkout"
 import { DIVISIONS, INSIDE_DHAKA, detectDistricts, isInsideDhaka, normalizeBdPhone, placeLabel } from "@lib/util/bd-districts"
 import { convertToLocale } from "@lib/util/money"
-import { daysLabel, daysRange, SITE } from "@lib/site"
+import { SITE } from "@lib/site"
+import { arrival } from "@lib/util/arrival"
+import { shelfSubtotal } from "@lib/util/tax"
 import type { T } from "@lib/i18n"
 import { useLang, useT } from "@lib/i18n/client"
 import { HttpTypes } from "@medusajs/types"
@@ -180,6 +182,8 @@ export default function CheckoutForm({
   }, [formError])
 
   const fee = option ? Number((option as any).amount ?? 0) : null
+  // what the shopper saves on this order (sale prices and promo code), shown under the total in the phone's bottom bar
+  const saved = Math.max(0, (cart.items || []).reduce((n, i: any) => n + Number(i.compare_at_unit_price || i.unit_price) * Number(i.quantity), 0) - shelfSubtotal(cart)) + Number(cart.discount_total || 0)
   const money = (n: number) => convertToLocale({ amount: n, currency_code: cart.currency_code })
   const input = (err?: string) =>
     `mt-1.5 h-[50px] w-full rounded-xl border-2 bg-white px-4 text-[16px] outline-none transition-all focus:border-blk-green focus:shadow-[0_0_0_3px_rgba(0,135,63,0.18)] small:mt-0 small:h-[52px] small:rounded-2xl small:focus:border-blk-ink small:focus:shadow-[0_0_0_4px_rgba(0,135,63,0.22)] ${err ? "!border-red-600 motion-safe:animate-kc-wiggle" : "border-blk-ink"}`
@@ -276,13 +280,13 @@ export default function CheckoutForm({
               {isInsideDhaka(f.district) !== isInsideDhaka(suggest)
                 ? t(
                     `Your address mentions ${placeLabel(suggest, lang)}, where the delivery charge is different. Is the parcel going there?`,
-                    `আপনার ঠিকানায় ${placeLabel(suggest, "bn")} লেখা আছে — ওখানে ডেলিভারি চার্জ আলাদা। পার্সেল কি ওখানে যাবে?`,
+                    `আপনার ঠিকানায় ${placeLabel(suggest, "bn")} লেখা আছে, ওখানে ডেলিভারি চার্জ আলাদা। পার্সেল কি ওখানে যাবে?`,
                   )
                 : t(`Your address mentions ${placeLabel(suggest, lang)}. Is the parcel going there?`, `আপনার ঠিকানায় ${placeLabel(suggest, "bn")} লেখা আছে। পার্সেল কি ওখানে যাবে?`)}
             </span>
             <span className="flex flex-wrap gap-2">
               <button type="button" onClick={() => setF((x) => ({ ...x, district: suggest }))} className="min-h-[44px] rounded-full bg-blk-ink px-4 text-[14px] font-bold text-white active:opacity-70">
-                {t(`Yes — deliver to ${placeLabel(suggest, lang)}`, `হ্যাঁ — ${placeLabel(suggest, "bn")} এ পাঠান`)}
+                {t(`Yes, deliver to ${placeLabel(suggest, lang)}`, `হ্যাঁ, ${placeLabel(suggest, "bn")} এ পাঠান`)}
               </button>
               <button type="button" onClick={() => setDismissedDetect(suggest)} className="min-h-[44px] rounded-full border-2 border-amber-700 px-4 text-[14px] font-bold text-amber-900 active:opacity-70">
                 {t("No", "না")}
@@ -298,7 +302,7 @@ export default function CheckoutForm({
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-[20px] small:h-11 small:w-11" aria-hidden><Icon name="truck" size={20} /></span>
                 <div>
                   <p className="text-[16px] font-bold small:text-[16px] small:font-black">{isInsideDhaka(f.district) ? t(option.name, "ঢাকার ভিতরে") : t(option.name, "ঢাকার বাইরে")}</p>
-                  <p className="text-[14px] font-semibold text-blk-ink/70">{t(`Usually ${daysLabel(isInsideDhaka(f.district) ? SITE.delivery.insideDays : SITE.delivery.outsideDays)}`, `সাধারণত ${daysRange(isInsideDhaka(f.district) ? SITE.delivery.insideDays : SITE.delivery.outsideDays)} দিন`)} · {online ? t(`Cash, ${online.replace(" & ", " or ")}`, `ক্যাশ, ${online.replace("bKash", "বিকাশ").replace(" & ", " বা ").replace("card", "কার্ড")}`) : t("Cash on delivery", "ক্যাশ অন ডেলিভারি")}</p>
+                  <p className="text-[14px] font-semibold text-blk-ink/70"><span suppressHydrationWarning>{t(`Arrives ${arrival("en-GB", ...(isInsideDhaka(f.district) ? SITE.delivery.insideDays : SITE.delivery.outsideDays))}`, `পৌঁছাবে ${arrival("bn-BD-u-nu-latn", ...(isInsideDhaka(f.district) ? SITE.delivery.insideDays : SITE.delivery.outsideDays))}`)}</span> · {online ? t(`Cash, ${online.replace(" & ", " or ")}`, `ক্যাশ, ${online.replace("bKash", "বিকাশ").replace(" & ", " বা ").replace("card", "কার্ড")}`) : t("Cash on delivery", "ক্যাশ অন ডেলিভারি")}</p>
                 </div>
               </div>
               <p className="shrink-0 text-[16px] font-bold small:text-[18px] small:font-black" data-testid="delivery-option-price">{fee === 0 ? <span className="rounded-full bg-blk-green px-3 py-1 text-[14px] text-white">{t("Free", "ফ্রি")}</span> : fee !== null ? money(fee) : ""}</p>
@@ -348,6 +352,7 @@ export default function CheckoutForm({
         <div className="shrink-0 small:hidden">
           <p className="text-[14px] leading-tight text-blk-ink/70">{t("Total", "মোট")}</p>
           <p key={Number(cart.total)} className="text-[20px] font-extrabold leading-tight tabular-nums motion-safe:animate-kc-pop" data-testid="checkout-bar-total">{money(Number(cart.total))}</p>
+          {saved > 0 && <p className="text-[12px] font-semibold leading-tight text-blk-leaf" data-testid="checkout-bar-saved">{t(`Saved ${money(saved)}`, `সাশ্রয় ${money(saved)}`)}</p>}
         </div>
         <button
           type="submit"
@@ -392,7 +397,7 @@ function DistrictList({ query, setQuery, value, onPick }: { query: string; setQu
   return (
     <div>
       <div className="sticky top-0 z-10 -mx-4 bg-white px-4 pb-3">
-        <label className="flex h-11 items-center gap-2 rounded-xl bg-blk-paper px-3 text-blk-ink/70">
+        <label className="flex h-11 items-center gap-2 rounded-xl bg-blk-paper px-3 text-blk-ink/70 focus-within:ring-2 focus-within:ring-blk-ink">
           <Icon name="search" size={18} className="shrink-0" />
           <input
             type="search"

@@ -105,8 +105,11 @@ aside nav .gap-y-1 > div:has(> div > a[href$="/reminders"]) { order: 14; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/stock"]) { order: 20; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/purchases"]) { order: 21; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/app/products"]) { order: 22; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/import"]) { order: 23; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/bundles"]) { order: 24; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/shop-categories"]) { order: 23; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/import"]) { order: 24; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/bundles"]) { order: 25; }
+/* the short Categories page stands in for Medusa's Categories screens (still reachable from it as "More options" and at /app/categories) */
+aside nav a[href$="/app/categories"] { display: none; }
 /* Medusa's own Inventory page is replaced in the menu by the simpler Stock page; it is still there at /inventory (Stock > Advanced) */
 aside nav .gap-y-1 > div:has(> div > a[href$="/app/inventory"]) { display: none; }
 /* selling and old prices are set on the Inventory page; Medusa's Price Lists screen stays reachable at /app/price-lists */

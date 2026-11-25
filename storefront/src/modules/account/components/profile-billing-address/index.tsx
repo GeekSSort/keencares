@@ -129,14 +129,14 @@ const ProfileBillingAddress: React.FC<MyInformationProps> = ({
             label={t("Phone", "মোবাইল নম্বর")}
             name="phone"
             type="phone"
-            autoComplete="phone"
+            autoComplete="tel"
             required
             defaultValue={billingAddress?.phone ?? customer?.phone ?? ""}
             data-testid="billing-phone-input"
           />
           <Input
             label={t("Address", "ঠিকানা")}
-            name="address_1"
+            name="address_1" autoComplete="address-line1"
             defaultValue={billingAddress?.address_1 || undefined}
             required
             data-testid="billing-address-1-input"
@@ -150,7 +150,7 @@ const ProfileBillingAddress: React.FC<MyInformationProps> = ({
           <div className="grid grid-cols-[144px_1fr] gap-x-2">
             <Input
               label={t("Postal code", "পোস্ট কোড")}
-              name="postal_code"
+              name="postal_code" autoComplete="postal-code"
               defaultValue={billingAddress?.postal_code || undefined}
               required
               data-testid="billing-postcal-code-input"

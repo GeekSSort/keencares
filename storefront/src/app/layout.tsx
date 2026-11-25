@@ -6,11 +6,8 @@ import { THEME_SCRIPT } from "@modules/layout/components/theme/theme-script"
 import { LangProvider } from "@lib/i18n/client"
 import { getLang, getT } from "@lib/i18n/server"
 // Self-hosted fonts (no Google request): Anek Bangla for the big headlines
-// (Bangla + Latin, variable width), Hind Siliguri for body text.
-import "@fontsource/hind-siliguri/400.css"
-import "@fontsource/hind-siliguri/500.css"
-import "@fontsource/hind-siliguri/600.css"
-import "@fontsource/hind-siliguri/700.css"
+// (Bangla + Latin, variable width), Hind Siliguri for body text. Hind Siliguri and its taka-sign fonts are declared in styles/globals.css
+// (see the comment there: three weights, and the Bengali subsets no longer cover the taka sign).
 // Asap Condensed: the footer headings and wordmark; Bangla falls back to Anek Bangla
 import "@fontsource/asap-condensed/700.css"
 import "@fontsource/asap-condensed/800.css"

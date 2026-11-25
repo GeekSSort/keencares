@@ -6,31 +6,27 @@ import Carousel from "@modules/common/components/carousel"
 import { SectionHead } from "@modules/mobile/list"
 import ProductPreview from "@modules/products/components/product-preview"
 
-const ITEM = "flex snap-start shrink-0 w-[62%] xsmall:w-[40%] small:w-[calc((100%-3*1.5rem)/4)] medium:w-[calc((100%-4*1.5rem)/5)]"
+// phones and tablets: about 2.2 cards in view (at most 220 px each); computers: 4 cards, 5 from 1280px
+const ITEM =
+  "flex snap-start shrink-0 w-[calc((100vw-44px)/2.2)] max-w-[220px] small:w-[calc((100%-3*1.5rem)/4)] small:max-w-none medium:w-[calc((100%-4*1.5rem)/5)]"
 
-function Rail({ title, products, bg }: { title: string; products: HttpTypes.StoreProduct[]; bg?: string }) {
+/**
+ * One rail for every screen: the swipe row (`Carousel`) with the arrows only on computers. It used to be drawn twice, a phone rail and a
+ * computer rail, each with every product card, and one of them was hidden with CSS: that doubled the cards in the page's HTML.
+ */
+function Rail({ title, products, tinted }: { title: string; products: HttpTypes.StoreProduct[]; tinted?: boolean }) {
   if (!products.length) return null
   return (
-    <>
-    {/* phones: 21px head + edge-bleeding rail, ~2.2 cards in view */}
-    <section className="py-4 small:hidden" aria-label={title}>
-      <div className="content-container">
-        <SectionHead title={title} />
-        <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 no-scrollbar xsmall:-mx-6 xsmall:scroll-px-6 xsmall:px-6">
-          {products.map((p) => (
-            <li key={p.id} className="flex w-[calc((100vw-44px)/2.2)] max-w-[220px] shrink-0 snap-start">
-              <ProductPreview product={p} />
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-    <section className={bg ? `${bg} hidden border-y-2 border-blk-ink py-14 small:block small:py-20` : "hidden py-14 small:block small:py-20"}>
+    <section aria-label={title} className={`py-4 small:py-20 ${tinted ? "small:border-y-2 small:border-blk-ink small:bg-blk-paper" : ""}`}>
       <div className="content-container">
         <Carousel
           label={title}
           header={
-            <h2 className="kc-shout text-[40px] small:text-[64px] leading-none">{title}</h2>
+            <>
+              {/* phones: the small heading; the Carousel's own bottom margin is taken back so the row sits as close as before */}
+              <div className="-mb-7 small:hidden"><SectionHead title={title} /></div>
+              <h2 className="kc-shout hidden text-[64px] leading-none small:block">{title}</h2>
+            </>
           }
         >
           {products.map((p) => (
@@ -41,7 +37,6 @@ function Rail({ title, products, bg }: { title: string; products: HttpTypes.Stor
         </Carousel>
       </div>
     </section>
-    </>
   )
 }
 
@@ -68,7 +63,7 @@ export default async function ProductRails({ product, countryCode }: { product: 
   const alsoIds = new Set(also.map((p) => p.id))
   return (
     <>
-      {also.length >= 2 && <Rail title={t("People also bought", "অন্যরা সাথে যা কিনেছেন")} products={also} bg="bg-blk-paper" />}
+      {also.length >= 2 && <Rail title={t("People also bought", "অন্যরা সাথে যা কিনেছেন")} products={also} tinted />}
       <Rail title={t("From the same shelf", "একই ধরনের আরও পণ্য")} products={similar.filter((p) => !alsoIds.has(p.id)).slice(0, 12)} />
     </>
   )
