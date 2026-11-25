@@ -1,6 +1,7 @@
 "use client"
 
 import { Plus } from "@medusajs/icons"
+import { pillClass } from "@modules/common/components/pill"
 import { useEffect, useState, useActionState } from "react"
 
 import useToggleState from "@lib/hooks/use-toggle-state"
@@ -71,7 +72,7 @@ const AddAddress = ({
           )}
           <Modal.Footer>
             <div className="mt-5 flex gap-3">
-              <button type="reset" onClick={close} className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-white px-5 text-[16px] font-bold text-blk-ink" data-testid="cancel-button">{t("Cancel", "বাতিল")}</button>
+              <button type="reset" onClick={close} className={pillClass({ variant: "white", size: "btn-sm", className: "text-blk-ink" })} data-testid="cancel-button">{t("Cancel", "বাতিল")}</button>
               <SaveButton />
             </div>
           </Modal.Footer>

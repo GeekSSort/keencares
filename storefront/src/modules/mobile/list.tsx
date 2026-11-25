@@ -93,13 +93,17 @@ export function LargeTitle({ title, sub, className = "" }: { title: React.ReactN
   )
 }
 
-/** Section heading for phone screens: the deep-green shout title on the left (same as the desktop sections), with an optional "See all" pill on the right. */
+/**
+ * The title that opens a section, one component for every screen: the deep-green shout title (36px on a phone, 44px on a computer, as the old
+ * `SectionHeading` drew it), with an optional "See all" pill on the right that only a phone shows (a computer has its own button elsewhere).
+ * It replaces the pair of a phone `SectionHead` and a computer `SectionHeading`, each hidden by CSS on the other screen.
+ */
 export function SectionHead({ title, href, action = "See all" }: { title: React.ReactNode; href?: string; action?: string }) {
   return (
-    <div className="mb-4 flex items-center justify-between gap-3">
-      <h2 className={`kc-shout${bn(title)} min-w-0 text-[36px] leading-[0.95] text-blk-deep dark:text-blk-ink`}>{title}</h2>
+    <div className="mb-4 flex items-center justify-between gap-3 small:mb-0">
+      <h2 className={`kc-shout${bn(title)} min-w-0 text-[36px] leading-[0.95] text-blk-deep dark:text-blk-ink small:text-[44px] small:leading-[50px] small:tracking-[-0.01em]`}>{title}</h2>
       {href && (
-        <LocalizedClientLink href={href} className="inline-flex h-11 shrink-0 items-center rounded-full border-2 border-blk-ink bg-white px-4 text-[14px] font-semibold text-blk-ink active:bg-blk-ink active:text-white">
+        <LocalizedClientLink href={href} className="inline-flex h-11 shrink-0 items-center rounded-full border-2 border-blk-ink bg-white px-4 text-[14px] font-semibold text-blk-ink active:bg-blk-ink active:text-white small:hidden">
           {action}
         </LocalizedClientLink>
       )}

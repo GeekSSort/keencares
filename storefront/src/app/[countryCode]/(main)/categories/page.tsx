@@ -3,6 +3,7 @@ import Image from "next/image"
 import { notFound } from "next/navigation"
 
 import { listCategories } from "@lib/data/categories"
+import { getPills } from "@lib/data/promo-pills"
 import { getT } from "@lib/i18n/server"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
@@ -51,6 +52,8 @@ export default async function CategoriesPage(props: { params: Promise<{ countryC
   const list = shown.length ? shown : tiles
   const spans = evenRowSpans(list.length)
   const tr = await getT()
+  // the computer header shows the promo pills (Winter, menu pills) ahead of the categories; a phone has no such header, so they lead this list
+  const pills = await getPills(tr("Winter", "শীত"))
   const links = [
     { href: "/store", label: tr("All products", "সব পণ্য") },
     { href: "/bundles", label: tr("Bundles & offers", "কম্বো অফার") },
@@ -78,6 +81,9 @@ export default async function CategoriesPage(props: { params: Promise<{ countryC
         </ul>
 
         <ListGroup className="mt-7 small:hidden" title={tr("Shop", "কেনাকাটা")}>
+          {pills.map((p) => (
+            <ListRow key={p.href} href={p.href} title={p.label} icon="sparkle" tint="bg-blk-lime text-blk-ink" external={/^https?:\/\//i.test(p.href)} />
+          ))}
           <ListRow href="/store" title={links[0].label} icon="grid" tint="bg-blk-green text-white" />
           <ListRow href="/bundles" title={links[1].label} subtitle={tr("Save more when you buy together", "একসাথে কিনলে বেশি সাশ্রয়")} icon="gift" tint="bg-blk-lime text-blk-ink" />
           <ListRow href="/track" title={links[2].label} icon="truck" tint="bg-blk-green text-white" />

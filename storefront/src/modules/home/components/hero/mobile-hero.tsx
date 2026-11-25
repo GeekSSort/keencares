@@ -1,5 +1,6 @@
 "use client"
 
+import type { NavPill } from "@lib/data/promo-pills"
 import { useT } from "@lib/i18n/client"
 import { themeFor } from "@lib/util/category-theme"
 import CtaButton from "@modules/common/components/cta-button"
@@ -85,6 +86,7 @@ export default function MobileHero({
   bundle,
   categories,
   cats = [],
+  pills = [],
 }: {
   /** category banners: the same slides the desktop hero shows */
   cats?: CatSlide[]
@@ -96,6 +98,8 @@ export default function MobileHero({
   deal: DealTileData | null
   bundle: BundleTileData | null
   categories: HeroCategory[]
+  /** promo pills (Winter, ...): drawn first in the category row, the way the computer header draws them ahead of the categories */
+  pills?: NavPill[]
 }) {
   const t = useT()
   const track = useRef<HTMLUListElement>(null)
@@ -245,7 +249,29 @@ export default function MobileHero({
 
       {categories.length > 0 && (
         <nav aria-label={t("Shop by category", "ক্যাটাগরি দেখে কিনুন")} className="content-container mt-4">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 className="text-[16px] font-bold text-blk-deep dark:text-blk-ink">{t("Shop by category", "ক্যাটাগরি দেখে কিনুন")}</h2>
+            <LocalizedClientLink href="/categories" className="kc-hit text-[14px] font-semibold text-blk-leaf underline-offset-4 active:underline">{t("View all", "সব দেখুন")}</LocalizedClientLink>
+          </div>
           <ul className={`${bleed} flex gap-3 overflow-x-auto no-scrollbar`}>
+            {pills.map((p) => {
+              const external = /^https?:\/\//i.test(p.href)
+              const tile = (
+                <>
+                  <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime text-blk-ink transition-transform group-active:scale-95"><Icon name="sparkle" size={26} /></span>
+                  <span className="mt-1.5 line-clamp-2 block text-[12px] font-semibold leading-tight">{p.label}</span>
+                </>
+              )
+              return (
+                <li key={p.href} className="w-[72px] shrink-0">
+                  {external ? (
+                    <a href={p.href} target="_blank" rel="noreferrer" className="group block text-center active:opacity-70">{tile}</a>
+                  ) : (
+                    <LocalizedClientLink href={p.href} className="group block text-center active:opacity-70">{tile}</LocalizedClientLink>
+                  )}
+                </li>
+              )
+            })}
             {categories.map((c) => (
               <li key={c.handle} className="w-[72px] shrink-0">
                 <LocalizedClientLink href={`/categories/${c.handle}`} className="group block text-center active:opacity-70">
