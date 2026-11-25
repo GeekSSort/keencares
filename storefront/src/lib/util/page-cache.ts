@@ -11,10 +11,10 @@
 
 /**
  * What Cloudflare is told, in the header `Cloudflare-CDN-Cache-Control` (it applies to Cloudflare's cache only and wins over `Cache-Control`
- * there): one minute fresh, then up to five more minutes served at once while Cloudflare asks the shop for a new copy. Browsers still get
+ * there): one minute fresh, then up to one more minute served at once while Cloudflare asks the shop for a new copy (so a changed price or stock shows within two minutes at worst). Browsers still get
  * Next's `private, no-store`, so a browser never keeps a page, the Back button never shows an old bag, and nothing changes for a visitor.
  */
-export const PUBLIC_CACHE_CONTROL = "max-age=60, stale-while-revalidate=300"
+export const PUBLIC_CACHE_CONTROL = "max-age=60, stale-while-revalidate=60"
 export const CDN_CACHE_HEADER = "Cloudflare-CDN-Cache-Control"
 
 /** pages that look the same to every visitor with none of the cookies below */

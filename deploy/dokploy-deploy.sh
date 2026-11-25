@@ -85,7 +85,7 @@ warm_cache() {
 }
 
 # Purge Cloudflare's cache right after a deploy, but only when CF_ZONE_ID and CF_API_TOKEN are in the stack's environment (Dokploy). Cloudflare may
-# keep a public page for up to about six minutes (one fresh plus the stale-while-revalidate window, deploy/CLOUDFLARE-CACHE.md), and that page names
+# keep a public page for up to about two minutes (one fresh plus the stale-while-revalidate window, deploy/CLOUDFLARE-CACHE.md), and that page names
 # script files of the build that was just replaced. The token needs only "Zone > Cache Purge". Never fails the deploy: without it the pages expire
 # by themselves.
 purge_cdn() {
@@ -97,7 +97,7 @@ purge_cdn() {
   [ -n "$ZONE" ] && [ -n "$TOKEN" ] || { say "    (no CF_ZONE_ID and CF_API_TOKEN in the stack's environment, so Cloudflare's cache is not purged)"; return 0; }
   say "==> purging Cloudflare's cache"
   out=$(curl -s -m 30 -X POST "https://api.cloudflare.com/client/v4/zones/$ZONE/purge_cache" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data '{"purge_everything":true}' 2>&1) || true
-  if printf '%s' "$out" | grep -q '"success":true'; then say "    purged"; else say "    the purge did not report success (pages expire by themselves within about six minutes): $(printf '%s' "$out" | cut -c1-160)"; fi
+  if printf '%s' "$out" | grep -q '"success":true'; then say "    purged"; else say "    the purge did not report success (pages expire by themselves within about two minutes): $(printf '%s' "$out" | cut -c1-160)"; fi
   return 0
 }
 
