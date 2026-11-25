@@ -62,4 +62,12 @@ for (const f of files) {
 for (const n of names) assert.ok(known(n), `the shop sets a cookie called "${n}": add it to PERSONAL_COOKIES (if it changes what a page shows) or HARMLESS_COOKIES in page-cache.ts`)
 assert.ok(names.has("_medusa_cart_id") && names.has("kc_attr"), "the scan should have found the known cookies: if cookies are set another way now, fix this scan")
 
+// The service worker must not fetch pages itself: a page fetched from a worker says `Sec-Fetch-Dest: empty`, which `pageCacheControl`
+// refuses, so no visitor with the worker installed (every returning visitor) would ever get a cached page. Navigation preload keeps the
+// browser's own page request (found on staging, 25 Nov 2026: pages were MISS then HIT without the worker and BYPASS with it).
+const sw = readFileSync(new URL("../../../public/sw.js", import.meta.url), "utf8")
+assert.match(sw, /navigationPreload\.enable\(\)/, "sw.js must switch navigation preload on")
+assert.match(sw, /await e\.preloadResponse/, "sw.js must answer a page with the preloaded response before it fetches one itself")
+assert.match(sw, /caches\.match\(OFFLINE\)/, "sw.js must still show the offline screen when there is no connection")
+
 console.log("page-cache: all checks passed")
