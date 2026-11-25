@@ -37,7 +37,7 @@ export default function RecentlyViewed({ current }: { current: Seen }) {
         {items.map((p) => (
           <li key={p.id} className="flex w-[calc((100vw-44px)/2.2)] max-w-[220px] shrink-0 snap-start">
             <LocalizedClientLink href={`/products/${p.handle}`} className="flex w-full flex-col transition-transform active:scale-[0.98]">
-              <span className="relative block aspect-square overflow-hidden rounded-2xl bg-blk-paper">
+              <span className="relative block aspect-square overflow-hidden rounded-2xl bg-blk-photo">
                 {p.thumbnail && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={p.thumbnail} alt="" loading="lazy" className="h-full w-full object-contain p-3 mix-blend-multiply" />

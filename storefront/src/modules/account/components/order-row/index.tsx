@@ -43,7 +43,7 @@ export default function OrderRow({ order, index = 0, t }: { order: HttpTypes.Sto
     >
       <div className="flex -space-x-4">
         {items.slice(0, 3).map((i, n) => (
-          <span key={i.id} className="relative h-14 w-14 overflow-hidden rounded-2xl border-2 border-blk-ink bg-kc-mint" style={{ transform: `rotate(${(n - 1) * 6}deg)`, zIndex: 3 - n }}>
+          <span key={i.id} className="relative h-14 w-14 overflow-hidden rounded-2xl border-2 border-blk-ink bg-blk-photo" style={{ transform: `rotate(${(n - 1) * 6}deg)`, zIndex: 3 - n }}>
             {i.thumbnail && <Image src={i.thumbnail} alt="" fill sizes="56px" className="object-contain p-1 mix-blend-multiply" />}
           </span>
         ))}
@@ -73,7 +73,7 @@ export function OrderListRow({ order, t }: { order: HttpTypes.StoreOrder; t: T }
   const first = items[0]
   return (
     <LocalizedClientLink href={`/account/orders/details/${order.id}`} className="flex min-h-[72px] items-center gap-3 px-4 py-3 transition-colors active:bg-blk-paper">
-      <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-kc-mint">
+      <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-blk-photo">
         {first?.thumbnail && <Image src={first.thumbnail} alt="" fill sizes="48px" className="object-contain p-1 mix-blend-multiply" />}
         {items.length > 1 && <span className="absolute bottom-0.5 right-0.5 rounded-full bg-blk-ink/80 px-1.5 text-[12px] font-bold leading-[16px] text-white">+{items.length - 1}</span>}
       </span>

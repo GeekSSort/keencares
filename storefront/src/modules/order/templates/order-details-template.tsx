@@ -94,7 +94,7 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
       <ListGroup title={t(`${count} item${count === 1 ? "" : "s"}`, `${count}টি পণ্য`)}>
         {(order.items || []).map((i) => (
           <LocalizedClientLink key={i.id} href={`/products/${i.product_handle}`} className="flex items-center gap-3 px-4 py-3 transition-colors active:bg-blk-paper">
-            <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-kc-mint">
+            <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-blk-photo">
               {i.thumbnail && <Image src={i.thumbnail} alt="" fill sizes="48px" className="object-contain p-1 mix-blend-multiply" />}
             </span>
             <span className="min-w-0 flex-1">
@@ -174,7 +174,7 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
         <ul className="divide-y-2 divide-dashed divide-blk-ink/10">
           {(order.items || []).map((i) => (
             <li key={i.id} className="flex items-center gap-3 py-3" data-testid="product-row">
-              <LocalizedClientLink href={`/products/${i.product_handle}`} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-blk-ink bg-kc-mint">
+              <LocalizedClientLink href={`/products/${i.product_handle}`} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-blk-ink bg-blk-photo">
                 {i.thumbnail && <Image src={i.thumbnail} alt="" fill sizes="64px" className="object-contain p-1.5 mix-blend-multiply" />}
               </LocalizedClientLink>
               <span className="min-w-0 flex-1 text-[16px] font-semibold leading-snug">{i.product_title || i.title}

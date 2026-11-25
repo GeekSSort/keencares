@@ -64,7 +64,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
 
   const [tagIds, categories, pills] = await Promise.all([
     timed("home tags", getTagIds(["best-seller", "trending"])),
-    timed("home categories", listCategories({ fields: "id,name,handle,description,rank,parent_category_id,metadata" })),
+    timed("home categories", listCategories({ fields: "id,name,handle,description,rank,parent_category_id,metadata,*category_children" })),
     timed("home pills", getPills(t("Winter", "শীত"))),
   ])
   lap("tags, categories and pills ready")
@@ -94,7 +94,8 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
     timed("home on-sale pool (100)", list({ limit: 100, order: "-created_at" }).then((r) => r.products)),
     timed("home category rows", Promise.all(
       topCategories.map(async (c) => {
-        const r = await list({ category_id: [c.id], limit: 16 })
+        // a category's card counts and shows its subcategories' products too
+        const r = await list({ category_id: [c.id, ...(c.category_children ?? []).map((x) => x.id)], limit: 16 })
         return { handle: c.handle, name: c.name, description: c.description, image: typeof c.metadata?.kc_image === "string" ? c.metadata.kc_image : "", heroImage: typeof c.metadata?.kc_hero_image === "string" ? c.metadata.kc_hero_image : "", products: r.products, count: r.count }
       })
     )),

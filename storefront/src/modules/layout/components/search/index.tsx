@@ -131,7 +131,7 @@ export function SearchBox({ autoFocus = false, onDone }: { autoFocus?: boolean; 
                     onClick={() => go(`/products/${h.handle}`)}
                     className={`flex w-full items-center gap-3 rounded-2xl p-2 text-left transition-colors ${i === active ? "bg-blk-lime" : ""}`}
                   >
-                    <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-kc-mint">
+                    <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-blk-photo">
                       {h.thumbnail && <Image src={h.thumbnail} alt="" fill sizes="56px" className="object-contain p-1.5 mix-blend-multiply" />}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -359,7 +359,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
                   }}
                   className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors active:bg-blk-paper"
                 >
-                  <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-blk-ink/10">
+                  <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-blk-photo ring-1 ring-blk-ink/10">
                     {h.thumbnail && <Image src={h.thumbnail} alt="" fill sizes="48px" className="object-contain p-1 mix-blend-multiply" />}
                   </span>
                   <span className="min-w-0 flex-1 border-b border-blk-ink/10 pb-2.5 pt-0.5">

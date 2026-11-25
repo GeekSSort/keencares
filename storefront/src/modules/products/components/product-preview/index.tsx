@@ -5,7 +5,6 @@ import PlaceholderImage from "@modules/common/icons/placeholder-image"
 import Image from "next/image"
 import PreviewPrice from "./price"
 import QuickAdd from "../quick-add"
-import { themeFor } from "@lib/util/category-theme"
 import { getT } from "@lib/i18n/server"
 import { getDisplay } from "@lib/data/kc"
 
@@ -41,7 +40,6 @@ export default async function ProductPreview({
     cheapestPrice?.price_type === "sale" ? Number(cheapestPrice.percentage_diff) : 0
 
   const singleVariant = product.variants?.length === 1 ? product.variants[0] : null
-  const theme = themeFor(product.categories?.[0]?.handle)
 
   return (
     <div className="group relative flex h-full w-full min-w-0 flex-col" data-product-card>
@@ -52,8 +50,7 @@ export default async function ProductPreview({
         title={product.title}
       >
         <div
-          className="relative aspect-[4/5] small:aspect-square shrink-0 overflow-hidden rounded-[22px] transition-transform duration-300 group-hover:-translate-y-1 small:urd-[28]"
-          style={{ background: theme.tint }}
+          className="relative aspect-[4/5] small:aspect-square shrink-0 overflow-hidden rounded-[22px] bg-blk-photo transition-transform duration-300 group-hover:-translate-y-1 small:urd-[28]"
         >
           {image ? (
             <Image
@@ -63,7 +60,7 @@ export default async function ProductPreview({
               loading={eager ? "eager" : undefined}
               fetchPriority={eager ? "high" : undefined}
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 320px"
-              className="object-contain p-[12%] mix-blend-multiply transition-transform duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06] small:p-[10%]"
+              className="object-contain p-[6%] mix-blend-multiply transition-transform duration-500 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06] small:p-[5%]"
             />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center">

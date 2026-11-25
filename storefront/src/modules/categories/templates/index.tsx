@@ -40,8 +40,13 @@ export default async function CategoryTemplate({
   const parents = [] as HttpTypes.StoreProductCategory[]
   for (let c = category; c.parent_category; c = c.parent_category) parents.push(c.parent_category)
 
-  const products = await listEveryProduct({ countryCode, queryParams: { category_id: [category.id] } }).catch(() => [] as HttpTypes.StoreProduct[])
-  const rows = products.map((p) => toCatalogItem(p))
+  // a category shows its own products and those of its subcategories (one level down); the subcategories are the "Product type"
+  // filter, so a shopper can narrow to one of them without leaving the page
+  const children = (category.category_children ?? []).filter((c) => c.handle)
+  const childHandles = new Set(children.map((c) => c.handle))
+  const kinds = children.map((c) => ({ key: c.handle, en: c.name, bn: c.name }))
+  const products = await listEveryProduct({ countryCode, queryParams: { category_id: [category.id, ...children.map((c) => c.id)] } }).catch(() => [] as HttpTypes.StoreProduct[])
+  const rows = products.map((p) => toCatalogItem(p, () => (p.categories ?? []).map((c) => c.handle).filter((h) => childHandles.has(h))))
   const items = rows.map((r) => r.item)
   const sale = Math.round(Math.max(0, ...rows.map((r) => r.saving)))
 
@@ -90,6 +95,7 @@ export default async function CategoryTemplate({
       <Catalog
         key={category.id}
         items={items}
+        kinds={kinds}
         initialBrands={brandHandle ? [brandHandle] : []}
         initialSort={SORTS[sortBy ?? ""] ?? "new"}
         theme={themeStyle(categoryCatalogTheme(category.handle))}
