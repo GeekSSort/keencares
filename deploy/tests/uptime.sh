@@ -16,7 +16,11 @@ class H(http.server.BaseHTTPRequestHandler):
         code = st.get("codes", {}).get(self.path, 200)
         flaky = st.get("flaky", {}).get(self.path)           # fail the first N requests, then answer
         if flaky is not None and n <= flaky: code = 503
-        json.dump(st, open(STATE, "w")); self.send_response(code); self.end_headers(); self.wfile.write(b"x")
+        marker = self.path in st.get("maintenance", [])      # the maintenance page: 503 with the marker header
+        if marker: code = 503
+        json.dump(st, open(STATE, "w")); self.send_response(code)
+        if marker: self.send_header("X-KC-Maintenance", "1")
+        self.end_headers(); self.wfile.write(b"x")
 http.server.HTTPServer(("127.0.0.1", $PORT), H).serve_forever()
 PY
 set_state() { echo "$1" > "$T/state.json"; }
@@ -44,6 +48,30 @@ set_state '{"flaky": {"/health": 5}}'; run
 echo "5. nothing is listening at all"
 SHOP_URL="http://127.0.0.1:1" API_URL="http://127.0.0.1:1" run
 { [ $rc = 1 ] && [ "$(echo "$out" | grep -c '^FAIL')" = 4 ]; } && ok "four FAIL lines, exit 1" || bad "dead: rc=$rc $out"
+
+echo "6. the maintenance page while a production deploy is running (every page shows it)"
+set_state '{"maintenance": ["/", "/store", "/health", "/app/login"]}'; KC_DEPLOY_RUNNING=1 run
+{ [ $rc = 0 ] && [ "$(echo "$out" | grep -c '^wait')" = 4 ] && ! echo "$out" | grep -q '^FAIL'; } && ok "four wait lines, exit 0: a deploy is no incident" || bad "deploy window: rc=$rc $out"
+
+echo "7. the same maintenance page with NO deploy running"
+set_state '{"maintenance": ["/", "/store", "/health", "/app/login"]}'; KC_DEPLOY_RUNNING=0 run
+{ [ $rc = 1 ] && [ "$(echo "$out" | grep -c '^FAIL.*maintenance page, but no deploy')" = 4 ]; } && ok "four FAIL lines, exit 1: stuck maintenance is an outage" || bad "stuck: rc=$rc $out"
+
+echo "8. a plain 503 (no marker) during a deploy is still a failure"
+set_state '{"codes": {"/store": 503}}'; KC_DEPLOY_RUNNING=1 run
+{ [ $rc = 1 ] && echo "$out" | grep -q "FAIL  Shop list.*HTTP 503"; } && ok "only the maintenance page is excused" || bad "plain 503: rc=$rc $out"
+
+echo "9. a 500 during a deploy is still a failure"
+set_state '{"codes": {"/health": 500}}'; KC_DEPLOY_RUNNING=1 run
+{ [ $rc = 1 ] && echo "$out" | grep -q "FAIL  API health.*HTTP 500"; } && ok "a real error is not hidden by a deploy" || bad "500: rc=$rc $out"
+
+echo "10. nothing listening, during a deploy (the moment the containers switch)"
+SHOP_URL="http://127.0.0.1:1" API_URL="http://127.0.0.1:1" KC_DEPLOY_RUNNING=2 run
+{ [ $rc = 0 ] && [ "$(echo "$out" | grep -c '^wait')" = 4 ]; } && ok "no answer is excused while a deploy runs" || bad "switch: rc=$rc $out"
+
+echo "11. a junk value for the deploy count counts as no deploy"
+SHOP_URL="http://127.0.0.1:1" API_URL="http://127.0.0.1:1" KC_DEPLOY_RUNNING="abc" run
+{ [ $rc = 1 ] && [ "$(echo "$out" | grep -c '^FAIL')" = 4 ]; } && ok "strict by default" || bad "junk: rc=$rc $out"
 
 echo
 if [ "$fails" = 0 ]; then echo "uptime check: all checks passed"; else echo "uptime check: $fails FAILED"; exit 1; fi
