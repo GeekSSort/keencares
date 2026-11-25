@@ -46,6 +46,9 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
   const [open, setOpen] = useState<number | null>(null)
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null)
   const items = useRef<(HTMLAnchorElement | null)[]>([])
+  const track = useRef<HTMLUListElement>(null)
+  // which ends of the bar have more categories out of sight (the bar scrolls sideways when they do not all fit)
+  const [edges, setEdges] = useState({ start: false, end: false })
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pathname = usePathname()
@@ -54,6 +57,21 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
   const atHome = ["", "/"].includes(relPath(pathname ?? "", countryCode ?? ""))
 
   useEffect(() => setOpen(null), [pathname])
+
+  useEffect(() => {
+    const el = track.current
+    if (!el) return
+    const update = () => setEdges({ start: el.scrollLeft > 8, end: el.scrollLeft + el.clientWidth < el.scrollWidth - 8 })
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [categories.length, pills.length])
+
+  const slide = (dir: 1 | -1) => {
+    const el = track.current
+    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.7, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
+  }
 
   useLayoutEffect(() => {
     if (open === null) return
@@ -86,7 +104,8 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
       onKeyDown={(e) => e.key === "Escape" && setOpen(null)}
     >
       <nav aria-label={tr("Categories", "ক্যাটাগরি")} className="content-wide flex">
-        <ul className="no-scrollbar relative flex w-full items-center justify-between gap-1 overflow-x-auto uh-[64]">
+        <div className="relative w-full min-w-0">
+        <ul ref={track} onScroll={(e) => { const el = e.currentTarget; setEdges({ start: el.scrollLeft > 8, end: el.scrollLeft + el.clientWidth < el.scrollWidth - 8 }) }} className="no-scrollbar relative flex w-full items-center justify-between gap-1 overflow-x-auto uh-[64]">
           {/* Pill slides to the hovered category and takes its colour */}
           <span
             aria-hidden
@@ -106,7 +125,7 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
               onMouseEnter={hide}
               onFocus={() => setOpen(null)}
               aria-current={atHome ? "page" : undefined}
-              className="relative flex h-10 items-center whitespace-nowrap rounded-full px-2.5 text-[14px] font-semibold text-blk-ink transition-colors duration-200 after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:rounded-full after:bg-blk-leaf after:opacity-0 after:transition-opacity hover:text-blk-leaf aria-[current=page]:text-blk-leaf aria-[current=page]:after:opacity-100 medium:px-3 medium:text-[16px] medium:after:inset-x-3"
+              className="relative flex h-10 items-center whitespace-nowrap rounded-full px-2.5 text-[14px] font-semibold text-blk-ink transition-colors duration-200 after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:rounded-full after:bg-blk-leaf after:opacity-0 after:transition-opacity hover:text-blk-leaf aria-[current=page]:text-blk-leaf aria-[current=page]:after:opacity-100 medium:px-3 medium:text-[16px] medium:after:inset-x-3 large:px-2.5 large:after:inset-x-2.5"
             >
               {tr("Home", "হোম")}
             </LocalizedClientLink>
@@ -133,7 +152,7 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
                   onFocus={() => show(i, true)}
                   aria-expanded={on}
                   aria-haspopup="true"
-                  className="relative z-10 flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-2.5 text-[14px] font-semibold transition-colors duration-200 medium:px-3 medium:text-[16px]"
+                  className="relative z-10 flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-2.5 text-[14px] font-semibold transition-colors duration-200 medium:px-3 medium:text-[16px] large:px-2.5"
                   style={{ color: on ? t.fg : "rgb(var(--kc-ink))" }}
                 >
                   <span
@@ -147,6 +166,28 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
             )
           })}
         </ul>
+        {/* arrows at the ends of the bar when more categories are out of sight (arogga.com has one at the right); a fade under them */}
+        {([-1, 1] as const).map((dir) =>
+          (dir === -1 ? edges.start : edges.end) ? (
+            <div
+              key={dir}
+              className={`pointer-events-none absolute inset-y-0 flex items-center ${dir === -1 ? "left-0 bg-gradient-to-r pr-8" : "right-0 bg-gradient-to-l pl-8"} from-blk-page via-blk-page/90 to-blk-page/0`}
+            >
+              <button
+                type="button"
+                onClick={() => slide(dir)}
+                onMouseEnter={hide}
+                aria-label={dir === -1 ? tr("Previous categories", "আগের ক্যাটাগরি") : tr("More categories", "আরও ক্যাটাগরি")}
+                className="pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full border border-blk-ink/20 bg-white text-blk-ink transition-colors hover:bg-blk-ink hover:text-white"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className={dir === -1 ? "rotate-180" : ""}>
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </button>
+            </div>
+          ) : null
+        )}
+        </div>
       </nav>
 
       {/* Colour-block panel */}
