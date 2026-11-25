@@ -55,7 +55,8 @@ export default async function PostProducts({ products, layout }: { products: Htt
   const t = await getT()
   const view = t("View", "দেখুন")
   const title = t("Buy from this article", "এই লেখার পণ্য")
-  const shown = layout === "rail" ? products.slice(0, 2) : products
+  // two products in both places (the strip used to list them all, which made the end of an article tall)
+  const shown = products.slice(0, 2)
 
   if (layout === "rail") {
     return (

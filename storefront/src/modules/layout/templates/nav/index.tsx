@@ -15,9 +15,8 @@ import { BasketIcon } from "@modules/common/icons/kc-icons"
 import AccountLink, { AccountLinkFallback } from "@modules/layout/components/account-link"
 import CartButton from "@modules/layout/components/cart-button"
 import NavLink from "@modules/layout/components/nav-link"
-import MegaMenu, { MegaCategory, NavPill, PILL_HERE, PillLink } from "@modules/layout/components/mega-menu"
-import { getBanners } from "@lib/data/kc"
-import { getTagIds } from "@lib/data/tags"
+import MegaMenu, { MegaCategory, PILL_HERE, PillLink } from "@modules/layout/components/mega-menu"
+import { getPills } from "@lib/data/promo-pills"
 import { MobileSearch, SearchBox } from "@modules/layout/components/search"
 import SideMenu from "@modules/layout/components/side-menu"
 import HideOnScroll from "@modules/layout/components/app-shell/hide-on-scroll"
@@ -60,23 +59,6 @@ async function getMenu(): Promise<MegaCategory[]> {
       }
     })
   )
-}
-
-/** Promo pills ahead of the categories: Winter (when at least 3 products carry the `winter` tag), then up to 3 set in Admin > Banners. Never throws. */
-async function getPills(winterLabel: string): Promise<NavPill[]> {
-  try {
-    const [banners, tags] = await Promise.all([getBanners(), getTagIds(["winter"])])
-    const winter = tags.winter
-      ? await listProducts({ countryCode: COUNTRY, queryParams: { tag_id: [tags.winter], limit: 3 } })
-          .then(({ response }) => response.products.length >= 3)
-          .catch(() => false)
-      : false
-    const set = banners.filter((b) => b.placement === "pill" && b.title && b.link).slice(0, 3).map((b) => ({ label: b.title, href: b.link as string }))
-    const pills = [...(winter ? [{ label: winterLabel, href: "/winter" }] : []), ...set]
-    return pills.filter((p, i) => pills.findIndex((q) => q.href === p.href) === i)
-  } catch {
-    return []
-  }
 }
 
 export default async function Nav() {

@@ -4,6 +4,7 @@ import { getRatingSummaries } from "@lib/data/pdp"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
+import type { NavPill } from "@lib/data/promo-pills"
 import MobileHero from "./mobile-hero"
 import { themeFor } from "@lib/util/category-theme"
 import HeroStage from "./hero-stage"
@@ -93,6 +94,7 @@ export default async function Hero({
   categories,
   bundles,
   slides,
+  pills,
 }: {
   /** how many products at the front of the pool are best sellers / trending */
   lead?: number
@@ -102,6 +104,8 @@ export default async function Hero({
   bundles: Bundle[]
   /** the live banners placed as "Slide in the big slider" */
   slides?: PromoBanner[]
+  /** the promo pills (Winter, menu pills from admin Banners): the computer header shows them, so the phone home must too */
+  pills?: NavPill[]
 }) {
   const { deal, featured } = pickHero(pool, lead)
   const display = await getDisplay()
@@ -136,6 +140,7 @@ export default async function Hero({
         deal={deal}
         bundle={bun}
         cats={allCats}
+        pills={pills}
         categories={categories.flatMap((c) => {
           const thumbnail = c.products.find((p) => p.thumbnail)?.thumbnail
           return thumbnail ? [{ handle: c.handle, name: c.name, thumbnail, tint: themeFor(c.handle).tint }] : []

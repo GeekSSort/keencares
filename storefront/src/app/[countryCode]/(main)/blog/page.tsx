@@ -1,6 +1,6 @@
 import { listBlogPosts } from "@lib/data/blog"
 import { getT } from "@lib/i18n/server"
-import PostCard, { PostRow, tagColour } from "@modules/blog/components/post-card"
+import PostCard, { PostRow, cleanTag, tagColour } from "@modules/blog/components/post-card"
 import { LargeTitle } from "@modules/mobile/list"
 import InfiniteList from "@modules/common/components/infinite-list"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -33,7 +33,7 @@ export default async function BlogIndex(props: { searchParams: Promise<{ tag?: s
   ])
   // the eight topics most posts share (a tag used once is no topic); the open one is always shown
   const counts = new Map<string, number>()
-  for (const p of recent) for (const t of new Set(p.tags ?? [])) counts.set(t, (counts.get(t) ?? 0) + 1)
+  for (const p of recent) for (const t of new Set(p.tags ?? [])) if (cleanTag(t) === t && t.length <= 26) counts.set(t, (counts.get(t) ?? 0) + 1)
   const tags = [...counts].filter(([, n]) => n > 1).sort((a, z) => z[1] - a[1]).slice(0, 8).map(([t]) => t)
   if (tag && !tags.includes(tag)) tags.unshift(tag)
   const [featured, ...rest] = !tag ? posts : [null, ...posts]

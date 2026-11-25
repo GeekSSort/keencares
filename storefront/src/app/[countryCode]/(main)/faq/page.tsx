@@ -29,8 +29,8 @@ export default async function FaqPage(props: { params: Promise<{ countryCode: st
       title={t("Questions? Answers.", "প্রশ্ন? উত্তর।")}
       bg="bg-blk-lime"
       intro={t(
-        <>The things people ask us most. Can&apos;t find yours? <LocalizedClientLink href="/contact" className="font-bold underline underline-offset-4">Contact us</LocalizedClientLink> or call {SITE.phoneDisplay}.</>,
-        <>ক্রেতারা যা সবচেয়ে বেশি জানতে চান। আপনার প্রশ্ন নেই? <LocalizedClientLink href="/contact" className="font-bold underline underline-offset-4">আমাদের লিখুন</LocalizedClientLink> অথবা কল করুন {SITE.phoneDisplay}।</>
+        <>The things people ask us most. Can&apos;t find yours? <LocalizedClientLink href="/contact" className="kc-hit font-bold underline underline-offset-4">Contact us</LocalizedClientLink> or call {SITE.phoneDisplay}.</>,
+        <>ক্রেতারা যা সবচেয়ে বেশি জানতে চান। আপনার প্রশ্ন নেই? <LocalizedClientLink href="/contact" className="kc-hit font-bold underline underline-offset-4">আমাদের লিখুন</LocalizedClientLink> অথবা কল করুন {SITE.phoneDisplay}।</>
       )}
     >
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toLd(jsonLd) }} />
@@ -52,7 +52,7 @@ export default async function FaqPage(props: { params: Promise<{ countryCode: st
                   <div className="px-4 pb-4 text-[16px] leading-[1.55] text-blk-ink/75">
                     <p className="max-w-[68ch]">{i.a}</p>
                     {i.link && (
-                      <LocalizedClientLink href={i.link.href} className="mt-2 inline-flex items-center gap-1 font-semibold text-blk-leaf">{i.link.label}<Icon name="forward" size={16} /></LocalizedClientLink>
+                      <LocalizedClientLink href={i.link.href} className="mt-1 inline-flex min-h-11 items-center gap-1 font-semibold text-blk-leaf">{i.link.label}<Icon name="forward" size={16} /></LocalizedClientLink>
                     )}
                   </div>
                 </details>
@@ -88,7 +88,7 @@ export default async function FaqPage(props: { params: Promise<{ countryCode: st
                   <div className="px-5 pb-5 text-[16px] leading-relaxed text-blk-ink/85">
                     <p className="max-w-[68ch]">{i.a}</p>
                     {i.link && (
-                      <LocalizedClientLink href={i.link.href} className="mt-2 inline-block font-bold text-blk-leaf underline underline-offset-4">{i.link.label} →</LocalizedClientLink>
+                      <LocalizedClientLink href={i.link.href} className="mt-1 inline-flex min-h-11 items-center font-bold text-blk-leaf underline underline-offset-4">{i.link.label} →</LocalizedClientLink>
                     )}
                   </div>
                 </details>
