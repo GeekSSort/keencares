@@ -68,6 +68,13 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
     return () => ro.disconnect()
   }, [categories.length, pills.length])
 
+  // the names fade out before an arrow, so the arrow sits on empty space and never over a word (the list itself keeps its full width)
+  const edgeFade = (side: "left" | "right") => `linear-gradient(to ${side}, #000 calc(100% - 3.5rem), transparent calc(100% - 2.5rem))`
+  const mask = edges.start && edges.end
+    ? "linear-gradient(to right, transparent 2.5rem, #000 3.5rem, #000 calc(100% - 3.5rem), transparent calc(100% - 2.5rem))"
+    : edges.end ? edgeFade("right") : edges.start ? edgeFade("left") : undefined
+  const fade = mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined
+
   const slide = (dir: 1 | -1) => {
     const el = track.current
     if (el) el.scrollBy({ left: dir * el.clientWidth * 0.7, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
@@ -105,7 +112,7 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
     >
       <nav aria-label={tr("Categories", "ক্যাটাগরি")} className="content-wide flex">
         <div className="relative w-full min-w-0">
-        <ul ref={track} onScroll={(e) => { const el = e.currentTarget; setEdges({ start: el.scrollLeft > 8, end: el.scrollLeft + el.clientWidth < el.scrollWidth - 8 }) }} className="no-scrollbar relative flex w-full items-center justify-between gap-1 overflow-x-auto uh-[64]">
+        <ul ref={track} onScroll={(e) => { const el = e.currentTarget; setEdges({ start: el.scrollLeft > 8, end: el.scrollLeft + el.clientWidth < el.scrollWidth - 8 }) }} style={fade} className="no-scrollbar relative flex w-full items-center justify-between gap-1 overflow-x-auto uh-[64]">
           {/* Pill slides to the hovered category and takes its colour */}
           <span
             aria-hidden
@@ -166,12 +173,12 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
             )
           })}
         </ul>
-        {/* arrows at the ends of the bar when more categories are out of sight (arogga.com has one at the right); a fade under them */}
+        {/* arrows at the ends of the bar when more categories are out of sight (arogga.com has one at the right); the names fade out before them */}
         {([-1, 1] as const).map((dir) =>
           (dir === -1 ? edges.start : edges.end) ? (
             <div
               key={dir}
-              className={`pointer-events-none absolute inset-y-0 flex items-center ${dir === -1 ? "left-0 bg-gradient-to-r pr-8" : "right-0 bg-gradient-to-l pl-8"} from-blk-page via-blk-page/90 to-blk-page/0`}
+              className={`pointer-events-none absolute inset-y-0 flex items-center ${dir === -1 ? "left-0" : "right-0"}`}
             >
               <button
                 type="button"
