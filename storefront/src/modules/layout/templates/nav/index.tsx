@@ -97,6 +97,8 @@ export default async function Nav() {
             >
               {tr("Bundles", "কম্বো অফার")}
             </LocalizedClientLink>
+            {/* the logo also goes home, but shoppers look for the word: it sits first among the text links (from 1280px: at 1024 to 1279px the search box would shrink to about 135px) */}
+            <NavLink href="/" className="small:max-medium:!hidden">{tr("Home", "হোম")}</NavLink>
             <NavLink href="/blog">{tr("Blog", "ব্লগ")}</NavLink>
             <NavLink href="/track">{tr("Track order", "অর্ডার ট্র্যাক")}</NavLink>
             <LangToggle />

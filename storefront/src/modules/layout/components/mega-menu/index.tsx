@@ -2,7 +2,6 @@
 
 import { themeFor } from "@lib/util/category-theme"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { Icon } from "@modules/common/icons/kc-icons"
 import { pillClass } from "@modules/common/components/pill"
 import Image from "next/image"
 import { relPath } from "@lib/util/country-path"
@@ -51,8 +50,6 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
   const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pathname = usePathname()
   const tr = useT()
-  const { countryCode } = (useParams() ?? {}) as { countryCode?: string }
-  const atHome = ["", "/"].includes(relPath(pathname ?? "", countryCode ?? ""))
 
   useEffect(() => setOpen(null), [pathname])
 
@@ -99,21 +96,6 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
               background: theme.bg,
             }}
           />
-          {/* Home first: the logo also goes home, but shoppers look for a word in the bar (phones have Home in the tab bar) */}
-          <li className="relative z-10">
-            <LocalizedClientLink
-              href="/"
-              onMouseEnter={hide}
-              onFocus={() => setOpen(null)}
-              aria-current={atHome ? "page" : undefined}
-              title={tr("Home", "হোম")}
-              className="flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[14px] font-semibold text-blk-ink transition-colors duration-200 hover:bg-blk-ink/5 aria-[current=page]:bg-blk-ink aria-[current=page]:text-white medium:px-3 medium:text-[16px]"
-            >
-              <Icon name="home" size={18} />
-              {/* the word only where the bar has room: the categories already overflow the bar below 1440px */}
-              <span className="sr-only large:not-sr-only">{tr("Home", "হোম")}</span>
-            </LocalizedClientLink>
-          </li>
           {pills.map((p) => (
             <li key={p.href} className="relative z-10">
               <PillLink
