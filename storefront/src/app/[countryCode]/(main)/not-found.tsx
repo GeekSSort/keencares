@@ -4,6 +4,7 @@ import { getT } from "@lib/i18n/server"
 
 import { Mascot } from "@modules/common/components/cartoons"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import Suggestions from "@modules/common/components/suggestions"
 
 export const metadata: Metadata = {
   title: "404",
@@ -20,6 +21,9 @@ export default async function NotFound() {
       <LocalizedClientLink href="/" className={pillClass({ variant: "ink", size: "btn", className: "mt-7 transition-transform hover:-translate-y-0.5 active:translate-y-0.5" })}>
         {t("Go to frontpage", "হোম পেজে যান")}
       </LocalizedClientLink>
+      <div className="mt-14 w-full small:mt-16">
+        <Suggestions title={t("Maybe you were looking for", "হয়তো আপনি এটাই খুঁজছিলেন")} />
+      </div>
     </div>
   )
 }

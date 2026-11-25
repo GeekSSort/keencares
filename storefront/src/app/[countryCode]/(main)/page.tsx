@@ -7,6 +7,7 @@ import { SITE } from "@lib/site"
 import { listCategories } from "@lib/data/categories"
 import { getBanners, getPopularIds } from "@lib/data/kc"
 import { getPills } from "@lib/data/promo-pills"
+import { isShowable } from "@lib/util/showable"
 import { listProducts } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import { getTagIds } from "@lib/data/tags"
@@ -69,12 +70,6 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
 
   // what the home page may show: in stock, with a photo, and not prescription-only. Intimate products (Sexual Wellness) stay out of the
   // mixed rows (hero, tabs) and appear only on their own shelf, which asks for them with `intimate`.
-  const isShowable = (p: HttpTypes.StoreProduct, intimate: boolean) =>
-    !!p.thumbnail &&
-    p.metadata?.kc_restricted !== true &&
-    p.metadata?.kc_restricted !== "true" &&
-    (intimate || !p.categories?.some((c) => c.handle === "sexual-wellness")) &&
-    !!p.variants?.some((v: any) => !v.manage_inventory || v.allow_backorder || (v.inventory_quantity ?? 0) > 0)
   const showable = (p: HttpTypes.StoreProduct) => isShowable(p, false)
   // Trending and Best sellers: the products the owner tagged; with no tags, the ones that really sold (last 14 and 90 days)
   const bySales = async (ids: string[]) => {

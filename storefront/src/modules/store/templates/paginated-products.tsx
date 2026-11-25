@@ -4,6 +4,7 @@ import { listProductsWithSort } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
 import InfiniteList from "@modules/common/components/infinite-list"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import Suggestions from "@modules/common/components/suggestions"
 import { pillClass } from "@modules/common/components/pill"
 import ProductPreview from "@modules/products/components/product-preview"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
@@ -84,6 +85,9 @@ export default async function PaginatedProducts({
           <a href={`tel:${SITE.phone}`} className={pillClass({ variant: "outline", size: "lg", className: "bg-white text-[16px]" })}>
             {t("Call", "কল করুন")} {SITE.phoneDisplay}
           </a>
+        </div>
+        <div className="mt-10 border-t border-blk-ink/15 pt-8">
+          <Suggestions title={t("Popular right now", "এখন যা সবাই কিনছেন")} />
         </div>
       </div>
     )
