@@ -6,9 +6,9 @@ import { THEME_SCRIPT } from "@modules/layout/components/theme/theme-script"
 import { LangProvider } from "@lib/i18n/client"
 import { getLang, getT } from "@lib/i18n/server"
 // Self-hosted fonts (no Google request): Anek Bangla for the big headlines
-// (Bangla + Latin, variable width), Hind Siliguri for body text.
+// (Bangla + Latin, variable width), Hind Siliguri for body text. Three weights only (400, 600, 700): each Bengali
+// weight is about 72 KB and a page with any Bangla text downloads it; font-medium (500) falls back to 400.
 import "@fontsource/hind-siliguri/400.css"
-import "@fontsource/hind-siliguri/500.css"
 import "@fontsource/hind-siliguri/600.css"
 import "@fontsource/hind-siliguri/700.css"
 // Asap Condensed: the footer headings and wordmark; Bangla falls back to Anek Bangla

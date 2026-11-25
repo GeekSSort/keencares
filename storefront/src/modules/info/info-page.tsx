@@ -95,8 +95,9 @@ export default async function InfoPage({
             </div>
           )}
 
+          {/* computers only: on a phone each section below is a one-line row, which is already the list of what is on the page */}
           {sections && sections.length > 2 && (
-            <div className="mb-8 rounded-2xl border-2 border-dashed border-blk-ink/25 p-4 small:rounded-[24px] small:p-5">
+            <div className="mb-8 hidden rounded-2xl border-2 border-dashed border-blk-ink/25 p-4 small:block small:rounded-[24px] small:p-5">
               <p className="mb-3 text-[16px] font-bold">{t("On this page", "এই পেজে আছে")}</p>
               <ul className="grid gap-x-6 text-[16px] font-semibold small:gap-y-1.5 medium:grid-cols-2">
                 {sections.map((s) => (
@@ -113,15 +114,26 @@ export default async function InfoPage({
           {children}
 
           {sections && (
-            <div className="grid gap-8 small:gap-4">
-              {sections.map((s) => (
+            <div className="grid gap-2 small:gap-4">
+              {sections.map((s, i) => (
+                // phones: a fold-out row per section (a hidden checkbox + label, so it needs no script and the first paint is right); the first
+                // one starts open, and a link to #section opens its section (:target). Computers: the section is always open, as before.
                 <section
                   key={s.id}
                   id={s.id}
-                  className="scroll-mt-[72px] small:scroll-mt-[170px] small:rounded-[24px] small:border-2 small:border-blk-ink small:bg-white small:p-7"
+                  className="scroll-mt-[72px] max-small:rounded-2xl max-small:bg-blk-paper small:scroll-mt-[170px] small:rounded-[24px] small:border-2 small:border-blk-ink small:bg-white small:p-7 [&:target>div]:block"
                 >
-                  <h2 className="text-[20px] font-extrabold leading-tight tracking-[-0.01em] small:text-[28px] small:font-black small:tracking-normal">{s.title}</h2>
-                  <div className="kc-prose-info mt-2 max-w-[68ch] text-[16px] leading-[1.55] text-blk-ink/85 small:mt-3 small:text-[16px] small:leading-relaxed">{s.body}</div>
+                  <input id={`fold-${s.id}`} type="checkbox" defaultChecked={i === 0} className="peer sr-only small:hidden" aria-label={s.title} />
+                  <h2 className="text-[20px] font-extrabold leading-tight tracking-[-0.01em] peer-checked:[&_span]:rotate-45 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-blk-leaf small:text-[28px] small:font-black small:tracking-normal">
+                    <label
+                      htmlFor={`fold-${s.id}`}
+                      className="flex min-h-14 cursor-pointer items-center justify-between gap-3 px-4 small:pointer-events-none small:block small:min-h-0 small:cursor-auto small:px-0"
+                    >
+                      {s.title}
+                      <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-[22px] leading-none transition-transform duration-300 small:hidden">+</span>
+                    </label>
+                  </h2>
+                  <div className="kc-prose-info hidden max-w-[68ch] px-4 pb-4 text-[16px] leading-[1.55] text-blk-ink/85 peer-checked:block small:mt-3 small:block small:px-0 small:pb-0 small:text-[16px] small:leading-relaxed">{s.body}</div>
                 </section>
               ))}
             </div>
