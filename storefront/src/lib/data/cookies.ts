@@ -27,11 +27,8 @@ export const getAuthHeaders = async (): Promise<
 export const getCacheTag = async (tag: string): Promise<string> => {
   try {
     const cookies = await nextCookies()
-    const cacheId = cookies.get("_medusa_cache_id")?.value
-
-    if (!cacheId) {
-      return ""
-    }
+    // a visitor with no `_medusa_cache_id` cookie (the shop no longer sets it, so pages can be cached) shares the tag "<tag>-all"
+    const cacheId = cookies.get("_medusa_cache_id")?.value || "all"
 
     return `${tag}-${cacheId}`
   } catch {
