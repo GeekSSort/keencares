@@ -31,11 +31,11 @@ export default async function WhyKeenCares() {
           {POINTS.map((p, i) => (
             <li
               key={p.title}
-              className="kc-light rounded-[22px] p-3.5 text-blk-ink motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-1 small:urd-[28] small:upx-[32] small:upy-[28]"
+              className="kc-light flex items-center gap-2.5 rounded-[22px] p-3 text-blk-ink motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:-translate-y-1 small:block small:urd-[28] small:upx-[32] small:upy-[28]"
               style={{ background: cardTone(i) }}
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-blk-deep small:uh-[56] small:uw-[56]" aria-hidden><Icon name={p.icon} size={22} /></span>
-              <p className="mt-2 text-[18px] font-black leading-tight small:mt-5 small:fs-[28]">{p.title}</p>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-blk-deep small:uh-[56] small:uw-[56]" aria-hidden><Icon name={p.icon} size={22} /></span>
+              <p className="min-w-0 text-[16px] font-black leading-tight small:mt-5 small:fs-[28]">{p.title}</p>
               {/* phones: the title alone (a 2 x 3 grid of short cards); the sentence is for computers, and the delivery and returns pages say it in full */}
               <p className="hidden font-medium leading-snug text-blk-ink/80 small:mt-2 small:block small:text-[16px]">{p.text}</p>
             </li>

@@ -15,6 +15,8 @@ export type AllProductsItem = {
 
 /** products shown at first, and added by each press of "Show more" */
 const STEP = 10
+/** on a phone only this many show at first (3 rows of 2); the first press of "Show more" there shows the rest of the ten, so the section is not a third of the page */
+const PHONE_FIRST = 6
 
 /**
  * "All products": the newest products the home page already loaded, with category chips that filter them at once and a "Show more"
@@ -45,10 +47,13 @@ export default function AllProducts({
 }) {
   const [cat, setCat] = useState<string | null>(null)
   const [shown, setShown] = useState(STEP)
+  // phones: false = only the first PHONE_FIRST cards show (the others are in the page but hidden); computers ignore it
+  const [expanded, setExpanded] = useState(false)
   const [late, setLate] = useState<Record<string, ReactNode>>({})
   const asked = useRef(new Set<string>())
   const list = useMemo(() => (cat ? items.filter((i) => i.cats.includes(cat)) : items), [items, cat])
   const more = list.length > shown
+  const phoneFolded = !expanded && Math.min(list.length, shown) > PHONE_FIRST
   const nodeOf = (i: AllProductsItem) => i.node ?? late[i.key] ?? null
 
   // draw the cards that were left out of the page, 12 at a time; a failed request is forgotten so the next hover or tap tries again
@@ -73,6 +78,7 @@ export default function AllProducts({
   const choose = (handle: string | null) => {
     setCat(handle)
     setShown(STEP)
+    setExpanded(false)
   }
 
   return (
@@ -98,14 +104,26 @@ export default function AllProducts({
         </div>
 
         <ul className="mt-6 grid grid-cols-2 gap-3 xsmall:grid-cols-3 small:grid-cols-4 small:gap-4 medium:grid-cols-5" aria-live="polite">
-          {list.slice(0, shown).map((i) => (
-            <li key={i.key} className="flex">
+          {list.slice(0, shown).map((i, n) => (
+            <li key={i.key} className={`flex ${phoneFolded && n >= PHONE_FIRST ? "max-small:hidden" : ""}`}>
               {nodeOf(i) ?? <span aria-hidden className="aspect-[4/5] w-full motion-safe:animate-pulse rounded-[22px] bg-blk-sage" />}
             </li>
           ))}
         </ul>
 
-        <div className="mt-6 flex justify-center small:mt-8">
+        {/* phones, first: one press shows the rest of the ten; the usual button (more / see all) comes back after it */}
+        {phoneFolded && (
+          <div className="mt-6 flex justify-center small:hidden">
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              className={pillClass({ variant: "outline", size: "2xl", className: "w-full gap-3 bg-white transition-colors hover:bg-blk-ink hover:text-white active:scale-[0.99]" })}
+            >
+              {moreLabel}
+            </button>
+          </div>
+        )}
+        <div className={`mt-6 flex justify-center small:mt-8 ${phoneFolded ? "max-small:hidden" : ""}`}>
           {more ? (
             <button
               type="button"
