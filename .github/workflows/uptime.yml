@@ -14,14 +14,29 @@ concurrency:
 permissions:
   contents: read
   issues: write
+  actions: read
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      # A production deploy leaves the shop "updating" (the maintenance page) for about two minutes. While one is running, or started in the
+      # last 45 minutes, the check reports that as `wait` instead of a failure; once the deploy run has ended, any failure counts again.
+      - name: Is a production deploy running?
+        id: deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          since=$(date -u -d '45 minutes ago' +%Y-%m-%dT%H:%M:%SZ)
+          n=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy-dokploy.yml --branch main --limit 10 --json status,createdAt \
+            --jq "[.[] | select(.status==\"in_progress\" or .status==\"queued\" or .status==\"waiting\") | select(.createdAt > \"$since\")] | length" 2>/dev/null || echo 0)
+          echo "running=${n:-0}" >> "$GITHUB_OUTPUT"
+          echo "production deploys running: ${n:-0}"
       - name: Check the live shop
         id: check
+        env:
+          KC_DEPLOY_RUNNING: ${{ steps.deploy.outputs.running }}
         run: |
           set +e
           bash deploy/uptime-check.sh | tee result.txt

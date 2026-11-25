@@ -3,19 +3,32 @@
 # (.github/workflows/uptime.yml), so it sees the shop the way a visitor does, from outside the server. Needs only curl.
 #   SHOP_URL  default https://keencares.com        API_URL  default https://api.keencares.com
 # A check gets 3 tries a few seconds apart, so one dropped packet or a restart blip does not raise an alarm.
+# While a PRODUCTION DEPLOY is running (KC_DEPLOY_RUNNING above 0: the workflow asks GitHub) the shop is expected to be "updating" for about
+# two minutes: the maintenance page (HTTP 503 with the header X-KC-Maintenance) or a dropped connection is then reported as `wait`, not FAIL.
+# Anything else (a 404, a 500, a plain 503), or the maintenance page with no deploy running, is still a failure.
 set -uo pipefail
 SHOP="${SHOP_URL:-https://keencares.com}"; SHOP="${SHOP%/}"
 API="${API_URL:-https://api.keencares.com}"; API="${API%/}"
 PAUSE="${KC_RETRY_SLEEP:-8}"
+DEPLOY="${KC_DEPLOY_RUNNING:-0}"; case "$DEPLOY" in ''|*[!0-9]*) DEPLOY=0 ;; esac
 failed=0
 
 check() { # <label> <url>
-  local label="$1" url="$2" code="000" time="0" i
+  local label="$1" url="$2" code="000" time="0" i hdr marker=0
   for i in 1 2 3; do
-    read -r code time < <(curl -sS -L --max-redirs 3 -m 20 -o /dev/null -w '%{http_code} %{time_total}' -A "keencares-uptime/1 (github actions)" "$url" 2>/dev/null || echo "000 0")
+    hdr=$(mktemp)
+    read -r code time < <(curl -sS -L --max-redirs 3 -m 20 -D "$hdr" -o /dev/null -w '%{http_code} %{time_total}' -A "keencares-uptime/1 (github actions)" "$url" 2>/dev/null || echo "000 0")
+    marker=0; grep -qi '^x-kc-maintenance:' "$hdr" && marker=1
+    rm -f "$hdr"
     [ "$code" = 200 ] && { printf 'ok    %-12s %s (200, %ss)\n' "$label" "$url" "$time"; return 0; }
     [ "$i" -lt 3 ] && sleep "$PAUSE"
   done
+  if [ "$DEPLOY" -gt 0 ] && { [ "$code" = 000 ] || { [ "$code" = 503 ] && [ "$marker" = 1 ]; }; }; then
+    printf 'wait  %-12s %s (a deploy is running: %s)\n' "$label" "$url" "$([ "$code" = 000 ] && echo "no answer yet" || echo "the maintenance page")"; return 0
+  fi
+  if [ "$code" = 503 ] && [ "$marker" = 1 ]; then
+    printf 'FAIL  %-12s %s (HTTP 503, the maintenance page, but no deploy is running)\n' "$label" "$url"; failed=1; return 0
+  fi
   printf 'FAIL  %-12s %s (HTTP %s)\n' "$label" "$url" "$code"; failed=1
 }
 

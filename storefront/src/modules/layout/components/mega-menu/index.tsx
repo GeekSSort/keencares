@@ -2,7 +2,6 @@
 
 import { themeFor } from "@lib/util/category-theme"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { Icon } from "@modules/common/icons/kc-icons"
 import { pillClass } from "@modules/common/components/pill"
 import Image from "next/image"
 import { relPath } from "@lib/util/country-path"
@@ -17,6 +16,8 @@ export type MegaCategory = {
   count: number
   products: { handle: string; title: string; thumbnail: string | null; price?: string }[]
   brands: { title: string; handle: string }[]
+  /** subcategories (child categories); the dropdown lists these instead of brands when there are any */
+  subs: { name: string; handle: string }[]
 }
 
 export type NavPill = { label: string; href: string }
@@ -47,6 +48,9 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
   const [open, setOpen] = useState<number | null>(null)
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null)
   const items = useRef<(HTMLAnchorElement | null)[]>([])
+  const track = useRef<HTMLUListElement>(null)
+  // which ends of the bar have more categories out of sight (the bar scrolls sideways when they do not all fit)
+  const [edges, setEdges] = useState({ start: false, end: false })
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pathname = usePathname()
@@ -55,6 +59,28 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
   const atHome = ["", "/"].includes(relPath(pathname ?? "", countryCode ?? ""))
 
   useEffect(() => setOpen(null), [pathname])
+
+  useEffect(() => {
+    const el = track.current
+    if (!el) return
+    const update = () => setEdges({ start: el.scrollLeft > 8, end: el.scrollLeft + el.clientWidth < el.scrollWidth - 8 })
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [categories.length, pills.length])
+
+  // the names fade out before an arrow, so the arrow sits on empty space and never over a word (the list itself keeps its full width)
+  const edgeFade = (side: "left" | "right") => `linear-gradient(to ${side}, #000 calc(100% - 3.5rem), transparent calc(100% - 2.5rem))`
+  const mask = edges.start && edges.end
+    ? "linear-gradient(to right, transparent 2.5rem, #000 3.5rem, #000 calc(100% - 3.5rem), transparent calc(100% - 2.5rem))"
+    : edges.end ? edgeFade("right") : edges.start ? edgeFade("left") : undefined
+  const fade = mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined
+
+  const slide = (dir: 1 | -1) => {
+    const el = track.current
+    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.7, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
+  }
 
   useLayoutEffect(() => {
     if (open === null) return
@@ -87,7 +113,8 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
       onKeyDown={(e) => e.key === "Escape" && setOpen(null)}
     >
       <nav aria-label={tr("Categories", "ক্যাটাগরি")} className="content-wide flex">
-        <ul className="no-scrollbar relative flex w-full items-center justify-between gap-1 overflow-x-auto uh-[64]">
+        <div className="relative w-full min-w-0">
+        <ul ref={track} onScroll={(e) => { const el = e.currentTarget; setEdges({ start: el.scrollLeft > 8, end: el.scrollLeft + el.clientWidth < el.scrollWidth - 8 }) }} style={fade} className="no-scrollbar relative flex w-full items-center justify-between gap-1 overflow-x-auto uh-[64]">
           {/* Pill slides to the hovered category and takes its colour */}
           <span
             aria-hidden
@@ -99,19 +126,17 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
               background: theme.bg,
             }}
           />
-          {/* Home first: the logo also goes home, but shoppers look for a word in the bar (phones have Home in the tab bar) */}
+          {/* Home first, as plain text like the categories (how arogga.com does it): no icon, no circle. On the home page it is green with a
+              bar under it, as arogga marks the page you are on. The logo also goes home; phones have Home in the tab bar. */}
           <li className="relative z-10">
             <LocalizedClientLink
               href="/"
               onMouseEnter={hide}
               onFocus={() => setOpen(null)}
               aria-current={atHome ? "page" : undefined}
-              title={tr("Home", "হোম")}
-              className="flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[14px] font-semibold text-blk-ink transition-colors duration-200 hover:bg-blk-ink/5 aria-[current=page]:bg-blk-ink aria-[current=page]:text-white medium:px-3 medium:text-[16px]"
+              className="relative flex h-10 items-center whitespace-nowrap rounded-full px-2.5 text-[14px] font-semibold text-blk-ink transition-colors duration-200 after:absolute after:inset-x-2.5 after:bottom-0 after:h-[3px] after:rounded-full after:bg-blk-leaf after:opacity-0 after:transition-opacity hover:text-blk-leaf aria-[current=page]:text-blk-leaf aria-[current=page]:after:opacity-100 medium:px-3 medium:text-[16px] medium:after:inset-x-3 large:px-2.5 large:after:inset-x-2.5"
             >
-              <Icon name="home" size={18} />
-              {/* the word only where the bar has room: the categories already overflow the bar below 1440px */}
-              <span className="sr-only large:not-sr-only">{tr("Home", "হোম")}</span>
+              {tr("Home", "হোম")}
             </LocalizedClientLink>
           </li>
           {pills.map((p) => (
@@ -136,7 +161,7 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
                   onFocus={() => show(i, true)}
                   aria-expanded={on}
                   aria-haspopup="true"
-                  className="relative z-10 flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-2.5 text-[14px] font-semibold transition-colors duration-200 medium:px-3 medium:text-[16px]"
+                  className="relative z-10 flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-2.5 text-[14px] font-semibold transition-colors duration-200 medium:px-3 medium:text-[16px] large:px-2.5"
                   style={{ color: on ? t.fg : "rgb(var(--kc-ink))" }}
                 >
                   <span
@@ -150,6 +175,28 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
             )
           })}
         </ul>
+        {/* arrows at the ends of the bar when more categories are out of sight (arogga.com has one at the right); the names fade out before them */}
+        {([-1, 1] as const).map((dir) =>
+          (dir === -1 ? edges.start : edges.end) ? (
+            <div
+              key={dir}
+              className={`pointer-events-none absolute inset-y-0 flex items-center ${dir === -1 ? "left-0" : "right-0"}`}
+            >
+              <button
+                type="button"
+                onClick={() => slide(dir)}
+                onMouseEnter={hide}
+                aria-label={dir === -1 ? tr("Previous categories", "আগের ক্যাটাগরি") : tr("More categories", "আরও ক্যাটাগরি")}
+                className="pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full border border-blk-ink/20 bg-white text-blk-ink transition-colors hover:bg-blk-ink hover:text-white"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className={dir === -1 ? "rotate-180" : ""}>
+                  <path d="M5 12h14M13 6l6 6-6 6" />
+                </svg>
+              </button>
+            </div>
+          ) : null
+        )}
+        </div>
       </nav>
 
       {/* Colour-block panel */}
@@ -191,23 +238,42 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
             </ul>
 
             <div className="col-span-3">
-              {current.brands.length > 0 && (
+              {current.subs.length > 0 ? (
                 <>
-                  <p className="text-[14px] font-semibold opacity-80">{tr("Brands", "ব্র্যান্ড")}</p>
+                  <p className="text-[14px] font-semibold opacity-80">{tr("Subcategories", "সাব-ক্যাটাগরি")}</p>
                   <ul className="mt-3 flex flex-wrap gap-2">
-                    {current.brands.map((b) => (
-                      <li key={b.handle}>
+                    {current.subs.map((s) => (
+                      <li key={s.handle}>
                         <LocalizedClientLink
-                          href={`/collections/${b.handle}`}
+                          href={`/categories/${s.handle}`}
                           className="inline-flex h-9 items-center rounded-full border-2 px-3.5 text-[14px] font-bold transition-colors hover:bg-white hover:text-blk-ink"
                           style={{ borderColor: theme.fg }}
                         >
-                          {b.title}
+                          {s.name}
                         </LocalizedClientLink>
                       </li>
                     ))}
                   </ul>
                 </>
+              ) : (
+                current.brands.length > 0 && (
+                  <>
+                    <p className="text-[14px] font-semibold opacity-80">{tr("Brands", "ব্র্যান্ড")}</p>
+                    <ul className="mt-3 flex flex-wrap gap-2">
+                      {current.brands.map((b) => (
+                        <li key={b.handle}>
+                          <LocalizedClientLink
+                            href={`/collections/${b.handle}`}
+                            className="inline-flex h-9 items-center rounded-full border-2 px-3.5 text-[14px] font-bold transition-colors hover:bg-white hover:text-blk-ink"
+                            style={{ borderColor: theme.fg }}
+                          >
+                            {b.title}
+                          </LocalizedClientLink>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )
               )}
             </div>
           </div>
