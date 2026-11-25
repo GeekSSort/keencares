@@ -219,6 +219,23 @@ services:
       - traefik.http.services.${STACK:-kc}-docs.loadbalancer.server.port=80
     networks: [default, dokploy-network]
 
+  # What visitors see while the shop restarts after a deploy instead of Traefik's bare "404 page not found" (issue #202). Priority 1 is the lowest, so
+  # the real routers (priority = their rule length, or 10) always win and this answers only when they are missing. It answers 503 with Retry-After.
+  maintenance:
+    build:
+      context: ./deploy/maintenance
+    restart: unless-stopped
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=dokploy-network
+      - traefik.http.routers.${STACK:-kc}-maint.rule=Host(`${SHOP_DOMAIN}`) || Host(`${API_DOMAIN}`)
+      - traefik.http.routers.${STACK:-kc}-maint.entrypoints=websecure
+      - traefik.http.routers.${STACK:-kc}-maint.tls=true
+      - traefik.http.routers.${STACK:-kc}-maint.priority=1
+      - traefik.http.routers.${STACK:-kc}-maint.service=${STACK:-kc}-maint
+      - traefik.http.services.${STACK:-kc}-maint.loadbalancer.server.port=80
+    networks: [default, dokploy-network]
+
 volumes:
   pgdata:
   redisdata:
