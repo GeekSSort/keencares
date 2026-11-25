@@ -1,3 +1,4 @@
+import { getFreeDeliveryOver } from "@lib/data/kc"
 import { getLang, getT } from "@lib/i18n/server"
 import { daysLabel, SITE } from "@lib/site"
 import InfoPage, { InfoSection } from "@modules/info/info-page"
@@ -17,6 +18,7 @@ export default async function DeliveryPage(props: { params: Promise<{ countryCod
   const { countryCode } = await props.params
   const t = await getT()
   const lang = await getLang()
+  const freeOver = await getFreeDeliveryOver()
   const en: InfoSection[] = [
     {
       id: "how",
@@ -177,9 +179,9 @@ export default async function DeliveryPage(props: { params: Promise<{ countryCod
             <p className="text-[14px] font-semibold small:text-[16px] small:font-bold">{daysLabel(z.days, lang)}<span className="hidden small:inline"> · {t("cash on delivery", "ক্যাশ অন ডেলিভারি")}</span></p>
           </div>
         ))}
-        {D.freeOver > 0 && (
+        {freeOver > 0 && (
           <p className="col-span-2 rounded-2xl border-2 border-dashed border-blk-ink/40 bg-white p-4 text-[16px] font-bold">
-            {t(`Free delivery on orders over ৳${D.freeOver.toLocaleString("en-IN")}`, `৳${D.freeOver.toLocaleString("en-IN")}-এর বেশি অর্ডারে ফ্রি ডেলিভারি`)}
+            {t(`Free delivery on orders over ৳${freeOver.toLocaleString("en-IN")}`, `৳${freeOver.toLocaleString("en-IN")}-এর বেশি অর্ডারে ফ্রি ডেলিভারি`)}
           </p>
         )}
       </div>

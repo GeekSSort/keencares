@@ -4,6 +4,7 @@ import { getT } from "@lib/i18n/server"
 import { friendlyError } from "@lib/util/friendly-error"
 import type { Pair } from "@lib/util/page-text"
 import { sdk } from "@lib/config"
+import { SITE } from "@lib/site"
 
 export type ConfirmView = {
   id: string
@@ -161,6 +162,21 @@ export async function getDisplay(): Promise<DisplaySettings> {
     .fetch<{ display?: { discount_pill?: boolean; hero_image?: string } }>("/store/kc/display", { next: { revalidate: 60, tags: ["display"] }, cache: "force-cache" })
     .then((r) => ({ discount_pill: r.display?.discount_pill === true, hero_image: typeof r.display?.hero_image === "string" ? r.display.hero_image : "" }))
     .catch(() => ({ discount_pill: false, hero_image: "" }))
+}
+
+/**
+ * The order amount from which delivery is free (whole taka, 0 = none), set by the owner in the admin (Settings > Store > Delivery) and
+ * applied by the backend at checkout. Cached for a minute, so a change shows within that time. If the shop cannot be reached, it is the
+ * amount built into the page from the server's environment, so the text never shows a number the shop has not had.
+ */
+export async function getFreeDeliveryOver(): Promise<number> {
+  return sdk.client
+    .fetch<{ delivery?: { free_over?: number } }>("/store/kc/delivery", { next: { revalidate: 60, tags: ["delivery"] }, cache: "force-cache" })
+    .then((r) => {
+      const n = Number(r.delivery?.free_over)
+      return Number.isFinite(n) && n >= 0 ? n : SITE.delivery.freeOver
+    })
+    .catch(() => SITE.delivery.freeOver)
 }
 
 export type PromoBanner = { id: string; title: string; image: string; image_mobile: string | null; link: string | null; placement: string; /** the words on a big-slider slide's button (placement "slide") */ button_label?: string | null } // placement: a home page slot such as "after_hero" (see the admin Banners page for the list)

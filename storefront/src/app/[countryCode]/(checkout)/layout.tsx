@@ -1,5 +1,6 @@
 import { getT } from "@lib/i18n/server"
 import { SITE } from "@lib/site"
+import FreeDeliveryScope from "@modules/common/components/free-delivery/scope"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import BrandLogo from "@modules/layout/components/theme/brand-logo"
 import { Icon } from "@modules/common/icons/kc-icons"
@@ -49,7 +50,7 @@ export default async function CheckoutLayout({ children }: { children: React.Rea
           ))}
         </ol>
       </header>
-      <div className="relative" data-testid="checkout-container">{children}</div>
+      <div className="relative" data-testid="checkout-container"><FreeDeliveryScope>{children}</FreeDeliveryScope></div>
       <footer className="hidden border-t-2 border-blk-ink/10 py-6 small:block text-center text-[14px] text-blk-ink/70">
         {t("Cash on delivery all over Bangladesh - bKash - Cards - 100% original products", "সারা বাংলাদেশে ক্যাশ অন ডেলিভারি - বিকাশ - কার্ড - 100% অরিজিনাল পণ্য")}
       </footer>

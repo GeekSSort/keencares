@@ -1,13 +1,16 @@
 import { listCategories } from "@lib/data/categories"
+import { getFreeDeliveryOver } from "@lib/data/kc"
 import { getT } from "@lib/i18n/server"
 import { SITE } from "@lib/site"
 import { themeFor } from "@lib/util/category-theme"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon } from "@modules/common/icons/kc-icons"
 import StaffLink from "@modules/layout/components/app-shell/staff-link"
+import ShopLinks from "./shop-links"
 
 export default async function Footer() {
   const tr = await getT()
+  const freeOver = await getFreeDeliveryOver()
   const HELP = [
     { href: "/track", label: tr("Track your order", "অর্ডার ট্র্যাক করুন") },
     { href: "/faq", label: tr("FAQ", "সাধারণ প্রশ্ন") },
@@ -96,24 +99,10 @@ export default async function Footer() {
         </div>
 
         <div className="small:col-span-4">
-          <p className="mb-2 text-[14px] font-bold uppercase tracking-wide small:mb-3">{tr("Shop", "কেনাকাটা")}</p>
-          <ul className="flex flex-wrap gap-2 max-small:-mx-4 max-small:flex-nowrap max-small:overflow-x-auto max-small:px-4 max-small:no-scrollbar" data-testid="footer-categories">
-            {categories.map((c) => {
-              const t = themeFor(c.handle)
-              return (
-                <li key={c.id} className="max-small:shrink-0">
-                  <LocalizedClientLink
-                    href={`/categories/${c.handle}`}
-                    className="inline-flex h-11 items-center gap-2 rounded-full bg-blk-paper px-3.5 small:h-9 text-[14px] font-semibold transition-colors hover:bg-blk-ink hover:text-white"
-                    data-testid="category-link"
-                  >
-                    <span aria-hidden className="h-2.5 w-2.5 rounded-full ring-1 ring-blk-ink/30" style={{ background: t.bg === "#00873F" ? "#BDEB3B" : t.bg }} />
-                    {c.name}
-                  </LocalizedClientLink>
-                </li>
-              )
-            })}
-          </ul>
+          <ShopLinks
+            title={tr("Shop", "কেনাকাটা")}
+            links={categories.map((c) => ({ id: c.id, name: c.name, handle: c.handle, dot: themeFor(c.handle).bg === "#00873F" ? "#BDEB3B" : themeFor(c.handle).bg }))}
+          />
         </div>
 
         {/* phones: two fold-outs (one line each until tapped); computers keep the two open columns below */}
@@ -189,9 +178,9 @@ export default async function Footer() {
               {d.where} <b className="text-[16px] font-black tabular-nums">{d.fee}</b>
             </span>
           ))}
-          {SITE.delivery.freeOver > 0 && (
+          {freeOver > 0 && (
             <span className="inline-flex h-10 items-center gap-1.5 rounded-lg border-2 border-blk-ink bg-blk-lime px-3 max-small:h-9 small:h-9 text-[14px] font-semibold text-blk-ink">
-              {tr("Free over", "ফ্রি ডেলিভারি")} <b className="text-[16px] font-black tabular-nums">৳{SITE.delivery.freeOver.toLocaleString("en-IN")}</b>{tr("", "+ অর্ডারে")}
+              {tr("Free over", "ফ্রি ডেলিভারি")} <b className="text-[16px] font-black tabular-nums">৳{freeOver.toLocaleString("en-IN")}</b>{tr("", "+ অর্ডারে")}
             </span>
           )}
         </div>
