@@ -28,7 +28,7 @@ export default function RedeemButton({ balance }: { balance: number }) {
         <p className="text-[14px] font-bold uppercase tracking-wide">{t("Your voucher code", "আপনার ভাউচার কোড")}</p>
         <p className="kc-shout mt-1 text-[40px] leading-none tracking-tight">{result.text}</p>
         <p className="mt-2 text-[14px] text-blk-ink/80">
-          {t(`${result.taka} taka off one order. The points are spent now — type the code in your bag or at checkout.`, `এক অর্ডারে ${result.taka} টাকা ছাড়। পয়েন্ট এখনই খরচ হয়েছে — ব্যাগে বা চেকআউটে কোডটি লিখুন।`)}
+          {t(`${result.taka} taka off one order. The points are spent now. Type the code in your bag or at checkout.`, `এক অর্ডারে ${result.taka} টাকা ছাড়। পয়েন্ট এখনই খরচ হয়েছে। ব্যাগে বা চেকআউটে কোডটি লিখুন।`)}
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <button

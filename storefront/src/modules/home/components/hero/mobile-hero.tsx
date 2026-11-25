@@ -149,7 +149,7 @@ export default function MobileHero({
           >
             <p className="text-[12px] font-extrabold uppercase tracking-[0.08em]">{t("Top deal today", "আজকের সেরা অফার")}</p>
             <h2 className="line-clamp-2 text-[16px] font-bold leading-snug text-blk-ink">{deal.title}</h2>
-            <p className="flex items-baseline gap-1.5"><b className="text-[26px] font-extrabold leading-none">{deal.price}</b> <s className="text-[14px] font-medium text-blk-ink/50">{deal.original}</s></p>
+            <p className="flex items-baseline gap-1.5"><b className="text-[26px] font-extrabold leading-none">{deal.price}</b> <s className="text-[14px] font-medium text-blk-ink/70">{deal.original}</s></p>
             {deal.variantId ? (
               <div><QuickAdd variantId={deal.variantId} title={deal.title} /></div>
             ) : (
