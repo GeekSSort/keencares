@@ -10,7 +10,10 @@ export default async function redisMemory(_container: MedusaContainer) {
   if (!url) return // local runs use in-memory fallbacks: nothing to watch
   try {
     // ioredis comes with Medusa's Redis modules; it is loaded here only so a missing install cannot stop the server from starting
-    const { default: IORedis } = await import("ioredis")
+    // (typed as any: under the build's Node16 module setting TypeScript sees the CommonJS default export as not constructable, which failed
+    // `medusa build`; at run time it is the class, or an object that holds it as `default`, so both are handled)
+    const mod: any = await import("ioredis")
+    const IORedis: any = typeof mod === "function" ? mod : typeof mod.default === "function" ? mod.default : mod.default?.default
     const redis = new IORedis(url, { lazyConnect: true, maxRetriesPerRequest: 1, connectTimeout: 5000 })
     try {
       await redis.connect()

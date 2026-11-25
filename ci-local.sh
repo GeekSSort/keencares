@@ -32,6 +32,9 @@ backend() {
   if npx tsc --noEmit | grep "error TS" | grep -vE "TS1479|TS1470"; then exit 1; fi
   $Y lint
   $Y test:unit
+  # the real build the Docker image runs (`medusa build`): it type-checks with its own settings, and a job that passed `tsc --noEmit` above still
+  # failed it once (redis-memory.ts, 25 Nov 2026: staging could not build), so a broken backend build is caught here and not halfway through a deploy
+  $Y build
 }
 
 storefront() {
