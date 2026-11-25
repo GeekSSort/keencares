@@ -6,6 +6,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { Icon } from "@modules/common/icons/kc-icons"
 import { ListGroup, ListRow } from "@modules/mobile/list"
 import { Track } from "@modules/layout/components/analytics"
+import Suggestions from "@modules/common/components/suggestions"
 import Confetti from "@modules/order/components/confetti"
 import Image from "next/image"
 import { publicPath } from "@lib/util/country-path"
@@ -201,6 +202,10 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
             <a href={`https://wa.me/?text=${share}`} target="_blank" rel="noreferrer" className="flex h-12 items-center justify-center gap-2 rounded-full text-[16px] font-bold text-blk-ink/70 hover:text-blk-leaf">{t("Share KeenCares on WhatsApp", "WhatsApp এ KeenCares শেয়ার করুন")}</a>
           </div>
         </aside>
+      </div>
+      {/* the page used to end here: something to look at next, not the products just bought */}
+      <div className="content-container pb-12 pt-4 small:pb-20 small:pt-10">
+        <Suggestions title={t("Anything else you need?", "আর কিছু লাগবে?")} exclude={(order.items || []).map((i) => i.product_id || "").filter(Boolean)} />
       </div>
     </div>
   )

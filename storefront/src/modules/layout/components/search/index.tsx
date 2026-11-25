@@ -8,6 +8,9 @@ import { createPortal } from "react-dom"
 import { Icon } from "@modules/common/icons/kc-icons"
 import { useT } from "@lib/i18n/client"
 import { publicPath } from "@lib/util/country-path"
+import { SITE } from "@lib/site"
+import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { pillClass } from "@modules/common/components/pill"
 
 const SearchGlyph = ({ className = "" }: { className?: string }) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden className={className}>
@@ -388,6 +391,18 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
             <Icon name="search" size={34} className="mx-auto text-blk-ink/25" />
             <p className="mt-3 text-[20px] font-bold">{t(`No results for “${searched}”`, `“${searched}” নামে কিছু পাওয়া যায়নি`)}</p>
             <p className="mt-1 text-[16px] text-blk-ink/70">{t("Check the spelling, or try a brand or ingredient.", "বানান দেখে নিন, অথবা ব্র্যান্ড বা উপাদানের নাম দিয়ে খুঁজুন।")}</p>
+            {/* an empty result used to end here: ways to go on, including asking the shop for the product */}
+            <div className="mt-6 flex flex-wrap justify-center gap-2">
+              <LocalizedClientLink href="/store" className={pillClass({ variant: "ink", size: "btn-sm" })}>{t("See all products", "সব পণ্য দেখুন")}</LocalizedClientLink>
+              <LocalizedClientLink href="/bundles" className={pillClass({ variant: "white", size: "btn-sm" })}>{t("Bundles", "কম্বো অফার")}</LocalizedClientLink>
+              {SITE.whatsapp ? (
+                <a href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(`Hi KeenCares, do you have: ${searched}?`)}`} target="_blank" rel="noreferrer" className={pillClass({ variant: "white", size: "btn-sm" })}>
+                  {t("Ask us on WhatsApp", "WhatsApp-এ জিজ্ঞেস করুন")}
+                </a>
+              ) : (
+                <a href={`tel:${SITE.phone}`} className={pillClass({ variant: "white", size: "btn-sm" })}>{t("Call us", "কল করুন")}</a>
+              )}
+            </div>
           </div>
         )}
       </div>
