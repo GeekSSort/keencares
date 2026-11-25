@@ -1,6 +1,7 @@
 "use client"
 
 import { useLang, useT } from "@lib/i18n/client"
+import { pillClass } from "@modules/common/components/pill"
 import { shelfSubtotal } from "@lib/util/tax"
 
 import { addToCart } from "@lib/data/cart"
@@ -165,7 +166,7 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
       {courier && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] bg-blk-paper px-5 py-4">
           <p className="text-[16px]"><b>{courier.name === "pathao" ? "Pathao" : "Steadfast"}</b> · {t("tracking", "ট্র্যাকিং")} <b>{courier.tracking_code}</b></p>
-          {courier.tracking_url && <a href={courier.tracking_url} target="_blank" rel="noreferrer" className="rounded-full border-2 border-blk-ink bg-white px-4 py-1.5 text-[14px] font-bold">{t("Courier tracking", "কুরিয়ার ট্র্যাকিং")} ↗</a>}
+          {courier.tracking_url && <a href={courier.tracking_url} target="_blank" rel="noreferrer" className={pillClass({ variant: "white", size: "chip" })}>{t("Courier tracking", "কুরিয়ার ট্র্যাকিং")} ↗</a>}
         </div>
       )}
 
@@ -207,8 +208,8 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
         <button onClick={buyAgain} disabled={again === "busy"} className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-ink bg-blk-lime px-6 font-black shadow-[3px_3px_0_rgb(var(--kc-shadow))] transition-transform hover:-translate-y-0.5 disabled:opacity-60">
           {again === "busy" ? t("Adding…", "যোগ হচ্ছে…") : again === "done" ? <><Icon name="check" size={18} className="shrink-0" />{t("Added to bag", "ব্যাগে যোগ হয়েছে")}</> : <><Icon name="repeat" size={18} className="shrink-0" />{t("Buy again", "আবার কিনুন")}</>}
         </button>
-        <a href={publicPath(countryCode, `/order/${order.id}/invoice`)} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-ink bg-white px-6 font-bold"><Icon name="receipt" size={18} className="shrink-0" />{t("Invoice", "ইনভয়েস")}</a>
-        <LocalizedClientLink href="/track" className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-ink bg-white px-6 font-bold"><Icon name="pin" size={18} className="shrink-0" />{t("Track", "ট্র্যাক করুন")}</LocalizedClientLink>
+        <a href={publicPath(countryCode, `/order/${order.id}/invoice`)} target="_blank" rel="noreferrer" className={pillClass({ variant: "white", size: "btn", className: "gap-2" })}><Icon name="receipt" size={18} className="shrink-0" />{t("Invoice", "ইনভয়েস")}</a>
+        <LocalizedClientLink href="/track" className={pillClass({ variant: "white", size: "btn", className: "gap-2" })}><Icon name="pin" size={18} className="shrink-0" />{t("Track", "ট্র্যাক করুন")}</LocalizedClientLink>
       </div>
     </div>
     </>
