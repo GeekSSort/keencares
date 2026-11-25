@@ -83,7 +83,7 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
         <ListGroup title={t(`${count} item${count === 1 ? "" : "s"}`, `${count}টি পণ্য`)}>
           {(order.items || []).map((i) => (
             <div key={i.id} className="flex items-center gap-3 px-4 py-3">
-              <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-kc-mint">
+              <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-blk-photo">
                 {i.thumbnail && <Image src={i.thumbnail} alt="" fill sizes="48px" className="object-contain p-1 mix-blend-multiply" />}
               </span>
               <span className="min-w-0 flex-1">
@@ -164,7 +164,7 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
             <ul className="mt-3 divide-y-2 divide-dashed divide-blk-ink/10">
               {(order.items || []).map((i, n) => (
                 <li key={i.id} className="flex items-center gap-3 py-3 motion-safe:animate-kc-fade-up" style={{ animationDelay: `${n * 70}ms` }} data-testid="product-row">
-                  <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-blk-ink bg-kc-mint">
+                  <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border-2 border-blk-ink bg-blk-photo">
                     {i.thumbnail && <Image src={i.thumbnail} alt="" fill sizes="64px" className="object-contain p-1.5 mix-blend-multiply" />}
                   </span>
                   <span className="min-w-0 flex-1">

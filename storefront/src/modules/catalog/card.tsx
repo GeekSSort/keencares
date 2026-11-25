@@ -37,9 +37,9 @@ export const CatalogCard = memo(function CatalogCard({ item, eager }: { item: Ca
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-[10px] bg-white small:overflow-visible small:rounded-none small:bg-transparent" data-product-card>
       <LocalizedClientLink href={`/products/${item.handle}`} className="group flex flex-1 flex-col" title={item.title}>
-        <span className="relative block aspect-square bg-white small:aspect-[183/182] small:rounded-3xl small:border small:border-[color:var(--cat-line)] small:transition-shadow small:group-hover:shadow-[0_10px_24px_rgba(14,58,102,0.12)]">
+        <span className="relative block aspect-square bg-blk-photo small:aspect-[183/182] small:rounded-3xl small:border small:border-[color:var(--cat-line)] small:transition-shadow small:group-hover:shadow-[0_10px_24px_rgba(14,58,102,0.12)]">
           {item.thumbnail && (
-            <span className="absolute inset-[6%] small:inset-x-[4%] small:bottom-0 small:top-[13%]">
+            <span className="absolute inset-[4%] small:inset-[5%]">
               <Image
                 src={item.thumbnail}
                 alt={item.title}
@@ -70,7 +70,7 @@ export const CatalogCard = memo(function CatalogCard({ item, eager }: { item: Ca
 export const CatalogRow = memo(function CatalogRow({ item }: { item: CatalogItem }) {
   return (
     <div className="flex items-center gap-5 rounded-3xl border border-[color:var(--cat-line)] bg-white p-3 pr-5" data-product-card>
-      <LocalizedClientLink href={`/products/${item.handle}`} className="relative h-[120px] w-[120px] shrink-0" title={item.title}>
+      <LocalizedClientLink href={`/products/${item.handle}`} className="relative h-[120px] w-[120px] shrink-0 overflow-hidden rounded-2xl bg-blk-photo" title={item.title}>
         {item.thumbnail && <Image src={item.thumbnail} alt={item.title} fill sizes="120px" className="object-contain mix-blend-multiply" />}
       </LocalizedClientLink>
       <div className="min-w-0 flex-1">

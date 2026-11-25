@@ -24,7 +24,7 @@ import HideOnScroll from "@modules/layout/components/app-shell/hide-on-scroll"
 const COUNTRY = process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"
 
 async function getMenu(): Promise<MegaCategory[]> {
-  const cats = await listCategories({ fields: "id,name,handle,description,rank,parent_category_id" })
+  const cats = await listCategories({ fields: "id,name,handle,description,rank,parent_category_id,*category_children" })
     .then((c) => c.filter((x) => !x.parent_category_id).sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0)))
     .catch(() => [])
 
@@ -33,7 +33,8 @@ async function getMenu(): Promise<MegaCategory[]> {
       const { products, count } = await listProducts({
         countryCode: COUNTRY,
         queryParams: {
-          category_id: [c.id],
+          // the category and its subcategories, so a parent whose products are all filed under subcategories is not empty
+          category_id: [c.id, ...(c.category_children ?? []).map((x) => x.id)],
           limit: 12,
           fields: "id,handle,title,thumbnail,*collection,*variants.calculated_price",
         },

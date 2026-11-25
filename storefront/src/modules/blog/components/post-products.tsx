@@ -25,7 +25,7 @@ function Row({ p, view, stacked }: { p: HttpTypes.StoreProduct; view: string; st
   )
   return (
     <li className="flex items-start gap-3" data-product-card>
-      <LocalizedClientLink href={`/products/${p.handle}`} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-white" aria-label={p.title}>
+      <LocalizedClientLink href={`/products/${p.handle}`} className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-blk-photo" aria-label={p.title}>
         {p.thumbnail && <Image src={p.thumbnail} alt="" fill sizes="64px" className="object-contain p-1.5 mix-blend-multiply" />}
       </LocalizedClientLink>
       <div className="min-w-0 flex-1">
