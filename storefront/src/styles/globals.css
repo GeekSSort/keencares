@@ -263,6 +263,11 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
   outline-offset: 2px;
 }
 
+/* Headings break evenly instead of leaving one word alone on the last line (a browser without it just wraps as before). */
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

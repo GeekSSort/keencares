@@ -29,7 +29,7 @@ const PHONE_LOGIN = process.env.NEXT_PUBLIC_PHONE_LOGIN === "1"
 
 // Fields: 52px on a phone (16px text, so iOS does not zoom on focus), 56px on a computer; a soft edge that turns ink when used, a lime ring on focus
 const input =
-  "h-[52px] w-full rounded-2xl border-2 border-blk-ink/15 bg-white px-4 text-[16px] outline-none transition-[border-color,box-shadow] placeholder:text-blk-ink/40 hover:border-blk-ink/30 focus:border-blk-ink focus:ring-4 focus:ring-blk-lime small:h-14"
+  "h-[52px] w-full rounded-2xl border-2 border-blk-ink/15 bg-white px-4 text-[16px] outline-none transition-[border-color,box-shadow] placeholder:text-blk-ink/60 hover:border-blk-ink/30 focus:border-blk-ink focus:ring-4 focus:ring-blk-lime small:h-14"
 // the second choice under a main button
 const secondary =
   "flex h-12 w-full items-center justify-center gap-2 rounded-full border-2 border-blk-ink/15 bg-white text-[16px] font-bold transition-colors hover:border-blk-ink hover:bg-blk-sage active:bg-blk-paper"

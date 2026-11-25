@@ -8,7 +8,7 @@ export default async function CheckoutLayout({ children }: { children: React.Rea
   const t = await getT()
   const STEPS = [t("Bag", "ব্যাগ"), t("Details & payment", "ঠিকানা ও পেমেন্ট"), t("Done", "সম্পন্ন")]
   return (
-    <div className="relative min-h-screen w-full bg-blk-paper">
+    <div className="relative min-h-dvh w-full bg-blk-paper">
       {/* phones: iOS navigation bar (the (main) top bar / tab bar don't exist here) */}
       <header className="sticky top-0 z-40 border-b border-blk-ink/10 bg-white/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 small:hidden">
         <nav className="grid h-[52px] grid-cols-[1fr_auto_1fr] items-center px-2">
