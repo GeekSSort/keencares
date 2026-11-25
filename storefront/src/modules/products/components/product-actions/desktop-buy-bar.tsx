@@ -1,6 +1,7 @@
 "use client"
 
 import { useT } from "@lib/i18n/client"
+import { pillClass } from "@modules/common/components/pill"
 import { Icon } from "@modules/common/icons/kc-icons"
 import Image from "next/image"
 import { useEffect, useState } from "react"
@@ -62,7 +63,7 @@ export default function DesktopBuyBar({
           type="button"
           onClick={onAdd}
           disabled={!!busy}
-          className="flex h-12 shrink-0 items-center justify-center gap-2 rounded-full border-2 border-blk-ink bg-blk-ink px-6 text-[16px] font-bold text-white transition-colors hover:bg-blk-green disabled:opacity-50"
+          className={pillClass({ variant: "ink", size: "btn", className: "flex shrink-0 gap-2 text-[16px] transition-colors hover:bg-blk-green disabled:opacity-50" })}
           aria-live="polite"
         >
           {busy === "cart" ? (

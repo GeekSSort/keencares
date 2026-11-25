@@ -51,7 +51,8 @@ tag_good() {
 # this is where the seeds run, once the new version is up and answering. Each step records its name in store.metadata.kc_seeded, so it
 # runs once per database and never touches what the owner changed since; running them every deploy is therefore harmless. A failing
 # seed is reported and skipped: it must never turn a good deploy into a failed one (and so never into a rollback).
-SEEDS="${KC_SEEDS:-seed-blog seed-winter seed-posters seed-banner-slots seed-hero-pictures}"
+# NOT in the list on purpose: seed-posters and seed-banner-slots add placeholder banners the owner never asked for (issue #203); run them by hand if a new shop wants them
+SEEDS="${KC_SEEDS:-seed-blog seed-winter seed-hero-pictures}"
 run_seeds() {
   local s out rc t="${KC_SEED_TIMEOUT-timeout 300}"
   say "==> one-time data (each step runs once per database)"
@@ -60,6 +61,26 @@ run_seeds() {
     if [ "$rc" -eq 0 ]; then say "    $s: ok"; else say "    $s: did not finish (exit $rc), the deploy is not affected"; fi
     [ -n "$out" ] && echo "$out" | tail -n 3 | cut -c1-200 | sed 's/^/      /'
   done
+  return 0
+}
+
+# Warm Next's image cache right after a deploy. The first request for a picture size is slow (3 to 6 seconds: the server fetches the photo and encodes
+# it to AVIF), and it was the visitor who paid for it. This asks for the pictures of the home page, the store, the blog and the first categories at the
+# phone-sized widths, so a visitor gets a copy that already exists. Never fails the deploy.
+warm_cache() {
+  if [ -n "${KC_WARM_CMD:-}" ]; then bash -c "$KC_WARM_CMD"; return 0; fi
+  local ENVF SHOP cats pages urls n
+  ENVF="$(compose_dir)/.env"
+  SHOP=$(grep -E "^SHOP_DOMAIN=" "$ENVF" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"')
+  [ -n "$SHOP" ] || { say "    (no SHOP_DOMAIN, so there is nothing to warm)"; return 0; }
+  say "==> warming the image cache (home, store, blog, the first categories)"
+  get() { curl -sk -m 40 --compressed --resolve "$SHOP:443:127.0.0.1" "https://$SHOP$1" 2>/dev/null; }
+  cats=$(get / | grep -oE 'href="/categories/[a-z0-9-]+"' | sort -u | head -4 | sed 's/href="//; s/"//')
+  pages="/ /store /blog /categories $cats"
+  urls=$(for p in $pages; do get "$p" | grep -oE '/_next/image\?url=[^" ]+' | sed 's/&amp;/\&/g'; done | grep -E '&w=(256|384|640|750|828)&' | sort -u | head -"${KC_WARM_MAX:-150}")
+  n=$(printf '%s\n' "$urls" | grep -c . || true)
+  printf '%s\n' "$urls" | xargs -P 3 -I{} curl -sk -m 40 -o /dev/null -H 'Accept: image/avif,image/webp,*/*' --resolve "$SHOP:443:127.0.0.1" "https://$SHOP{}" 2>/dev/null || true
+  say "    asked for $n pictures"
   return 0
 }
 
@@ -254,6 +275,7 @@ main() {
   if run_checks; then
     tag_good
     run_seeds
+    warm_cache
     say "==> $TARGET is up and answering"; exit 0
   fi
   say "==> $TARGET was deployed but a check failed"

@@ -4,7 +4,6 @@ import { cardTone } from "@lib/util/category-theme"
 import { Mascot } from "@modules/common/components/cartoons"
 import { pillClass } from "@modules/common/components/pill"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import SectionHeading from "@modules/common/components/section-heading"
 import { Icon, IconName } from "@modules/common/icons/kc-icons"
 import { faqGroups } from "@modules/info/faq-data"
 import { SectionHead } from "@modules/mobile/list"
@@ -25,8 +24,7 @@ export default async function WhyKeenCares() {
   return (
     <section className="kc-screen py-4 small:py-6">
       <div className="content-wide">
-        <div className="small:hidden"><SectionHead title={t("Why KeenCares", "কেন KeenCares")} /></div>
-        <SectionHeading className="hidden small:block">{t("Why KeenCares", "কেন KeenCares")}</SectionHeading>
+        <SectionHead title={t("Why KeenCares", "কেন KeenCares")} />
         <p className="mt-3 hidden text-[20px] text-blk-ink/70 small:block">{t("The right product, the right care", "সঠিক পণ্য, সঠিক যত্ন")}</p>
         <ul tabIndex={0} aria-label={t("Why shop with KeenCares", "কেন KeenCares থেকে কিনবেন")} className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 xsmall:-mx-6 xsmall:scroll-px-6 xsmall:px-6 small:mx-0 small:mt-[clamp(16px,4vh,48px)] small:grid small:grid-cols-3 small:overflow-visible small:px-0 small:pb-0 small:ugap-[18]">
           {POINTS.map((p, i) => (
@@ -56,8 +54,7 @@ export async function QuickAnswers() {
       <div className="content-wide">
         <div className="grid gap-4 small:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] small:gap-12">
           <div>
-            <div className="small:hidden"><SectionHead title={t("Quick answers", "চটজলদি উত্তর")} href="/faq" action={t("See all", "সব দেখুন")} /></div>
-            <SectionHeading className="hidden small:block">{t("Quick answers", "চটজলদি উত্তর")}</SectionHeading>
+            <SectionHead title={t("Quick answers", "চটজলদি উত্তর")} href="/faq" action={t("See all", "সব দেখুন")} />
             <LocalizedClientLink href="/faq" className={pillClass({ variant: "outline", size: "xl", className: "mt-6 hidden gap-2 bg-white transition-colors hover:bg-blk-ink hover:text-white small:inline-flex" })}>
               {t("All questions", "সব প্রশ্ন")} <span aria-hidden>→</span>
             </LocalizedClientLink>

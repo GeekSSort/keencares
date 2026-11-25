@@ -1,4 +1,5 @@
 import { getT } from "@lib/i18n/server"
+import { pillClass } from "@modules/common/components/pill"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon } from "@modules/common/icons/kc-icons"
@@ -25,7 +26,7 @@ const OrderOverview = async ({ orders }: { orders: HttpTypes.StoreOrder[] }) => 
       <p className="kc-shout hidden text-[36px] small:block">{t("No orders yet", "এখনো কোনো অর্ডার নেই")}</p>
       <p className="mt-1 text-[16px] text-blk-ink/70 small:hidden">{t("When you order, you can follow it here step by step.", "অর্ডার করলে এখানে ধাপে ধাপে দেখতে পাবেন।")}</p>
       <p className="hidden text-blk-ink/70 small:block">{t("When you order, you can follow it here step by step.", "অর্ডার করলে এখানে ধাপে ধাপে দেখতে পাবেন।")}</p>
-      <LocalizedClientLink href="/store" className="mt-5 inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-blk-ink px-6 font-bold text-white" data-testid="continue-shopping-button">{t("Start shopping", "কেনাকাটা শুরু করুন")}</LocalizedClientLink>
+      <LocalizedClientLink href="/store" className={pillClass({ variant: "ink", size: "btn", className: "mt-5" })} data-testid="continue-shopping-button">{t("Start shopping", "কেনাকাটা শুরু করুন")}</LocalizedClientLink>
     </div>
   )
 }

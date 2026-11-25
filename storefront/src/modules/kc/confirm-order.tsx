@@ -1,6 +1,7 @@
 "use client"
 
 import { useT } from "@lib/i18n/client"
+import { pillClass } from "@modules/common/components/pill"
 import { answerConfirmation, ConfirmView } from "@lib/data/kc"
 import { convertToLocale } from "@lib/util/money"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -85,7 +86,7 @@ export default function ConfirmOrder({ initial, token }: { initial: ConfirmView;
               <div className="animate-kc-fade-up flex items-center justify-center gap-3">
                 <span className="text-[16px] font-semibold">{t("Cancel the order?", "অর্ডার বাতিল করবেন?")}</span>
                 <button onClick={() => answer("cancel")} disabled={pending} className="rounded-full border-2 border-blk-ink kc-light bg-red-100 px-4 py-1.5 text-[14px] font-bold">{t("Yes, cancel", "হ্যাঁ, বাতিল")}</button>
-                <button onClick={() => setAsking(false)} className="rounded-full border-2 border-blk-ink bg-white px-4 py-1.5 text-[14px] font-bold">{t("No", "না")}</button>
+                <button onClick={() => setAsking(false)} className={pillClass({ variant: "white", size: "chip" })}>{t("No", "না")}</button>
               </div>
             )}
           </div>

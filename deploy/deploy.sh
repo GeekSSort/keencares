@@ -41,11 +41,9 @@ docker compose exec -T backend npx medusa exec ./src/scripts/sync-settings.js ||
 
 # One-time data that is part of the shop (the articles, the product page sections). Each step records that it ran, so it runs once per
 # database and never overwrites what the owner has changed; a failure here must not stop the shop from deploying.
-echo "==> One-time data: blog articles and product page sections"
+echo "==> One-time data: blog articles, winter products and the hero picture (the placeholder banner seeds are run by hand, never here)"
 docker compose exec -T backend npx medusa exec ./src/scripts/seed-blog.js || true
 docker compose exec -T backend npx medusa exec ./src/scripts/seed-winter.js || true
-docker compose exec -T backend npx medusa exec ./src/scripts/seed-posters.js || true
-docker compose exec -T backend npx medusa exec ./src/scripts/seed-banner-slots.js || true
 docker compose exec -T backend npx medusa exec ./src/scripts/seed-hero-pictures.js || true
 docker compose exec -T -e APPLY=1 -e ONCE=descriptions-2026-11 backend npx medusa exec ./src/scripts/tidy-descriptions.js || true
 

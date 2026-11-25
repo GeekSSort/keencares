@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useEffect, useState, useActionState } from "react"
+import { pillClass } from "@modules/common/components/pill"
 import { PencilSquare as Edit, Trash } from "@medusajs/icons"
 import { clx } from "@medusajs/ui"
 
@@ -120,7 +121,7 @@ const EditAddress: React.FC<EditAddressProps> = ({
           )}
           <Modal.Footer>
             <div className="mt-5 flex gap-3">
-              <button type="reset" onClick={close} className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-white px-5 text-[16px] font-bold text-blk-ink" data-testid="cancel-button">{t("Cancel", "বাতিল")}</button>
+              <button type="reset" onClick={close} className={pillClass({ variant: "white", size: "btn-sm", className: "text-blk-ink" })} data-testid="cancel-button">{t("Cancel", "বাতিল")}</button>
               <SaveButton />
             </div>
           </Modal.Footer>

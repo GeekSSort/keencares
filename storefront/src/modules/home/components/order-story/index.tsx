@@ -1,7 +1,6 @@
 import { getT } from "@lib/i18n/server"
 import { daysLabel, SITE } from "@lib/site"
 import { DeliveryVan, HandoverScene, PackingScene } from "@modules/common/components/cartoons"
-import SectionHeading from "@modules/common/components/section-heading"
 import { SectionHead } from "@modules/mobile/list"
 
 const D = SITE.delivery
@@ -17,8 +16,7 @@ export default async function OrderStory() {
   return (
     <section className="kc-screen py-7 small:py-6">
       <div className="content-wide">
-        <div className="small:hidden"><SectionHead title={title} /></div>
-        <SectionHeading className="hidden small:block">{title}</SectionHeading>
+        <SectionHead title={title} />
         <div className="kc-light mt-0 rounded-[22px] bg-blk-sage px-3 pt-4 text-blk-ink small:mt-[clamp(16px,4vh,48px)] small:urd-[28] small:px-8 small:pt-8">
           {/* the three scenes share one ground line; the van crosses the middle third */}
           <div className="grid grid-cols-3 items-end" aria-hidden>

@@ -1,4 +1,5 @@
 import { listOrders } from "@lib/data/orders"
+import { pillClass } from "@modules/common/components/pill"
 import { listProducts } from "@lib/data/products"
 import { getT } from "@lib/i18n/server"
 import { convertToLocale } from "@lib/util/money"
@@ -80,7 +81,7 @@ export default async function Shelf(props: { params: Promise<{ countryCode: stri
                   {oneTap ? (
                     <RefillButton variantId={v.id} label={t(`Refill ${convertToLocale({ amount: price!, currency_code: "bdt" })}`, `আবার কিনুন ${convertToLocale({ amount: price!, currency_code: "bdt" })}`)} />
                   ) : (
-                    <LocalizedClientLink href={`/products/${p.handle}`} className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-white px-5 text-[16px] font-bold">
+                    <LocalizedClientLink href={`/products/${p.handle}`} className={pillClass({ variant: "white", size: "btn-sm" })}>
                       {!stocked ? t("Out of stock. See product", "স্টক নেই। পণ্য দেখুন") : t("Buy again", "আবার কিনুন")}
                     </LocalizedClientLink>
                   )}

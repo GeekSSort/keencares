@@ -1,4 +1,5 @@
 import { listBundles } from "@lib/data/bundles"
+import { pillClass } from "@modules/common/components/pill"
 import { getT } from "@lib/i18n/server"
 import BundleCard from "@modules/bundles/components/bundle-card"
 import Breadcrumbs from "@modules/common/components/breadcrumbs"
@@ -42,7 +43,7 @@ export default async function BundlesPage(props: { params: Promise<{ countryCode
           <div className="rounded-[28px] border-2 border-dashed border-blk-ink/30 px-6 py-12 text-center small:rounded-[32px] small:p-14">
             <Icon name="gift" size={48} className="mx-auto" />
             <p className="kc-shout mt-2 text-[32px] small:text-[36px]">{t("New bundles coming soon", "নতুন কম্বো অফার আসছে")}</p>
-            <LocalizedClientLink href="/store" className="mt-6 inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-blk-ink px-6 font-bold text-white">{t("Shop all products", "সব পণ্য দেখুন")}</LocalizedClientLink>
+            <LocalizedClientLink href="/store" className={pillClass({ variant: "ink", size: "btn", className: "mt-6" })}>{t("Shop all products", "সব পণ্য দেখুন")}</LocalizedClientLink>
           </div>
         )}
       </div>
