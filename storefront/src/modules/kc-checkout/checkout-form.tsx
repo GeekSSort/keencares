@@ -280,13 +280,13 @@ export default function CheckoutForm({
               {isInsideDhaka(f.district) !== isInsideDhaka(suggest)
                 ? t(
                     `Your address mentions ${placeLabel(suggest, lang)}, where the delivery charge is different. Is the parcel going there?`,
-                    `আপনার ঠিকানায় ${placeLabel(suggest, "bn")} লেখা আছে — ওখানে ডেলিভারি চার্জ আলাদা। পার্সেল কি ওখানে যাবে?`,
+                    `আপনার ঠিকানায় ${placeLabel(suggest, "bn")} লেখা আছে, ওখানে ডেলিভারি চার্জ আলাদা। পার্সেল কি ওখানে যাবে?`,
                   )
                 : t(`Your address mentions ${placeLabel(suggest, lang)}. Is the parcel going there?`, `আপনার ঠিকানায় ${placeLabel(suggest, "bn")} লেখা আছে। পার্সেল কি ওখানে যাবে?`)}
             </span>
             <span className="flex flex-wrap gap-2">
               <button type="button" onClick={() => setF((x) => ({ ...x, district: suggest }))} className="min-h-[44px] rounded-full bg-blk-ink px-4 text-[14px] font-bold text-white active:opacity-70">
-                {t(`Yes — deliver to ${placeLabel(suggest, lang)}`, `হ্যাঁ — ${placeLabel(suggest, "bn")} এ পাঠান`)}
+                {t(`Yes, deliver to ${placeLabel(suggest, lang)}`, `হ্যাঁ, ${placeLabel(suggest, "bn")} এ পাঠান`)}
               </button>
               <button type="button" onClick={() => setDismissedDetect(suggest)} className="min-h-[44px] rounded-full border-2 border-amber-700 px-4 text-[14px] font-bold text-amber-900 active:opacity-70">
                 {t("No", "না")}
@@ -397,7 +397,7 @@ function DistrictList({ query, setQuery, value, onPick }: { query: string; setQu
   return (
     <div>
       <div className="sticky top-0 z-10 -mx-4 bg-white px-4 pb-3">
-        <label className="flex h-11 items-center gap-2 rounded-xl bg-blk-paper px-3 text-blk-ink/70">
+        <label className="flex h-11 items-center gap-2 rounded-xl bg-blk-paper px-3 text-blk-ink/70 focus-within:ring-2 focus-within:ring-blk-ink">
           <Icon name="search" size={18} className="shrink-0" />
           <input
             type="search"

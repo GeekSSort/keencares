@@ -33,7 +33,7 @@ export default function DealTile({ deal, className = "" }: { deal: DealTileData;
         <div className="mt-auto flex items-end justify-between gap-3 pt-2">
           <p className="flex flex-wrap items-baseline gap-x-3">
             <span className="fs-[40] font-extrabold leading-none">{deal.price}</span>
-            <span className="fs-[26] font-medium text-blk-ink/40 line-through">{deal.original}</span>
+            <span className="fs-[26] font-medium text-blk-ink/70 line-through">{deal.original}</span>
           </p>
           {deal.variantId ? (
             <QuickAdd variantId={deal.variantId} title={deal.title} size="lg" />

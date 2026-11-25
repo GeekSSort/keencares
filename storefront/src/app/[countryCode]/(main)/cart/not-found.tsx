@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default async function NotFound() {
   const t = await getT()
   return (
-    <div className="flex flex-col items-center justify-center min-h-[calc(100vh-64px)]">
+    <div className="flex flex-col items-center justify-center min-h-[calc(100dvh-64px)]">
       <h1 className="text-2xl-semi text-ui-fg-base">{t("Page not found", "পেজটি পাওয়া যায়নি")}</h1>
       <p className="text-small-regular text-ui-fg-base">
         {t("The cart you tried to access does not exist. Clear your cookies and try again.", "এই ব্যাগটি আর নেই। নতুন করে পণ্য যোগ করুন।")}

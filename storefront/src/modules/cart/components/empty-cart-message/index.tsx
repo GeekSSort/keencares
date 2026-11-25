@@ -1,6 +1,7 @@
 import { getT } from "@lib/i18n/server"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Mascot } from "@modules/common/components/cartoons"
+import Suggestions from "@modules/common/components/suggestions"
 
 // One empty state for phones and desktop (same shapes and colours, scaled down on phones).
 const EmptyCartMessage = async () => {
@@ -13,6 +14,9 @@ const EmptyCartMessage = async () => {
     <div className="mt-7 flex w-full max-w-[360px] flex-col gap-3 small:mt-8 small:max-w-none small:flex-row small:justify-center">
       <LocalizedClientLink href="/store" className="inline-flex h-[52px] items-center justify-center rounded-full border-2 border-blk-ink bg-blk-ink px-6 font-bold text-white transition-transform hover:-translate-y-0.5 active:translate-y-0.5 small:h-12">{t("Shop all products", "সব পণ্য দেখুন")}</LocalizedClientLink>
       <LocalizedClientLink href="/bundles" className="inline-flex h-[52px] items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime px-6 font-bold transition-transform hover:-translate-y-0.5 active:translate-y-0.5 small:h-12">{t("See bundle offers", "কম্বো অফার দেখুন")}</LocalizedClientLink>
+    </div>
+    <div className="mt-12 w-full small:mt-16">
+      <Suggestions title={t("Popular right now", "এখন যা সবাই কিনছেন")} />
     </div>
   </div>
   )
