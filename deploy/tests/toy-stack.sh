@@ -101,6 +101,24 @@ KC_COMPOSE_DIR="$W/empty-stack" warm_cache >"$W/warm.out" 2>&1; warm_rc=$?
 expect "with no SHOP_DOMAIN it does nothing and returns 0" test "$warm_rc" = 0
 expect "and says so" grep -q "nothing to warm" "$W/warm.out"
 
+echo "6d. purging Cloudflare's cache: it runs only with the zone and token, and it never fails the deploy"
+PURGE_LOG="$W/purge"; : > "$PURGE_LOG"
+KC_PURGE_CMD="echo purged >> $PURGE_LOG" purge_cdn >/dev/null 2>&1; purge_rc=$?
+expect "purge_cdn runs its command and returns 0" test "$purge_rc" = 0 -a "$(wc -l < "$PURGE_LOG" | tr -d ' ')" = 1
+KC_COMPOSE_DIR="$W/empty-stack" purge_cdn >"$W/purge.out" 2>&1; purge_rc=$?
+expect "with no zone and token it does nothing and returns 0" test "$purge_rc" = 0
+expect "and says so" grep -q "not purged" "$W/purge.out"
+mkdir -p "$W/cf-stack"; printf 'CF_ZONE_ID=zone123\nCF_API_TOKEN=secret-token-xyz\n' > "$W/cf-stack/.env"
+curl() { echo '{"success":false,"errors":[{"message":"Invalid request headers"}]}'; }   # the Cloudflare API, answering "no"
+KC_COMPOSE_DIR="$W/cf-stack" purge_cdn >"$W/purge2.out" 2>&1; purge_rc=$?
+expect "with zone and token but an API that says no, it still returns 0" test "$purge_rc" = 0
+expect "and reports that it did not succeed" grep -q "did not report success" "$W/purge2.out"
+expect "and the token is never printed" test "$(grep -c secret-token-xyz "$W/purge2.out")" = 0
+curl() { echo '{"result":{"id":"x"},"success":true,"errors":[],"messages":[]}'; }
+KC_COMPOSE_DIR="$W/cf-stack" purge_cdn >"$W/purge3.out" 2>&1; purge_rc=$?
+expect "with the API saying yes it reports the purge" grep -q "purged" "$W/purge3.out"
+unset -f curl
+
 echo "7. the whole deploy, with stand-ins for only the Dokploy parts (its database and its webhook)"
 export KC_LOCK_DIR="$W" KC_APP=kctoy
 echo d1 > "$W/dep"; echo done > "$W/status"; : > "$W/triggers"
