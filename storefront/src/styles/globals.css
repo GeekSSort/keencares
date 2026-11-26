@@ -579,6 +579,16 @@ body { overscroll-behavior-y: none; }
   background-color: #E8EDE9; /* was pure white: a bright box on a dark page. Photos are blended with multiply, so their white shows as this. */
 }
 
+/* theme switch: applyTheme() (theme-toggle.tsx) puts `kc-theme-sweep` on <html> while the View Transition runs. The default cross-fade is switched off and the
+   new page is revealed by a clip-path wipe from the left edge, started from script. The old page stays underneath, so dark sweeps over light and light over dark. */
+html.kc-theme-sweep::view-transition-old(root),
+html.kc-theme-sweep::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.kc-theme-sweep::view-transition-new(root) { z-index: 2; }
+html.kc-theme-sweep::view-transition-old(root) { z-index: 1; }
+
 /* Browser surfaces carry the brand too: selection, caret, scrollbars, numerals. */
 ::selection {
   background: #E0FA58;
