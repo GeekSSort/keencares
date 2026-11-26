@@ -1,9 +1,12 @@
-import { useEffect, useState, useRef } from "react"
+import { Suspense, useEffect, useState, useRef } from "react"
 import { Container, Text } from "@medusajs/ui"
 import { CheckCircle, CurrencyDollar, Globe, ShoppingCart, Users } from "@medusajs/icons"
-import { MapContainer, TileLayer, CircleMarker, Popup } from "react-leaflet"
-import "leaflet/dist/leaflet.css"
 import { Hero, StatCard } from "../../components/visual"
+import type LiveMapType from "../../components/live-map"
+import { lazyPart } from "../../lib/lazy-page"
+
+// the map library is a separate download, fetched only when this screen is opened
+const LiveMap = lazyPart<Parameters<typeof LiveMapType>[0]>(() => import("../../components/live-map.js"))
 
 interface LiveEvent {
   id: string
@@ -107,60 +110,9 @@ export const ActivityMapRoute = () => {
       </div>
 
       <div className="mx-6 h-[420px] overflow-hidden rounded-2xl border border-ui-border-base shadow-elevation-card-rest max-md:mx-4 max-md:h-[320px]">
-        <MapContainer
-          center={[23.685, 90.3563]}
-          zoom={6}
-          scrollWheelZoom={false}
-          style={{ height: "100%", width: "100%" }}
-        >
-          <TileLayer
-            url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-            attribution='© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>'
-          />
-          {events
-            .filter((e) => e.lat && e.lng)
-            .slice(0, 50)
-            .map((e) => (
-              <CircleMarker
-                key={e.id}
-                center={[e.lat, e.lng]}
-                radius={
-                  e.type === "order_complete"
-                    ? 12
-                    : e.type === "add_to_cart" || e.type === "checkout_start"
-                    ? 8
-                    : 6
-                }
-                color={TYPE_COLOR[e.type] || "#6B7280"}
-                fillOpacity={0.7}
-                stroke={false}
-              >
-                <Popup>
-                  <div className="p-2 min-w-[180px]">
-                    <Text size="small" weight="plus">
-                      {TYPE_ICON[e.type]} {TYPE_LABEL[e.type] || e.type}
-                    </Text>
-                    {e.city && (
-                      <Text size="xsmall" className="text-ui-fg-muted mt-1">
-                        {e.city}{e.country_code && `, ${e.country_code.toUpperCase()}`}
-                      </Text>
-                    )}
-                    {e.product_title && (
-                      <Text size="xsmall" className="mt-1 truncate">{e.product_title}</Text>
-                    )}
-                    {e.value && (
-                      <Text size="xsmall" weight="plus" className="mt-1 text-green-600 font-mono">
-                        ৳{e.value.toLocaleString()}
-                      </Text>
-                    )}
-                    <Text size="xsmall" className="text-ui-fg-muted mt-1">
-                      {new Date(e.created_at).toLocaleTimeString()}
-                    </Text>
-                  </div>
-                </Popup>
-              </CircleMarker>
-            ))}
-        </MapContainer>
+        <Suspense fallback={<Text size="small" className="p-4 text-ui-fg-muted">Loading the map…</Text>}>
+          <LiveMap events={events} colors={TYPE_COLOR} labels={TYPE_LABEL} icons={TYPE_ICON} />
+        </Suspense>
       </div>
 
       <Container className="mx-6 max-h-64 divide-y overflow-y-auto rounded-2xl max-md:mx-4">

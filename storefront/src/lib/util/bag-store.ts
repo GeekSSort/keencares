@@ -1,5 +1,6 @@
 "use client"
 
+import type { HttpTypes } from "@medusajs/types"
 import { useLayoutEffect, useRef, useSyncExternalStore } from "react"
 
 /**
@@ -63,6 +64,20 @@ export function useBagCount(serverCount: number): number {
     }
   }, [serverCount])
   return Math.max(0, serverCount + add)
+}
+
+/**
+ * The newest copy of the bag's lines the browser has: the bag drawer keeps it fresh (it fetches again a moment after something is added,
+ * and settles it after every change it makes itself). The Bag page's loading screen draws these lines at once, while the server draws
+ * the real page, instead of a blank skeleton. `undefined` = nothing known yet (a first visit), `null` = known to be empty.
+ */
+let knownCart: HttpTypes.StoreCart | null | undefined
+export const setKnownCart = (c: HttpTypes.StoreCart | null | undefined) => {
+  knownCart = c
+  listeners.forEach((l) => l())
+}
+export function useKnownCart(): HttpTypes.StoreCart | null | undefined {
+  return useSyncExternalStore(subscribe, () => knownCart, () => undefined)
 }
 
 /** The version right now, for code that is not a component. */
