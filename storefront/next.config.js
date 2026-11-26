@@ -45,6 +45,9 @@ const nextConfig = {
     ? [new URL(process.env.NEXT_PUBLIC_BASE_URL).hostname]
     : [],
   reactStrictMode: true,
+  // a stray console.log must not reach shoppers' consoles (audit test 19): production builds drop console.log and console.debug, and keep error, warn and
+  // info (the opt-in [timing] logger in lib/util/timing.ts uses console.info)
+  compiler: { removeConsole: { exclude: ["error", "warn", "info"] } },
   // no floating "N" badge in development: it sits on top of the phone tab bar
   devIndicators: false,
   poweredByHeader: false,
