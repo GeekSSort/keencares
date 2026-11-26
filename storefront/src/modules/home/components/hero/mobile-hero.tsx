@@ -28,7 +28,7 @@ function Banner({ tint, dark = false, label, children, visual, ownPicture = fals
       role="group"
       aria-roledescription="slide"
       aria-label={label}
-      className={`kc-light relative isolate grid h-[200px] grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-center gap-2 overflow-hidden rounded-[24px] p-5 ${dark ? "bg-blk-deep text-white" : "text-blk-deep"}`}
+      className={`kc-light kc-dim relative isolate grid h-[200px] grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-center gap-2 overflow-hidden rounded-[24px] p-5 ${dark ? "bg-blk-deep text-white" : "text-blk-deep"}`}
       style={dark ? undefined : { background: tint, ["--circle" as string]: `color-mix(in srgb, ${tint} 40%, white)` }}
     >
       {/* an uploaded picture brings its own circle */}

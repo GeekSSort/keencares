@@ -13,7 +13,7 @@ export function applyTheme(mode: Mode) {
   el.classList.toggle("dark", mode === "dark")
   el.dataset.mode = mode
   // the colour of the phone's status bar: the page background in both themes (the same values as `viewport.themeColor` in app/layout.tsx)
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", mode === "dark" ? "#0A110D" : "#FAF8F4")
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", mode === "dark" ? "#161E19" : "#FAF8F4")
 }
 
 /** Sun / moon switch. The default is light, whatever the device says; a tap remembers the choice (the phone menu can switch on "follow the device"). */

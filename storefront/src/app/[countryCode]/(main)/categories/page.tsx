@@ -113,7 +113,7 @@ async function CategoryTile({ tile }: { tile: Tile }) {
   return (
     <LocalizedClientLink
       href={`/categories/${tile.handle}`}
-      className="kc-light relative flex h-[168px] flex-col overflow-hidden rounded-[18px] p-3.5 transition-transform active:scale-[0.98] small:h-[230px] small:rounded-[28px] small:border-2 small:border-blk-ink small:p-6 small:hover:-translate-y-1"
+      className="kc-light kc-dim relative flex h-[168px] flex-col overflow-hidden rounded-[18px] p-3.5 transition-transform active:scale-[0.98] small:h-[230px] small:rounded-[28px] small:border-2 small:border-blk-ink small:p-6 small:hover:-translate-y-1"
       style={{ background: theme.bg, color: theme.fg }}
     >
       <span className="line-clamp-2 text-[16px] font-extrabold leading-[1.15] tracking-[-0.01em] small:kc-shout small:text-[40px] small:leading-[0.95] small:tracking-normal">{tile.name}</span>
