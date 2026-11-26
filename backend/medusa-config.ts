@@ -133,7 +133,8 @@ module.exports = defineConfig({
     // Admin dashboard is served by the backend at /app
     disable: process.env.DISABLE_MEDUSA_ADMIN === "true",
     backendUrl: BACKEND_URL,
-    vite: () => ({ plugins: [keencaresAdminTheme()] }),
+    // ADMIN_SOURCEMAP=1 writes source maps next to the admin files, to see what is in the big bundle (tools/admin-weight.py); off in production
+    vite: () => ({ plugins: [keencaresAdminTheme()], ...(process.env.ADMIN_SOURCEMAP === "1" ? { build: { sourcemap: true } } : {}) }),
   },
   modules: [
     ...redisModules,

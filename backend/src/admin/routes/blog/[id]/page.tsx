@@ -1,17 +1,23 @@
 import { Button, Container, Text, usePrompt } from "@medusajs/ui"
 import { useQuery } from "@tanstack/react-query"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { useParams } from "react-router-dom"
-import ArticleEditor from "../../../components/blog/article-editor"
 import CoverPicker from "../../../components/blog/cover-picker"
 import DetailsDrawer from "../../../components/blog/details-drawer"
 import PostTopbar from "../../../components/blog/post-topbar"
-import PreviewModal from "../../../components/blog/preview-modal"
 import PublishDrawer from "../../../components/blog/publish-drawer"
 import { useChecklistScore } from "../../../components/blog/publish-checklist"
 import { usePostForm } from "../../../components/blog/use-post-form"
 import { banglaShare } from "../../../lib/blog-check"
 import { listPosts } from "../../../lib/blog"
+import type ArticleEditorType from "../../../components/blog/article-editor"
+import type PreviewModalType from "../../../components/blog/preview-modal"
+import { lazyPart } from "../../../lib/lazy-page"
+
+// The document editor (Tiptap and ProseMirror, about 600 KB) and the preview (a Markdown renderer) are separate downloads, fetched when a post
+// is opened and when Preview is pressed, instead of with the whole admin on the first screen.
+const ArticleEditor = lazyPart<Parameters<typeof ArticleEditorType>[0]>(() => import("../../../components/blog/article-editor.js"))
+const PreviewModal = lazyPart<Parameters<typeof PreviewModalType>[0]>(() => import("../../../components/blog/preview-modal.js"))
 
 /**
  * The post screen, built for writing: a big title, one or two sentences about the post, an optional cover picture and the
@@ -115,7 +121,9 @@ const BlogEditorPage = () => {
         )}
 
         <div>
-          <ArticleEditor value={form.content} onChange={(v) => set("content", v)} lang={form.lang} />
+          <Suspense fallback={<div className="min-h-[50vh] rounded-lg border border-ui-border-base bg-ui-bg-subtle" aria-busy="true" />}>
+            <ArticleEditor value={form.content} onChange={(v) => set("content", v)} lang={form.lang} />
+          </Suspense>
           <Text size="xsmall" className="mt-1.5 text-ui-fg-muted">
             {words} words · about {Math.max(1, Math.round(words / 200))} min read. Paste from Google Docs or Word and the headings and lists come with it.
           </Text>
@@ -143,7 +151,11 @@ const BlogEditorPage = () => {
           if (await p.persist({ status: "draft" }, { done: "Post taken off the blog" })) setPublish(false)
         }}
       />
-      <PreviewModal open={preview} onOpenChange={setPreview} form={form} />
+      {preview && (
+        <Suspense fallback={null}>
+          <PreviewModal open={preview} onOpenChange={setPreview} form={form} />
+        </Suspense>
+      )}
     </div>
   )
 }
