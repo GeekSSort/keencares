@@ -572,8 +572,10 @@ body { overscroll-behavior-y: none; }
 }
 
 /* Product photos are shot on white and blended with multiply, so their
-   wells stay light in dark mode (tinted wells set their colour inline). */
-.dark :has(> img.mix-blend-multiply) {
+   wells stay light in dark mode (tinted wells set their colour inline).
+   `:not(body)`: the picture that flies into the bag (fly-to-cart.ts) is a copy of a product photo appended straight to <body>, and without this the body
+   itself matched and the whole page turned pale for as long as the copy flew (#299). */
+.dark :not(body):has(> img.mix-blend-multiply) {
   background-color: #E8EDE9; /* was pure white: a bright box on a dark page. Photos are blended with multiply, so their white shows as this. */
 }
 
