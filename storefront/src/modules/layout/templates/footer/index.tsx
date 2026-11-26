@@ -1,3 +1,4 @@
+import BrandLogo from "@modules/layout/components/theme/brand-logo"
 import { listCategories } from "@lib/data/categories"
 import { getFreeDeliveryOver } from "@lib/data/kc"
 import { getT } from "@lib/i18n/server"
@@ -188,10 +189,10 @@ export default async function Footer() {
 
       </div>
 
-      {/* giant wordmark */}
-      <p aria-hidden lang="en" className="kc-head mt-6 select-none whitespace-nowrap text-center text-[22vw] leading-[0.88] tracking-[-0.8px] text-blk-green small:my-auto small:text-[max(0px,min(13vw,calc(100dvh-var(--kc-head)-560px)))] medium:text-[max(0px,min(13vw,calc(100dvh-var(--kc-head)-450px)))] small:leading-[0.88]">
-        keencares
-      </p>
+      {/* the logo, as large as the room left in the screen allows (it was the word "keencares" in big letters; same height, so the footer stays one screen tall) */}
+      <div className="mt-6 flex select-none justify-center small:my-auto">
+        <BrandLogo className="h-[calc(22vw*0.88)] w-auto small:h-[calc(max(0px,min(13vw,calc(100dvh-var(--kc-head)-560px)))*0.88)] medium:h-[calc(max(0px,min(13vw,calc(100dvh-var(--kc-head)-450px)))*0.88)]" />
+      </div>
       <div className="mt-4 small:mt-0">
         <div className="content-container"><div className="border-t border-blk-ink/15" /></div>
         <div className="content-container flex flex-col items-center gap-2 py-3 text-center text-[14px] small:grid small:grid-cols-[1fr_auto_1fr] small:py-1 small:text-left">
