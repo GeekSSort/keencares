@@ -3,8 +3,8 @@
 import assert from "node:assert/strict"
 
 const lines: string[] = []
-const real = console.log
-console.log = (...a: unknown[]) => void lines.push(a.join(" "))
+const real = console.info
+console.info = (...a: unknown[]) => void lines.push(a.join(" "))
 
 // off (the default)
 delete process.env.KC_TIMING
@@ -18,14 +18,14 @@ process.env.KC_TIMING = "1"
 const on = await import("./timing.ts?on")
 assert.equal(await on.timed("a call", new Promise((r) => setTimeout(() => r("ok"), 30))), "ok")
 on.stopwatch("home")("data ready")
-console.log = real
+console.info = real
 assert.equal(lines.length, 2)
 assert.match(lines[0], /^\[timing\] a call \d+ ms$/)
 assert.match(lines[1], /^\[timing\] home data ready at \d+ ms$/)
 // a rejected call is still reported and still rejects
 lines.length = 0
-console.log = (...a: unknown[]) => void lines.push(a.join(" "))
+console.info = (...a: unknown[]) => void lines.push(a.join(" "))
 await assert.rejects(on.timed("failing call", Promise.reject(new Error("boom"))), /boom/)
-console.log = real
+console.info = real
 assert.equal(lines.length, 1)
 console.log("timing.check: ok")
