@@ -11,10 +11,13 @@
 
 /**
  * What Cloudflare is told, in the header `Cloudflare-CDN-Cache-Control` (it applies to Cloudflare's cache only and wins over `Cache-Control`
- * there): one minute fresh, then up to one more minute served at once while Cloudflare asks the shop for a new copy (so a changed price or stock shows within two minutes at worst). Browsers still get
+ * there): two minutes fresh, then for up to 30 minutes the old copy is served at once while Cloudflare asks the shop for a new one in the background (a
+ * visitor after a quiet spell gets 35 ms, not the 0.7 to 1.4 s the shop needs; measured live 26 Nov 2026: with the old 60 + 60 seconds nearly every
+ * visitor arrived after the copy was dropped and waited). The next visitor sees the new copy, so a changed price or stock shows on the second view at
+ * worst; the bag, checkout, the price charged and stock checks are server side and never cached. Browsers still get
  * Next's `private, no-store`, so a browser never keeps a page, the Back button never shows an old bag, and nothing changes for a visitor.
  */
-export const PUBLIC_CACHE_CONTROL = "max-age=60, stale-while-revalidate=60"
+export const PUBLIC_CACHE_CONTROL = "max-age=120, stale-while-revalidate=1800"
 export const CDN_CACHE_HEADER = "Cloudflare-CDN-Cache-Control"
 
 /** pages that look the same to every visitor with none of the cookies below */
