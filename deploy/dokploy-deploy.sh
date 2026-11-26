@@ -90,11 +90,17 @@ warm_cache() {
 # by themselves.
 purge_cdn() {
   if [ -n "${KC_PURGE_CMD:-}" ]; then bash -c "$KC_PURGE_CMD"; return 0; fi
-  local ENVF ZONE TOKEN out
+  local ENVF ZONE TOKEN out seen
   ENVF="$(compose_dir)/.env"
-  ZONE=$(grep -E "^CF_ZONE_ID=" "$ENVF" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"')
-  TOKEN=$(grep -E "^CF_API_TOKEN=" "$ENVF" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"')
-  [ -n "$ZONE" ] && [ -n "$TOKEN" ] || { say "    (no CF_ZONE_ID and CF_API_TOKEN in the stack's environment, so Cloudflare's cache is not purged)"; return 0; }
+  # tolerant of what a hand-typed line may carry: leading spaces, "export", spaces around "=", quotes and a Windows line end
+  cf_val() { grep -E "^[[:space:]]*(export[[:space:]]+)?$1[[:space:]]*=" "$ENVF" 2>/dev/null | head -1 | cut -d= -f2- | tr -d "\"'\r" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//'; }
+  ZONE=$(cf_val CF_ZONE_ID); TOKEN=$(cf_val CF_API_TOKEN)
+  if [ -z "$ZONE" ] || [ -z "$TOKEN" ]; then
+    # names only, never values: shows whether the variable is missing, misspelt or in another place
+    seen=$(grep -oE "^[[:space:]]*(export[[:space:]]+)?(CF|CLOUDFLARE)[A-Za-z0-9_]*" "$ENVF" 2>/dev/null | sed -E 's/^[[:space:]]*(export[[:space:]]+)?//' | sort -u | tr '\n' ' ')
+    say "    (no CF_ZONE_ID and CF_API_TOKEN in the stack's environment, so Cloudflare's cache is not purged; names starting CF or CLOUDFLARE in that .env: ${seen:-none})"
+    return 0
+  fi
   say "==> purging Cloudflare's cache"
   out=$(curl -s -m 30 -X POST "https://api.cloudflare.com/client/v4/zones/$ZONE/purge_cache" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data '{"purge_everything":true}' 2>&1) || true
   if printf '%s' "$out" | grep -q '"success":true'; then say "    purged"; else say "    the purge did not report success (pages expire by themselves within about two minutes): $(printf '%s' "$out" | cut -c1-160)"; fi
