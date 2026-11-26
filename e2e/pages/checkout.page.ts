@@ -93,7 +93,12 @@ export class CheckoutPage extends BasePage {
   async fill(c: Customer) {
     await this.nameInput.fill(c.name)
     await this.phoneInput.fill(c.phone)
-    if (c.email) await this.emailInput.fill(c.email)
+    if (c.email) {
+      // the email box is behind an "Add email" link until it is asked for (or an address is already known)
+      const add = this.page.getByRole("button", { name: /add email/i })
+      if (await add.isVisible()) await add.click()
+      await this.emailInput.fill(c.email)
+    }
     if (c.district) await this.chooseDistrict(c.district)
     await this.areaInput.fill(c.area)
     await this.addressInput.fill(c.address)
