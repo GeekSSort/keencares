@@ -195,11 +195,18 @@ async function addToCartOrThrow({
     }
   }
   if (!res) {
-    const cart = await getOrSetCart(countryCode)
-    if (!cart) {
+    // A first visit (no cart yet) or a cart the server forgot: make the cart WITH the product in it, one trip instead of two (create, then add).
+    const region = await getRegion(countryCode)
+    if (!region) {
+      throw new Error(`Region not found for country code: ${countryCode}`)
+    }
+    const locale = await getLocale()
+    res = await sdk.store.cart.create({ region_id: region.id, locale: locale || undefined, items: [body] }, query, headers).catch(medusaError)
+    if (!res?.cart) {
       throw new Error("Error retrieving or creating cart")
     }
-    res = await sdk.store.cart.createLineItem(cart.id, body, query, headers).catch(medusaError)
+    await setCartId(res.cart.id)
+    revalidateTag(await getCacheTag("carts"), { expire: 0 })
   }
 
   if (quiet) return { cart: res?.cart ?? null } // no page refresh: see addToCart
