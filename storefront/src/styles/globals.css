@@ -506,10 +506,44 @@ body { overscroll-behavior-y: none; }
   --kc-muted: 155 169 161; /* #9BA9A1 */
   --kc-leaf: 94 211 148; /* #5ED394 */
   --kc-page: 22 30 25; /* #161E19 the page sits a step below the surfaces */
+  /* the pale blocks, a step dimmer than in light mode so they do not glare on the dark page */
+  --kc-sage: 205 216 202; /* #CDD8CA (#ECF3E1 in light) */
+  --kc-photo: 196 216 226; /* #C4D8E2 (#DCEFF8 in light): the wells behind product photos */
   color-scheme: dark;
 }
 .dark body {
   background-color: rgb(var(--kc-page));
+}
+
+/* The catalogue pages (a category, Winter) are a light island with fixed --cat-* colours set inline by the page. In dark mode they follow the
+   dark theme instead of staying a big bright area (#282): the page colour becomes the dark page, text light, the lines and chips dark greys.
+   The page's own accent colour stays bright and the text on it, and on the dark "ink" buttons, is dark: --cat-on-accent / --cat-on-ink.
+   `!important` because the page sets the --cat-* values inline. */
+.dark #catalog {
+  --cat-ink: #D5DDD8 !important;
+  --cat-ink2: #D5DDD8 !important;
+  --cat-soft: #26322C !important;
+  --cat-soft-hover: #2F3D36 !important;
+  --cat-line: rgb(213 221 216 / 0.16) !important;
+  --cat-frame: rgb(213 221 216 / 0.32) !important;
+  --cat-link: #5ED394 !important;
+  --cat-muted: rgb(213 221 216 / 0.68) !important;
+  --cat-page: #161E19 !important;
+  --cat-hover: rgb(213 221 216 / 0.07) !important;
+  --cat-on-accent: #0E281A;
+  --cat-on-ink: #0E281A;
+  --kc-ink: 213 221 216;
+  --kc-white: 30 40 35;
+  --kc-paper: 38 50 44;
+  --kc-shadow: 0 0 0;
+  --kc-leaf: 94 211 148;
+  color-scheme: dark;
+}
+
+/* The big pastel blocks (the home hero, the category cards) are light islands too: in dark mode `kc-dim` takes a little off their brightness so a
+   large bright area does not glare on the dark page (the artwork and text inside dim with it, which is what is wanted). Put `kc-dim` on any such block. */
+.dark .kc-dim {
+  filter: brightness(0.87) saturate(0.95);
 }
 
 /* Colour blocks keep their light-mode inks in both themes: dark text on

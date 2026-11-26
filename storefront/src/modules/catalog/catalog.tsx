@@ -127,7 +127,7 @@ export default function Catalog({
             <circle cx="18" cy="18" r="2" />
           </svg>
           {t("Filter", "ফিল্টার")}
-          {n > 0 ? <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[color:var(--cat-accent)] px-1 text-[12px] font-bold">{n}</span> : <span className="w-1" />}
+          {n > 0 ? <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[color:var(--cat-accent)] px-1 text-[12px] font-bold text-[color:var(--cat-on-accent,var(--cat-ink))]">{n}</span> : <span className="w-1" />}
         </button>
         <button type="button" onClick={() => setSheet("sort")} className="inline-flex h-11 items-center gap-1.5 rounded-full border-[1.5px] border-[color:var(--cat-ink)] bg-white px-3 text-[14px] font-semibold text-[color:var(--cat-ink)]">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -156,7 +156,7 @@ export default function Catalog({
             <div className="flex items-center gap-4">
               <div className="flex gap-3" role="group" aria-label={t("View", "দেখার ধরন")}>
                 {(["grid", "list"] as const).map((v) => (
-                  <button key={v} type="button" aria-pressed={view === v} aria-label={v === "grid" ? t("Grid view", "গ্রিড") : t("List view", "তালিকা")} onClick={() => setView(v)} className={`flex h-[42px] w-14 items-center justify-center rounded-[9px] text-[color:var(--cat-ink)] ${view === v ? "bg-[color:var(--cat-accent)]" : "border border-[color:var(--cat-line)] bg-white hover:bg-[color:var(--cat-hover)]"}`}>
+                  <button key={v} type="button" aria-pressed={view === v} aria-label={v === "grid" ? t("Grid view", "গ্রিড") : t("List view", "তালিকা")} onClick={() => setView(v)} className={`flex h-[42px] w-14 items-center justify-center rounded-[9px] ${view === v ? "bg-[color:var(--cat-accent)] text-[color:var(--cat-on-accent,var(--cat-ink))]" : "border border-[color:var(--cat-line)] bg-white text-[color:var(--cat-ink)] hover:bg-[color:var(--cat-hover)]"}`}>
                     {v === "grid" ? (
                       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" /></svg>
                     ) : (
@@ -236,7 +236,7 @@ export default function Catalog({
             <button type="button" onClick={() => setDraft(NO_FILTER)} className="h-[52px] w-24 shrink-0 rounded-xl border-[1.5px] border-[color:var(--cat-ink)] text-[16px] font-semibold text-[color:var(--cat-ink)]">
               {t("Clear all", "সব মুছুন")}
             </button>
-            <button type="button" onClick={() => { apply(draft); setSheet(null) }} className="h-[52px] flex-1 rounded-xl bg-[color:var(--cat-ink)] text-[16px] font-semibold text-white">
+            <button type="button" onClick={() => { apply(draft); setSheet(null) }} className="h-[52px] flex-1 rounded-xl bg-[color:var(--cat-ink)] text-[16px] font-semibold text-[color:var(--cat-on-ink,#fff)]">
               {t(`Show ${draftTotal} products`, `${draftTotal}টি পণ্য দেখুন`)}
             </button>
           </div>

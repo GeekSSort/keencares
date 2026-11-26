@@ -32,7 +32,7 @@ export default function CategoryCard({
   return (
     <LocalizedClientLink
       href={href}
-      className="group kc-light relative flex h-full overflow-hidden transition-transform duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 rounded-[28px] px-7 pt-11"
+      className="group kc-light kc-dim relative flex h-full overflow-hidden transition-transform duration-300 [transition-timing-function:cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 rounded-[28px] px-7 pt-11"
       style={{ background: tone }}
     >
       <div className="relative z-10 flex w-[186px] max-w-[48%] flex-col gap-1.5">
