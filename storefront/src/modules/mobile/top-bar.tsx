@@ -197,10 +197,10 @@ function ProductBar({ bagCount: serverCount }: { bagCount: number }) {
         <button type="button" onClick={share} aria-label={t("Share this product", "পণ্যটি শেয়ার করুন")} className={round}>
           <Icon name="share" size={20} />
         </button>
-        <LocalizedClientLink href="/cart" aria-label={t(`Bag ${bagCount} ${bagCount === 1 ? "item" : "items"}`, `ব্যাগ ${bagCount}টি পণ্য`)} className={`${round} relative`}>
+        <LocalizedClientLink href="/cart" aria-label={t(`Bag ${bagCount} ${bagCount === 1 ? "item" : "items"}`, `ব্যাগ ${bagCount}টি পণ্য`)} className={`${round} relative`} data-cart-target>
           <Icon name="bag" size={21} />
           {bagCount > 0 && (
-            <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-blk-green px-1 text-center text-[12px] font-bold leading-[18px] text-white">
+            <span key={bagCount} className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-blk-green px-1 text-center text-[12px] font-bold leading-[18px] text-white motion-safe:animate-kc-pop">
               {bagCount}
             </span>
           )}

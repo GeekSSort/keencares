@@ -2,7 +2,7 @@
 export const announceAdded = () => window.dispatchEvent(new Event("kc:cart-added"))
 
 /**
- * Flies a copy of `img` into the header bag, then bumps the bag. Skipped for reduced motion. Called after a successful add it also
+ * Flies a copy of `img` into the bag (any element with `data-cart-target` that is visible), then bumps the bag. Skipped for reduced motion. Called after a successful add it also
  * announces the add; a caller that flies the picture at the tap, before the server has answered (the product card's Add button), passes
  * `announce: false` and calls `announceAdded()` itself once the add has really succeeded.
  */
@@ -13,7 +13,12 @@ export function flyToCart(img: HTMLImageElement | null | undefined, opts: { anno
     if (opts.announce !== false) announceAdded()
   }
   if (!img || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return bump()
-  const target = document.querySelector("[data-cart-target]")
+  // the Bag that is really on screen: the header button on a computer, the tab bar's Bag tab on a phone, the top bar's bag button on a phone
+  // product page. The header's is also in the page on a phone but hidden, and a hidden box is empty at the top left: the picture used to fly there.
+  const target = [...document.querySelectorAll("[data-cart-target]")].find((el) => {
+    const r = el.getBoundingClientRect()
+    return r.width > 0 && r.height > 0
+  })
   if (!target) return bump()
   const from = img.getBoundingClientRect()
   const to = target.getBoundingClientRect()

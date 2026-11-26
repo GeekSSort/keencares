@@ -12,21 +12,22 @@ export function applyTheme(mode: Mode) {
   const el = document.documentElement
   el.classList.toggle("dark", mode === "dark")
   el.dataset.mode = mode
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", mode === "dark" ? "#0A110D" : "#00873F")
+  // the colour of the phone's status bar: the page background in both themes (the same values as `viewport.themeColor` in app/layout.tsx)
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", mode === "dark" ? "#161E19" : "#FAF8F4")
 }
 
-/** Sun / moon switch. First visit follows the device; a tap remembers the choice. */
+/** Sun / moon switch. The default is light, whatever the device says; a tap remembers the choice (the phone menu can switch on "follow the device"). */
 export default function ThemeToggle({ className = "" }: { className?: string }) {
   const [mode, setMode] = useState<Mode | null>(null)
 
   useEffect(() => {
     setMode(current())
-    // keep following the device until the shopper picks a side
+    // follow the device only for a shopper who asked for that (the phone menu's "Use device setting" saves "device")
     const mq = window.matchMedia("(prefers-color-scheme: dark)")
     const onChange = () => {
       let saved: string | null = null
       try { saved = localStorage.getItem(KEY) } catch {}
-      if (saved) return
+      if (saved !== "device") return
       const next = mq.matches ? "dark" : "light"
       applyTheme(next)
       setMode(next)

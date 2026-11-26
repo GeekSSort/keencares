@@ -62,6 +62,7 @@ export default function TabBar({ bagCount: serverCount }: { bagCount: number; ca
                   transitionTypes={["nav-tab"]}
                   className="block h-full active:scale-95 motion-safe:transition-transform"
                   aria-current={t.active ? "page" : undefined}
+                  {...(t.key === "bag" ? { "data-cart-target": true } : {})} // a picture added to the bag flies here (lib/util/fly-to-cart.ts)
                 >
                   {inner}
                 </LocalizedClientLink>

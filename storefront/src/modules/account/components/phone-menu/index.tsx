@@ -9,12 +9,13 @@ import { useParams } from "next/navigation"
 import { useEffect, useState, useTransition } from "react"
 
 type Mode = "light" | "dark"
+/** what is saved under `kc-theme`: a side, or "device" (follow the device, opt-in). Nothing saved = light, whatever the device says (#278). */
 const KEY = "kc-theme"
 
-const readSaved = (): Mode | null => {
+const readSaved = (): Mode | "device" | null => {
   try {
     const v = localStorage.getItem(KEY)
-    return v === "dark" || v === "light" ? v : null
+    return v === "dark" || v === "light" || v === "device" ? v : null
   } catch {
     return null
   }
@@ -45,14 +46,14 @@ export function ThemeRows() {
   const { lang, pending, switchLang } = useSwitchLang()
   const toBn = lang === "en"
   const [dark, setDark] = useState(false)
-  const [device, setDevice] = useState(true)
+  const [device, setDevice] = useState(false)
 
   useEffect(() => {
     setDark(document.documentElement.classList.contains("dark"))
-    setDevice(readSaved() === null)
+    setDevice(readSaved() === "device")
     const mq = window.matchMedia("(prefers-color-scheme: dark)")
     const onChange = () => {
-      if (readSaved()) return
+      if (readSaved() !== "device") return
       const next = deviceMode()
       applyTheme(next)
       setDark(next === "dark")
@@ -70,7 +71,7 @@ export function ThemeRows() {
   }
   const followDevice = (on: boolean) => {
     if (on) {
-      try { localStorage.removeItem(KEY) } catch {}
+      try { localStorage.setItem(KEY, "device") } catch {}
       const next = deviceMode()
       applyTheme(next)
       setDark(next === "dark")
