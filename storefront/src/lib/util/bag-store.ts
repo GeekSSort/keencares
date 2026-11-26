@@ -17,6 +17,9 @@ let inflight = 0
 let confirmed = 0
 let extra = 0
 let version = 0
+// adds only (a card's Add, the product page, Bought together; not the Bag page's own stepper or Remove): how many are on their way. The drawer and the
+// Bag page's loading screen say "Adding to your bag..." while one is, because the lines they show are the ones from before it (#305).
+let addsInflight = 0
 const listeners = new Set<() => void>()
 
 const publish = () => {
@@ -32,18 +35,22 @@ const subscribe = (l: () => void) => {
  * Runs `work` (a bag action) with the count already moved by `delta` (negative for a removal); undone if `work` throws.
  * `own: true` = the bag drawer made this change itself and already shows the new lines, so it is not marked as out of date.
  */
-export async function trackBag<T>(delta: number, work: () => Promise<T>, opts: { own?: boolean } = {}): Promise<T> {
+export async function trackBag<T>(delta: number, work: () => Promise<T>, opts: { own?: boolean; kind?: "add" } = {}): Promise<T> {
+  const isAdd = opts.kind === "add"
   inflight += delta
+  if (isAdd) addsInflight++
   publish()
   try {
     const result = await work()
     inflight -= delta
     confirmed += delta
     if (!opts.own) version++
+    if (isAdd) addsInflight--
     publish()
     return result
   } catch (e) {
     inflight -= delta
+    if (isAdd) addsInflight--
     publish()
     throw e
   }
@@ -87,3 +94,9 @@ export const bagVersionNow = () => version
 export function useBagVersion(): number {
   return useSyncExternalStore(subscribe, () => version, () => 0)
 }
+
+/** True while an add to the bag is on its way (the add takes 2 to 3 seconds on the live shop, where the server is about 210 ms from the shopper). */
+export function useBagAdding(): boolean {
+  return useSyncExternalStore(subscribe, () => addsInflight > 0, () => false)
+}
+

@@ -63,7 +63,7 @@ export default function QuickAdd({
     const reset = setTimeout(() => setDone(false), 1600)
     startTransition(async () => {
       try {
-        await trackBag(1, () => must(addToCart({ variantId, quantity: 1, countryCode, quiet: true })))
+        await trackBag(1, () => must(addToCart({ variantId, quantity: 1, countryCode, quiet: true })), { kind: "add" })
         announceAdded()
       } catch {
         clearTimeout(reset)
