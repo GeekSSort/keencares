@@ -20,6 +20,9 @@ let version = 0
 // adds only (a card's Add, the product page, Bought together; not the Bag page's own stepper or Remove): how many are on their way. The drawer and the
 // Bag page's loading screen say "Adding to your bag..." while one is, because the lines they show are the ones from before it (#305).
 let addsInflight = 0
+// the cart an Add's own answer carried (it asks for the whole cart back), with the `version` it made: while that is still the newest version, the
+// bag drawer shows it as it is and does not fetch the lines again (a second trip to the server)
+let addedCart: { cart: HttpTypes.StoreCart; version: number } | null = null
 const listeners = new Set<() => void>()
 
 const publish = () => {
@@ -45,7 +48,11 @@ export async function trackBag<T>(delta: number, work: () => Promise<T>, opts: {
     inflight -= delta
     confirmed += delta
     if (!opts.own) version++
-    if (isAdd) addsInflight--
+    if (isAdd) {
+      addsInflight--
+      const cart = (result as { cart?: HttpTypes.StoreCart | null } | undefined)?.cart
+      if (cart) addedCart = { cart, version }
+    }
     publish()
     return result
   } catch (e) {
@@ -86,6 +93,9 @@ export const setKnownCart = (c: HttpTypes.StoreCart | null | undefined) => {
 export function useKnownCart(): HttpTypes.StoreCart | null | undefined {
   return useSyncExternalStore(subscribe, () => knownCart, () => undefined)
 }
+
+/** The cart the newest Add answered with, when nothing has changed the bag since (else `null`: the lines must be fetched). */
+export const cartFromAdd = () => (addedCart && addedCart.version === version ? addedCart.cart : null)
 
 /** The version right now, for code that is not a component. */
 export const bagVersionNow = () => version

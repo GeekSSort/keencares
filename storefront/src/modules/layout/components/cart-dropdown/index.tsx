@@ -15,7 +15,7 @@ import NativeDialog from "@modules/common/components/native-dialog"
 import { useParams, usePathname, useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { publicPath } from "@lib/util/country-path"
-import { bagVersionNow, setKnownCart, trackBag, useBagAdding, useBagCount, useBagVersion } from "@lib/util/bag-store"
+import { bagVersionNow, cartFromAdd, setKnownCart, trackBag, useBagAdding, useBagCount, useBagVersion } from "@lib/util/bag-store"
 import { deleteLineItem, getDrawerCart, updateLineItem } from "@lib/data/cart"
 import type { DrawerOps } from "@modules/kc-cart/line-item"
 
@@ -63,6 +63,13 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
   // list and the new product came in about 0.7 s later). A burst of Adds waits for the last one. The phone's Bag page uses the copy too.
   useEffect(() => {
     if (version === liveVersion) return
+    // the Add's own answer already carried the whole cart: show it, no second trip
+    const fromAdd = cartFromAdd()
+    if (fromAdd && pendingChanges.current === 0) {
+      setLive(fromAdd)
+      setLiveVersion(version)
+      return
+    }
     let current = true
     const timer = setTimeout(() => {
       getDrawerCart().then((r) => {
