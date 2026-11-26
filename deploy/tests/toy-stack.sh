@@ -100,6 +100,13 @@ expect "warm_cache runs its command and returns 0" test "$warm_rc" = 0 -a "$(wc 
 KC_COMPOSE_DIR="$W/empty-stack" warm_cache >"$W/warm.out" 2>&1; warm_rc=$?
 expect "with no SHOP_DOMAIN it does nothing and returns 0" test "$warm_rc" = 0
 expect "and says so" grep -q "nothing to warm" "$W/warm.out"
+mkdir -p "$W/warm-stack"; echo "SHOP_DOMAIN=shop.test" > "$W/warm-stack/.env"
+CURL_LOG="$W/warm-curl"; : > "$CURL_LOG"
+curl() { echo "$*" >> "$CURL_LOG"; }
+KC_COMPOSE_DIR="$W/warm-stack" warm_cache >"$W/warm2.out" 2>&1; warm_rc=$?
+unset -f curl
+expect "with a shop it asks for the sitemap (so the first search engine request is not the slow one)" grep -q 'https://shop.test/sitemap.xml' "$CURL_LOG"
+expect "and still returns 0" test "$warm_rc" = 0
 
 echo "6d. purging Cloudflare's cache: it runs only with the zone and token, and it never fails the deploy"
 PURGE_LOG="$W/purge"; : > "$PURGE_LOG"
