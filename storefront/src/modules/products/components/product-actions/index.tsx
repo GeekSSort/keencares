@@ -96,7 +96,7 @@ export default function ProductActions({ product, disabled, packs }: ProductActi
     try {
       const key = `${selectedVariant.id}:${qty}`
       if (!(mode === "buy" && inBag.current === key)) {
-        await trackBag(qty, () => must(addToCart({ variantId: selectedVariant.id, quantity: qty, countryCode, quiet: mode === "cart" })))
+        await trackBag(qty, () => must(addToCart({ variantId: selectedVariant.id, quantity: qty, countryCode, quiet: mode === "cart" })), { kind: "add" })
         inBag.current = key
       }
       // the photo flies only once the bag really has it (the analytics "add to cart" listens to that animation's event)
