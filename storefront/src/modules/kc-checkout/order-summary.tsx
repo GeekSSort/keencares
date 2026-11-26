@@ -44,7 +44,7 @@ export default function OrderSummary({ cart }: { cart: HttpTypes.StoreCart }) {
           </div>
         </div>
       </div>
-      <aside className="hidden self-start rounded-[28px] border-2 border-blk-ink bg-white p-6 shadow-[6px_6px_0_rgb(var(--kc-shadow))] small:sticky small:top-24 small:block">
+      <aside className="hidden self-start rounded-[22px] border border-blk-ink/15 bg-white p-6 shadow-[0_1px_2px_rgba(14,40,26,0.06),0_8px_24px_rgba(14,40,26,0.07)] small:sticky small:top-24 small:block">
         <p className="kc-shout mb-3 text-[36px]">{t("Your order", "আপনার অর্ডার")}</p>
         {body}
       </aside>

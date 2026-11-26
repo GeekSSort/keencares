@@ -15,7 +15,7 @@ import NativeDialog from "@modules/common/components/native-dialog"
 import { useParams, usePathname, useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { publicPath } from "@lib/util/country-path"
-import { bagVersionNow, trackBag, useBagCount, useBagVersion } from "@lib/util/bag-store"
+import { bagVersionNow, setKnownCart, trackBag, useBagCount, useBagVersion } from "@lib/util/bag-store"
 import { deleteLineItem, getDrawerCart, updateLineItem } from "@lib/data/cart"
 import type { DrawerOps } from "@modules/kc-cart/line-item"
 
@@ -41,6 +41,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
   const setLive = (c: HttpTypes.StoreCart | null | undefined) => {
     liveRef.current = c
     setLiveState(c)
+    setKnownCart(c) // the Bag page's loading screen draws these lines at once (lib/util/bag-store.ts)
   }
   const [liveVersion, setLiveVersion] = useState(0)
   const [problem, setProblem] = useState<string | null>(null)
@@ -50,17 +51,23 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
     setLive(cart)
     setLiveVersion(bagVersionNow())
   }, [cart])
+  // Something was added elsewhere (a product card): fetch the lines a moment later, whether or not the drawer is open, so that by the time
+  // the shopper presses Bag the new line is already there (it used to be fetched only on opening, so the drawer first showed the old
+  // list and the new product came in about 0.7 s later). A burst of Adds waits for the last one. The phone's Bag page uses the copy too.
   useEffect(() => {
-    if (!open || version === liveVersion) return
+    if (version === liveVersion) return
     let current = true
-    getDrawerCart().then((r) => {
-      if (current && !r.error) {
-        setLive(r.cart ?? null)
-        setLiveVersion(bagVersionNow())
-      }
-    })
+    const timer = setTimeout(() => {
+      getDrawerCart().then((r) => {
+        if (current && !r.error) {
+          setLive(r.cart ?? null)
+          setLiveVersion(bagVersionNow())
+        }
+      })
+    }, open ? 0 : 250)
     return () => {
       current = false
+      clearTimeout(timer)
     }
   }, [open, version, liveVersion])
   /** change the list now, tell the server one change at a time (so a quick double tap cannot arrive out of order), keep what it answers */

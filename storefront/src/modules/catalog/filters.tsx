@@ -17,7 +17,7 @@ const Chevron = ({ open }: { open: boolean }) => (
 
 function Box({ on }: { on: boolean }) {
   return (
-    <span aria-hidden className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[3px] border ${on ? "border-[color:var(--cat-ink2)] bg-[color:var(--cat-ink2)] text-white" : "border-[color:var(--cat-frame)] bg-white"}`}>
+    <span aria-hidden className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[3px] border ${on ? "border-[color:var(--cat-ink2)] bg-[color:var(--cat-ink2)] text-[color:var(--cat-on-ink,#fff)]" : "border-[color:var(--cat-frame)] bg-white"}`}>
       {on && (
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
           <path d="m5 12 5 5 9-10" />
@@ -115,7 +115,7 @@ export function Sidebar({ draft, set, counts, ceiling, onApply, onClear }: Props
         </Check>
       </Group>
 
-      <button type="button" onClick={onApply} className="mt-1 h-[50px] w-full rounded-[13px] bg-[color:var(--cat-accent)] text-[20px] font-bold text-[color:var(--cat-ink)] transition-colors hover:bg-[color:var(--cat-accent-hover)]">
+      <button type="button" onClick={onApply} className="mt-1 h-[50px] w-full rounded-[13px] bg-[color:var(--cat-accent)] text-[20px] font-bold text-[color:var(--cat-on-accent,var(--cat-ink))] transition-colors hover:bg-[color:var(--cat-accent-hover)]">
         {t("Apply Filters", "ফিল্টার করুন")}
       </button>
     </aside>
@@ -137,7 +137,7 @@ function Pill({ on, onClick, label, n }: { on: boolean; onClick: () => void; lab
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] ${on ? "border-[1.5px] border-[color:var(--cat-ink)] bg-[color:var(--cat-accent)] font-semibold" : "border border-[color:var(--cat-line)] bg-white font-medium"} text-[color:var(--cat-ink)]`}
+      className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] ${on ? "border-[1.5px] border-[color:var(--cat-ink)] bg-[color:var(--cat-accent)] font-semibold text-[color:var(--cat-on-accent,var(--cat-ink))]" : "border border-[color:var(--cat-line)] bg-white font-medium text-[color:var(--cat-ink)]"}`}
     >
       {on && (
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

@@ -39,10 +39,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover", // lets bottom bars sit above the iPhone home indicator
   // the colour of the phone's status bar / address bar: the page background (--kc-page), so the app bar flows into it
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FAF8F4" },
-    { media: "(prefers-color-scheme: dark)", color: "#0A110D" },
-  ],
+  // light by default whatever the device says (#278); THEME_SCRIPT and applyTheme() put the dark colour here for a shopper who chose dark
+  themeColor: "#FAF8F4",
 }
 
 export default async function RootLayout(props: { children: React.ReactNode }) {

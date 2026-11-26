@@ -1,5 +1,5 @@
-import SkeletonCartPage from "@modules/skeletons/templates/skeleton-cart-page"
+import BagLoading from "@modules/kc-cart/bag-loading"
 
 export default function Loading() {
-  return <SkeletonCartPage />
+  return <BagLoading />
 }
