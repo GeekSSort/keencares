@@ -496,14 +496,16 @@ body { overscroll-behavior-y: none; }
   --u: clamp(0.6px, min(0.0465vw, 0.085vh), 1px);
   color-scheme: light;
 }
+/* A soft dark ("Soft forest", #282): not black with white text (that was about 16:1, glare and halos) but a dim green-grey page with light grey
+   text (about 11:1). Surfaces step up from the page; product photo wells are a soft off-white instead of pure white (below). */
 .dark {
-  --kc-ink: 228 238 231; /* #E4EEE7 */
-  --kc-white: 17 26 21; /* #111A15 surfaces */
-  --kc-paper: 25 37 31; /* #19251F */
+  --kc-ink: 213 221 216; /* #D5DDD8 text */
+  --kc-white: 30 40 35; /* #1E2823 surfaces */
+  --kc-paper: 38 50 44; /* #26322C */
   --kc-shadow: 0 0 0;
-  --kc-muted: 152 171 160;
-  --kc-leaf: 60 203 122; /* #3CCB7A: 4.5:1 on the translucent tab bar as well as on surfaces */
-  --kc-page: 10 17 13; /* page sits a step below surfaces */
+  --kc-muted: 155 169 161; /* #9BA9A1 */
+  --kc-leaf: 94 211 148; /* #5ED394 */
+  --kc-page: 22 30 25; /* #161E19 the page sits a step below the surfaces */
   color-scheme: dark;
 }
 .dark body {
@@ -538,7 +540,7 @@ body { overscroll-behavior-y: none; }
 /* Product photos are shot on white and blended with multiply, so their
    wells stay light in dark mode (tinted wells set their colour inline). */
 .dark :has(> img.mix-blend-multiply) {
-  background-color: #fff;
+  background-color: #E8EDE9; /* was pure white: a bright box on a dark page. Photos are blended with multiply, so their white shows as this. */
 }
 
 /* Browser surfaces carry the brand too: selection, caret, scrollbars, numerals. */
@@ -575,12 +577,12 @@ html {
 ::-webkit-scrollbar-thumb:active { background: #E0FA58; border-color: #0E281A; }
 ::-webkit-scrollbar-corner { background: #f3f6f1; }
 .dark ::-webkit-scrollbar-track, .dark ::-webkit-scrollbar-corner { background: rgb(10 17 13); border-left-color: rgb(228 238 231 / 0.12); }
-.dark ::-webkit-scrollbar-thumb { background: #3ccb7a; border-color: rgb(10 17 13); }
-.dark ::-webkit-scrollbar-thumb:hover { background: #e4eee7; }
+.dark ::-webkit-scrollbar-thumb { background: #5ed394; border-color: rgb(22 30 25); }
+.dark ::-webkit-scrollbar-thumb:hover { background: #d5ddd8; }
 .dark ::-webkit-scrollbar-thumb:active { background: #E0FA58; }
 @supports not selector(::-webkit-scrollbar) {
   html { scrollbar-color: #00873f #f3f6f1; }
-  html.dark { scrollbar-color: #3ccb7a rgb(10 17 13); }
+  html.dark { scrollbar-color: #5ed394 rgb(22 30 25); }
 }
 [data-testid="price"],
 [data-testid="original-price"],
