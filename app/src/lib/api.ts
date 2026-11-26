@@ -46,7 +46,8 @@ export const media = (url?: string | null) => (url ? url.replace(/^https?:\/\/(l
  * picture as it is, so development and older builds keep working.
  */
 const OPT = (process.env.EXPO_PUBLIC_IMAGE_OPT_URL || '').replace(/\/$/, '')
-const SIZES = [32, 48, 64, 96, 128, 256, 384, 640, 750, 828, 1080] // the widths the website's optimizer accepts
+// the widths the website's optimizer accepts: `images.deviceSizes` and `images.imageSizes` in storefront/next.config.js (any other width is a 400)
+const SIZES = [64, 128, 256, 384, 640, 828, 1080, 1920]
 export const thumb = (url: string | null | undefined, width: number) => {
   if (!url || !OPT || !/^https?:\/\//.test(url) || /^https?:\/\/(localhost|127\.0\.0\.1)/.test(url)) return url ?? null
   const w = SIZES.find((x) => x >= width) ?? SIZES[SIZES.length - 1]

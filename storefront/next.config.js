@@ -93,6 +93,13 @@ const nextConfig = {
   images: {
     // Next 16 only allows quality 75 by default; the starter's thumbnails use 50
     qualities: [50, 75],
+    // The widths a picture may be resized to. A picture whose `sizes` is a fixed size ("240px", "64px") with no `vw` in it gets EVERY width
+    // here in its srcset, so the Next defaults (8 + 7 widths, up to 3840) put 15 long addresses on every card, menu thumbnail and cart
+    // photo: 191 KB of the home page's 663 KB (measured 26 Nov 2026). Fewer, wider-spaced widths keep what a phone or a laptop really asks
+    // for (640 and 828 for a phone at 2x to 3x, 1080 and 1920 for a wide screen, 64 to 384 for cards and thumbnails). If you add a width,
+    // add it to `warm_cache` in deploy/dokploy-deploy.sh too.
+    deviceSizes: [640, 828, 1080, 1920],
+    imageSizes: [64, 128, 256, 384],
     // AVIF first, WebP for browsers without it: about a fifth smaller than WebP. The server has 6 vCPUs / 11 GB (checked with nproc), which is
     // plenty for the slower encoding; each size is made once and kept for a month (and cached again at Cloudflare). To go back, delete this line.
     formats: ["image/avif", "image/webp"],

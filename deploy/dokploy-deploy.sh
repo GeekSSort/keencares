@@ -77,7 +77,7 @@ warm_cache() {
   get() { curl -sk -m 40 --compressed --resolve "$SHOP:443:127.0.0.1" "https://$SHOP$1" 2>/dev/null; }
   cats=$(get / | grep -oE 'href="/categories/[a-z0-9-]+"' | sort -u | head -4 | sed 's/href="//; s/"//')
   pages="/ /store /blog /categories $cats"
-  urls=$(for p in $pages; do get "$p" | grep -oE '/_next/image\?url=[^" ]+' | sed 's/&amp;/\&/g'; done | grep -E '&w=(256|384|640|750|828)&' | sort -u | head -"${KC_WARM_MAX:-150}")
+  urls=$(for p in $pages; do get "$p" | grep -oE '/_next/image\?url=[^" ]+' | sed 's/&amp;/\&/g'; done | grep -E '&w=(256|384|640|828)&' | sort -u | head -"${KC_WARM_MAX:-150}")
   n=$(printf '%s\n' "$urls" | grep -c . || true)
   printf '%s\n' "$urls" | xargs -P 3 -I{} curl -sk -m 40 -o /dev/null -H 'Accept: image/avif,image/webp,*/*' --resolve "$SHOP:443:127.0.0.1" "https://$SHOP{}" 2>/dev/null || true
   say "    asked for $n pictures"
