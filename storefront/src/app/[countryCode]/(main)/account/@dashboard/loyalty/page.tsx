@@ -78,7 +78,7 @@ export default async function LoyaltyPage() {
                     </span>
                     <span>{kind(e.kind)}</span>
                     {e.code && <span className="font-mono text-[13px] text-blk-ink/70">{e.code}</span>}
-                    <span className="ml-auto text-[13px] text-blk-ink/60 tabular-nums">{when(e.created_at, t("en-GB", "bn-BD-u-nu-latn"))}</span>
+                    <span className="ml-auto text-[13px] text-blk-ink/70 tabular-nums">{when(e.created_at, t("en-GB", "bn-BD-u-nu-latn"))}</span>
                   </li>
                 ))}
               </ul>

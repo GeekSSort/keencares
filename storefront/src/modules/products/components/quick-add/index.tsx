@@ -79,7 +79,7 @@ export default function QuickAdd({
       type="button"
       onClick={onClick}
       disabled={pending}
-      aria-label={t(`Add ${title} to cart`, `${title} ব্যাগে যোগ করুন`)}
+      aria-label={label ? undefined : t(`Add ${title} to cart`, `${title} ব্যাগে যোগ করুন`)}
       className={`${className ?? `kc-light inline-flex items-center justify-center rounded-full bg-blk-ink text-white transition-all duration-300 hover:bg-blk-green disabled:opacity-80 ${SIZE[size]}`}${failed ? " !bg-red-700 !text-white" : ""}`}
     >
       <span role="status" className="sr-only">
@@ -100,7 +100,7 @@ export default function QuickAdd({
           {bag ? <path d="M6 7h12l1 13H5L6 7Zm3 0V6a3 3 0 0 1 6 0v1" /> : <path d="M12 5v14M5 12h14" />}
         </svg>
       )}
-      {label ? <span>{failed ? t("Try again", "আবার") : done ? t("Added", "হয়েছে") : label}</span> : <span className="hidden xsmall:inline">{failed ? t("Retry", "আবার") : done ? t("Added", "হয়েছে") : t("Add", "যোগ")}</span>}
+      {label ? <><span>{failed ? t("Try again", "আবার") : done ? t("Added", "হয়েছে") : label}</span><span className="sr-only"> {title}</span></> : <span className="hidden xsmall:inline">{failed ? t("Retry", "আবার") : done ? t("Added", "হয়েছে") : t("Add", "যোগ")}</span>}
     </button>
   )
 }

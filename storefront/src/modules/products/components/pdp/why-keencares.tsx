@@ -51,7 +51,7 @@ export default async function WhyKeenCares() {
         <dl>
           {rows.map((r) => (
             <div key={r.q} className="grid grid-cols-[1fr_1fr] border-t-2 border-blk-ink/10 small:grid-cols-[200px_1fr_1fr]">
-              <dt className="col-span-2 px-4 pb-0 pt-3 text-[14px] font-bold uppercase tracking-wide text-blk-ink/60 small:col-span-1 small:px-5 small:py-4 small:text-[16px] small:normal-case small:tracking-normal small:text-blk-ink">{r.q}</dt>
+              <dt className="col-span-2 px-4 pb-0 pt-3 text-[14px] font-bold uppercase tracking-wide text-blk-ink/70 small:col-span-1 small:px-5 small:py-4 small:text-[16px] small:normal-case small:tracking-normal small:text-blk-ink">{r.q}</dt>
               <dd className="flex items-start gap-2 bg-blk-sage px-4 py-3 text-[15px] font-semibold small:px-5 small:py-4 small:text-[16px]">
                 <Icon name="check" size={18} className="mt-0.5 shrink-0 text-blk-leaf" />
                 {r.us}
