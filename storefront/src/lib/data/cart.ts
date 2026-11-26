@@ -23,10 +23,12 @@ import { publicPath } from "@lib/util/country-path"
  * @param cartId - optional - The ID of the cart to retrieve.
  * @returns The cart object if found, or null if not found.
  */
+const CART_FIELDS =
+  "*items, *region, *items.product, *items.variant, *items.thumbnail, *items.metadata, +items.total, +items.compare_at_unit_price, *items.tax_lines, *promotions, +shipping_methods.name, *shipping_address, *payment_collection.payment_sessions"
+
 export async function retrieveCart(cartId?: string, fields?: string) {
   const id = cartId || (await getCartId())
-  fields ??=
-    "*items, *region, *items.product, *items.variant, *items.thumbnail, *items.metadata, +items.total, +items.compare_at_unit_price, *items.tax_lines, *promotions, +shipping_methods.name, *shipping_address, *payment_collection.payment_sessions"
+  fields ??= CART_FIELDS
 
   if (!id) {
     return null
@@ -172,35 +174,40 @@ async function addToCartOrThrow({
     throw new Error("Missing variant ID when adding to cart")
   }
 
-  const cart = await getOrSetCart(countryCode)
-
-  if (!cart) {
-    throw new Error("Error retrieving or creating cart")
-  }
-
   const headers = {
     ...(await getAuthHeaders()),
   }
+  const body = { variant_id: variantId, quantity }
+  // `quiet` callers (the card, the product page, Bought together) get the whole cart back in this same answer, so the bag drawer has the new
+  // line without asking again. Each trip to the live server is about 210 ms before Medusa does any work.
+  const query = quiet ? { fields: CART_FIELDS } : {}
 
-  await sdk.store.cart
-    .createLineItem(
-      cart.id,
-      {
-        variant_id: variantId,
-        quantity,
-      },
-      {},
-      headers
-    )
-    .then(async () => {
-      if (quiet) return // no page refresh: see addToCart
-      const cartCacheTag = await getCacheTag("carts")
-      revalidateTag(cartCacheTag, { expire: 0 })
+  // The cart cookie is there for nearly every add: go straight to adding, with no "does this cart exist, is its region right" read first
+  // (that read, then the add, then the drawer's own read were three serial trips). Only a cart the server no longer knows (404) takes
+  // the long road below, which makes a new one. A refusal (out of stock, restricted product) is a real answer and is not retried.
+  const known = await getCartId()
+  let res: HttpTypes.StoreCartResponse | undefined
+  if (known) {
+    try {
+      res = await sdk.store.cart.createLineItem(known, body, query, headers)
+    } catch (e: any) {
+      if (e?.status !== 404) return medusaError(e)
+    }
+  }
+  if (!res) {
+    const cart = await getOrSetCart(countryCode)
+    if (!cart) {
+      throw new Error("Error retrieving or creating cart")
+    }
+    res = await sdk.store.cart.createLineItem(cart.id, body, query, headers).catch(medusaError)
+  }
 
-      const fulfillmentCacheTag = await getCacheTag("fulfillment")
-      revalidateTag(fulfillmentCacheTag, { expire: 0 })
-    })
-    .catch(medusaError)
+  if (quiet) return { cart: res?.cart ?? null } // no page refresh: see addToCart
+  const cartCacheTag = await getCacheTag("carts")
+  revalidateTag(cartCacheTag, { expire: 0 })
+
+  const fulfillmentCacheTag = await getCacheTag("fulfillment")
+  revalidateTag(fulfillmentCacheTag, { expire: 0 })
 }
 
 async function updateLineItemOrThrow({
