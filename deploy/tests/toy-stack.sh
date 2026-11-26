@@ -117,6 +117,16 @@ expect "and the token is never printed" test "$(grep -c secret-token-xyz "$W/pur
 curl() { echo '{"result":{"id":"x"},"success":true,"errors":[],"messages":[]}'; }
 KC_COMPOSE_DIR="$W/cf-stack" purge_cdn >"$W/purge3.out" 2>&1; purge_rc=$?
 expect "with the API saying yes it reports the purge" grep -q "purged" "$W/purge3.out"
+# hand-typed lines: leading space, export, spaces around the equals sign, quotes and a Windows line end all still count
+mkdir -p "$W/cf-loose"; printf '  export CF_ZONE_ID = "zone123"\r\nCF_API_TOKEN="secret-token-xyz"\r\n' > "$W/cf-loose/.env"
+KC_COMPOSE_DIR="$W/cf-loose" purge_cdn >"$W/purge4.out" 2>&1; purge_rc=$?
+expect "a loosely written zone and token are still found" grep -q "purged" "$W/purge4.out"
+# one missing: it names what it did see (names only), never a value
+mkdir -p "$W/cf-misspelt"; printf 'CF_ZONE_ID=zone123\nCLOUDFLARE_API_TOKEN=secret-token-xyz\nCF_API_TOKEN_OLD=secret-token-xyz\n' > "$W/cf-misspelt/.env"
+KC_COMPOSE_DIR="$W/cf-misspelt" purge_cdn >"$W/purge5.out" 2>&1; purge_rc=$?
+expect "with the token misspelt it still returns 0 and does not purge" test "$purge_rc" = 0 -a "$(grep -c "purging Cloudflare" "$W/purge5.out")" = 0
+expect "and lists the CF and CLOUDFLARE names it saw" grep -q "CF_API_TOKEN_OLD CF_ZONE_ID CLOUDFLARE_API_TOKEN" "$W/purge5.out"
+expect "and never prints a value" test "$(grep -c -e secret-token-xyz -e zone123 "$W/purge5.out")" = 0
 unset -f curl
 
 echo "7. the whole deploy, with stand-ins for only the Dokploy parts (its database and its webhook)"
