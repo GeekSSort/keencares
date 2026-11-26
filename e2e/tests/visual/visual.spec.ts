@@ -30,7 +30,9 @@ test.describe("Visual regression", () => {
     test(`${name} page looks the same`, async ({ home }) => {
       await home.open(path)
       await home.settleForScreenshot()
-      await expect(home.page).toHaveScreenshot(`${name}.png`)
+      // an empty bag, a missing page and an empty search offer "Popular right now": that list follows what was ordered last (the suite's own orders
+      // change it), so it is masked like every other catalogue-driven part
+      await expect(home.page).toHaveScreenshot(`${name}.png`, { mask: [home.page.getByTestId("suggestions")] })
     })
   }
 

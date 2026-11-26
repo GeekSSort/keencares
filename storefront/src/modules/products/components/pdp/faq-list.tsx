@@ -54,7 +54,7 @@ export default function FaqList({
               className={`inline-flex h-11 items-center gap-1.5 rounded-full border px-4 text-[15px] font-bold transition-colors ${topic === c.key ? "border-blk-ink bg-blk-ink text-white" : "border-blk-ink/15 bg-white hover:bg-blk-paper"}`}
             >
               {c.label}
-              <span className={`text-[12px] ${topic === c.key ? "text-white/70" : "text-blk-ink/60"}`}>{c.n}</span>
+              <span className={`text-[12px] ${topic === c.key ? "text-white/70" : "text-blk-ink/70"}`}>{c.n}</span>
             </button>
           ))}
         </div>
