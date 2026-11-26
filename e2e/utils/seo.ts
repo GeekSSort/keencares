@@ -2,8 +2,8 @@
 export const jsonLdTypes = (html: string): string[] =>
   [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)].flatMap((m) => {
     const d = JSON.parse(m[1])
-    // "@type" may itself be a list (["Organization", "Store"]), which is valid JSON-LD
-    return (Array.isArray(d) ? d : [d]).flatMap((x) => x["@type"])
+    // "@type" may itself be a list (["Organization", "Store"]), which is valid JSON-LD; one script may also hold a "@graph" of several things
+    return (Array.isArray(d) ? d : [d]).flatMap((x) => (x["@graph"] ? (x["@graph"] as any[]).flatMap((g) => g["@type"]) : x["@type"]))
   })
 
 export const canonicals = (html: string): string[] => [...html.matchAll(/rel="canonical" href="([^"]+)"/g)].map((m) => m[1])

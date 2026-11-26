@@ -18,7 +18,9 @@ test.describe("Product, search and site states", () => {
   test("search with no matches shows an empty state, not an error", async ({ store }) => {
     const res = await store.search("zzzzqqqqxxxx-no-such-product")
     expect(res?.status()).toBe(200)
-    await expect(store.productLinks).toHaveCount(0)
+    // a dead end is avoided on purpose (#229): the empty state says nothing was found and offers popular products
+    await expect(store.emptyState).toBeVisible()
+    await expect(store.emptyState).toContainText("zzzzqqqqxxxx-no-such-product")
   })
 
   test("a search query containing HTML is shown as text, not run", async ({ store }) => {
