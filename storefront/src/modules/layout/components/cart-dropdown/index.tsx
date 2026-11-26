@@ -15,7 +15,7 @@ import NativeDialog from "@modules/common/components/native-dialog"
 import { useParams, usePathname, useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { publicPath } from "@lib/util/country-path"
-import { bagVersionNow, setKnownCart, trackBag, useBagCount, useBagVersion } from "@lib/util/bag-store"
+import { bagVersionNow, cartFromAdd, setKnownCart, trackBag, useBagAdding, useBagCount, useBagVersion } from "@lib/util/bag-store"
 import { deleteLineItem, getDrawerCart, updateLineItem } from "@lib/data/cart"
 import type { DrawerOps } from "@modules/kc-cart/line-item"
 
@@ -31,6 +31,8 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
   const router = useRouter()
   const { countryCode } = useParams() as { countryCode: string }
   const total = useBagCount(itemCount(cart))
+  // an add is on its way (2 to 3 s on the live shop): the lines below are not final yet, so the drawer says so instead of looking finished
+  const adding = useBagAdding()
 
   // The drawer keeps its own copy of the lines. Removing or changing a line updates it at once and the server's answer (the fresh
   // cart) settles it a moment later, without the whole page being drawn again (that took 2 to 4 seconds). A new cart from a page the
@@ -47,7 +49,12 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
   const [problem, setProblem] = useState<string | null>(null)
   const version = useBagVersion()
   const chain = useRef<Promise<unknown>>(Promise.resolve())
+  // changes made here (Remove, + and -) that the server has not answered yet. While any is pending, no server answer may replace the list: the
+  // answer to the FIRST of two quick removals still has the second product in it, and used to put it back on screen until its own answer came
+  // (a second or two, longer on a slow connection). Only the last answer settles the list.
+  const pendingChanges = useRef(0)
   useEffect(() => {
+    if (pendingChanges.current > 0) return
     setLive(cart)
     setLiveVersion(bagVersionNow())
   }, [cart])
@@ -56,10 +63,17 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
   // list and the new product came in about 0.7 s later). A burst of Adds waits for the last one. The phone's Bag page uses the copy too.
   useEffect(() => {
     if (version === liveVersion) return
+    // the Add's own answer already carried the whole cart: show it, no second trip
+    const fromAdd = cartFromAdd()
+    if (fromAdd && pendingChanges.current === 0) {
+      setLive(fromAdd)
+      setLiveVersion(version)
+      return
+    }
     let current = true
     const timer = setTimeout(() => {
       getDrawerCart().then((r) => {
-        if (current && !r.error) {
+        if (current && !r.error && pendingChanges.current === 0) {
           setLive(r.cart ?? null)
           setLiveVersion(bagVersionNow())
         }
@@ -75,6 +89,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
     setProblem(null)
     const before = liveRef.current
     setLive(before ? { ...before, items: next(before.items || []) } : before)
+    pendingChanges.current++
     const run = chain.current.then(async () => {
       try {
         const r = await trackBag(delta, async () => {
@@ -82,14 +97,21 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
           if (res.error) throw new Error(res.error)
           return res
         }, { own: true })
-        setLive(r.cart ?? null)
-        setLiveVersion(bagVersionNow())
+        pendingChanges.current--
+        // a later change is still on its way: this answer does not have it yet, so keep what is on screen and let the last answer settle it
+        if (pendingChanges.current === 0) {
+          setLive(r.cart ?? null)
+          setLiveVersion(bagVersionNow())
+        }
         return true
       } catch (e: any) {
-        // put the list back as it was, then (when the server can be reached) settle it from the server's own view of the bag
-        setLive(before)
-        getDrawerCart().then((r) => { if (!r.error) setLive(r.cart ?? null) }).catch(() => undefined)
+        pendingChanges.current--
         setProblem(e?.message || failed)
+        if (pendingChanges.current === 0) {
+          // put the list back as it was, then (when the server can be reached) settle it from the server's own view of the bag
+          setLive(before)
+          getDrawerCart().then((r) => { if (!r.error && pendingChanges.current === 0) setLive(r.cart ?? null) }).catch(() => undefined)
+        }
         return false
       }
     })
@@ -160,6 +182,12 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
                     <FreeDeliveryBar subtotal={subtotal} currency={currency} soft />
                   </div>
                   <div className="flex-1 overflow-y-auto overflow-x-hidden px-6 pb-4 pt-1">
+                    {adding && (
+                      <p role="status" className="mb-2 flex items-center gap-2 rounded-2xl bg-blk-sage px-4 py-3 text-[14px] font-semibold" data-testid="drawer-adding">
+                        <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-blk-ink/25 border-t-blk-ink" aria-hidden />
+                        {t("Adding to your bag…", "ব্যাগে যোগ হচ্ছে…")}
+                      </p>
+                    )}
                     <CartLines cart={live} compact card drawer={drawerOps} />
                     {problem && <p role="alert" className="mt-2 text-[14px] font-semibold text-red-700">{problem}</p>}
                   </div>
@@ -180,6 +208,11 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
                     </div>
                   </footer>
                 </>
+              ) : adding ? (
+                <div className="flex flex-1 flex-col items-center justify-center px-8 pb-16 text-center" role="status" data-testid="drawer-adding">
+                  <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-blk-ink/20 border-t-blk-ink" aria-hidden />
+                  <p className="mt-4 text-[18px] font-bold">{t("Adding to your bag…", "ব্যাগে যোগ হচ্ছে…")}</p>
+                </div>
               ) : (
                 <div className="flex flex-1 flex-col items-center justify-center px-8 pb-16 text-center">
                   <span className="flex h-28 w-28 items-center justify-center rounded-full bg-blk-lime"><BagIcon size={48} /></span>

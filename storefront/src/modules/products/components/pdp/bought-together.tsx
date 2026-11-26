@@ -55,7 +55,7 @@ export default function BoughtTogether({
     try {
       await trackBag(chosen.length, async () => {
         for (const l of chosen) await must(addToCart({ variantId: l.variantId, quantity: 1, countryCode, quiet: true }))
-      })
+      }, { kind: "add" })
     } catch {
       // some of them may already be in the bag; say it did not finish rather than showing a tick
       setState("error")

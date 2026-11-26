@@ -8,12 +8,30 @@ const KEY = "kc-theme"
 /** Reads the current theme from <html> (set before paint by THEME_SCRIPT). */
 const current = (): Mode => (document.documentElement.classList.contains("dark") ? "dark" : "light")
 
-export function applyTheme(mode: Mode) {
+type Transition = { ready: Promise<void>; finished: Promise<void> }
+
+/**
+ * Switches the theme. With `animate` (a shopper pressed the switch) the new look sweeps in from the left edge across the page, in both directions:
+ * the View Transitions API takes a picture of the old page, the change is made, and the picture of the new page is revealed with a clip-path wipe
+ * (the CSS that switches the default cross-fade off is under "theme switch" in globals.css and applies only while `kc-theme-sweep` is on <html>, so
+ * it never touches another transition). A browser without the API, or a shopper who asked for less motion, just gets the instant change.
+ */
+export function applyTheme(mode: Mode, opts: { animate?: boolean } = {}) {
   const el = document.documentElement
-  el.classList.toggle("dark", mode === "dark")
-  el.dataset.mode = mode
-  // the colour of the phone's status bar: the page background in both themes (the same values as `viewport.themeColor` in app/layout.tsx)
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", mode === "dark" ? "#161E19" : "#FAF8F4")
+  const set = () => {
+    el.classList.toggle("dark", mode === "dark")
+    el.dataset.mode = mode
+    // the colour of the phone's status bar: the page background in both themes (the same values as `viewport.themeColor` in app/layout.tsx)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", mode === "dark" ? "#161E19" : "#FAF8F4")
+  }
+  const start = (document as Document & { startViewTransition?: (update: () => void) => Transition }).startViewTransition?.bind(document)
+  if (!opts.animate || !start || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return set()
+  el.classList.add("kc-theme-sweep")
+  const t = start(set)
+  t.ready
+    .then(() => el.animate({ clipPath: ["inset(0 100% 0 0)", "inset(0 0 0 0)"] }, { duration: 650, easing: "cubic-bezier(0.65, 0, 0.35, 1)", pseudoElement: "::view-transition-new(root)" }))
+    .catch(() => {})
+  t.finished.finally(() => el.classList.remove("kc-theme-sweep"))
 }
 
 /** Sun / moon switch. The default is light, whatever the device says; a tap remembers the choice (the phone menu can switch on "follow the device"). */
@@ -38,7 +56,7 @@ export default function ThemeToggle({ className = "" }: { className?: string }) 
 
   const toggle = () => {
     const next: Mode = current() === "dark" ? "light" : "dark"
-    applyTheme(next)
+    applyTheme(next, { animate: true })
     try { localStorage.setItem(KEY, next) } catch {}
     setMode(next)
   }

@@ -12,7 +12,6 @@ import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
 import { Icon } from "@modules/common/icons/kc-icons"
 import OptionSelect from "@modules/products/components/product-actions/option-select"
-import { isEqual } from "lodash"
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useMemo, useRef, useState, useTransition } from "react"
 import ProductPrice from "../product-price"
@@ -26,6 +25,12 @@ type ProductActionsProps = {
   disabled?: boolean
   /** the owner's "Choose a pack" settings (Settings > Store > Product page); none = on, with 1, 2 and 3 */
   packs?: { on: boolean; options: number[] }
+}
+
+/** two option maps (option id to chosen value) hold the same choices; flat string maps, so no deep-equal library is needed (lodash does not tree-shake) */
+const sameOptions = (a: Record<string, string | undefined>, b: Record<string, string | undefined>) => {
+  const ka = Object.keys(a)
+  return ka.length === Object.keys(b).length && ka.every((k) => a[k] === b[k])
 }
 
 const optionsAsKeymap = (variantOptions: HttpTypes.StoreProductVariant["options"]) =>
@@ -61,7 +66,10 @@ export default function ProductActions({ product, disabled, packs }: ProductActi
   }, [product.variants])
 
   const selectedVariant = useMemo(
-    () => product.variants?.find((v) => isEqual(optionsAsKeymap(v.options), options)),
+    () => product.variants?.find((v) => {
+      const o = optionsAsKeymap(v.options)
+      return !!o && sameOptions(o, options)
+    }),
     [product.variants, options]
   )
   const isValidVariant = !!selectedVariant
@@ -96,7 +104,7 @@ export default function ProductActions({ product, disabled, packs }: ProductActi
     try {
       const key = `${selectedVariant.id}:${qty}`
       if (!(mode === "buy" && inBag.current === key)) {
-        await trackBag(qty, () => must(addToCart({ variantId: selectedVariant.id, quantity: qty, countryCode, quiet: mode === "cart" })))
+        await trackBag(qty, () => must(addToCart({ variantId: selectedVariant.id, quantity: qty, countryCode, quiet: mode === "cart" })), { kind: "add" })
         inBag.current = key
       }
       // the photo flies only once the bag really has it (the analytics "add to cart" listens to that animation's event)

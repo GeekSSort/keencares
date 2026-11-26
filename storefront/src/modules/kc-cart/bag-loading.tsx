@@ -2,7 +2,7 @@
 
 import { useT } from "@lib/i18n/client"
 import { itemCount } from "@lib/util/cart-groups"
-import { useKnownCart } from "@lib/util/bag-store"
+import { useBagAdding, useKnownCart } from "@lib/util/bag-store"
 import CartLines from "@modules/kc-cart/cart-lines"
 import FreeDeliveryBar from "@modules/kc-cart/free-delivery-bar"
 import { PhoneTotals } from "@modules/kc-cart/phone-bag"
@@ -19,6 +19,7 @@ import SkeletonCartPage from "@modules/skeletons/templates/skeleton-cart-page"
  */
 export default function BagLoading() {
   const cart = useKnownCart()
+  const adding = useBagAdding()
   const t = useT()
   if (!cart?.items?.length) return <SkeletonCartPage />
   const count = itemCount(cart)
@@ -36,6 +37,13 @@ export default function BagLoading() {
         <div className="grid grid-cols-1 gap-6 small:grid-cols-[1fr_400px] small:gap-12">
           {/* `inert`: nothing in the copy can be focused or pressed until the real page is there */}
           <div className="min-w-0" inert>
+            {/* these lines are the ones from before an add that is still on its way: say so instead of looking final */}
+            {adding && (
+              <p role="status" className="mb-3 flex items-center gap-2 rounded-2xl bg-blk-sage px-4 py-3 text-[14px] font-semibold" data-testid="bag-adding">
+                <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-blk-ink/25 border-t-blk-ink" aria-hidden />
+                {t("Adding to your bag…", "ব্যাগে যোগ হচ্ছে…")}
+              </p>
+            )}
             <FreeDeliveryBar subtotal={Number(cart.item_subtotal ?? cart.subtotal ?? 0)} currency={cart.currency_code} />
             <div className="mt-4 rounded-2xl bg-white px-4 small:rounded-[28px] small:border-2 small:border-blk-ink small:px-6">
               <CartLines cart={cart} />
