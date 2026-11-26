@@ -1,10 +1,9 @@
 "use client"
 
-import { onlinePaymentsLabel } from "@lib/util/payment-label"
 import { chooseDelivery, placeKcOrder } from "@lib/data/checkout"
 import { DIVISIONS, INSIDE_DHAKA, detectDistricts, isInsideDhaka, normalizeBdPhone, placeLabel } from "@lib/util/bd-districts"
 import { convertToLocale } from "@lib/util/money"
-import { SITE } from "@lib/site"
+import { SITE, hoursLabel } from "@lib/site"
 import { arrival } from "@lib/util/arrival"
 import { shelfSubtotal } from "@lib/util/tax"
 import type { T } from "@lib/i18n"
@@ -19,12 +18,15 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react"
 type Option = HttpTypes.StoreCartShippingOption
 type Provider = { id: string }
 
-const payMethods = (t: T): Record<string, { title: string; short: string; sub: string; icon: IconName; colour: string; cta: string }> => ({
-  pp_system_default: { title: t("Cash on Delivery", "ক্যাশ অন ডেলিভারি"), short: "", sub: t("Pay the rider in cash when your parcel arrives.", "পার্সেল হাতে পেয়ে রাইডারকে টাকা দিন।"), icon: "cash", colour: "bg-blk-lime", cta: t("Place order", "অর্ডার করুন") },
+// `cta` is what the button does; `ctaSub` says how it is paid (a second line on phones, after a dot on computers)
+const payMethods = (t: T): Record<string, { title: string; short: string; sub: string; icon: IconName; colour: string; cta: string; ctaSub?: string }> => ({
+  pp_system_default: { title: t("Cash on Delivery", "ক্যাশ অন ডেলিভারি"), short: "", sub: t("Pay the rider in cash when your parcel arrives.", "পার্সেল হাতে পেয়ে রাইডারকে টাকা দিন।"), icon: "cash", colour: "bg-blk-lime", cta: t("Place order", "অর্ডার করুন"), ctaSub: t("Cash on delivery", "ক্যাশ অন ডেলিভারি") },
   pp_bkash_bkash: { title: t("bKash", "বিকাশ"), short: t("bKash", "বিকাশ"), sub: t("Pay now from your bKash account - fast & secure.", "এখনই বিকাশ থেকে পেমেন্ট করুন - দ্রুত ও নিরাপদ।"), icon: "mobile", colour: "bg-[#E2136E] text-white", cta: t("Pay with bKash", "বিকাশে পেমেন্ট") },
   pp_sslcommerz_sslcommerz: { title: t("Card, Nagad, Rocket & more", "কার্ড, নগদ, রকেট ও অন্যান্য"), short: t("Card", "কার্ড"), sub: t("Visa, Mastercard, Amex, Nagad, Rocket, net banking (SSLCommerz).", "ভিসা, মাস্টারকার্ড, অ্যামেক্স, নগদ, রকেট, নেট ব্যাংকিং (SSLCommerz)।"), icon: "card", colour: "bg-blk-paper", cta: t("Pay securely", "নিরাপদে পেমেন্ট") },
 })
 const SAVED = "kc_checkout"
+/** the notes riders hear most; one tap adds the sentence to the rider note */
+const NOTE_CHIPS = (t: T) => [t("Call before coming", "আসার আগে ফোন দিন"), t("Leave with the guard", "গার্ডের কাছে রেখে যান"), t("Deliver after 5 pm", "বিকেল ৫টার পরে দিন")]
 
 export default function CheckoutForm({
   cart,
@@ -64,6 +66,15 @@ export default function CheckoutForm({
   const [formError, setFormError] = useState<string | null>(payError)
   const [dismissedDetect, setDismissedDetect] = useState<string | null>(null)
   const [noteOpen, setNoteOpen] = useState(!!f.note)
+  // the email box is not asked for first: it opens from a link, or at once when an address is already known
+  const [emailOpen, setEmailOpen] = useState(!!f.email)
+  const focusEmail = useRef(false)
+  useEffect(() => {
+    if (emailOpen && focusEmail.current) {
+      focusEmail.current = false
+      document.getElementById("co-email")?.focus()
+    }
+  }, [emailOpen])
   const [pending, start] = useTransition()
   const [leaving, setLeaving] = useState(false)
   const [, startDelivery] = useTransition()
@@ -73,7 +84,10 @@ export default function CheckoutForm({
     if (f.name || f.phone) return
     try {
       const s = JSON.parse(localStorage.getItem(SAVED) || "null")
-      if (s) setF((x) => ({ ...x, ...s }))
+      if (s) {
+        setF((x) => ({ ...x, ...s }))
+        if (s.email) setEmailOpen(true)
+      }
     } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -93,12 +107,15 @@ export default function CheckoutForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mentionKey, f.district])
 
+  // both delivery choices are shown from the start (charge and arrival date); the district decides which one applies
+  const zones = useMemo(() => {
+    const byName = (n: string) => shippingOptions.find((o) => o.name.toLowerCase().includes(n))
+    return { inside: byName("inside") || null, outside: byName("outside") || null }
+  }, [shippingOptions])
   const option = useMemo(() => {
     if (!f.district) return null
-    const inside = isInsideDhaka(f.district)
-    const byName = (n: string) => shippingOptions.find((o) => o.name.toLowerCase().includes(n))
-    return (inside ? byName("inside") : byName("outside")) || shippingOptions[0] || null
-  }, [f.district, shippingOptions])
+    return (isInsideDhaka(f.district) ? zones.inside : zones.outside) || shippingOptions[0] || null
+  }, [f.district, zones, shippingOptions])
 
   // set the delivery method as soon as the district is known, so totals update
   const lastOption = useRef<string | undefined>(cart.shipping_methods?.[0]?.shipping_option_id)
@@ -114,6 +131,14 @@ export default function CheckoutForm({
     setF((x) => ({ ...x, [k]: v }))
     if (errors[k]) setErrors((er) => ({ ...er, [k]: "" }))
   }
+
+  /** adds a ready-made sentence to the rider note, or takes it out again when it is already there */
+  const toggleNote = (sentence: string) =>
+    setF((x) => {
+      const parts = x.note.split(/\s*[.;]\s*/).map((p) => p.trim()).filter(Boolean)
+      const next = parts.includes(sentence) ? parts.filter((p) => p !== sentence) : [...parts, sentence]
+      return { ...x, note: next.join(". ") }
+    })
 
   const validate = () => {
     const er: Record<string, string> = {}
@@ -181,18 +206,17 @@ export default function CheckoutForm({
     if (formError) alertRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })
   }, [formError])
 
-  const fee = option ? Number((option as any).amount ?? 0) : null
   // what the shopper saves on this order (sale prices and promo code), shown under the total in the phone's bottom bar
   const saved = Math.max(0, (cart.items || []).reduce((n, i: any) => n + Number(i.compare_at_unit_price || i.unit_price) * Number(i.quantity), 0) - shelfSubtotal(cart)) + Number(cart.discount_total || 0)
   const money = (n: number) => convertToLocale({ amount: n, currency_code: cart.currency_code })
   const input = (err?: string) =>
-    `mt-1.5 h-[50px] w-full rounded-xl border-2 bg-white px-4 text-[16px] outline-none transition-all focus:border-blk-green focus:shadow-[0_0_0_3px_rgba(0,135,63,0.18)] small:mt-0 small:h-[52px] small:rounded-2xl small:focus:border-blk-ink small:focus:shadow-[0_0_0_4px_rgba(0,135,63,0.22)] ${err ? "!border-red-600 motion-safe:animate-kc-wiggle" : "border-blk-ink"}`
+    `mt-1.5 h-[50px] w-full rounded-xl border-2 bg-white px-4 text-[16px] outline-none transition-all focus:border-blk-green focus:shadow-[0_0_0_3px_rgba(0,135,63,0.18)] small:mt-0 small:h-[52px] small:rounded-xl small:border small:focus:shadow-[0_0_0_4px_rgba(0,135,63,0.2)] ${err ? "!border-red-600 motion-safe:animate-kc-wiggle" : "border-blk-ink small:border-blk-ink/25"}`
   const label = "text-[14px] font-semibold text-blk-ink/70 small:text-[14px] small:font-bold small:text-blk-ink"
   const err = (k: string) => (errors[k] ? <p id={`co-${k}-err`} className="mt-1 text-[14px] font-semibold text-red-700">{errors[k]}</p> : null)
   /** ties a field to its error message for screen readers */
   const aria = (k: string) => (errors[k] ? { "aria-invalid": true, "aria-describedby": `co-${k}-err` } : {})
   const cta = PAY[provider]?.cta || t("Place order", "অর্ডার করুন")
-  const online = onlinePaymentsLabel(providers)
+  const ctaSub = PAY[provider]?.ctaSub
 
   const terms = <LocalizedClientLink href="/terms" className="underline">{t("terms", "শর্তাবলি")}</LocalizedClientLink>
   const returns = <LocalizedClientLink href="/returns" className="underline">{t("return policy", "রিটার্ন নীতি")}</LocalizedClientLink>
@@ -209,21 +233,33 @@ export default function CheckoutForm({
       )}
 
       <Section n={1} title={t("Your details", "আপনার তথ্য")} phoneTitle={t("Contact", "যোগাযোগ")}>
+        {/* the mobile number is the shopper's identity here (order updates, the delivery call), so it is asked first */}
         <div className="grid gap-4 small:grid-cols-2">
-          <div className="small:col-span-2">
-            <label htmlFor="co-name" className={label}>{t("Full name", "পুরো নাম")}</label>
-            <input id="co-name" autoComplete="name" autoCapitalize="words" enterKeyHint="next" value={f.name} onChange={set("name")} {...aria("name")} className={input(errors.name)} data-testid="shipping-first-name-input" />
-            {err("name")}
-          </div>
           <div>
             <label htmlFor="co-phone" className={label}>{t("Mobile number", "মোবাইল নম্বর")}</label>
             <input id="co-phone" type="tel" inputMode="tel" autoComplete="tel" enterKeyHint="next" placeholder="01XXXXXXXXX" value={f.phone} onChange={set("phone")} {...aria("phone")} className={input(errors.phone)} data-testid="shipping-phone-input" />
             {err("phone")}
+            {!errors.phone && normalizeBdPhone(f.phone) && (
+              <p className="mt-1 flex items-center gap-1.5 text-[14px] font-semibold text-blk-leaf motion-safe:animate-kc-fade-up"><Icon name="check" size={16} className="shrink-0" />{t("Number looks good", "নম্বরটি ঠিক আছে")}</p>
+            )}
           </div>
           <div>
-            <label htmlFor="co-email" className={label}>{t("Email", "ইমেইল")} <span className="font-normal text-blk-ink/70">{t("(optional)", "(না দিলেও চলবে)")}</span></label>
-            <input id="co-email" type="email" inputMode="email" autoComplete="email" autoCapitalize="off" spellCheck={false} value={f.email} onChange={set("email")} {...aria("email")} className={input(errors.email)} data-testid="shipping-email-input" />
-            {err("email")}
+            <label htmlFor="co-name" className={label}>{t("Full name", "পুরো নাম")}</label>
+            <input id="co-name" autoComplete="name" autoCapitalize="words" enterKeyHint="next" value={f.name} onChange={set("name")} {...aria("name")} className={input(errors.name)} data-testid="shipping-first-name-input" />
+            {err("name")}
+          </div>
+          <div className="small:col-span-2">
+            {emailOpen ? (
+              <div className="motion-safe:animate-kc-fade-up">
+                <label htmlFor="co-email" className={label}>{t("Email", "ইমেইল")} <span className="font-normal text-blk-ink/70">{t("(optional)", "(না দিলেও চলবে)")}</span></label>
+                <input id="co-email" type="email" inputMode="email" autoComplete="email" autoCapitalize="off" spellCheck={false} value={f.email} onChange={set("email")} {...aria("email")} className={input(errors.email)} data-testid="shipping-email-input" />
+                {err("email")}
+              </div>
+            ) : (
+              <button type="button" onClick={() => { focusEmail.current = true; setEmailOpen(true) }} className="-ml-1 flex min-h-[44px] items-center gap-1.5 rounded-lg px-1 text-[16px] font-semibold text-blk-leaf active:opacity-60 small:ml-0 small:min-h-0 small:px-0 small:text-[14px] small:font-bold">
+                <Icon name="plus" size={18} className="shrink-0" />{t("Add email (optional)", "ইমেইল যোগ করুন (ঐচ্ছিক)")}
+              </button>
+            )}
           </div>
         </div>
         <p className="mt-2 text-[14px] text-blk-ink/70">{t("We'll text your order updates to this number.", "অর্ডারের খবর এই নম্বরে SMS করা হবে।")}</p>
@@ -258,20 +294,61 @@ export default function CheckoutForm({
             <label htmlFor="co-area" className={label}>{t("Area / Thana", "এলাকা / থানা")}</label>
             <input id="co-area" autoComplete="address-level3" enterKeyHint="next" placeholder={isInsideDhaka(f.district) ? t("e.g. Dhanmondi, Mirpur 10", "যেমন ধানমন্ডি, মিরপুর 10") : t("e.g. Sadar, Upazila", "যেমন সদর, উপজেলা")} value={f.area} onChange={set("area")} className={input()} />
           </div>
+
+          {/* both delivery choices with their charge and arrival date, so the cost is no surprise: the district lights the one that applies */}
+          <div className="small:col-span-2">
+            <p className={`${label} mb-1.5`}>{t("Delivery charge and time", "ডেলিভারি চার্জ ও সময়")}</p>
+            <div className="grid gap-2.5 small:grid-cols-2" aria-live="polite">
+              {([["inside", zones.inside, true], ["outside", zones.outside, false]] as const).map(([key, opt, inside]) => {
+                if (!opt) return null
+                const on = !!f.district && isInsideDhaka(f.district) === inside
+                const dim = !!f.district && !on
+                const amount = Number((opt as any).amount ?? 0)
+                const days = inside ? SITE.delivery.insideDays : SITE.delivery.outsideDays
+                return (
+                  <div key={key} data-zone={key} data-on={on} className={`flex items-center gap-3 rounded-xl border-2 p-3 transition-all duration-300 small:rounded-2xl small:border small:p-4 ${on ? "border-blk-green bg-blk-sage small:shadow-[0_0_0_1px_rgb(0,135,63)]" : "border-blk-ink/15 bg-white"} ${dim ? "opacity-55" : ""}`}>
+                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${on ? "bg-blk-green text-white" : "bg-blk-paper text-blk-ink/70"}`} aria-hidden><Icon name={on ? "check" : "truck"} size={18} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[16px] font-semibold">{inside ? t("Inside Dhaka", "ঢাকার ভিতরে") : t("Outside Dhaka", "ঢাকার বাইরে")}</span>
+                      <span className="block text-[14px] leading-snug text-blk-ink/70" suppressHydrationWarning>{t(`Arrives ${arrival("en-GB", ...days)}`, `পৌঁছাবে ${arrival("bn-BD-u-nu-latn", ...days)}`)}</span>
+                    </span>
+                    <span className="shrink-0 text-[16px] font-bold tabular-nums" data-testid={on ? "delivery-option-price" : undefined}>
+                      {amount === 0 ? <span className="rounded-full bg-blk-green px-3 py-1 text-[14px] text-white">{t("Free", "ফ্রি")}</span> : money(amount)}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+            {!f.district && <p className="mt-2 text-[14px] text-blk-ink/70">{t("The right one is picked for you once you choose a district.", "জেলা বাছলে সঠিকটি নিজে থেকে বেছে নেওয়া হবে।")}</p>}
+          </div>
+
           <div className="small:col-span-2">
             <label htmlFor="co-address" className={label}>{t("Full address", "পুরো ঠিকানা")}</label>
-            <textarea id="co-address" rows={2} autoComplete="street-address" enterKeyHint="next" placeholder={t("House, road, block, landmark", "বাসা, রোড, ব্লক, কাছের পরিচিত জায়গা")} value={f.address} onChange={set("address")} {...aria("address")} className={`${input(errors.address)} h-auto min-h-[88px] py-3 small:min-h-0`} data-testid="shipping-address-input" />
+            <textarea id="co-address" rows={2} autoComplete="street-address" enterKeyHint="next" placeholder={t("House, road, block, floor, nearby landmark", "বাসা, রোড, ব্লক, ফ্লোর, কাছের পরিচিত জায়গা")} value={f.address} onChange={set("address")} {...aria("address")} className={`${input(errors.address)} h-auto min-h-[88px] py-3 small:min-h-0`} data-testid="shipping-address-input" />
             {err("address")}
           </div>
-        </div>
-        {!noteOpen ? (
-          <button type="button" onClick={() => setNoteOpen(true)} className="-ml-1 mt-2 flex min-h-[44px] items-center gap-1.5 rounded-lg px-1 text-[16px] font-semibold text-blk-leaf active:opacity-60 small:ml-0 small:mt-3 small:block small:min-h-0 small:px-0 small:text-[14px] small:font-bold small:text-blk-ink small:underline small:underline-offset-4"><Icon name="plus" size={18} className="shrink-0 small:hidden" /><span className="hidden small:inline">+ </span>{t("Add a note for the rider", "রাইডারের জন্য নোট লিখুন")}</button>
-        ) : (
-          <div className="mt-4 motion-safe:animate-kc-fade-up">
-            <label htmlFor="co-note" className={label}>{t("Note for the rider", "রাইডারের জন্য নোট")}</label>
-            <input id="co-note" maxLength={300} autoComplete="off" enterKeyHint="done" placeholder={t("e.g. Call before coming, 3rd floor", "যেমন আসার আগে ফোন দিন, 3 তলা")} value={f.note} onChange={set("note")} className={input()} />
+
+          {/* the usual notes riders hear: one tap writes the sentence into the rider note */}
+          <div className="small:col-span-2">
+            <p className={label}>{t("Note for the rider", "রাইডারের জন্য নোট")} <span className="font-normal text-blk-ink/70">{t("(optional)", "(না দিলেও চলবে)")}</span></p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {NOTE_CHIPS(t).map((c) => {
+                const on = f.note.includes(c)
+                return (
+                  <button key={c} type="button" aria-pressed={on} onClick={() => { setNoteOpen(true); toggleNote(c) }} className={`min-h-[44px] rounded-full border px-4 text-[14px] font-semibold transition-colors active:opacity-70 small:min-h-[40px] ${on ? "border-blk-green bg-blk-sage text-blk-ink" : "border-blk-ink/20 bg-white text-blk-ink/80 small:hover:border-blk-ink/50"}`}>
+                    {c}
+                  </button>
+                )
+              })}
+              {!noteOpen && (
+                <button type="button" onClick={() => setNoteOpen(true)} className="inline-flex min-h-[44px] items-center gap-1 rounded-full px-3 text-[14px] font-semibold text-blk-leaf active:opacity-60 small:min-h-[40px]"><Icon name="plus" size={16} className="shrink-0" />{t("Write your own", "নিজে লিখুন")}</button>
+              )}
+            </div>
+            {noteOpen && (
+              <input id="co-note" aria-label={t("Note for the rider", "রাইডারের জন্য নোট")} maxLength={300} autoComplete="off" enterKeyHint="done" placeholder={t("e.g. Call before coming, 3rd floor", "যেমন আসার আগে ফোন দিন, 3 তলা")} value={f.note} onChange={set("note")} className={`${input()} mt-3 motion-safe:animate-kc-fade-up`} />
+            )}
           </div>
-        )}
+        </div>
 
         {suggest && (
           <div ref={noticeRef} className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border-2 border-amber-500 bg-amber-50 p-3 text-[14px] font-semibold text-amber-900 small:mt-5 small:rounded-2xl small:p-4 motion-safe:animate-kc-fade-up">
@@ -295,22 +372,6 @@ export default function CheckoutForm({
           </div>
         )}
 
-        <div className={`mt-4 overflow-hidden rounded-xl border-2 transition-all duration-500 small:mt-5 small:rounded-3xl ${option ? "border-blk-ink bg-blk-lime" : "border-dashed border-blk-ink/30 bg-blk-paper"}`} aria-live="polite">
-          {option ? (
-            <div key={option.id} className="flex items-center justify-between gap-3 p-3 motion-safe:animate-kc-fade-up small:p-4">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-[20px] small:h-11 small:w-11" aria-hidden><Icon name="truck" size={20} /></span>
-                <div>
-                  <p className="text-[16px] font-bold small:text-[16px] small:font-black">{isInsideDhaka(f.district) ? t(option.name, "ঢাকার ভিতরে") : t(option.name, "ঢাকার বাইরে")}</p>
-                  <p className="text-[14px] font-semibold text-blk-ink/70"><span suppressHydrationWarning>{t(`Arrives ${arrival("en-GB", ...(isInsideDhaka(f.district) ? SITE.delivery.insideDays : SITE.delivery.outsideDays))}`, `পৌঁছাবে ${arrival("bn-BD-u-nu-latn", ...(isInsideDhaka(f.district) ? SITE.delivery.insideDays : SITE.delivery.outsideDays))}`)}</span> · {online ? t(`Cash, ${online.replace(" & ", " or ")}`, `ক্যাশ, ${online.replace("bKash", "বিকাশ").replace(" & ", " বা ").replace("card", "কার্ড")}`) : t("Cash on delivery", "ক্যাশ অন ডেলিভারি")}</p>
-                </div>
-              </div>
-              <p className="shrink-0 text-[16px] font-bold small:text-[18px] small:font-black" data-testid="delivery-option-price">{fee === 0 ? <span className="rounded-full bg-blk-green px-3 py-1 text-[14px] text-white">{t("Free", "ফ্রি")}</span> : fee !== null ? money(fee) : ""}</p>
-            </div>
-          ) : (
-            <p className="p-3 text-[14px] font-semibold text-blk-ink/70 small:p-4">{t("Choose your district to see the delivery charge.", "ডেলিভারি চার্জ দেখতে জেলা বেছে নিন।")}</p>
-          )}
-        </div>
       </Section>
 
       <Section n={3} title={t("Payment", "পেমেন্ট")}>
@@ -319,14 +380,14 @@ export default function CheckoutForm({
             const p = PAY[id]
             const on = provider === id
             return (
-              <label key={id} className={`group relative flex min-h-[60px] cursor-pointer items-center gap-3 bg-white px-4 py-3 transition-all duration-300 active:bg-blk-paper small:gap-4 small:rounded-3xl small:border-2 small:p-4 small:active:bg-white ${on ? "small:-translate-y-0.5 small:border-blk-ink small:shadow-[5px_5px_0_rgb(var(--kc-shadow))]" : "small:border-blk-ink/20 small:hover:border-blk-ink/60"}`} data-testid="radio-button">
+              <label key={id} className={`group relative flex min-h-[60px] cursor-pointer items-center gap-3 bg-white px-4 py-3 transition-all duration-300 active:bg-blk-paper small:gap-4 small:rounded-2xl small:border small:p-4 small:active:bg-white ${on ? "small:border-blk-green small:bg-blk-sage small:shadow-[0_0_0_1px_rgb(0,135,63)]" : "small:border-blk-ink/15 small:hover:border-blk-ink/40"}`} data-testid="radio-button">
                 <input type="radio" name="provider" value={id} checked={on} onChange={() => setProvider(id)} className="peer sr-only" />
-                <span className={`flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] text-[24px] small:h-12 small:w-12 small:rounded-2xl small:border-2 small:border-blk-ink ${p.colour} transition-transform duration-300 ${on ? "small:-rotate-6 small:scale-110" : ""}`} aria-hidden><Icon name={p.icon} size={18} className="small:hidden" /><Icon name={p.icon} size={22} className="hidden small:block" /></span>
+                <span className={`flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] text-[24px] small:h-12 small:w-12 small:rounded-xl ${p.colour} transition-transform duration-300`} aria-hidden><Icon name={p.icon} size={18} className="small:hidden" /><Icon name={p.icon} size={22} className="hidden small:block" /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[16px] font-semibold small:font-black">{p.title}</span>
                   <span className="block text-[14px] leading-snug text-blk-ink/70 small:leading-normal small:text-blk-ink/70">{p.sub}</span>
                 </span>
-                <span className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-2 transition-all small:h-6 small:w-6 small:border-blk-ink ${on ? "border-blk-green bg-blk-green" : "border-blk-ink/25 bg-white"} peer-focus-visible:ring-4 peer-focus-visible:ring-blk-green/40`}>
+                <span className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-2 transition-all small:h-6 small:w-6 ${on ? "border-blk-green bg-blk-green" : "border-blk-ink/25 bg-white"} peer-focus-visible:ring-4 peer-focus-visible:ring-blk-green/40`}>
                   {on && <span className="h-2.5 w-2.5 rounded-full bg-white motion-safe:animate-kc-pop" />}
                 </span>
               </label>
@@ -343,6 +404,20 @@ export default function CheckoutForm({
         <span>{t("Text me offers and a reminder if I leave items in my bag.", "অফার আর ব্যাগে পণ্য রয়ে গেলে মনে করিয়ে দিতে আমাকে SMS দিন।")} <span className="text-blk-ink/70">{t("(Order updates are always sent.)", "(অর্ডারের খবর সবসময় পাঠানো হয়।)")}</span></span>
       </label>
 
+      {/* what the shopper wants to be sure of, and who to ask, right where the doubt comes */}
+      <ul className="flex flex-wrap gap-x-4 gap-y-1.5 px-1 text-[14px] text-blk-ink/70 small:px-0" data-testid="checkout-trust">
+        {[t("100% original products", "১০০% আসল পণ্য"), t("Cash on delivery", "ক্যাশ অন ডেলিভারি"), t(`${SITE.returns.returnDays}-day returns`, `${SITE.returns.returnDays} দিনে রিটার্ন`)].map((x) => (
+          <li key={x} className="flex items-center gap-1.5"><Icon name="check" size={16} className="shrink-0 text-blk-leaf" />{x}</li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl bg-blk-sage px-4 py-3 text-[14px]" data-testid="checkout-help">
+        <p><span className="font-semibold">{t("Need help?", "সাহায্য লাগবে?")}</span> <span className="text-blk-ink/70">{hoursLabel(lang)}</span></p>
+        <p className="flex flex-wrap gap-x-4">
+          <a href={`tel:${SITE.phone}`} className="inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-blk-leaf small:min-h-0"><Icon name="phone" size={16} className="shrink-0" />{SITE.phoneDisplay}</a>
+          {SITE.whatsapp && <a href={`https://wa.me/${SITE.whatsapp}`} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-blk-leaf small:min-h-0"><Icon name="chat" size={16} className="shrink-0" />WhatsApp</a>}
+        </p>
+      </div>
+
       <p className="px-1 text-[14px] leading-snug text-blk-ink/70 small:hidden">
         {agree}
       </p>
@@ -357,7 +432,7 @@ export default function CheckoutForm({
         <button
           type="submit"
           disabled={pending || leaving}
-          className="relative flex h-[50px] min-w-0 flex-1 items-center justify-center gap-2 overflow-hidden rounded-[14px] bg-blk-green text-[16px] font-semibold text-white transition-all active:scale-[0.98] disabled:cursor-wait disabled:opacity-80 small:h-16 small:w-full small:gap-3 small:rounded-full small:border-2 small:border-blk-ink small:text-[20px] small:font-black small:shadow-[5px_5px_0_rgb(var(--kc-shadow))] small:hover:-translate-y-0.5 small:hover:bg-blk-ink small:active:translate-y-0.5 small:active:scale-100 small:active:shadow-none small:disabled:opacity-100"
+          className="relative flex h-[50px] min-w-0 flex-1 items-center justify-center gap-2 overflow-hidden rounded-[14px] bg-blk-green text-[16px] font-semibold text-white transition-all active:scale-[0.98] disabled:cursor-wait disabled:opacity-80 small:h-16 small:w-full small:gap-3 small:rounded-2xl small:text-[20px] small:font-black small:shadow-[0_8px_20px_rgba(0,135,63,0.28)] small:hover:-translate-y-0.5 small:hover:brightness-105 small:active:translate-y-0 small:active:scale-[0.99] small:disabled:opacity-100"
           data-testid="submit-order-button"
         >
           {pending || leaving ? (
@@ -367,8 +442,12 @@ export default function CheckoutForm({
             </>
           ) : (
             <>
-              <span className="truncate">{cta}<span className="hidden small:inline"> ·</span></span>
-              <span key={Number(cart.total)} className="hidden motion-safe:animate-kc-pop small:inline">{money(Number(cart.total))}</span>
+              {/* phones: the action, with how it is paid on a second line (the total sits beside the button); computers: one line with the total */}
+              <span className="flex min-w-0 flex-col items-center leading-tight small:flex-row small:gap-1.5">
+                <span className="truncate">{cta}</span>
+                {ctaSub && <span className="truncate text-[12px] font-medium opacity-90 small:text-[20px] small:font-black small:opacity-100"><span className="hidden small:inline">· </span>{ctaSub}</span>}
+              </span>
+              <span key={Number(cart.total)} className="hidden motion-safe:animate-kc-pop small:inline"><span className="mr-3">·</span>{money(Number(cart.total))}</span>
             </>
           )}
         </button>
@@ -438,9 +517,9 @@ function DistrictList({ query, setQuery, value, onPick }: { query: string; setQu
 
 function Section({ n, title, phoneTitle, children }: { n: number; title: string; phoneTitle?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl bg-white p-4 motion-safe:animate-kc-fade-up small:rounded-[28px] small:border-2 small:border-blk-ink small:p-7" style={{ animationDelay: `${n * 80}ms` }}>
+    <section className="rounded-2xl bg-white p-4 motion-safe:animate-kc-fade-up small:rounded-[22px] small:border small:border-blk-ink/15 small:p-7 small:shadow-[0_1px_2px_rgba(14,40,26,0.06),0_8px_24px_rgba(14,40,26,0.07)]" style={{ animationDelay: `${n * 80}ms` }}>
       <h2 className="mb-3 flex items-center gap-3 text-[16px] font-bold small:mb-4 small:text-[24px] small:font-black">
-        <span className="hidden h-9 w-9 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime text-[16px] small:flex">{n}</span>
+        <span className="hidden h-9 w-9 items-center justify-center rounded-full bg-blk-lime text-[16px] text-blk-ink small:flex">{n}</span>
         <span className="small:hidden">{phoneTitle || title}</span>
         <span className="hidden small:inline">{title}</span>
       </h2>
