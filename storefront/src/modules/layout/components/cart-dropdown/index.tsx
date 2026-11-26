@@ -167,7 +167,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
                     <div className="flex items-end justify-between gap-4">
                       <div>
                         <p className="text-[16px] font-bold">{t("Subtotal", "সাবটোটাল")}</p>
-                        <p className="text-[14px] text-blk-ink/60">{t("Delivery is calculated at checkout.", "ডেলিভারি চার্জ চেকআউটে যোগ হবে।")}</p>
+                        <p className="text-[14px] text-blk-ink/70">{t("Delivery is calculated at checkout.", "ডেলিভারি চার্জ চেকআউটে যোগ হবে।")}</p>
                       </div>
                       <span key={subtotal} className="kc-shout text-[44px] leading-none motion-safe:animate-kc-pop" data-testid="cart-subtotal">{convertToLocale({ amount: subtotal, currency_code: currency })}</span>
                     </div>

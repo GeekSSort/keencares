@@ -87,7 +87,7 @@ export default function InfiniteList({
             {busy ? t("Loading…", "লোড হচ্ছে…") : failed ? t("Could not load. Try again", "লোড হয়নি। আবার চেষ্টা করুন") : t("Show more", "আরও দেখুন")}
           </button>
         )}
-        {done && endLabel && <p className="text-[14px] font-semibold text-blk-ink/60">{endLabel}</p>}
+        {done && endLabel && <p className="text-[14px] font-semibold text-blk-ink/70">{endLabel}</p>}
       </div>
     </>
   )

@@ -37,11 +37,17 @@ export class ProductPage extends BasePage {
     return this.visible(this.page.getByRole("button", { name: "One less" }))
   }
 
-  /** Adds the product and waits until the header bag badge shows `expectedCount`. */
+  /**
+   * Adds the product, waits until the server has answered, then until the header bag badge shows `expectedCount`.
+   * The badge moves at the tap (the count is optimistic, see `trackBag`), so on its own it no longer proves the item reached
+   * the bag: a test that opens the bag straight after would cancel the add that is still on its way.
+   */
   async addToBag(expectedCount: number | RegExp = /[1-9]/) {
     await this.waitForHydration(this.addButton)
     await expect(this.addButton).toBeEnabled()
+    const answered = this.page.waitForResponse((r) => r.request().method() === "POST" && "next-action" in r.request().headers(), { timeout: 60_000 })
     await this.addButton.click()
+    expect((await answered).ok(), "the add to bag was refused by the server").toBe(true)
     const count = typeof expectedCount === "number" ? String(expectedCount) : "[1-9]\\d*"
     await expect(this.bagLink, "bag count did not update after adding").toHaveAccessibleName(new RegExp(`^Bag ${count} items?$`), { timeout: 60_000 }) // the dev server can take this long to finish the add when several tests run at once
   }

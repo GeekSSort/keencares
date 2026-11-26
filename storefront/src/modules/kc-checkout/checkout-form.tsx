@@ -445,7 +445,7 @@ export default function CheckoutForm({
               {/* phones: the action, with how it is paid on a second line (the total sits beside the button); computers: one line with the total */}
               <span className="flex min-w-0 flex-col items-center leading-tight small:flex-row small:gap-1.5">
                 <span className="truncate">{cta}</span>
-                {ctaSub && <span className="truncate text-[12px] font-medium opacity-90 small:text-[20px] small:font-black small:opacity-100"><span className="hidden small:inline">· </span>{ctaSub}</span>}
+                {ctaSub && <span className="truncate text-[12px] font-medium small:text-[20px] small:font-black"><span className="hidden small:inline">· </span>{ctaSub}</span>}
               </span>
               <span key={Number(cart.total)} className="hidden motion-safe:animate-kc-pop small:inline"><span className="mr-3">·</span>{money(Number(cart.total))}</span>
             </>
