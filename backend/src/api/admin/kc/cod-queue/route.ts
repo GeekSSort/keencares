@@ -1,6 +1,6 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { isCounterOrder } from "../../../../lib/counter-rules"
-import { courierEnabled } from "../../../../lib/couriers"
+import { offeredCouriers } from "../../../../lib/couriers"
 import { ORDER_FIELDS } from "../../../../lib/orders"
 import { readOldOpenOrders, readOrders } from "../../../../lib/order-feed"
 import { DESK_LISTS, stageOf, type Stage } from "../../../../lib/order-lifecycle"
@@ -37,7 +37,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const on = (stages: Stage[]) => rows.filter((r) => stages.includes(r.stage))
   res.json({
     // which couriers are switched on with keys (admin Courier settings or .env); the list offers a Book button only for those
-    couriers: { steadfast: await courierEnabled(req.scope, "steadfast"), pathao: await courierEnabled(req.scope, "pathao"), carrybee: await courierEnabled(req.scope, "carrybee") },
+    couriers: await offeredCouriers(req.scope),
     to_confirm: on(DESK_LISTS.to_confirm),
     to_ship: on(DESK_LISTS.to_ship),
     in_transit: on(DESK_LISTS.in_transit),

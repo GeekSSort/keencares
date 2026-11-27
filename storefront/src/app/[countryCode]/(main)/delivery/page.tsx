@@ -52,7 +52,7 @@ export default async function DeliveryPage(props: { params: Promise<{ countryCod
       title: "Couriers & tracking",
       body: (
         <>
-          <p>We ship with trusted couriers such as Steadfast and Pathao, picked for the fastest route to your area. You can follow your parcel any time on the <LocalizedClientLink href="/track">Track order</LocalizedClientLink> page with your phone number and order number, or from your account.</p>
+          <p>We ship with CarryBee, a trusted courier. You can follow your parcel any time on the <LocalizedClientLink href="/track">Track order</LocalizedClientLink> page with your phone number and order number, or from your account.</p>
           <p>The rider will call the phone number on your order before arriving - please keep it switched on.</p>
         </>
       ),
@@ -121,7 +121,7 @@ export default async function DeliveryPage(props: { params: Promise<{ countryCod
       title: "কুরিয়ার ও ট্র্যাকিং",
       body: (
         <>
-          <p>আমরা Steadfast ও Pathao-র মতো বিশ্বস্ত কুরিয়ারে পাঠাই, আপনার এলাকায় যেটি দ্রুত পৌঁছায় সেটিতে। মোবাইল নম্বর ও অর্ডার নম্বর দিয়ে {TRACK} পেজে, অথবা আপনার অ্যাকাউন্ট থেকে যেকোনো সময় পার্সেল কোথায় আছে দেখতে পারেন।</p>
+          <p>আমরা বিশ্বস্ত কুরিয়ার CarryBee-তে পাঠাই। মোবাইল নম্বর ও অর্ডার নম্বর দিয়ে {TRACK} পেজে, অথবা আপনার অ্যাকাউন্ট থেকে যেকোনো সময় পার্সেল কোথায় আছে দেখতে পারেন।</p>
           <p>পৌঁছানোর আগে রাইডার অর্ডারের মোবাইল নম্বরে কল করবেন। ফোন চালু রাখুন।</p>
         </>
       ),

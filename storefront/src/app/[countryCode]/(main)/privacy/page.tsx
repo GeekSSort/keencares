@@ -48,7 +48,7 @@ export default async function PrivacyPage(props: { params: Promise<{ countryCode
         <>
           <p>We <b>never sell</b> your personal data. We share only what&apos;s needed with:</p>
           <ul>
-            <li><b>Couriers</b> (e.g. Steadfast, Pathao): name, phone, address and the amount to collect;</li>
+            <li><b>Couriers</b> (e.g. CarryBee): name, phone, address and the amount to collect;</li>
             <li><b>Payment providers</b> (bKash, SSLCommerz): to take and refund payments. Card numbers and PINs go straight to them - we never see them;</li>
             <li><b>SMS and e-mail providers:</b> to deliver our messages to you;</li>
             <li><b>Authorities</b>, when the law requires it.</li>

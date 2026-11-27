@@ -3,7 +3,7 @@ import { MedusaError } from "@medusajs/framework/utils"
 import { normalizeBdPhone } from "./phone"
 import { flag, realBaseUrl } from "./flags"
 import { isTimeout, timeoutSignal } from "./http-timeout"
-import { Config, courierConfig, courierLabel, CourierName } from "./courier-settings"
+import { bookableCouriers, Config, courierConfig, courierLabel, CourierName } from "./courier-settings"
 import { carrybeeBase, carrybeeHeaders, carrybeeOrderBody, carrybeeProblem, carrybeeStoreCheck, mapCarrybee } from "./carrybee"
 
 export type { CourierName }
@@ -22,6 +22,11 @@ export type Parcel = {
 
 /** Keys come from admin Courier settings, else the server's .env (lib/courier-settings.ts). */
 export const courierEnabled = async (container: MedusaContainer, c: CourierName) => (await courierConfig(container))[c].on
+/** For the booking buttons: only the couriers the shop offers, each true when it is switched on and has its keys. */
+export async function offeredCouriers(container: MedusaContainer) {
+  const config = await courierConfig(container)
+  return Object.fromEntries(bookableCouriers().map((c) => [c, config[c].on])) as Partial<Record<CourierName, boolean>>
+}
 const cfgOf = async (container: MedusaContainer, c: CourierName) => (await courierConfig(container))[c].values
 
 // ---------------- Steadfast (portal.packzy.com/api/v1) ----------------
@@ -113,6 +118,7 @@ export async function testCourier(container: MedusaContainer, courier: CourierNa
 }
 
 export async function bookParcel(container: MedusaContainer, courier: CourierName, p: Parcel): Promise<Booking> {
+  if (!bookableCouriers().includes(courier)) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `${courierLabel(courier)} is not offered for new parcels`)
   const k = await cfgOf(container, courier)
   if (!(await courierEnabled(container, courier))) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `${courierLabel(courier)} is switched off or has no keys (admin Courier settings)`)
   const phone = normalizeBdPhone(p.phone)

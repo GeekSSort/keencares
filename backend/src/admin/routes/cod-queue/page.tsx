@@ -7,7 +7,7 @@ import { useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { ClearFilters, Empty, LoadError, Pager, Pick, RowsSkeleton } from "../../components/kc"
 import { Avatar, Callout, Hero, StatCard, type Tone } from "../../components/visual"
-import { bookCourier, Courier, COURIER_NAMES, courierName, COURIERS, decide, getQueue, openPrint, QueueRow, syncCouriers, taka } from "../../lib/kc"
+import { bookCourier, Courier, COURIER_NAMES, courierName, decide, getQueue, openPrint, QueueRow, syncCouriers, taka } from "../../lib/kc"
 
 const TABS = [
   { key: "to_confirm", label: "To confirm", bn: "নিশ্চিত করতে হবে", hint: "Call these customers, or wait for them to tap the SMS link.", hintBn: "এই ক্রেতাদের কল করুন, অথবা তারা SMS-এর লিংকে চাপা পর্যন্ত অপেক্ষা করুন।", empty: "No orders are waiting for a call.", emptyBn: "কল করার মতো কোনো অর্ডার নেই।" },
@@ -68,7 +68,7 @@ const CodQueuePage = () => {
     onError: (e: any) => toast.error(tt("Courier not booked", "কুরিয়ার বুক হয়নি"), { description: e?.message }),
   })
   const couriers = data?.couriers
-  const ready = COURIERS.filter((c) => couriers?.[c])
+  const ready = (Object.keys(couriers ?? {}) as Courier[]).filter((c) => couriers?.[c])
   const anyCourier = ready.length > 0
   // find one customer without scrolling: order number, name, phone or city
   const word = q.trim().toLowerCase()
