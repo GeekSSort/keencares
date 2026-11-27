@@ -42,6 +42,23 @@ export function stageOf(o: OrderLike): Stage {
   return m.kc_confirmation === "confirmed" ? "confirmed" : "pending"
 }
 
+/** The Order desk's lists. Every stage but `delivered` is on one: a stage no list takes drops its orders off the desk without a word. */
+export const DESK_LISTS: Record<"to_confirm" | "to_ship" | "in_transit" | "returned" | "cancelled", Stage[]> = {
+  to_confirm: ["pending"],
+  to_ship: ["confirmed"],
+  in_transit: ["booked", "in_transit"],
+  returned: ["returned"],
+  cancelled: ["cancelled"],
+}
+
+/** The order card's words for `stageOf`. A parcel handed over by hand has a fulfillment but no courier record: still "shipped". */
+export function cardStage(o: OrderLike): "placed" | "confirmed" | "shipped" | "delivered" | "returned" | "cancelled" {
+  const stage = stageOf(o)
+  if (stage === "cancelled" || stage === "delivered" || stage === "returned") return stage
+  if (stage === "booked" || stage === "in_transit" || o.fulfillments?.length) return "shipped"
+  return stage === "confirmed" ? "confirmed" : "placed"
+}
+
 export type CourierMove = "apply" | "same" | "blocked"
 
 /**

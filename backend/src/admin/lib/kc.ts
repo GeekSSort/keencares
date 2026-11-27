@@ -28,7 +28,7 @@ export type OrderKc = {
   id: string
   display_id: number
   created_at: string
-  stage: "placed" | "confirmed" | "shipped" | "delivered" | "cancelled"
+  stage: "placed" | "confirmed" | "shipped" | "delivered" | "returned" | "cancelled"
   paid: boolean
   payment_label: string
   confirmed_at: string | null
@@ -67,7 +67,7 @@ export const decide = (id: string, decision: "confirmed" | "cancelled", note?: s
 export const bookCourier = (id: string, courier: Courier, note?: string) =>
   sdk.client.fetch<{ courier: CourierInfo }>(`/admin/kc/orders/${id}/courier`, { method: "POST", body: { courier, note } })
 export const getQueue = () =>
-  sdk.client.fetch<{ couriers?: Record<Courier, boolean>; to_confirm: QueueRow[]; to_ship: QueueRow[]; in_transit: QueueRow[]; cancelled: QueueRow[] }>(`/admin/kc/cod-queue`)
+  sdk.client.fetch<{ couriers?: Record<Courier, boolean>; to_confirm: QueueRow[]; to_ship: QueueRow[]; in_transit: QueueRow[]; returned: QueueRow[]; cancelled: QueueRow[] }>(`/admin/kc/cod-queue`)
 export const syncCouriers = () => sdk.client.fetch<{ changed: number }>(`/admin/kc/courier-sync`, { method: "POST" })
 /** Marks an order delivered by hand, when the courier's own status never arrives (same path, same bookkeeping). */
 export const markDeliveredByHand = (id: string, body: { courier?: string; tracking?: string } = {}) => sdk.client.fetch(`/admin/kc/orders/${id}/delivered`, { method: "POST", body })

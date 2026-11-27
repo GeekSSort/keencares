@@ -16,6 +16,7 @@ const ADV_KEY = "kc-order-advanced"
 // Medusa UI tag tokens, so every block flips with dark mode
 const TONE = {
   cancelled: "bg-ui-tag-red-bg border-ui-tag-red-border",
+  returned: "bg-ui-tag-red-bg border-ui-tag-red-border",
   placed: "bg-ui-tag-orange-bg border-ui-tag-orange-border",
   confirmed: "bg-ui-bg-highlight border-ui-border-interactive",
   shipped: "bg-ui-bg-subtle border-ui-border-base",
@@ -128,6 +129,23 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
   let next: { title: string; body: React.ReactNode }
   if (d.stage === "cancelled") {
     next = { title: "This order is cancelled", body: <Text size="small">Nothing to do. {d.staff_note ? `Note: ${d.staff_note}` : ""}</Text> }
+  } else if (d.stage === "returned") {
+    next = {
+      title: `${courierName(d.courier?.name)} cancelled or returned this parcel`,
+      body: (
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-md bg-ui-bg-base px-3 py-1.5 font-mono text-[14px] font-semibold text-ui-fg-base shadow-borders-base">{d.courier?.tracking_code}</span>
+            <Badge size="2xsmall" color="red">{d.courier?.courier_status || d.courier?.status}</Badge>
+          </div>
+          <Text size="small" className="max-w-[65ch]">Check the goods are back in the shop, then correct the count on Inventory. Call {first} if you need to know what happened.</Text>
+          <div className="flex flex-wrap gap-2">
+            {tel && <a href={`tel:${tel}`} className={`${linkButton} bg-ui-bg-base text-ui-fg-base shadow-buttons-neutral hover:bg-ui-bg-base-hover`}><Phone /> Call {tel}</a>}
+            <Button size="small" variant="secondary" isLoading={deliverM.isPending} onClick={() => setHandOpen(true)}>Delivered by hand</Button>
+          </div>
+        </div>
+      ),
+    }
   } else if (d.stage === "placed") {
     next = {
       title: `Step 1 · Call ${first} to confirm`,
@@ -203,7 +221,7 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
           </div>
           <div className="flex gap-2">
             <Button size="small" variant="secondary" onClick={() => openPrint("invoice", [order.id])}>Invoice</Button>
-            {d.stage !== "cancelled" && d.stage !== "delivered" && (
+            {!["cancelled", "returned", "delivered"].includes(d.stage) && (
               <>
                 <Button size="small" variant="secondary" onClick={() => openPrint("slip", [order.id])}>Packing slip</Button>
                 <Button size="small" variant="secondary" onClick={() => openPrint("label", [order.id])}>Label</Button>
@@ -211,7 +229,7 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
             )}
           </div>
         </div>
-        {d.stage !== "cancelled" && (
+        {d.stage !== "cancelled" && d.stage !== "returned" && (
           <ol className="grid grid-cols-4 gap-1 px-6 py-5">
             {STEPS.map((s, i) => (
               <li key={s.key} aria-current={i === at ? "step" : undefined} className="relative flex flex-col items-center text-center">
@@ -223,7 +241,7 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
           </ol>
         )}
         {/* next step */}
-        <div className={`mx-4 mb-4 rounded-xl border p-4 ${d.stage === "cancelled" ? "mt-5" : ""} ${TONE[d.stage]}`}>
+        <div className={`mx-4 mb-4 rounded-xl border p-4 ${d.stage === "cancelled" || d.stage === "returned" ? "mt-5" : ""} ${TONE[d.stage]}`}>
           <p className="mb-2 text-[16px] font-semibold tracking-tight text-ui-fg-base">{next.title}</p>
           {next.body}
         </div>
@@ -281,7 +299,7 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
         <Container className="p-5">
           <p className={caption}>Money</p>
           <p className="mt-1 text-[16px] font-semibold tabular-nums text-ui-fg-base">
-            {d.stage === "cancelled" ? "Nothing to collect" : d.cod ? (d.paid ? `Cash ${taka(d.money.total)} collected` : `Collect ${taka(d.money.total)} in cash`) : `Paid ${taka(d.money.total)} by ${d.payment_label}`}
+            {d.stage === "cancelled" || (d.stage === "returned" && !d.paid) ? "Nothing to collect" : d.cod ? (d.paid ? `Cash ${taka(d.money.total)} collected` : `Collect ${taka(d.money.total)} in cash`) : `Paid ${taka(d.money.total)} by ${d.payment_label}`}
           </p>
           <dl className="mt-3 flex flex-col gap-1 text-[13px] tabular-nums">
             <div className="flex justify-between"><dt className="text-ui-fg-subtle">Items</dt><dd>{taka(d.money.items)}</dd></div>
