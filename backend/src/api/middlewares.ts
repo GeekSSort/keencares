@@ -77,7 +77,7 @@ export default defineMiddlewares({
     { matcher: "/admin/kc/product-page", method: "POST", middlewares: [validateAndTransformBody(ProductPageBody)] },
     { matcher: "/admin/kc/couriers", method: "POST", middlewares: [validateAndTransformBody(CourierBody)] },
     { matcher: "/admin/kc/meta", method: "POST", middlewares: [validateAndTransformBody(MetaBody)] },
-    { matcher: "/admin/kc/couriers/test", method: "POST", middlewares: [validateAndTransformBody(CourierTestBody)] },
+    { matcher: "/admin/kc/couriers/check", method: "POST", middlewares: [validateAndTransformBody(CourierTestBody)] },
     { matcher: "/admin/kc/crm", method: "POST", middlewares: [validateAndTransformBody(ContactBody)] },
     { matcher: "/admin/kc/crm/settings", method: "POST", middlewares: [validateAndTransformBody(CrmSettingsBody)] },
     { matcher: "/admin/kc/crm/lasts", method: "POST", middlewares: [validateAndTransformBody(LastsBody)] },
