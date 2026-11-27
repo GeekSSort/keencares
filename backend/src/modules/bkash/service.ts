@@ -6,6 +6,7 @@ import {
   UpdatePaymentInput, UpdatePaymentOutput,
 } from "@medusajs/framework/types"
 import { AbstractPaymentProvider, MedusaError, PaymentSessionStatus } from "@medusajs/framework/utils"
+import { timeoutSignal } from "../../lib/http-timeout"
 
 export type BkashOptions = {
   app_key: string
@@ -50,6 +51,7 @@ export default class BkashProviderService extends AbstractPaymentProvider<BkashO
   private async token() {
     if (this.token_ && this.token_.expires > Date.now() + 60_000) return this.token_.value
     const res = await fetch(`${this.baseUrl}/checkout/token/grant`, {
+      signal: timeoutSignal(),
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -67,6 +69,7 @@ export default class BkashProviderService extends AbstractPaymentProvider<BkashO
 
   private async call(path: string, body: Record<string, unknown>) {
     const res = await fetch(`${this.baseUrl}${path}`, {
+      signal: timeoutSignal(),
       method: "POST",
       headers: {
         "content-type": "application/json",

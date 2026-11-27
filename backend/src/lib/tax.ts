@@ -1,5 +1,6 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { graphAll, readRows } from "./read-all"
+import { saveStoreMeta } from "./store-meta"
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 
 /**
@@ -37,7 +38,9 @@ export async function saveTax(container: MedusaContainer, input: TaxSettings) {
   const regions = await tax.listTaxRegions({}, { take: 50 })
   if (!regions.length && rate > 0) throw new MedusaError(MedusaError.Types.NOT_FOUND, "No tax region is set up for the shop's country. Run the store setup first.")
   for (const region of regions) {
-    const current = (await tax.listTaxRates({ tax_region_id: region.id }, { take: 500 })).find((r) => r.is_default)
+    // ask for the default rate itself: it used to be looked for in the first 500 rates of the region, and a shop with a tax rate per product
+    // (`setCategoryTax`) passes 500, so the default was "not found", a second one was made, and switching tax off left customers paying it
+    const [current] = await tax.listTaxRates({ tax_region_id: region.id, is_default: true } as any, { take: 1 })
     if (current) await tax.updateTaxRates(current.id, { rate, name: input.name, code: input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") })
     else if (rate > 0) await tax.createTaxRates({ tax_region_id: region.id, rate, name: input.name, code: input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), is_default: true } as any)
   }
@@ -56,7 +59,7 @@ export async function saveTax(container: MedusaContainer, input: TaxSettings) {
   }
 
   const kc_tax: TaxSettings = { on: input.on, country: input.country, name: input.name.trim() || "VAT", rate: input.rate, included: input.included, number: input.number.trim() }
-  await stores.updateStores(store.id, { metadata: { ...(store.metadata || {}), kc_tax } })
+  await saveStoreMeta(container, { kc_tax })
   return kc_tax
 }
 

@@ -54,13 +54,20 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
   const { countryCode } = await props.params
   const lap = stopwatch("home")
   const region = await timed("home region", getRegion(countryCode))
-  if (!region) return null
+  // not a blank page with HTTP 200 (which Cloudflare may keep for minutes): without a region nothing can be shown, so this is an error page
+  if (!region) throw new Error("The shop's region could not be loaded")
   const t = await getT()
 
+  // One list failing leaves its shelf empty and the rest of the page standing; but if the two broad lists both fail the page would be an empty
+  // shop that looks real, so that case is thrown after the lists are in (below).
+  let failedLists = 0
   const list = (queryParams: Record<string, unknown>) =>
     listProducts({ regionId: region.id, queryParams })
       .then(({ response }) => response)
-      .catch(() => ({ products: [], count: 0 }))
+      .catch(() => {
+        failedLists++
+        return { products: [], count: 0 }
+      })
 
   const [tagIds, categories, pills] = await Promise.all([
     timed("home tags", getTagIds(["best-seller", "trending"])),
@@ -103,6 +110,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
     timed("home banners", getBanners()),
   ])
   lap("all data ready")
+  if (failedLists > 0 && !newest.length && !onSalePool.length) throw new Error("The product lists could not be loaded")
 
   // a shelf leaves out what the tabs already show, unless that would leave it thin
   const seen = new Set([...bestSellers, ...trending].map((p) => p.id))

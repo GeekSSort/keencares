@@ -3,18 +3,25 @@ import { cancelOrderWorkflow } from "@medusajs/medusa/core-flows"
 import { SMS } from "./sms-texts"
 import { getOrder, orderPhone, setOrderMeta } from "./orders"
 import { sendSms } from "./sms"
+import { canCancel, withOrderLock } from "./order-lifecycle"
 
 export type Decision = "confirmed" | "cancelled"
 
 /** Records a confirm/cancel decision (from the customer's SMS link or from staff after a call). */
-export async function decideOrder(container: MedusaContainer, orderId: string, decision: Decision, by: "customer" | "staff", note?: string) {
+export function decideOrder(container: MedusaContainer, orderId: string, decision: Decision, by: "customer" | "staff", note?: string) {
+  // one change at a time per order: a cancel must not read "no parcel yet" while a booking is creating one (lib/order-lifecycle.ts)
+  return withOrderLock(orderId, () => decideOrderNow(container, orderId, decision, by, note))
+}
+
+async function decideOrderNow(container: MedusaContainer, orderId: string, decision: Decision, by: "customer" | "staff", note?: string) {
   const order = await getOrder(container, orderId)
   if (!order) return null
   const current = order.metadata?.kc_confirmation
   if (current === decision) return order
   if (order.status === "canceled" && decision === "confirmed") return order
   if (decision === "cancelled") {
-    if ((order.fulfillments || []).length) throw new Error("Order is already with the courier")
+    const can = canCancel(order)
+    if (!can.ok) throw new Error(can.reason)
     await cancelOrderWorkflow(container).run({ input: { order_id: order.id } })
   }
   await setOrderMeta(container, order, {

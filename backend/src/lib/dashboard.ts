@@ -13,6 +13,7 @@ import { countsAsSale, grossProfit, netProfit, netSales, orderRates, ProfitLine 
 import { kc } from "./kc-service"
 import { taxReport } from "./tax-report"
 import { readOldOpenOrders, readOrders } from "./order-feed"
+import { stageOf } from "./order-lifecycle"
 
 const DAYS = 30
 const CHART_DAYS = 14
@@ -52,10 +53,11 @@ export async function dashboard(container: MedusaContainer) {
   const olderOpen = (await readOldOpenOrders(container, dhakaMidnight(DAYS - 1), ["id", "status", "metadata"])).filter(countsAsSale)
   for (const o of [...orders, ...olderOpen]) {
     if (isCounterOrder(o)) continue
-    const m = o.metadata || {}
-    if ((m.kc_confirmation || "pending") === "pending") waiting.to_confirm++
-    else if (m.kc_confirmation === "confirmed" && !m.kc_courier) waiting.to_ship++
-    else if (m.kc_courier && !["delivered", "cancelled"].includes(m.kc_courier.status)) waiting.in_transit++
+    // one rule for "where is this order" (lib/order-lifecycle.ts): an order cancelled on Medusa's own screen is no longer counted as waiting
+    const stage = stageOf(o)
+    if (stage === "pending") waiting.to_confirm++
+    else if (stage === "confirmed") waiting.to_ship++
+    else if (stage === "booked" || stage === "in_transit") waiting.in_transit++
   }
 
   const sold = new Map<string, { title: string; thumbnail: string | null; units: number; value: number }>()

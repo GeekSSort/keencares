@@ -59,3 +59,22 @@ describe("cashierGuard", () => {
     expect(passed).toBe(true)
   })
 })
+
+describe("cashierGuard when the role lookup fails", () => {
+  const failing = (actor: string) => ({
+    method: "GET", baseUrl: "/admin/kc", path: "/dashboard", auth_context: { actor_type: "user", actor_id: actor },
+    scope: { resolve: () => ({ retrieveUser: async () => { throw new Error("database blip") } }) },
+  }) as any
+  it("treats a failed lookup as a cashier (refused outside the till) and does not remember it", async () => {
+    forgetRole("blip_user")
+    let status = 0, passed = false
+    await cashierGuard(failing("blip_user"), { status: (s: number) => { status = s; return { json: () => undefined } } } as any, () => { passed = true })
+    expect(passed).toBe(false)
+    expect(status).toBe(403)
+    // the next request, with the database back, asks again and the owner gets in (nothing was cached)
+    let passed2 = false
+    const ok: any = { ...failing("blip_user"), scope: { resolve: () => ({ retrieveUser: async () => ({ metadata: {} }) }) } }
+    await cashierGuard(ok, { status: () => ({ json: () => undefined }) } as any, () => { passed2 = true })
+    expect(passed2).toBe(true)
+  })
+})

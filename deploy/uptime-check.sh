@@ -32,8 +32,26 @@ check() { # <label> <url>
   printf 'FAIL  %-12s %s (HTTP %s)\n' "$label" "$url" "$code"; failed=1
 }
 
+# The shop list must really list products: a page that answers 200 with an empty list is what an outage used to look like
+# (the storefront turned a failed product list into "no products"). The page is fetched again here and its product links counted.
+check_products() { # <label> <url>
+  local label="$1" url="$2" body n
+  body=$(curl -sS -L --max-redirs 3 -m 20 -A "keencares-uptime/1 (github actions)" "$url" 2>/dev/null || true)
+  n=$(printf '%s' "$body" | grep -o 'href="[^"]*/products/' | head -1 | grep -c . || true)
+  if [ "${n:-0}" -ge 1 ]; then printf 'ok    %-12s %s (lists products)\n' "$label" "$url"; return 0; fi
+  # while a deploy runs (or if the page itself failed) the check above already said so; only report an EMPTY list when the page answered
+  if [ -z "$body" ] || printf '%s' "$body" | grep -qi 'We are updating the shop'; then
+    if [ "$DEPLOY" -gt 0 ]; then printf 'wait  %-12s %s (a deploy is running)\n' "$label" "$url"; return 0; fi
+    printf 'FAIL  %-12s %s (no answer)\n' "$label" "$url"; failed=1; return 0
+  fi
+  printf 'FAIL  %-12s %s (the page answers but lists no products)\n' "$label" "$url"; failed=1
+}
+
 check "Shop"        "$SHOP/"
 check "Shop list"   "$SHOP/store"
+check_products "Has products" "$SHOP/store"
 check "API health"  "$API/health"
+# /health/deep asks the database and Redis (the plain /health only says the process is up, so with Postgres or Redis dead everything stayed green)
+check "API deep"    "$API/health/deep"
 check "Admin login" "$API/app/login"
 exit "$failed"

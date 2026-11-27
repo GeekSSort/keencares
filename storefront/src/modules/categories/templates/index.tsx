@@ -45,7 +45,7 @@ export default async function CategoryTemplate({
   const children = (category.category_children ?? []).filter((c) => c.handle)
   const childHandles = new Set(children.map((c) => c.handle))
   const kinds = children.map((c) => ({ key: c.handle, en: c.name, bn: c.name }))
-  const products = await listEveryProduct({ countryCode, queryParams: { category_id: [category.id, ...children.map((c) => c.id)] } }).catch(() => [] as HttpTypes.StoreProduct[])
+  const products = await listEveryProduct({ countryCode, queryParams: { category_id: [category.id, ...children.map((c) => c.id)] } }) // no `.catch`: a failed list is an error page (never cached, reported), not an empty category
   const rows = products.map((p) => toCatalogItem(p, () => (p.categories ?? []).map((c) => c.handle).filter((h) => childHandles.has(h))))
   const items = rows.map((r) => r.item)
   const sale = Math.round(Math.max(0, ...rows.map((r) => r.saving)))

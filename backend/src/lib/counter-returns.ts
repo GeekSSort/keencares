@@ -5,6 +5,8 @@ import { dhakaMidnight } from "./dates"
 import { lineRefund, refundTotal } from "./finance"
 import { getOrder, setOrderMeta } from "./orders"
 import { readOrders } from "./order-feed"
+import { reversePointsForReturn } from "./loyalty"
+import { withKeyLock } from "./key-lock"
 import { SalePayment, dueLeftOn, isCounterOrder, receiptNumber } from "./counter-rules"
 
 const RETURN_FIELDS = [
@@ -79,7 +81,13 @@ export type CounterReturnInput = { order_id: string; items: { id: string; quanti
  * Takes items back over the counter: the return is recorded on the order, the items go back on the shelf
  * (for products whose stock is counted) and the money is recorded as refunded. One step for the cashier.
  */
-export async function returnAtCounter(container: MedusaContainer, input: CounterReturnInput, staffId?: string) {
+export function returnAtCounter(container: MedusaContainer, input: CounterReturnInput, staffId?: string) {
+  // one return per order at a time: two quick returns each read what was already refunded, each passed the "not more than was paid" check, and each
+  // appended to `kc_returns` from a copy read earlier, so one of them could be lost from the books
+  return withKeyLock(`return:${input.order_id}`, () => returnNow(container, input, staffId))
+}
+
+async function returnNow(container: MedusaContainer, input: CounterReturnInput, staffId?: string) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({ entity: "order", fields: ["id", "display_id"], filters: { id: input.order_id } })
   if (!data[0]) throw new MedusaError(MedusaError.Types.NOT_FOUND, "Order not found")
@@ -134,5 +142,7 @@ export async function returnAtCounter(container: MedusaContainer, input: Counter
   await setOrderMeta(container, full!, {
     kc_returns: [...((full!.metadata?.kc_returns as any[]) || []), { at: new Date().toISOString(), amount, by: input.refund_by, staff: staffId || null, note: input.note || null, items: input.items }],
   })
-  return { order_id: order.id, display_id: order.display_id, refunded: amount, refund_by: input.refund_by, warning }
+  // the points the sale earned: the refunded share goes back (the customer could turn them into a voucher)
+  const pointsBack = await reversePointsForReturn(container, { phone: (full!.metadata?.kc_phone as string) || full!.shipping_address?.phone, order_id: order.id, display_id: order.display_id, refundTaka: amount, actor: staffId || null }).catch(() => 0)
+  return { order_id: order.id, display_id: order.display_id, refunded: amount, refund_by: input.refund_by, warning, points_taken_back: pointsBack }
 }
