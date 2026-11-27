@@ -63,6 +63,14 @@ export const TG = {
       `Bag ${esc(p.cart)}  ·  ${esc(p.refs.join(", "))}`,
     ].join("\n"),
 
+  // the courier answered for none of the parcels on the way: its key may be wrong or it may be down, and no status will move until that is fixed
+  courierSyncDown: (p: { tried: number; failed: number }): string =>
+    [
+      `⚠️ ${b("Courier status check is failing")}`,
+      `The courier did not answer for ${b(`${p.failed} of ${p.tried}`)} parcels on the way. Delivered orders will not be marked until this works.`,
+      `Check the courier key and balance on admin Courier settings.`,
+    ].join("\n"),
+
   // the day's SMS cap was reached: no more texts go out today, so order/refill messages are silently dropped until midnight
   smsCapHit: (cap: number): string =>
     [

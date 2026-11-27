@@ -1,4 +1,4 @@
-import { canBook, canCancel, canMarkDelivered, courierMove, ordersLocked, stageOf, withOrderLock, type CourierStatus } from "../order-lifecycle"
+import { canBook, canCancel, canMarkDelivered, courierMove, ordersLocked, resumableBooking, stageOf, withOrderLock, type CourierStatus } from "../order-lifecycle"
 
 const order = (o: { status?: string; confirmation?: string; courier?: string; delivered?: boolean; fulfillments?: number } = {}) => ({
   status: o.status ?? "pending",
@@ -138,5 +138,20 @@ describe("withOrderLock: one change at a time per order", () => {
     expect(out).toEqual([true, false, false])
     expect(texts).toEqual(["delivered sms"])
     expect(stored.status).toBe("delivered")
+  })
+})
+
+describe("resumableBooking: a parcel the courier holds but the shop did not finish recording", () => {
+  const booked = (extra: object = {}) => ({ status: "pending", metadata: { kc_confirmation: "confirmed", kc_courier: { status: "booked", fulfillment_id: null, ...extra } }, fulfillments: [] })
+  it("is resumable while the courier record has no fulfillment (Book again finishes it, and never calls the courier twice)", () => {
+    expect(resumableBooking(booked())).toBe(true)
+    expect(resumableBooking(booked({ fulfillment_id: undefined }))).toBe(true)
+  })
+  it("is not once the booking is complete, in transit, delivered or cancelled, or when there is no booking", () => {
+    expect(resumableBooking(booked({ fulfillment_id: "ful_1" }))).toBe(false)
+    expect(resumableBooking(booked({ status: "in_transit" }))).toBe(false)
+    expect(resumableBooking(booked({ status: "delivered" }))).toBe(false)
+    expect(resumableBooking({ ...booked(), status: "canceled" })).toBe(false)
+    expect(resumableBooking({ status: "pending", metadata: {} })).toBe(false)
   })
 })

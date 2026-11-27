@@ -70,6 +70,16 @@ export function canBook(o: OrderLike): Verdict {
   return { ok: true }
 }
 
+/**
+ * A parcel the courier has accepted but whose recording did not finish (the order was not shipped in the shop's books, or its tracking SMS was
+ * not sent). Book again finishes it WITHOUT calling the courier a second time: before, a failure after the courier call left no record, and the
+ * next Book created a second parcel (two riders collecting the same COD).
+ */
+export function resumableBooking(o: OrderLike & { metadata?: { kc_courier?: { status?: string; fulfillment_id?: string | null } | null } | null }): boolean {
+  const c = o.metadata?.kc_courier
+  return !!c && c.status === "booked" && !c.fulfillment_id && stageOf(o) !== "cancelled"
+}
+
 /** May the order be cancelled now? Not once a parcel exists (a fulfillment, or a courier record). */
 export function canCancel(o: OrderLike): Verdict {
   if ((o.fulfillments || []).length || o.metadata?.kc_courier) return { ok: false, reason: "Order is already with the courier" }

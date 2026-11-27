@@ -5,6 +5,7 @@ import { parcelStatus, Unified } from "./couriers"
 import { getOrder, KcOrder, markDelivered, orderPhone, setOrderMeta } from "./orders"
 import { sendSms } from "./sms"
 import { emailOrder } from "./emails"
+import { TG, tellOwner } from "./telegram"
 import { courierMove, withOrderLock } from "./order-lifecycle"
 
 /** Reads every row `fetch` can give, a page at a time, until a page comes back short. */
@@ -43,7 +44,7 @@ export async function recentOrders(container: MedusaContainer, days: number): Pr
  * bookkeeping threw, the order stayed "delivered" for good (the job skips delivered ones) with its cash never captured. Now a failure leaves the
  * parcel as it was and the next report tries again (`markDelivered` skips what is already done).
  */
-export async function applyCourierStatus(container: MedusaContainer, order: KcOrder, status: Unified, raw: string, by: "courier" | "staff" = "courier") {
+export async function applyCourierStatus(container: MedusaContainer, order: KcOrder, status: Unified, raw: string, by: "courier" | "staff" = "courier", patch?: Record<string, unknown>) {
   return withOrderLock(order.id, async () => {
     const fresh = (await getOrder(container, order.id)) ?? order
     const info = fresh.metadata?.kc_courier
@@ -55,7 +56,9 @@ export async function applyCourierStatus(container: MedusaContainer, order: KcOr
     }
     if (status === "delivered") await markDelivered(container, fresh)
     await setOrderMeta(container, fresh, {
-      kc_courier: { ...info, status, courier_status: raw, updated_at: new Date().toISOString() },
+      // `patch`: hand-entered corrections (courier name, tracking number) saved in the same step, inside the lock, so they cannot overwrite a status
+      // that arrived in between
+      kc_courier: { ...info, ...(patch || {}), status, courier_status: raw, updated_at: new Date().toISOString() },
     })
     if (status === "delivered") {
       await sendSms(container, orderPhone(fresh), SMS.delivered(fresh.display_id), "order-delivered")
@@ -65,21 +68,38 @@ export async function applyCourierStatus(container: MedusaContainer, order: KcOr
   })
 }
 
-/** Checks every parcel that is still on the way. */
+/** Checks every parcel that is still on the way. Parcels the courier could not answer for are counted; when it answered for none the owner is told. */
 export async function syncCourierStatuses(container: MedusaContainer) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
   let changed = 0
+  let tried = 0
+  let failed = 0
   for (const row of await recentOrders(container, 45)) {
     const c = row.metadata?.kc_courier
     if (!c || ["delivered", "cancelled"].includes(c.status)) continue
+    tried++
     try {
       const { status, raw } = await parcelStatus(container, c.name, c.consignment_id)
+      if (!status) continue // the courier has no news: leave the parcel as it is
       const order = await getOrder(container, row.id)
       if (order && (await applyCourierStatus(container, order, status, raw))) changed++
     } catch (e: any) {
+      failed++
       logger.warn(`[courier-sync] ${row.id}: ${e.message}`)
     }
   }
   if (changed) logger.info(`[courier-sync] ${changed} order(s) updated`)
+  if (syncLooksDown(tried, failed, lastDownAlertAt, Date.now())) {
+    lastDownAlertAt = Date.now()
+    await tellOwner(TG.courierSyncDown({ tried, failed }))
+  }
   return changed
+}
+
+let lastDownAlertAt: number | null = null
+
+/** Pure: did the courier answer for none of three or more parcels, and is it time to say so (at most every 6 hours)? */
+export function syncLooksDown(tried: number, failed: number, lastAlertAt: number | null, now: number): boolean {
+  if (tried < 3 || failed < tried) return false
+  return lastAlertAt === null || now - lastAlertAt >= 6 * 60 * 60_000
 }
