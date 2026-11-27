@@ -44,7 +44,7 @@ function ConnectForm({ connected, onDone }: { connected: boolean; onDone: () => 
   const save = useMutation({
     mutationFn: async () => {
       await sdk.client.fetch("/admin/kc/meta", { method: "POST", body: { account: acc, token, rate: rt ? Number(rt) : null } })
-      return sdk.client.fetch<{ ok: boolean; name?: string; currency?: string; message?: string }>("/admin/kc/meta/test", { method: "POST" })
+      return sdk.client.fetch<{ ok: boolean; name?: string; currency?: string; message?: string }>("/admin/kc/meta/check", { method: "POST" })
     },
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ["kc-ads"] }); qc.invalidateQueries({ queryKey: ["kc-meta"] })

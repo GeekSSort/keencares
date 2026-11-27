@@ -181,7 +181,7 @@ function Card({ courier, v, onSaved, openId, setOpenId }: { courier: Courier; v:
   // what the courier says to the keys in force; checked when the page opens and after every save
   const check = useQuery({
     queryKey: ["kc-courier-test", courier],
-    queryFn: () => sdk.client.fetch<Check>("/admin/kc/couriers/test", { method: "POST", body: { courier } }),
+    queryFn: () => sdk.client.fetch<Check>("/admin/kc/couriers/check", { method: "POST", body: { courier } }),
     enabled: v.ready, retry: false, staleTime: 5 * 60_000, refetchOnWindowFocus: false,
   })
   const save = useMutation({

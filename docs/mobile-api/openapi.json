@@ -5059,7 +5059,7 @@
      "Admin app: settings and content (owner)"
     ],
     "summary": "Courier connection status and settings (never the secrets)",
-    "description": "Courier connection status and settings (never the secrets); POST saves; `/admin/kc/couriers/test` checks the keys; POST `/admin/kc/courier-sync` checks courier updates now.",
+    "description": "Courier connection status and settings (never the secrets); POST saves; `/admin/kc/couriers/check` checks the keys; POST `/admin/kc/courier-sync` checks courier updates now.",
     "security": [
      {
       "adminToken": []
@@ -5219,7 +5219,7 @@
      "Admin app: settings and content (owner)"
     ],
     "summary": "Meta (Facebook) ads connection status",
-    "description": "Meta (Facebook) ads connection status; POST saves; `/admin/kc/meta/test` checks it.",
+    "description": "Meta (Facebook) ads connection status; POST saves; `/admin/kc/meta/check` checks it.",
     "security": [
      {
       "adminToken": []

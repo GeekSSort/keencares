@@ -107,7 +107,7 @@ test.describe("Courier settings", () => {
     let { couriers } = await ok(await request.get("/admin/kc/couriers"))
     expect(couriers.pathao.fields.store_id).toMatchObject({ source: "saved", value: "4321" })
     for (const courier of ["pathao", "steadfast", "carrybee"]) {
-      const t = await ok(await request.post("/admin/kc/couriers/test", { data: { courier } }))
+      const t = await ok(await request.post("/admin/kc/couriers/check", { data: { courier } }))
       expect(t.ok, `${courier}: ${t.message}`).toBeTruthy()
     }
     await ok(await request.post("/admin/kc/couriers", { data: { courier: "pathao", on: true, clear: true } }))
