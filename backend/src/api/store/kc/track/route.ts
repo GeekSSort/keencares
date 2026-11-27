@@ -1,6 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { normalizeBdPhone } from "../../../../lib/phone"
+import { courierLabel } from "../../../../lib/courier-settings"
 
 /** POST /store/kc/track { phone, order } — order status for guests (needs both the phone and the order number). */
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
@@ -29,7 +30,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const steps = [
     { key: "placed", label: "Order placed", at: o.created_at, done: true },
     { key: "confirmed", label: m.kc_payment === "prepaid" ? "Paid & confirmed" : "Confirmed", at: m.kc_confirmed_at || null, done: m.kc_confirmation === "confirmed" || !!c },
-    { key: "shipped", label: c ? `With ${c.name === "pathao" ? "Pathao" : "Steadfast"}` : "Handed to courier", at: f.shipped_at || c?.booked_at || null, done: !!(f.shipped_at || c) },
+    { key: "shipped", label: c ? `With ${courierLabel(c.name)}` : "Handed to courier", at: f.shipped_at || c?.booked_at || null, done: !!(f.shipped_at || c) },
     { key: "delivered", label: "Delivered", at: f.delivered_at || null, done: !!f.delivered_at || c?.status === "delivered" },
   ]
   res.json({

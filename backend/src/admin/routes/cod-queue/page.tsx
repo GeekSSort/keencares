@@ -7,7 +7,7 @@ import { useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { ClearFilters, Empty, LoadError, Pager, Pick, RowsSkeleton } from "../../components/kc"
 import { Avatar, Callout, Hero, StatCard, type Tone } from "../../components/visual"
-import { bookCourier, decide, getQueue, openPrint, QueueRow, syncCouriers, taka } from "../../lib/kc"
+import { bookCourier, Courier, COURIER_NAMES, courierName, COURIERS, decide, getQueue, openPrint, QueueRow, syncCouriers, taka } from "../../lib/kc"
 
 const TABS = [
   { key: "to_confirm", label: "To confirm", bn: "নিশ্চিত করতে হবে", hint: "Call these customers, or wait for them to tap the SMS link.", hintBn: "এই ক্রেতাদের কল করুন, অথবা তারা SMS-এর লিংকে চাপা পর্যন্ত অপেক্ষা করুন।", empty: "No orders are waiting for a call.", emptyBn: "কল করার মতো কোনো অর্ডার নেই।" },
@@ -61,12 +61,13 @@ const CodQueuePage = () => {
   }
   // ...and hand a confirmed order to the courier from the list as well
   const book = useMutation({
-    mutationFn: ({ id, courier }: { id: string; courier: "steadfast" | "pathao"; display_id: number }) => bookCourier(id, courier),
-    onSuccess: (r, v) => { toast.success(tt(`#${v.display_id} booked with ${v.courier === "steadfast" ? "Steadfast" : "Pathao"}`, `#${v.display_id} ${v.courier === "steadfast" ? "Steadfast" : "Pathao"}-এ বুক হয়েছে`), { description: r.courier?.tracking_code ? tt(`Tracking ${r.courier.tracking_code}. The customer got an SMS.`, `ট্র্যাকিং ${r.courier.tracking_code}। ক্রেতা SMS পেয়েছে।`) : undefined }); qc.invalidateQueries({ queryKey: ["kc-queue"] }) },
+    mutationFn: ({ id, courier }: { id: string; courier: Courier; display_id: number }) => bookCourier(id, courier),
+    onSuccess: (r, v) => { toast.success(tt(`#${v.display_id} booked with ${COURIER_NAMES[v.courier]}`, `#${v.display_id} ${COURIER_NAMES[v.courier]}-এ বুক হয়েছে`), { description: r.courier?.tracking_code ? tt(`Tracking ${r.courier.tracking_code}. The customer got an SMS.`, `ট্র্যাকিং ${r.courier.tracking_code}। ক্রেতা SMS পেয়েছে।`) : undefined }); qc.invalidateQueries({ queryKey: ["kc-queue"] }) },
     onError: (e: any) => toast.error(tt("Courier not booked", "কুরিয়ার বুক হয়নি"), { description: e?.message }),
   })
   const couriers = data?.couriers
-  const anyCourier = !!couriers && (couriers.steadfast || couriers.pathao)
+  const ready = COURIERS.filter((c) => couriers?.[c])
+  const anyCourier = ready.length > 0
   // find one customer without scrolling: order number, name, phone or city
   const word = q.trim().toLowerCase()
   // "581", "#581" or "KC-581" (the receipt barcode) is an order number: matched exactly, never against phone digits,
@@ -165,15 +166,14 @@ const CodQueuePage = () => {
                   <Table.Cell>{r.source ? <Badge size="2xsmall" color={r.source === "app" ? "purple" : "blue"}>{tt(SOURCE[r.source].label, SOURCE[r.source].bn)}</Badge> : <span className="text-ui-fg-muted" title={tt("Placed before the source was recorded", "উৎস রাখা শুরুর আগের অর্ডার")}>–</span>}</Table.Cell>
                   <Table.Cell className="tabular-nums">
                     {tab === "in_transit" && r.courier
-                      ? <><span className="capitalize">{r.courier.name}</span> · {r.courier.courier_status || r.courier.status}</>
+                      ? <><span>{courierName(r.courier.name)}</span> · {r.courier.courier_status || r.courier.status}</>
                       : <>{new Date(r.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}{(tab === "to_confirm" || tab === "to_ship") && <Waiting since={r.created_at} />}</>}
                   </Table.Cell>
                   {tab === "to_ship" && (
                     <Table.Cell>
                       {anyCourier ? (
-                        <div className="flex gap-2">
-                          {couriers!.steadfast && <Button size="small" disabled={book.isPending} onClick={() => book.mutate({ id: r.id, courier: "steadfast", display_id: r.display_id })}>Steadfast</Button>}
-                          {couriers!.pathao && <Button size="small" variant={couriers!.steadfast ? "secondary" : "primary"} disabled={book.isPending} onClick={() => book.mutate({ id: r.id, courier: "pathao", display_id: r.display_id })}>Pathao</Button>}
+                        <div className="flex flex-wrap gap-2">
+                          {ready.map((c, i) => <Button key={c} size="small" variant={i ? "secondary" : "primary"} disabled={book.isPending} onClick={() => book.mutate({ id: r.id, courier: c, display_id: r.display_id })}>{COURIER_NAMES[c]}</Button>)}
                         </div>
                       ) : <Link to="/couriers" className="txt-compact-xsmall text-ui-fg-interactive hover:text-ui-fg-interactive-hover"><T en="No courier is connected yet: set one up" bn="এখনো কোনো কুরিয়ার যুক্ত হয়নি: সেট করুন" /></Link>}
                     </Table.Cell>

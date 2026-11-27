@@ -49,7 +49,7 @@ export class Mocks {
   }
 
   /** Tells the mock courier that a parcel was delivered (see tools/mock-gateways/README.md). */
-  async markDelivered(courier: "steadfast" | "pathao", consignmentId: string) {
+  async markDelivered(courier: "steadfast" | "pathao" | "carrybee", consignmentId: string) {
     const status = courier === "steadfast" ? "delivered" : "Delivered"
     const res = await this.request.get(`${ENV.mocksUrl}/_set/${courier}/${consignmentId}/${status}`)
     expect(res.ok()).toBeTruthy()
