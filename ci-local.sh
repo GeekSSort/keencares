@@ -12,7 +12,11 @@ failed=()
 job() { # job <name> <function>
   [[ -n "${ONLY:-}" && "$ONLY" != "$1" ]] && return
   echo; echo "=== $1 ==="
-  if ( set -e; "$2" ); then echo "--- $1: PASS"; else echo "--- $1: FAIL"; failed+=("$1"); fi
+  # The subshell must stand on its own: inside `if`, `||` or `&&` bash ignores its `set -e`, so a command failing in the middle
+  # of a job was skipped over and the job passed whenever its last command did.
+  ( set -e; "$2" )
+  local rc=$?
+  if [ "$rc" -eq 0 ]; then echo "--- $1: PASS"; else echo "--- $1: FAIL"; failed+=("$1"); fi
 }
 
 # On a pull request, a part the change does not touch is skipped (a storefront-only change needs no backend tests, and the other way round),
