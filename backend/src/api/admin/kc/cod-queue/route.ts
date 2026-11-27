@@ -3,6 +3,7 @@ import { isCounterOrder } from "../../../../lib/counter-rules"
 import { courierEnabled } from "../../../../lib/couriers"
 import { ORDER_FIELDS } from "../../../../lib/orders"
 import { readOrders } from "../../../../lib/order-feed"
+import { stageOf } from "../../../../lib/order-lifecycle"
 
 /** Orders waiting for a phone call / confirmation, and confirmed orders waiting for a courier. */
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
@@ -24,6 +25,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     address: [o.shipping_address?.address_1, o.shipping_address?.address_2].filter(Boolean).join(", "),
     // cancelled on the desk (metadata) or on Medusa's own order screen (status)
     confirmation: o.status === "canceled" ? "cancelled" : o.metadata?.kc_confirmation || "pending",
+    // the same answer the dashboard and the order card give (lib/order-lifecycle.ts); the lists below are cut by it
+    stage: stageOf(o),
     // set at checkout by the website or the phone app; orders from before that have none
     source: o.metadata?.kc_source || null,
     payment: o.metadata?.kc_payment || "cod",
@@ -32,9 +35,9 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   res.json({
     // which couriers are switched on with keys (admin Courier settings or .env); the list offers a Book button only for those
     couriers: { steadfast: await courierEnabled(req.scope, "steadfast"), pathao: await courierEnabled(req.scope, "pathao") },
-    to_confirm: rows.filter((r) => r.confirmation === "pending"),
-    to_ship: rows.filter((r) => r.confirmation === "confirmed" && !r.courier),
-    in_transit: rows.filter((r) => r.confirmation !== "cancelled" && r.courier && !["delivered", "cancelled"].includes(r.courier.status)),
-    cancelled: rows.filter((r) => r.confirmation === "cancelled"),
+    to_confirm: rows.filter((r) => r.stage === "pending"),
+    to_ship: rows.filter((r) => r.stage === "confirmed"),
+    in_transit: rows.filter((r) => r.stage === "booked" || r.stage === "in_transit"),
+    cancelled: rows.filter((r) => r.stage === "cancelled"),
   })
 }

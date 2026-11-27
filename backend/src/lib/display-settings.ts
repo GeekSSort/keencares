@@ -1,4 +1,5 @@
 import { MedusaContainer } from "@medusajs/framework/types"
+import { saveStoreMeta } from "./store-meta"
 import { MedusaError, Modules } from "@medusajs/framework/utils"
 
 /**
@@ -28,6 +29,6 @@ export async function saveDisplay(container: MedusaContainer, input: Partial<Dis
   const [store] = await stores.listStores({}, { take: 1, select: ["id", "metadata"] })
   if (!store) throw new MedusaError(MedusaError.Types.NOT_FOUND, "The store is not set up yet")
   const next = normalizeDisplay({ ...normalizeDisplay(store.metadata?.kc_display), ...input })
-  await stores.updateStores(store.id, { metadata: { ...(store.metadata || {}), kc_display: next } })
+  await saveStoreMeta(container, { kc_display: next })
   return next
 }

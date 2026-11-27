@@ -1,6 +1,6 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError, Modules, ProductStatus } from "@medusajs/framework/utils"
-import { createProductsWorkflow, updateProductsWorkflow } from "@medusajs/medusa/core-flows"
+import { createProductsWorkflow, deleteProductsWorkflow, updateProductsWorkflow } from "@medusajs/medusa/core-flows"
 import { setCost, setStock } from "./counter-stock"
 import { detailsOf, editedContent, productContent, type Details } from "./product-content"
 
@@ -85,8 +85,15 @@ export async function addProduct(container: MedusaContainer, input: QuickProduct
   })
   const product = result[0] as any
   const variantId = product.variants[0].id as string
-  if (input.cost != null) await setCost(container, variantId, input.cost)
-  if (input.quantity != null) await setStock(container, variantId, input.quantity)
+  try {
+    if (input.cost != null) await setCost(container, variantId, input.cost)
+    if (input.quantity != null) await setStock(container, variantId, input.quantity)
+  } catch (e) {
+    // the product is already live and sells without a limit until it is counted: if its cost or count could not be saved, do not leave it
+    // behind (staff were told "failed", pressed Save again and made a second copy, with the first one still selling)
+    await deleteProductsWorkflow(container).run({ input: { ids: [product.id] } }).catch(() => undefined)
+    throw e
+  }
   return { product_id: product.id as string, variant_id: variantId, title, handle: product.handle as string, organised: content.organised }
 }
 

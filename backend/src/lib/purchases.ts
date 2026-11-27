@@ -2,7 +2,8 @@ import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { dhakaDay, dhakaMidnight } from "./dates"
 import { costOf, LOW_STOCK } from "./counter-rules"
-import { setCost, setExpiry, setPrice, setStock } from "./counter-stock"
+import { changeStock, setCost, setExpiry, setPrice } from "./counter-stock"
+import { withKeyLock } from "./key-lock"
 import { averageCost, countsAsSale, purchaseTotal } from "./finance"
 import { kc } from "./kc-service"
 import { readOrders } from "./order-feed"
@@ -33,8 +34,7 @@ export async function receivePurchase(container: MedusaContainer, input: Purchas
   const lines = input.items.map((i) => {
     const v = variants.get(i.variant_id)
     if (!v) throw new MedusaError(MedusaError.Types.NOT_FOUND, "A product on this purchase no longer exists")
-    const onShelf = v.manage_inventory ? ((v.inventory_items || []) as any[]).flatMap((ii) => ii.inventory?.location_levels || []).reduce((s: number, l: any) => s + Number(l.stocked_quantity || 0), 0) : 0
-    return { ...i, onShelf, product_id: v.product?.id as string, title: (v.product?.title || v.title) as string, stock: Math.max(0, onShelf) + i.quantity, average: averageCost(onShelf, costOf(v), i.quantity, i.cost) }
+    return { ...i, product_id: v.product?.id as string, title: (v.product?.title || v.title) as string }
   })
   const total = purchaseTotal(lines)
   if (input.paid > total) throw new MedusaError(MedusaError.Types.INVALID_DATA, "The amount paid is more than the purchase total")
@@ -45,13 +45,19 @@ export async function receivePurchase(container: MedusaContainer, input: Purchas
     items: lines.map((l) => ({ variant_id: l.variant_id, title: l.title, quantity: l.quantity, cost: l.cost, ...(l.expiry ? { expiry: l.expiry } : {}) })) as any,
     total, paid: input.paid, tax: Math.min(input.tax || 0, total), note: input.note || null, created_by: staffId || null,
   } as any)
+  // Each line is applied to the shelf as it is NOW, one after another: the shelf is read fresh for the cost average, and the pieces are ADDED
+  // (changeStock), never written back as a total worked out earlier. Two lines for the same product both count (the second used to overwrite
+  // the first), and a sale made while the form was open is not lost.
   for (const l of lines) {
-    await setStock(container, l.variant_id, l.stock)
-    await setCost(container, l.variant_id, l.average)
+    const facts = await purchaseFacts(container, l.variant_id)
+    const onShelf = facts.stocked ?? 0
+    const average = averageCost(onShelf, facts.cost, l.quantity, l.cost)
+    await changeStock(container, l.variant_id, l.quantity)
+    await setCost(container, l.variant_id, average)
     if (l.price) await setPrice(container, l.variant_id, l.price)
     // The delivery's expiry is kept on the purchase line as its own batch (lib/batches.ts). The product's own date
     // is only filled in when the shelf was empty: pieces already there keep their date, or stay undated.
-    if (l.expiry && l.product_id && l.onShelf <= 0) await setExpiry(container, l.product_id, l.expiry, false)
+    if (l.expiry && l.product_id && onShelf <= 0) await setExpiry(container, l.product_id, l.expiry, false)
   }
   return purchase
 }
@@ -127,14 +133,17 @@ export async function editPurchase(container: MedusaContainer, id: string, input
  */
 export async function deletePurchase(container: MedusaContainer, id: string) {
   const service = kc(container)
-  const p = await service.retrievePurchase(id)
-  const items = ((p.items as unknown) as any[]) || []
-  for (const item of items) {
-    const facts = await purchaseFacts(container, item.variant_id)
-    if (facts.stocked !== null) await setStock(container, item.variant_id, Math.max(0, facts.stocked - Number(item.quantity)))
-  }
-  await service.deletePurchases(id)
-  return { id, pieces: items.reduce((s, i) => s + Number(i.quantity), 0) }
+  // one at a time per purchase: a double click used to run twice, and both runs took the quantities off the shelf
+  return withKeyLock(`purchase:${id}`, async () => {
+    const p = await service.retrievePurchase(id) // the second call finds it gone and says so
+    const items = ((p.items as unknown) as any[]) || []
+    for (const item of items) {
+      const facts = await purchaseFacts(container, item.variant_id)
+      if (facts.stocked !== null) await changeStock(container, item.variant_id, -Number(item.quantity), { floorAtZero: true })
+    }
+    await service.deletePurchases(id)
+    return { id, pieces: items.reduce((s, i) => s + Number(i.quantity), 0) }
+  })
 }
 
 /**

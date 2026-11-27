@@ -33,6 +33,11 @@ class EmailProviderService extends AbstractNotificationProviderService {
         port: Number(options.port) || 587,
         secure: !!options.secure,
         auth: options.user ? { user: options.user, pass: options.pass } : undefined,
+        // nodemailer waits up to 10 minutes on a silent mail server by default; an order e-mail is sent inside the order's lock, so a stuck
+        // server froze that order. Give up after 10 s to connect and 20 s without data.
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 20_000,
       })
     }
   }
