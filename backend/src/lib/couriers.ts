@@ -1,6 +1,7 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError } from "@medusajs/framework/utils"
 import { normalizeBdPhone } from "./phone"
+import { isTimeout, timeoutSignal } from "./http-timeout"
 import { Config, courierConfig, CourierName } from "./courier-settings"
 
 export type { CourierName }
@@ -22,8 +23,21 @@ export const courierEnabled = async (container: MedusaContainer, c: CourierName)
 const cfgOf = async (container: MedusaContainer, c: CourierName) => (await courierConfig(container))[c].values
 
 // ---------------- Steadfast (portal.packzy.com/api/v1) ----------------
+/** A courier that does not answer in time. For a booking the parcel may still exist at the courier: check its panel before booking again. */
+const noAnswer = (who: string) => new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `${who} did not answer in time. If you were booking a parcel, check ${who}'s panel before booking again`)
+
+/** `fetch` with the provider time limit; a timeout becomes a message staff can act on. A caller's own `signal` wins. */
+async function courierFetch(who: string, url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, { signal: timeoutSignal(), ...init })
+  } catch (e) {
+    if (isTimeout(e)) throw noAnswer(who)
+    throw e
+  }
+}
+
 async function sf(k: Config["values"], path: string, init: RequestInit = {}) {
-  const res = await fetch(`${(k.base_url || "https://portal.packzy.com/api/v1").replace(/\/$/, "")}${path}`, {
+  const res = await courierFetch("Steadfast", `${(k.base_url || "https://portal.packzy.com/api/v1").replace(/\/$/, "")}${path}`, {
     ...init,
     headers: {
       "Api-Key": k.api_key,
@@ -43,7 +57,7 @@ let ptToken: { who: string; value: string; expires: number } | null = null
 async function pathaoToken(k: Config["values"]) {
   const who = [ptBase(k), k.client_id, k.username, k.password].join("|")
   if (ptToken && ptToken.who === who && ptToken.expires > Date.now() + 60_000) return ptToken.value
-  const res = await fetch(`${ptBase(k)}/aladdin/api/v1/issue-token`, {
+  const res = await courierFetch("Pathao", `${ptBase(k)}/aladdin/api/v1/issue-token`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
@@ -60,7 +74,7 @@ async function pathaoToken(k: Config["values"]) {
   return ptToken.value
 }
 async function pt(k: Config["values"], path: string, init: RequestInit = {}) {
-  const res = await fetch(`${ptBase(k)}/aladdin/api/v1${path}`, {
+  const res = await courierFetch("Pathao", `${ptBase(k)}/aladdin/api/v1${path}`, {
     ...init,
     headers: { Authorization: `Bearer ${await pathaoToken(k)}`, "Content-Type": "application/json", Accept: "application/json", ...(init.headers || {}) },
   })
@@ -138,22 +152,32 @@ export async function bookParcel(container: MedusaContainer, courier: CourierNam
   }
 }
 
-export async function parcelStatus(container: MedusaContainer, courier: CourierName, consignmentId: string): Promise<{ status: Unified; raw: string }> {
+/**
+ * The parcel's status as the courier says it. `status` is `null` when the courier does not know (its own word "unknown", or nothing): that is
+ * "no news", never "in transit". A reply with no status field at all (a wrong key, a 429, an HTML error page) throws, so the sync counts it as a
+ * failure instead of moving every booked parcel to "in transit" on garbage.
+ */
+export async function parcelStatus(container: MedusaContainer, courier: CourierName, consignmentId: string): Promise<{ status: Unified | null; raw: string }> {
   const k = await cfgOf(container, courier)
   if (courier === "steadfast") {
     const json = await sf(k, `/status_by_cid/${encodeURIComponent(consignmentId)}`)
-    const raw = String(json.delivery_status || "unknown")
+    if (json?.delivery_status === undefined || json?.delivery_status === null) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `Steadfast: no status in the reply (${String(json?.message || "empty reply").slice(0, 80)})`)
+    const raw = String(json.delivery_status)
     return { raw, status: mapSteadfast(raw) }
   }
   const json = await pt(k, `/orders/${encodeURIComponent(consignmentId)}`)
-  const raw = String(json.data?.order_status || "unknown")
+  if (json?.data?.order_status === undefined || json?.data?.order_status === null) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `Pathao: no status in the reply (${String(json?.message || "empty reply").slice(0, 80)})`)
+  const raw = String(json.data.order_status)
   return { raw, status: mapPathao(raw) }
 }
 
-export const mapSteadfast = (s: string): Unified =>
-  ["delivered", "partial_delivered"].includes(s) ? "delivered" : s === "cancelled" ? "cancelled" : "in_transit"
-export const mapPathao = (s: string): Unified => {
-  const v = s.toLowerCase()
+export const mapSteadfast = (s: string): Unified | null => {
+  if (!s || s === "unknown") return null
+  return ["delivered", "partial_delivered"].includes(s) ? "delivered" : s === "cancelled" ? "cancelled" : "in_transit"
+}
+export const mapPathao = (s: string): Unified | null => {
+  const v = (s || "").toLowerCase()
+  if (!v || v === "unknown") return null
   if (v.includes("delivered") && !v.includes("partial")) return "delivered"
   if (v.includes("return") || v.includes("cancel")) return "cancelled"
   return "in_transit"
