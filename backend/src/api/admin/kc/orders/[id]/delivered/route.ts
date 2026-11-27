@@ -26,13 +26,10 @@ export async function POST(req: MedusaRequest<DeliveredBodyType>, res: MedusaRes
   const info = order.metadata?.kc_courier
 
   if (info) {
-    // a parcel was booked: fold in any hand-entered corrections, then take the courier-report path
-    if (courier || tracking) {
-      await setOrderMeta(req.scope, order, {
-        kc_courier: { ...info, ...(courier ? { name: courier } : {}), ...(tracking ? { tracking_code: tracking, consignment_id: tracking } : {}) },
-      })
-    }
-    await applyCourierStatus(req.scope, order, "delivered", "reported by hand (courier did not update)", "staff")
+    // a parcel was booked: the hand-entered corrections (courier, tracking number) are saved in the same locked step that marks it delivered, so
+    // they cannot overwrite a status that arrived between the read and the write (a late webhook used to be reverted this way)
+    const patch = { ...(courier ? { name: courier } : {}), ...(tracking ? { tracking_code: tracking, consignment_id: tracking } : {}) }
+    await applyCourierStatus(req.scope, order, "delivered", "reported by hand (courier did not update)", "staff", patch)
   } else {
     // never booked through the API: record the hand-over as the courier record itself (one change at a time per order, and read again in
     // its turn: two quick presses used to send the thank-you twice)
