@@ -35,7 +35,13 @@ export class AdminPhonePage {
           const s = getComputedStyle(el)
           return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && r.right > vw + 2 && !el.closest(".kc-filters, [data-kc-scroll]")
         })
-        .map((el) => `${el.tagName.toLowerCase()} ${(el.textContent || "").trim().slice(0, 24)}`)
+        // say where it is and what it is: in CI the screenshot is a download away, the log is not
+        .map((el) => {
+          const r = el.getBoundingClientRect()
+          const what = el.getAttribute("aria-label") || el.getAttribute("aria-haspopup") || (el.textContent || "").trim().slice(0, 24)
+          const where = `x=${Math.round(r.left)}-${Math.round(r.right)} y=${Math.round(r.top)} screen=${vw}`
+          return `${el.tagName.toLowerCase()} "${what}" ${where} class="${(el.getAttribute("class") || "").slice(0, 80)}" in="${(el.parentElement?.getAttribute("class") || "").slice(0, 80)}"`
+        })
         .slice(0, 5)
     })
   }
