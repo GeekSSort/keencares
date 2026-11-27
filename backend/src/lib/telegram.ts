@@ -63,6 +63,47 @@ export const TG = {
       `Bag ${esc(p.cart)}  ·  ${esc(p.refs.join(", "))}`,
     ].join("\n"),
 
+  // the gateway took the customer's money but the order was not placed: the owner must act (the job tries again every 10 minutes)
+  paidNoOrder: (p: { gateway: string; cart: string; amount: number; ref: string; error: string }): string =>
+    [
+      `🚨 ${b("Paid, but no order")}  ·  ${esc(p.gateway)}`,
+      `${b(taka(p.amount))} was taken and the order was not placed. The shop keeps trying; if this does not clear, place it by hand or refund.`,
+      `Bag ${esc(p.cart)}  ·  payment ${esc(p.ref)}`,
+      `Why: ${esc(p.error)}`,
+    ].join("\n"),
+
+  // a paid-but-unplaced bag was placed by the retry
+  paidRecovered: (p: { cart: string; order: string; gateway: string; amount: number }): string =>
+    [`✅ ${b("Paid order placed")}  ·  ${esc(p.gateway)}`, `${b(taka(p.amount))}  ·  bag ${esc(p.cart)} became order ${esc(p.order)}.`].join("\n"),
+
+  // the gateway charged a different amount from what was asked
+  paymentMismatch: (p: { gateway: string; cart: string; asked: number; charged: number; ref: string }): string =>
+    [
+      `⚠️ ${b("Wrong amount charged")}  ·  ${esc(p.gateway)}`,
+      `Asked ${b(taka(p.asked))}, charged ${b(taka(p.charged))}. Check the order and refund or collect the difference.`,
+      `Bag ${esc(p.cart)}  ·  payment ${esc(p.ref)}`,
+    ].join("\n"),
+
+  // the courier answered for none of the parcels on the way: its key may be wrong or it may be down, and no status will move until that is fixed
+  courierSyncDown: (p: { tried: number; failed: number }): string =>
+    [
+      `⚠️ ${b("Courier status check is failing")}`,
+      `The courier did not answer for ${b(`${p.failed} of ${p.tried}`)} parcels on the way. Delivered orders will not be marked until this works.`,
+      `Check the courier key and balance on admin Courier settings.`,
+    ].join("\n"),
+
+  // a sale made at the counter while the internet was down could not be booked: the goods and the money have changed hands, but no order exists
+  offlineRejected: (p: { receipt: string; payable: number; reason: string }): string =>
+    [
+      `🚨 ${b("Offline sale not booked")}`,
+      `Receipt ${b(p.receipt)} (${b(taka(p.payable))}) could not be recorded: ${esc(p.reason)}`,
+      `The goods and the money have changed hands. Ring it up by hand and clear it from the counter PC's offline list.`,
+    ].join("\n"),
+
+  // an offline sale carried a discount above what the cashier who sent it may give
+  offlineOverCap: (p: { receipt: string; order?: number | string; note: string }): string =>
+    [`⚠️ ${b("Offline sale: discount above the limit")}`, `Receipt ${b(p.receipt)}${p.order ? ` (order KC-${esc(p.order)})` : ""}. ${esc(p.note)}`].join("\n"),
+
   // the day's SMS cap was reached: no more texts go out today, so order/refill messages are silently dropped until midnight
   smsCapHit: (cap: number): string =>
     [

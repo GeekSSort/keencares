@@ -9,6 +9,7 @@ import { cameBack, ContactHow, customerRows, lastContacts, openFollowUps, phoneO
 import { kc } from "./kc-service"
 import { sendSms } from "./sms"
 import { readOrders } from "./order-feed"
+import { pageAll } from "./courier-sync"
 
 /**
  * Admin > Reminders: who is about to run out of what, getting in touch with them, and whether they came back.
@@ -48,6 +49,17 @@ export async function saveCrm(container: MedusaContainer, kc_crm: CrmSettings) {
 
 type Product = { id: string; title: string; handle: string; thumbnail: string | null; status: string; metadata: Record<string, any> | null }
 
+/**
+ * Every contact row, newest first. It used to read only the newest 10,000: past that the oldest "stop" rows fell out, so customers who had asked
+ * not to be texted were texted again (and the oldest "reminded" rows fell out, so those lines came back as "remind now"). Paged, not capped; past
+ * 500,000 rows it throws instead of returning part of the list.
+ */
+export async function readContacts(container: MedusaContainer) {
+  const rows = await pageAll(async (skip, take) => (await kc(container).listContacts({}, { order: { created_at: "DESC", id: "DESC" }, skip, take })) as any[], 1000)
+  if (rows.length > 500_000) throw new Error("Too many contact rows to read at once: keep opt-outs in their own table")
+  return rows
+}
+
 async function load(container: MedusaContainer) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const [{ data: products }, orders, contacts, settings] = await Promise.all([
@@ -56,7 +68,7 @@ async function load(container: MedusaContainer) {
     readOrders(container, {
       fields: ["id", "display_id", "created_at", "status", "total", "metadata", "shipping_address.first_name", "shipping_address.last_name", "shipping_address.phone", "items.product_id", "items.quantity"],
     }),
-    kc(container).listContacts({}, { order: { created_at: "DESC" }, take: 10000 }),
+    readContacts(container),
     getCrm(container),
   ])
   const byId = new Map((products as Product[]).map((p) => [p.id, p]))
