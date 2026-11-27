@@ -16,7 +16,10 @@ export async function roleOf(container: MedusaContainer, userId: string): Promis
   const hit = cache.get(userId)
   if (hit && Date.now() - hit.at < 30_000) return hit.role
   const user = await container.resolve(Modules.USER).retrieveUser(userId, { select: ["id", "metadata"] }).catch(() => null)
-  const role: Role = user?.metadata?.kc_role === "cashier" ? "cashier" : "owner"
+  // A lookup that FAILED is not "an owner": it used to become owner and was kept for 30 s, so a database blip handed a cashier the whole admin.
+  // Now the guard treats a failed lookup as a cashier (refuses everything outside the till) and does not remember it.
+  if (!user) return "cashier"
+  const role: Role = user.metadata?.kc_role === "cashier" ? "cashier" : "owner"
   cache.set(userId, { role, at: Date.now() })
   return role
 }

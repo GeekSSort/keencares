@@ -63,7 +63,7 @@ export const KNOWN_KC_NAMES = {
   category: ["kc_image", "kc_hero_image"],
   variant_or_line: ["kc_cost", "kc_bundle_group", "kc_bundle_id", "kc_bundle_title", "kc_sale"],
   store: ["kc_tax", "kc_couriers", "kc_rules", "kc_crm", "kc_loyalty", "kc_lang", "kc_meta", "kc_seeded", "kc_display", "kc_delivery", "kc_product_page"],
-  user_or_customer: ["kc_role", "kc_pw_changed_at"],
+  user_or_customer: ["kc_role", "kc_pw_changed_at", "kc_phone_unverified"],
   // not metadata at all: database tables, browser storage keys, cookie names
   other: ["kc_contact", "kc_loyalty_entry", "kc_activity", "kc_review", "kc_checkout", "kc_recent", "kc_helpful", "kc_sid"],
 } as const
