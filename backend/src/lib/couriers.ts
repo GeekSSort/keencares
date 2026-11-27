@@ -138,22 +138,32 @@ export async function bookParcel(container: MedusaContainer, courier: CourierNam
   }
 }
 
-export async function parcelStatus(container: MedusaContainer, courier: CourierName, consignmentId: string): Promise<{ status: Unified; raw: string }> {
+/**
+ * The parcel's status as the courier says it. `status` is `null` when the courier does not know (its own word "unknown", or nothing): that is
+ * "no news", never "in transit". A reply with no status field at all (a wrong key, a 429, an HTML error page) throws, so the sync counts it as a
+ * failure instead of moving every booked parcel to "in transit" on garbage.
+ */
+export async function parcelStatus(container: MedusaContainer, courier: CourierName, consignmentId: string): Promise<{ status: Unified | null; raw: string }> {
   const k = await cfgOf(container, courier)
   if (courier === "steadfast") {
     const json = await sf(k, `/status_by_cid/${encodeURIComponent(consignmentId)}`)
-    const raw = String(json.delivery_status || "unknown")
+    if (json?.delivery_status === undefined || json?.delivery_status === null) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `Steadfast: no status in the reply (${String(json?.message || "empty reply").slice(0, 80)})`)
+    const raw = String(json.delivery_status)
     return { raw, status: mapSteadfast(raw) }
   }
   const json = await pt(k, `/orders/${encodeURIComponent(consignmentId)}`)
-  const raw = String(json.data?.order_status || "unknown")
+  if (json?.data?.order_status === undefined || json?.data?.order_status === null) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `Pathao: no status in the reply (${String(json?.message || "empty reply").slice(0, 80)})`)
+  const raw = String(json.data.order_status)
   return { raw, status: mapPathao(raw) }
 }
 
-export const mapSteadfast = (s: string): Unified =>
-  ["delivered", "partial_delivered"].includes(s) ? "delivered" : s === "cancelled" ? "cancelled" : "in_transit"
-export const mapPathao = (s: string): Unified => {
-  const v = s.toLowerCase()
+export const mapSteadfast = (s: string): Unified | null => {
+  if (!s || s === "unknown") return null
+  return ["delivered", "partial_delivered"].includes(s) ? "delivered" : s === "cancelled" ? "cancelled" : "in_transit"
+}
+export const mapPathao = (s: string): Unified | null => {
+  const v = (s || "").toLowerCase()
+  if (!v || v === "unknown") return null
   if (v.includes("delivered") && !v.includes("partial")) return "delivered"
   if (v.includes("return") || v.includes("cancel")) return "cancelled"
   return "in_transit"
