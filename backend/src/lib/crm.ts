@@ -1,4 +1,5 @@
 import { MedusaContainer } from "@medusajs/framework/types"
+import { saveStoreMeta } from "./store-meta"
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 import { countryPath, storefrontUrl } from "./urls"
 import { dhakaDay } from "./dates"
@@ -41,7 +42,7 @@ export async function saveCrm(container: MedusaContainer, kc_crm: CrmSettings) {
   const stores = container.resolve(Modules.STORE)
   const [store] = await stores.listStores({}, { take: 1, select: ["id", "metadata"] })
   if (!store) throw new MedusaError(MedusaError.Types.NOT_FOUND, "The store is not set up yet")
-  await stores.updateStores(store.id, { metadata: { ...(store.metadata || {}), kc_crm } })
+  await saveStoreMeta(container, { kc_crm })
   return kc_crm
 }
 

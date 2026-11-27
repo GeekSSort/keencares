@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/frame
 import { completeCartWorkflow, createCartWorkflow, createPaymentCollectionForCartWorkflow, createPaymentSessionsWorkflow, createShippingOptionsWorkflow } from "@medusajs/medusa/core-flows"
 import { dhakaMidnight } from "./dates"
 import { normalizeBdPhone } from "./phone"
+import { withKeyLock } from "./key-lock"
 import { regionFor } from "./bundles"
 import { getTax } from "./tax"
 import { splitPayment } from "./finance"
@@ -219,7 +220,13 @@ export async function listDues(container: MedusaContainer) {
  * Records money a customer paid towards what they owe. It goes against their credit sales, oldest first, so the
  * cashier only needs the number and the amount. Cash collected goes into the drawer like a cash sale.
  */
-export async function collectDue(container: MedusaContainer, input: { phone: string; amount: number; by: CounterPayment }, staffId?: string) {
+export function collectDue(container: MedusaContainer, input: { phone: string; amount: number; by: CounterPayment }, staffId?: string) {
+  // one collection at a time: two collected together each read the same list of what was already paid and each wrote `[...thatList, new]`, so one
+  // of them was lost from the books (money taken, nothing recorded). The dues are read again inside the lock.
+  return withKeyLock("dues", () => collectDueNow(container, input, staffId))
+}
+
+async function collectDueNow(container: MedusaContainer, input: { phone: string; amount: number; by: CounterPayment }, staffId?: string) {
   const phone = normalizeBdPhone(input.phone)
   const customer = phone ? (await listDues(container)).customers.find((c) => c.phone === phone) : null
   if (!customer) throw new MedusaError(MedusaError.Types.NOT_FOUND, "This number does not owe anything")
