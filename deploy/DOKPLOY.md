@@ -88,6 +88,7 @@ Dokploy একটা self-hosted PaaS — নিজের সার্ভার�
 3. **DNS পয়েন্ট করা** — shop + api ডোমেইনের A record → নতুন VPS-এর IP। Traefik নিজেই সার্টিফিকেট নেবে।
 4. **Dokploy-তে একটা "Docker Compose" app** বানানো, `GeekSSort/keencares` রিপো কানেক্ট করা। push-এ auto-deploy।
 5. **compose adapt করা** (`docker-compose.dokploy.yml` — বানানো আছে): `caddy` বাদ, 80/443 host binding বাদ, Postgres/Redis ভেতরে, দুই ডোমেইন Traefik label/Dokploy domain দিয়ে রুট করা।
+   - **দ্বিতীয় Redis (`cache-redis`)**: ক্যাটালগ পড়ার cache-এর জন্য আলাদা container (`allkeys-lru`, 256 MB, ডিস্ক নেই), backend-এ `CACHE_REDIS_URL=redis://cache-redis:6379`। মূল `redis` (event bus, workflow, job queue) `noeviction` থাকে বলে cache সেখানে রাখা যায় না। এটা বন্ধ বা ফাঁকা থাকলে দোকান উত্তর নিজেই বানায় (একটু ধীর, কখনও ভুল না)। প্রথম deploy-এ নতুন container নিজে চালু হয়; কিছু করার নেই।
 6. **env vars** Dokploy UI-তে (`.env`-এর জিনিসগুলো)। **DB backup** Dokploy শিডিউলারে S3/R2-তে (অফ-সাইট)।
 7. প্রথম deploy-এ migration backend start-এ চলে (CMD-তে আছে)। তারপর একবার **seed/import** (`setup-store`, `import-shopify`) Dokploy terminal থেকে।
 8. **অফ-বক্স uptime pinger** (`deploy/healthcheck.sh`) চালু রাখা — Dokploy dashboard পুরো VPS ডাউন হলে জানাতে পারে না।

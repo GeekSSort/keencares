@@ -49,7 +49,16 @@ export default defineConfig({
           {
             name: "admin",
             testMatch: /admin\/.*\.spec\.ts/,
+            // till-safety rings up cash sales, and shop-books checks "today's cash" to the taka: run side by side in two workers, each saw the
+            // other's sales in the totals (once +300 and once +150 on a full run). So it runs after every other admin spec has finished.
+            testIgnore: /admin\/till-safety\.spec\.ts/,
             dependencies: ["admin-setup"],
+            use: { ...devices["Desktop Chrome"], baseURL: ENV.backend, storageState: ADMIN_STATE },
+          },
+          {
+            name: "admin-till-safety",
+            testMatch: /admin\/till-safety\.spec\.ts/,
+            dependencies: ["admin"],
             use: { ...devices["Desktop Chrome"], baseURL: ENV.backend, storageState: ADMIN_STATE },
           },
         ]

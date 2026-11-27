@@ -49,12 +49,16 @@ async function discover() {
   if (!res.ok) throw new Error(`Store API not reachable (${res.status}) - is the backend up and the publishable key in storefront/.env.local?`)
   const { products } = await res.json()
   const cats = await (await fetch(BACKEND + "/store/product-categories?limit=20&fields=handle", { headers: { "x-publishable-api-key": KEY } })).json()
-  return { products, categories: cats.product_categories.map((c) => c.handle) }
+  const regions = await (await fetch(BACKEND + "/store/regions", { headers: { "x-publishable-api-key": KEY } })).json()
+  return { products, categories: cats.product_categories.map((c) => c.handle), region: regions.regions?.[0]?.id }
 }
+
+// what the storefront asks Medusa for when it reads 100 products (its full field list), and the same page from the fast route
+const FULL_FIELDS = encodeURIComponent("*variants.calculated_price,+variants.inventory_quantity,+variants.manage_inventory,+variants.allow_backorder,*variants.images,+metadata,+tags,*collection,*categories")
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)]
 
-function scenarios({ products, categories }) {
+function scenarios({ products, categories, region }) {
   const all = [
     { name: "web  home", target: "storefront", weight: 4, req: () => web("") },
     { name: "web  category", target: "storefront", weight: 3, req: () => web(`/categories/${pick(categories)}`) },
@@ -63,6 +67,8 @@ function scenarios({ products, categories }) {
     { name: "web  info page", target: "storefront", weight: 1, req: () => web(pick(["/faq", "/delivery", "/about"])) },
     { name: "api  product list", target: "api", weight: 4, req: () => api("/store/products?limit=12&fields=handle,title,thumbnail") },
     { name: "api  product by handle", target: "api", weight: 5, req: () => api(`/store/products?handle=${pick(products).handle}`) },
+    { name: "api  list 100, full fields (/store/products)", target: "api", weight: 2, req: () => api(`/store/products?limit=100&region_id=${region}&fields=${FULL_FIELDS}`) },
+    { name: "api  list 100 (/store/fast-products)", target: "api", weight: 2, req: () => api(`/store/fast-products?limit=100&region_id=${region}`) },
     { name: "api  categories", target: "api", weight: 2, req: () => api("/store/product-categories?limit=50") },
     { name: "api  regions", target: "api", weight: 1, req: () => api("/store/regions") },
     { name: "api  review summary", target: "api", weight: 2, req: () => api(`/store/reviews/summary?product_id=${pick(products).id}`) },
