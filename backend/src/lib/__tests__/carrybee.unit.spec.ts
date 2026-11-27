@@ -120,6 +120,10 @@ describe("talking to CarryBee", () => {
     reply("<html>bad gateway</html>", 502)
     await expect(bookParcel(container, "carrybee", parcel)).rejects.toThrow(/KC7.*before booking again/)
   })
+  it("a success reply with no consignment ID is not a refusal: the parcel may exist", async () => {
+    reply({ error: false, message: "Order created successfully", data: null }, 201)
+    await expect(bookParcel(container, "carrybee", parcel)).rejects.toThrow(/KC7.*before booking again/)
+  })
   it("reads the status from the details lookup; an unknown word is no news", async () => {
     const f = reply({ error: false, data: { transfer_status: "Delivered" } })
     expect(await parcelStatus(container, "carrybee", "FX123")).toEqual({ raw: "Delivered", status: "delivered" })

@@ -40,7 +40,7 @@ export const FIELDS = {
     // "true" = CarryBee's sandbox (test parcels, its own keys); empty or "false" = real parcels
     { key: "sandbox", env: "CARRYBEE_SANDBOX", secret: false },
     { key: "webhook_secret", env: "CARRYBEE_WEBHOOK_SECRET", secret: true },
-    { key: "webhook_reply", env: "CARRYBEE_WEBHOOK_REPLY", secret: false },
+    { key: "webhook_reply", env: "CARRYBEE_WEBHOOK_REPLY", secret: true },
     { key: "base_url", env: "CARRYBEE_BASE_URL", secret: false },
   ],
 } as const

@@ -146,8 +146,9 @@ export async function bookParcel(container: MedusaContainer, courier: CourierNam
     const r = await cb(k, "/api/v2/orders", { method: "POST", body: JSON.stringify(carrybeeOrderBody(k.store_id, { ...p, phone })) })
     const id = r.json?.data?.order?.consignment_id
     if (!id) {
-      // a server error or an unreadable answer: the parcel may have been made all the same, and CarryBee has no "same request" key
-      if (r.status >= 500 || !r.json) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `CarryBee gave no clear answer (HTTP ${r.status}). Look for ${p.invoice} in CarryBee's panel before booking again`)
+      // anything but a clear refusal (a server error, an unreadable answer, "success" with no ID): the parcel may have been made all the same,
+      // and CarryBee has no "same request" key, so a second press could send a second rider for the same cash
+      if (r.status >= 500 || !r.json || r.ok) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `CarryBee gave no clear answer (HTTP ${r.status}). Look for ${p.invoice} in CarryBee's panel before booking again`)
       throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `CarryBee: ${carrybeeProblem(r.json, r.status)}`)
     }
     // CarryBee publishes no tracking page for customers, so no link is made up
