@@ -24,7 +24,7 @@ import { publicPath } from "@lib/util/country-path"
  * @returns The cart object if found, or null if not found.
  */
 const CART_FIELDS =
-  "*items, *region, *items.product, *items.variant, *items.thumbnail, *items.metadata, +items.total, +items.compare_at_unit_price, *items.tax_lines, *promotions, +shipping_methods.name, *shipping_address, *payment_collection.payment_sessions"
+  "+completed_at, *items, *region, *items.product, *items.variant, *items.thumbnail, *items.metadata, +items.total, +items.compare_at_unit_price, *items.tax_lines, *promotions, +shipping_methods.name, *shipping_address, *payment_collection.payment_sessions"
 
 export async function retrieveCart(cartId?: string, fields?: string) {
   const id = cartId || (await getCartId())
@@ -53,8 +53,28 @@ export async function retrieveCart(cartId?: string, fields?: string) {
       // per-person data is never kept by Next: the cache tag depends on the 24 h `_medusa_cache_id` cookie, and once that rotated a revalidate missed the old entry
       cache: "no-store",
     })
-    .then(({ cart }: { cart: HttpTypes.StoreCart }) => cart)
+    // a cart that has become an order is no cart: the cookie lives 7 days, and a shopper who paid and closed the tab before the thank-you page
+    // (which clears it) kept a cookie pointing at an order, and the bag looked like it still held what they had just bought
+    .then(({ cart }: { cart: HttpTypes.StoreCart }) => (cart?.completed_at ? null : cart))
     .catch(() => null)
+}
+
+/**
+ * Like `retrieveCart`, but only a cart the server says does not exist (404) or that is already an order counts as "no cart". Any other failure (a
+ * timeout, a 500) throws. `retrieveCart` answers null for EVERY error, so an Add that used it created a new cart and replaced the cookie: a
+ * shopper's bag vanished on a transient error.
+ */
+async function retrieveCartStrict(fields: string) {
+  const id = await getCartId()
+  if (!id) return null
+  const headers = { ...(await getAuthHeaders()) }
+  try {
+    const { cart } = await sdk.client.fetch<HttpTypes.StoreCartResponse>(`/store/carts/${id}`, { method: "GET", query: { fields: `${fields},completed_at` }, headers, cache: "no-store" })
+    return cart?.completed_at ? null : cart
+  } catch (e: any) {
+    if (e?.status === 404) return null
+    throw e
+  }
 }
 
 export async function getOrSetCart(countryCode: string) {
@@ -64,7 +84,7 @@ export async function getOrSetCart(countryCode: string) {
     throw new Error(`Region not found for country code: ${countryCode}`)
   }
 
-  let cart = await retrieveCart(undefined, "id,region_id")
+  let cart = await retrieveCartStrict("id,region_id")
 
   const headers = {
     ...(await getAuthHeaders()),
@@ -191,7 +211,8 @@ async function addToCartOrThrow({
     try {
       res = await sdk.store.cart.createLineItem(known, body, query, headers)
     } catch (e: any) {
-      if (e?.status !== 404) return medusaError(e)
+      // a cart the server no longer knows (404) or that already became an order takes the road below, which makes a new one
+      if (e?.status !== 404 && !/already (been )?completed|is completed/i.test(String(e?.message))) return medusaError(e)
     }
   }
   if (!res) {

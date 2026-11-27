@@ -16,7 +16,11 @@ export async function lockBundleQuantity(req: MedusaRequest, res: MedusaResponse
       res.status(400).json({ type: "not_allowed", message: "Bundle items can't be changed one by one. Remove the bundle and add it again." })
       return
     }
-  } catch {}
+  } catch {
+    // not "carry on": a bundle line's quantity could then be changed on its own, at the bundle price
+    res.status(503).json({ type: "unavailable", message: "Could not check this bag just now. Please try again." })
+    return
+  }
   next()
 }
 
@@ -30,6 +34,10 @@ export async function removeWholeBundle(req: MedusaRequest, res: MedusaResponse,
       const others = items.filter((i) => i.id !== item!.id && i.metadata?.kc_bundle_group === group).map((i) => i.id)
       if (others.length) await deleteLineItemsWorkflow(req.scope).run({ input: { cart_id: req.params.id, ids: others } })
     }
-  } catch {}
+  } catch {
+    // not "carry on": removing one item of a bundle would leave the rest of it at the bundle price
+    res.status(503).json({ type: "unavailable", message: "Could not check this bag just now. Please try again." })
+    return
+  }
   next()
 }

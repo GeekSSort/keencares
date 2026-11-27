@@ -79,7 +79,9 @@ export async function startImport(container: MedusaContainer, id: string) {
   const input = (i: Item) => {
     const opt = i.option || { name: "Pack", value: "Default" }
     return {
-      title: i.title, handle: i.handle, description: i.description || undefined, status: ProductStatus.PUBLISHED,
+      title: i.title, handle: i.handle, description: i.description || undefined,
+      // a product with no price (or ৳0) goes in as a DRAFT: published, it could be ordered for free
+      status: i.price > 0 ? ProductStatus.PUBLISHED : ProductStatus.DRAFT,
       shipping_profile_id: defaults.profile, sales_channels: [{ id: defaults.channel }],
       category_ids: i.category && cats.get(i.category) ? [cats.get(i.category)!] : [],
       thumbnail: i.thumbnail || undefined, images: i.images.map((url) => ({ url })),
