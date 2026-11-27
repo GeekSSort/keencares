@@ -606,7 +606,7 @@ With Pathao keys set, the risk score also includes Pathao's delivery success rat
 1. CarryBee merchant panel → **Developer → API Credentials**: copy the Client ID, Client Secret and Client Context into admin **Courier settings** (CarryBee card). The sandbox has its own set; choose "Sandbox (testing)" on the card while using it.
 2. Press **Save and test**: the card lists your pickup stores. Put the Store ID in and save again.
 3. Delivery updates: on the card choose a webhook password. In CarryBee's **Developer → Webhook Integration** paste the address `https://API_DOMAIN/hooks/carrybee` and the same password, copy the value that page says your answer must contain into the card, save, then **Add Webhook** with all events.
-4. A part delivery, a failed attempt or a paid return changes nothing in the shop: handle it by hand.
+4. A parcel cancelled in CarryBee shows as returned in the shop. A part delivery, a failed attempt or a paid return changes nothing: handle it by hand.
 
 ### ✉️ E-mail (any SMTP)
 Options, all free to start:

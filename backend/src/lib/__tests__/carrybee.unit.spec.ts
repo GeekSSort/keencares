@@ -14,10 +14,10 @@ describe("CarryBee statuses in the shop's words", () => {
     expect(by("booked")).toEqual(["created", "pickup-requested", "assigned-for-pickup"])
     expect(by("in_transit")).toEqual(["picked", "at-the-sorting-hub", "on-the-way-to-central-warehouse", "at-central-warehouse", "in-transit", "received-at-last-mile-hub", "assigned-for-delivery"])
     expect(by("delivered")).toEqual(["delivered"])
-    expect(by("cancelled")).toEqual(["returned", "returned-at-sorting", "returned-in-transit", "returned-to-merchant"])
+    expect(by("cancelled")).toEqual(["pickup-cancelled", "returned", "returned-at-sorting", "returned-in-transit", "returned-to-merchant"])
   })
   it("a hold, a failed attempt, a part delivery, money and exchange events are no news (never delivered: that would record the cash)", () => {
-    for (const e of ["create-failed", "updated", "pickup-failed", "pickup-cancelled", "delivery-on-hold", "partial-delivery", "delivery-failed", "paid-return", "exchange", "paid"])
+    for (const e of ["create-failed", "updated", "pickup-failed", "delivery-on-hold", "partial-delivery", "delivery-failed", "paid-return", "exchange", "paid"])
       expect([e, mapCarrybee(`order.${e}`)]).toEqual([e, null])
   })
   it("reads the lookup's word the same way, however it is spelt; anything unknown is no news, never 'in transit'", () => {
@@ -29,7 +29,7 @@ describe("CarryBee statuses in the shop's words", () => {
   })
   it("the words the sandbox really sends (27 Nov 2026) are understood", () => {
     expect(mapCarrybee("Pickup requested")).toBe("booked")
-    expect(mapCarrybee("Pickup cancelled")).toBeNull() // after cancelling the order in CarryBee
+    expect(mapCarrybee("Pickup cancelled")).toBe("cancelled") // after cancelling the order in CarryBee: staff must see it
     expect(carrybeeKnows("Pickup cancelled")).toBe(true)
   })
   it("tells a documented word from one nobody has seen", () => {

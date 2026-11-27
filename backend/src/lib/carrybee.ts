@@ -35,7 +35,7 @@ const EVENTS = new Map<string, CourierStatus | null>([
   ["assigned-for-pickup", "booked"],
   ["picked", "in_transit"],
   ["pickup-failed", null],
-  ["pickup-cancelled", null],
+  ["pickup-cancelled", "cancelled"], // what cancelling the order in CarryBee shows: staff must see it, as with Pathao
   ["at-the-sorting-hub", "in_transit"],
   ["on-the-way-to-central-warehouse", "in_transit"],
   ["at-central-warehouse", "in_transit"],
