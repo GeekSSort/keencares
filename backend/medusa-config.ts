@@ -1,4 +1,5 @@
 import { loadEnv, defineConfig } from "@medusajs/framework/utils"
+import { flag, realBaseUrl } from "./src/lib/flags"
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd())
 
@@ -78,7 +79,7 @@ const redisModules = REDIS_URL
   : []
 
 const env = (k: string) => process.env[k] || ""
-const bool = (k: string) => env(k) === "true"
+const bool = (k: string) => flag(k, env(k))
 
 // Online payments switch on when their keys are present (cash on delivery is always on)
 const paymentProviders = [
@@ -90,7 +91,7 @@ const paymentProviders = [
           store_id: env("SSLCOMMERZ_STORE_ID"),
           store_passwd: env("SSLCOMMERZ_STORE_PASSWORD"),
           live: bool("SSLCOMMERZ_LIVE"),
-          base_url: env("SSLCOMMERZ_BASE_URL") || undefined,
+          base_url: realBaseUrl("SSLCOMMERZ_BASE_URL", env("SSLCOMMERZ_BASE_URL")),
         },
       }]
     : []),
@@ -104,7 +105,7 @@ const paymentProviders = [
           username: env("BKASH_USERNAME"),
           password: env("BKASH_PASSWORD"),
           live: bool("BKASH_LIVE"),
-          base_url: env("BKASH_BASE_URL") || undefined,
+          base_url: realBaseUrl("BKASH_BASE_URL", env("BKASH_BASE_URL")),
         },
       }]
     : []),
@@ -161,7 +162,7 @@ module.exports = defineConfig({
               provider: env("SMS_PROVIDER") || undefined,
               api_key: env("SMS_API_KEY"),
               sender_id: env("SMS_SENDER_ID"),
-              base_url: env("SMS_BASE_URL") || undefined,
+              base_url: realBaseUrl("SMS_BASE_URL", env("SMS_BASE_URL")),
             },
           },
           // E-mail over SMTP (logs only until SMTP_HOST is set)
@@ -172,7 +173,7 @@ module.exports = defineConfig({
               channels: ["email"],
               host: env("SMTP_HOST"),
               port: Number(env("SMTP_PORT") || 587),
-              secure: env("SMTP_SECURE") === "true",
+              secure: flag("SMTP_SECURE", env("SMTP_SECURE")),
               user: env("SMTP_USER"),
               pass: env("SMTP_PASS"),
               from: env("EMAIL_FROM") || "KeenCares <no-reply@keencares.com>",
