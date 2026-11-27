@@ -6,7 +6,7 @@ import { useT } from "../../lib/lang"
 import { type Item, type Line, TINTS, tap } from "./types"
 import { Photo, StockPill } from "./photo"
 
-type Props = { add: (item: Item) => void; backToGrid: () => void; grid: { isError: boolean; isLoading: boolean; isPlaceholderData: boolean; refetch: () => unknown; data?: { items: Item[]; count?: number } }; items: Item[]; lines: Line[]; link: { isPending: boolean; mutate: (item: Item) => void }; picking: boolean; search: string; tileKeys: (e: React.KeyboardEvent<HTMLDivElement>) => void; unknown: string; view: "grid" | "list" }
+type Props = { add: (item: Item) => void; backToGrid: () => void; grid: { isError: boolean; isLoading: boolean; isPlaceholderData: boolean; refetch: () => unknown; data?: { items: Item[]; count?: number; more?: boolean } }; items: Item[]; lines: Line[]; link: { isPending: boolean; mutate: (item: Item) => void }; picking: boolean; search: string; tileKeys: (e: React.KeyboardEvent<HTMLDivElement>) => void; unknown: string; view: "grid" | "list" }
 
 export function ProductGrid({ add, backToGrid, grid, items, lines, link, picking, search, tileKeys, unknown, view }: Props) {
   const tt = useT()
@@ -60,6 +60,9 @@ export function ProductGrid({ add, backToGrid, grid, items, lines, link, picking
               })}
             </div>
           )}
-    </>
+          {search && !grid.isError && !grid.isLoading && grid.data?.more && (
+        <p className="px-5 pb-4 text-sm text-ui-fg-subtle">{tt("Showing the first 8 products. Type more of the name to narrow the list.", "প্রথম ৮টি পণ্য দেখানো হচ্ছে। তালিকা ছোট করতে নামের আরও অংশ লিখুন।")}</p>
+      )}
+</>
   )
 }

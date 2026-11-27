@@ -77,7 +77,7 @@ const CounterPage = () => {
   })
   const grid = useQuery({
     queryKey: ["kc-counter-items", category, page, search, category === "recent" ? recent.join(",") : ""],
-    queryFn: () => sdk.client.fetch<{ items: Item[]; count?: number }>("/admin/kc/counter/items", {
+    queryFn: () => sdk.client.fetch<{ items: Item[]; count?: number; more?: boolean }>("/admin/kc/counter/items", {
       query: search ? { q: search } : category === "recent" ? { ids: recent.join(",") } : { category_id: category || undefined, offset: page * PAGE, limit: PAGE },
     }),
     placeholderData: keepPreviousData,

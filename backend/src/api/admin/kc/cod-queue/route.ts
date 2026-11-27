@@ -2,7 +2,7 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { isCounterOrder } from "../../../../lib/counter-rules"
 import { courierEnabled } from "../../../../lib/couriers"
 import { ORDER_FIELDS } from "../../../../lib/orders"
-import { readOrders } from "../../../../lib/order-feed"
+import { readOldOpenOrders, readOrders } from "../../../../lib/order-feed"
 import { stageOf } from "../../../../lib/order-lifecycle"
 
 /** Orders waiting for a phone call / confirmation, and confirmed orders waiting for a courier. */
@@ -10,7 +10,9 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const since = new Date(Date.now() - 1000 * 60 * 60 * 24 * 30)
   // every order of the last 30 days, counter sales included: they are the bulk of the list and are filtered out below,
   // so a fixed cap (it was 300) pushed the website orders still waiting for a call or a courier off the desk
-  const data = await readOrders(req.scope, { fields: ORDER_FIELDS, filters: { created_at: { $gte: since } } })
+  const recent = await readOrders(req.scope, { fields: ORDER_FIELDS, filters: { created_at: { $gte: since } } })
+  // plus the open ones older than that: an order nobody confirmed, or a parcel not delivered, must not vanish from the desk on day 31
+  const data = [...recent, ...(await readOldOpenOrders(req.scope, since, ORDER_FIELDS))]
   // counter sales are finished at the till; they never need a call or a courier
   const rows = data.filter((o: any) => !isCounterOrder(o)).map((o: any) => ({
     id: o.id,

@@ -1,4 +1,5 @@
 import { MedusaContainer } from "@medusajs/framework/types"
+import { graphAll } from "./read-all"
 import { ContainerRegistrationKeys, MedusaError, Modules, QueryContext } from "@medusajs/framework/utils"
 import { updateProductVariantsWorkflow } from "@medusajs/medusa/core-flows"
 import { regionFor } from "./bundles"
@@ -12,14 +13,13 @@ import { withKeyLock } from "./key-lock"
 
 export async function listStock(container: MedusaContainer, opts: { q?: string; status?: string; category?: string; missing?: string; offset?: number; limit?: number }) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const { data } = await query.graph({
+  // ponytail: loads every variant and filters in memory, because status depends on stock levels; every variant, not the first 5,000
+  const { data } = await graphAll(query, {
     entity: "variant",
     fields: [
       "id", "title", "sku", "barcode", "manage_inventory", "allow_backorder", "metadata", "product.metadata", "product.description", "product.id", "product.title", "product.thumbnail", "product.status", "product.categories.id",
       "inventory_items.inventory.location_levels.stocked_quantity", "inventory_items.inventory.location_levels.reserved_quantity",
     ],
-    // ponytail: loads every variant and filters in memory, because status depends on stock levels; fine to a few thousand products
-    pagination: { take: 5000 },
   })
   const rows = (data as any[]).filter((v) => v.product?.status === "published").map((v) => {
     const levels = ((v.inventory_items || []) as any[]).flatMap((ii) => ii.inventory?.location_levels || [])

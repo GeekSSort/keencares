@@ -1,4 +1,5 @@
 import { MedusaContainer } from "@medusajs/framework/types"
+import { graphAll, readRows } from "./read-all"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { dhakaDay, dhakaMidnight } from "./dates"
 import { costOf, LOW_STOCK } from "./counter-rules"
@@ -76,9 +77,9 @@ export async function purchaseFacts(container: MedusaContainer, variantId: strin
 export async function listPurchases(container: MedusaContainer, month?: string) {
   const m = /^\d{4}-\d{2}$/.test(String(month)) ? String(month) : dhakaDay(new Date()).slice(0, 7)
   const service = kc(container)
-  const purchases = await service.listPurchases({ bought_on: { $gte: `${m}-01`, $lte: `${m}-31` } } as any, { order: { bought_on: "DESC", created_at: "DESC" }, take: 1000 })
+  const purchases = await readRows((skip, take) => service.listPurchases({ bought_on: { $gte: `${m}-01`, $lte: `${m}-31` } } as any, { order: { bought_on: "DESC", created_at: "DESC" }, skip, take }))
   // ponytail: adds up every purchase ever made to find what is owed; fine to a few thousand, then keep a running balance
-  const all = await service.listPurchases({}, { select: ["supplier", "total", "paid"], take: 10000 })
+  const all = await readRows((skip, take) => service.listPurchases({}, { select: ["supplier", "total", "paid"], skip, take }))
   const owed = new Map<string, number>()
   for (const p of all) owed.set(p.supplier, (owed.get(p.supplier) || 0) + Number(p.total) - Number(p.paid))
   return {
@@ -105,7 +106,7 @@ export async function payPurchase(container: MedusaContainer, id: string, amount
  */
 export async function paySupplier(container: MedusaContainer, supplier: string, amount: number) {
   const service = kc(container)
-  const open = (await service.listPurchases({ supplier }, { order: { bought_on: "ASC", created_at: "ASC" }, take: 5000 })).filter((p) => Number(p.total) > Number(p.paid))
+  const open = (await readRows((skip, take) => service.listPurchases({ supplier }, { order: { bought_on: "ASC", created_at: "ASC" }, skip, take }))).filter((p) => Number(p.total) > Number(p.paid))
   const owed = open.reduce((s, p) => s + Number(p.total) - Number(p.paid), 0)
   if (amount > owed) throw new MedusaError(MedusaError.Types.INVALID_DATA, `You only owe ${supplier} ৳${owed}`)
   let left = amount
@@ -152,18 +153,18 @@ export async function deletePurchase(container: MedusaContainer, id: string) {
  */
 export async function reorderList(container: MedusaContainer) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const { data: variants } = await query.graph({
+  const { data: variants } = await graphAll(query, {
     entity: "variant",
     fields: ["id", "product.title", "product.thumbnail", "product.status", "inventory_items.inventory.location_levels.stocked_quantity", "inventory_items.inventory.location_levels.reserved_quantity"],
     filters: { manage_inventory: true } as any,
-    pagination: { take: 5000 },
+    
   })
   const orders = await readOrders(container, { fields: ["id", "status", "metadata", "items.variant_id", "items.quantity"], filters: { created_at: { $gte: dhakaMidnight(29) } } })
   const sold = new Map<string, number>()
   for (const o of (orders as any[]).filter(countsAsSale)) for (const i of o.items || []) sold.set(i.variant_id, (sold.get(i.variant_id) || 0) + Number(i.quantity))
   // the newest purchase that carried each product
   const last = new Map<string, { supplier: string; cost: number; bought_on: string }>()
-  for (const p of await kc(container).listPurchases({}, { select: ["supplier", "bought_on", "items"], order: { bought_on: "DESC", created_at: "DESC" }, take: 10000 }))
+  for (const p of await readRows((skip, take) => kc(container).listPurchases({}, { select: ["supplier", "bought_on", "items"], order: { bought_on: "DESC", created_at: "DESC" }, skip, take })))
     for (const i of ((p.items as unknown) as any[]) || []) if (!last.has(i.variant_id)) last.set(i.variant_id, { supplier: p.supplier, cost: Number(i.cost), bought_on: p.bought_on })
 
   const groups = new Map<string, { supplier: string; items: { variant_id: string; title: string; thumbnail: string | null; available: number; sold_30: number; suggest: number; last_cost: number | null }[] }>()

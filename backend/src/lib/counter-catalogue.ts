@@ -1,4 +1,5 @@
 import { MedusaContainer } from "@medusajs/framework/types"
+import { MedusaError } from "@medusajs/framework/utils"
 import { ContainerRegistrationKeys, QueryContext } from "@medusajs/framework/utils"
 import { regionFor } from "./bundles"
 import { getTax, listProductTax } from "./tax"
@@ -17,9 +18,16 @@ const VARIANT_FIELDS = [
   "calculated_price.*",
 ]
 
+/** How many products a name search shows. */
+export const SEARCH_SHOWN = 8
+
+/** Pure: the first `n` rows, and whether there were more than that (the search asks for one extra to know). */
+export const firstOf = <T,>(rows: T[], n: number): { rows: T[]; more: boolean } => ({ rows: rows.slice(0, n), more: rows.length > n })
+
 export async function pricedVariants(container: MedusaContainer, filters: Record<string, unknown>, take: number): Promise<CounterItem[]> {
   const region = await regionFor(container)
-  if (!region) return []
+  // no region is a failure, not "no products": it used to answer an empty list, and the till said "No product found" for a product that exists
+  if (!region) throw new MedusaError(MedusaError.Types.NOT_FOUND, "The shop's region is not set up, so prices cannot be read. Tell the owner.")
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
     entity: "variant",
@@ -57,13 +65,15 @@ export async function pricedVariants(container: MedusaContainer, filters: Record
 /** A scanned or typed code that matches a barcode or SKU exactly wins; otherwise products are searched by name. */
 export async function findCounterItems(container: MedusaContainer, q: string) {
   const code = q.trim()
-  if (!code) return { exact: false, items: [] as CounterItem[] }
+  if (!code) return { exact: false, more: false, items: [] as CounterItem[] }
   const exact = await pricedVariants(container, { $or: [{ barcode: code }, { ean: code }, { upc: code }, { sku: code }] }, 5)
-  if (exact.length) return { exact: true, items: exact }
+  if (exact.length) return { exact: true, more: false, items: exact }
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const { data: products } = await query.graph({ entity: "product", fields: ["id", "variants.id"], filters: { q: code, status: "published" } as any, pagination: { take: 8 } })
-  const ids = (products as any[]).flatMap((p) => (p.variants || []).map((v: any) => v.id))
-  return { exact: false, items: ids.length ? await pricedVariants(container, { id: ids }, 40) : [] }
+  // one more than shown, so the till can say there are more instead of silently showing the first 8 (a cashier could not find the 9th)
+  const { data: products } = await query.graph({ entity: "product", fields: ["id", "variants.id"], filters: { q: code, status: "published" } as any, pagination: { take: SEARCH_SHOWN + 1 } })
+  const { rows: shownProducts, more } = firstOf(products as any[], SEARCH_SHOWN)
+  const ids = shownProducts.flatMap((p) => (p.variants || []).map((v: any) => v.id))
+  return { exact: false, more, items: ids.length ? await pricedVariants(container, { id: ids }, 40) : [] }
 }
 
 /** Products for the till's grid: one category (or all), alphabetical, a page at a time. */
