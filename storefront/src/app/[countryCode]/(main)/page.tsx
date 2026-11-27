@@ -1,5 +1,6 @@
 import { HttpTypes } from "@medusajs/types"
 import { Metadata } from "next"
+import { notFound } from "next/navigation"
 
 import { listBundles } from "@lib/data/bundles"
 import { getBaseURL } from "@lib/util/env"
@@ -52,6 +53,9 @@ export const metadata: Metadata = {
 
 export default async function Home(props: { params: Promise<{ countryCode: string }> }) {
   const { countryCode } = await props.params
+  // the proxy lets any address with a dot through (it may be a file), and a single one that is no file (/.env, /x.php) lands here with that text as
+  // the "country": a 404, not an error page (a region that could not be loaded for a real country code is still an error, below)
+  if (!/^[a-z]{2}$/i.test(countryCode)) notFound()
   const lap = stopwatch("home")
   const region = await timed("home region", getRegion(countryCode))
   // not a blank page with HTTP 200 (which Cloudflare may keep for minutes): without a region nothing can be shown, so this is an error page
