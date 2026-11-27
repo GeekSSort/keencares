@@ -51,7 +51,7 @@ jobs:
       - name: The whole suite, without the visual snapshots
         working-directory: e2e
         env: { E2E_MOCKS: 1 }
-        run: npx playwright test tests/admin/phone-layout.spec.ts --retries=0 --no-deps --project=admin-setup --project=admin
+        run: npx playwright test tests/admin/phone-layout.spec.ts --retries=0 --project=admin
       # the repository is public: everything here comes from the throwaway shop and made-up customers
       - uses: actions/upload-artifact@v4
         if: failure() || cancelled()
