@@ -5,6 +5,7 @@ import { parcelStatus, Unified } from "./couriers"
 import { getOrder, KcOrder, markDelivered, orderPhone, setOrderMeta } from "./orders"
 import { sendSms } from "./sms"
 import { emailOrder } from "./emails"
+import { courierMove, withOrderLock } from "./order-lifecycle"
 
 /** Reads every row `fetch` can give, a page at a time, until a page comes back short. */
 export async function pageAll<T>(fetch: (skip: number, take: number) => Promise<T[]>, take = 500): Promise<T[]> {
@@ -34,22 +35,34 @@ export async function recentOrders(container: MedusaContainer, days: number): Pr
   })
 }
 
-/** Apply a courier status to an order: saves it, and on delivery completes the order + texts the customer. */
-export async function applyCourierStatus(container: MedusaContainer, order: KcOrder, status: Unified, raw: string) {
-  const info = order.metadata?.kc_courier
-  if (!info || info.status === status) {
-    if (info && info.courier_status !== raw) await setOrderMeta(container, order, { kc_courier: { ...info, courier_status: raw } })
-    return false
-  }
-  await setOrderMeta(container, order, {
-    kc_courier: { ...info, status, courier_status: raw, updated_at: new Date().toISOString() },
+/**
+ * Apply a courier status to an order: saves it, and on delivery completes the order + texts the customer.
+ * One change at a time per order (`withOrderLock`), and the order is read again once it is this call's turn, so a webhook and the 30-minute job
+ * that arrive together cannot both deliver it. `courierMove` decides what is allowed: a delivered or returned parcel is final for a courier
+ * report. On delivery the bookkeeping (fulfillment, cash, points) runs BEFORE the status is saved: it used to be saved first, and when the
+ * bookkeeping threw, the order stayed "delivered" for good (the job skips delivered ones) with its cash never captured. Now a failure leaves the
+ * parcel as it was and the next report tries again (`markDelivered` skips what is already done).
+ */
+export async function applyCourierStatus(container: MedusaContainer, order: KcOrder, status: Unified, raw: string, by: "courier" | "staff" = "courier") {
+  return withOrderLock(order.id, async () => {
+    const fresh = (await getOrder(container, order.id)) ?? order
+    const info = fresh.metadata?.kc_courier
+    const move = courierMove(info?.status, status, by)
+    if (move === "blocked") return false
+    if (move === "same") {
+      if (info && info.courier_status !== raw) await setOrderMeta(container, fresh, { kc_courier: { ...info, courier_status: raw } })
+      return false
+    }
+    if (status === "delivered") await markDelivered(container, fresh)
+    await setOrderMeta(container, fresh, {
+      kc_courier: { ...info, status, courier_status: raw, updated_at: new Date().toISOString() },
+    })
+    if (status === "delivered") {
+      await sendSms(container, orderPhone(fresh), SMS.delivered(fresh.display_id), "order-delivered")
+      await emailOrder(container, fresh.id, "delivered")
+    }
+    return true
   })
-  if (status === "delivered") {
-    await markDelivered(container, order)
-    await sendSms(container, orderPhone(order), SMS.delivered(order.display_id), "order-delivered")
-    await emailOrder(container, order.id, "delivered")
-  }
-  return true
 }
 
 /** Checks every parcel that is still on the way. */
