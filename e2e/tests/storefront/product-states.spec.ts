@@ -38,6 +38,15 @@ test.describe("Product, search and site states", () => {
     await home.expectLoaded()
   })
 
+  // bots ask for /.env, /wp-login.php, /x.php all day: a single address with a dot used to reach the home page with that text as the country,
+  // and (since a missing region became an error) answered 500 instead of 404
+  for (const path of ["/.env", "/wp-login.php", "/x.php", "/nope.png", "/robots.txt.bak"]) {
+    test(`an address a scanner asks for (${path}) is a 404, not a server error`, async ({ notFound }) => {
+      const res = await notFound.open(path)
+      expect(res?.status()).toBe(404)
+    })
+  }
+
   test("dark mode choice survives a reload", async ({ home }) => {
     await home.goto()
     await home.enableDarkMode()
