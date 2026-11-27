@@ -17,6 +17,12 @@ let inflight = 0
 let confirmed = 0
 let extra = 0
 let version = 0
+// adds only (a card's Add, the product page, Bought together; not the Bag page's own stepper or Remove): how many are on their way. The drawer and the
+// Bag page's loading screen say "Adding to your bag..." while one is, because the lines they show are the ones from before it (#305).
+let addsInflight = 0
+// the cart an Add's own answer carried (it asks for the whole cart back), with the `version` it made: while that is still the newest version, the
+// bag drawer shows it as it is and does not fetch the lines again (a second trip to the server)
+let addedCart: { cart: HttpTypes.StoreCart; version: number } | null = null
 const listeners = new Set<() => void>()
 
 const publish = () => {
@@ -32,18 +38,26 @@ const subscribe = (l: () => void) => {
  * Runs `work` (a bag action) with the count already moved by `delta` (negative for a removal); undone if `work` throws.
  * `own: true` = the bag drawer made this change itself and already shows the new lines, so it is not marked as out of date.
  */
-export async function trackBag<T>(delta: number, work: () => Promise<T>, opts: { own?: boolean } = {}): Promise<T> {
+export async function trackBag<T>(delta: number, work: () => Promise<T>, opts: { own?: boolean; kind?: "add" } = {}): Promise<T> {
+  const isAdd = opts.kind === "add"
   inflight += delta
+  if (isAdd) addsInflight++
   publish()
   try {
     const result = await work()
     inflight -= delta
     confirmed += delta
     if (!opts.own) version++
+    if (isAdd) {
+      addsInflight--
+      const cart = (result as { cart?: HttpTypes.StoreCart | null } | undefined)?.cart
+      if (cart) addedCart = { cart, version }
+    }
     publish()
     return result
   } catch (e) {
     inflight -= delta
+    if (isAdd) addsInflight--
     publish()
     throw e
   }
@@ -80,6 +94,9 @@ export function useKnownCart(): HttpTypes.StoreCart | null | undefined {
   return useSyncExternalStore(subscribe, () => knownCart, () => undefined)
 }
 
+/** The cart the newest Add answered with, when nothing has changed the bag since (else `null`: the lines must be fetched). */
+export const cartFromAdd = () => (addedCart && addedCart.version === version ? addedCart.cart : null)
+
 /** The version right now, for code that is not a component. */
 export const bagVersionNow = () => version
 
@@ -87,3 +104,9 @@ export const bagVersionNow = () => version
 export function useBagVersion(): number {
   return useSyncExternalStore(subscribe, () => version, () => 0)
 }
+
+/** True while an add to the bag is on its way (the add takes 2 to 3 seconds on the live shop, where the server is about 210 ms from the shopper). */
+export function useBagAdding(): boolean {
+  return useSyncExternalStore(subscribe, () => addsInflight > 0, () => false)
+}
+

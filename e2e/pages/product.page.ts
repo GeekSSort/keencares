@@ -37,6 +37,13 @@ export class ProductPage extends BasePage {
     return this.visible(this.page.getByRole("button", { name: "One less" }))
   }
 
+  /** Presses Add and returns at once, without waiting for the server (a shopper who taps Bag right after Add does exactly this). */
+  async tapAdd() {
+    await this.waitForHydration(this.addButton)
+    await expect(this.addButton).toBeEnabled()
+    await this.addButton.click()
+  }
+
   /**
    * Adds the product, waits until the server has answered, then until the header bag badge shows `expectedCount`.
    * The badge moves at the tap (the count is optimistic, see `trackBag`), so on its own it no longer proves the item reached

@@ -2,6 +2,7 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { courierEnabled } from "../../../../../../lib/couriers"
 import { hasRealEmail } from "../../../../../../lib/emails"
 import { getOrder, isCod, payments } from "../../../../../../lib/orders"
+import { stageOf } from "../../../../../../lib/order-lifecycle"
 import { phoneRisk } from "../../../../../../lib/risk"
 
 const PAY: Record<string, string> = { pp_system_default: "Cash on Delivery", pp_bkash_bkash: "bKash", pp_sslcommerz_sslcommerz: "Card / mobile banking" }
@@ -16,10 +17,10 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const provider = pays[0]?.provider_id || "pp_system_default"
   const cod = isCod(order)
   const f = (order.fulfillments || [])[0]
-  const delivered = !!f?.delivered_at || m.kc_courier?.status === "delivered"
-  const cancelled = order.status === "canceled" || m.kc_confirmation === "cancelled"
   const confirmation = m.kc_confirmation || "pending"
-  const stage = cancelled ? "cancelled" : delivered ? "delivered" : m.kc_courier || f ? "shipped" : confirmation === "confirmed" ? "confirmed" : "placed"
+  // the card's words for the one rule in lib/order-lifecycle.ts (a parcel booked by hand has a fulfillment but no courier record: still "shipped")
+  const st = stageOf(order)
+  const stage = st === "cancelled" || st === "delivered" ? st : st === "confirmed" || st === "pending" ? (f ? "shipped" : st === "confirmed" ? "confirmed" : "placed") : "shipped"
   const a = order.shipping_address || {}
   res.json({
     id: order.id,

@@ -64,6 +64,8 @@ export type CounterSaleInput = {
   promo_code?: string | null
   transaction_id?: string | null
   discount?: number | null
+  // one per sale attempt, made by the till: pressing Confirm again after a lost answer returns the sale that was made instead of making another
+  sale_key?: string | null
 }
 
 /**

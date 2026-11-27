@@ -19,6 +19,11 @@ services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    # logs are kept at 3 files of 10 MB per container: Docker's default is unlimited, so a busy shop's logs slowly filled the one disk that also holds
+    # the database, the uploads and the backups
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
     environment:
       POSTGRES_USER: medusa
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -33,6 +38,11 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    # logs are kept at 3 files of 10 MB per container: Docker's default is unlimited, so a busy shop's logs slowly filled the one disk that also holds
+    # the database, the uploads and the backups
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
     # 256 MB cap, and noeviction on purpose: the job queue must never lose a job. The backend watches the fill (job kc-redis-memory) and tells the owner at 70%.
     command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
     volumes:
@@ -48,6 +58,11 @@ services:
       args:
         MEDUSA_BACKEND_URL: https://${API_DOMAIN}
     restart: unless-stopped
+    # logs are kept at 3 files of 10 MB per container: Docker's default is unlimited, so a busy shop's logs slowly filled the one disk that also holds
+    # the database, the uploads and the backups
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -153,6 +168,11 @@ services:
         NEXT_PUBLIC_BIN: ${STORE_BIN:-}
         NEXT_PUBLIC_DBID: ${STORE_DBID:-}
     restart: unless-stopped
+    # logs are kept at 3 files of 10 MB per container: Docker's default is unlimited, so a busy shop's logs slowly filled the one disk that also holds
+    # the database, the uploads and the backups
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
     # Next's optimised pictures (AVIF/WebP) live here, so a deploy no longer empties them: the first request for a size takes 3 to 6 seconds
     volumes:
       - nextimages:/app/.next/cache/images
@@ -200,6 +220,11 @@ services:
       context: .
       dockerfile: docs/Dockerfile
     restart: unless-stopped
+    # logs are kept at 3 files of 10 MB per container: Docker's default is unlimited, so a busy shop's logs slowly filled the one disk that also holds
+    # the database, the uploads and the backups
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
     environment:
       DOCS_USER: ${DOCS_USER:-keencares}
       DOCS_PASSWORD: ${DOCS_PASSWORD:-}
@@ -225,6 +250,11 @@ services:
     build:
       context: ./deploy/maintenance
     restart: unless-stopped
+    # logs are kept at 3 files of 10 MB per container: Docker's default is unlimited, so a busy shop's logs slowly filled the one disk that also holds
+    # the database, the uploads and the backups
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
     labels:
       - traefik.enable=true
       - traefik.docker.network=dokploy-network

@@ -9,6 +9,7 @@ const crypto = require("node:crypto")
 const fs = require("node:fs")
 const path = require("node:path")
 const { totals, taka } = require("./till-math")
+const { pickBatch, readQueue } = require("./till-queue")
 
 /* ---------- settings: one small file in the user's app-data folder ---------- */
 const FILE = () => path.join(app.getPath("userData"), "settings.json")
@@ -82,7 +83,18 @@ const QUEUE = () => path.join(app.getPath("userData"), "offline-sales.json")
 const readJson = (file, fallback) => { try { return JSON.parse(fs.readFileSync(file, "utf8")) } catch { return fallback } }
 // written to a second file and renamed over the first, so a power cut cannot leave half a file
 const writeJson = (file, value) => { const tmp = file + ".tmp"; fs.writeFileSync(tmp, JSON.stringify(value)); fs.renameSync(tmp, file) }
-const queue = () => ({ next: 1, pending: [], sent: [], ...readJson(QUEUE(), {}) })
+// The queue is the only record of sales whose goods and money have changed hands. Every save keeps the previous file as .bak, and a file that cannot
+// be read is moved aside (.damaged) and reported, never treated as "no sales" (see till-queue.js).
+const readText = (file) => { try { return fs.readFileSync(file, "utf8") } catch { return null } }
+let queueProblem = ""
+const queue = () => {
+  const main = readText(QUEUE())
+  const { queue: q, problem } = readQueue(main, readText(QUEUE() + ".bak"))
+  if (problem && main != null && !problem.startsWith("The saved sales file was damaged; the last good")) { try { fs.copyFileSync(QUEUE(), QUEUE() + ".damaged") } catch {} }
+  queueProblem = problem
+  return q
+}
+const saveQueue = (q) => { try { fs.copyFileSync(QUEUE(), QUEUE() + ".bak") } catch {} writeJson(QUEUE(), q) }
 let online = true
 let misses = 0
 let syncProblem = ""
@@ -91,7 +103,7 @@ let asked = false // "switch to the offline till?" is asked once per outage
 
 // requests go out with the admin's own sign-in (the window's cookies), so no password is kept in this app
 const api = (pathname, init = {}) => session.defaultSession.fetch(settings.server + pathname, { ...init, headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(20000) })
-const tillStatus = () => ({ online, pending: queue().pending.length, problem: syncProblem })
+const tillStatus = () => { const pending = queue().pending.length; return { online, pending, problem: syncProblem || queueProblem } }
 const onTill = () => !!win && win.webContents.getURL().includes("till.html")
 const tellTill = () => { if (onTill()) win.webContents.send("till:status", tillStatus()) }
 
@@ -100,8 +112,14 @@ async function refreshCatalog() {
   if (r && r.ok) { writeJson(CATALOG(), await r.json()); lastCatalog = Date.now() }
 }
 /** Sends the saved sales, oldest first. A sale leaves this computer's list only when the server says it has it. */
+let sending = false // one send at a time: the 20-second timer and a sale being rung up used to start two at once, and the server booked the sale twice
 async function sendSales() {
-  const first = queue().pending.slice(0, 20)
+  if (sending) return
+  sending = true
+  try { await sendSalesNow() } finally { sending = false }
+}
+async function sendSalesNow() {
+  const first = pickBatch(queue().pending, 20)
   if (!first.length) { syncProblem = ""; return }
   const sales = first.map((s) => ({ offline_id: s.offline_id, receipt_no: s.receipt_no, sold_at: s.sold_at, discount: s.discount || null, payment: s.payment, transaction_id: s.transaction_id || null, payable: s.payable,
     items: s.items.map((i) => ({ variant_id: i.variant_id, quantity: i.quantity, unit_price: i.unit_price })) }))
@@ -118,7 +136,7 @@ async function sendSales() {
     if (res.order_id) { const [s] = q.pending.splice(at, 1); q.sent = [{ receipt_no: s.receipt_no, order: res.display_id, total: res.total, notes: res.notes || [] }, ...q.sent].slice(0, 200) }
     else { q.pending[at].error = res.error; failed.push(`${q.pending[at].receipt_no}: ${res.error}`) }
   }
-  writeJson(QUEUE(), q)
+  saveQueue(q)
   syncProblem = failed.length ? `Not sent: ${failed[0]}` : ""
 }
 /** Every 20 seconds: is the shop reachable? If so, send what is waiting and refresh the catalogue now and then. */
@@ -251,7 +269,7 @@ ipcMain.handle("till:sell", async (e, input) => {
     payable: Number(input.payable), received: input.received == null ? null : Number(input.received),
   }
   // saved first: the sale exists once this line has run, whatever happens to the printer or the power
-  try { writeJson(QUEUE(), { ...q, next: q.next + 1, pending: [...q.pending, sale] }) } catch (err) { return { error: `The sale could not be saved on this computer (${err.message}). Do not hand over the goods.` } }
+  try { saveQueue({ ...q, next: q.next + 1, pending: [...q.pending, sale] }) } catch (err) { return { error: `The sale could not be saved on this computer (${err.message}). Do not hand over the goods.` } }
   printReceipt(sale).catch(() => {})
   tellTill()
   if (online) sendSales().then(tellTill, () => {})

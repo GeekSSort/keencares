@@ -32,7 +32,8 @@ export async function POST(req: MedusaRequest<{ cart_id: string }>, res: MedusaR
       id: session.id,
       amount: session.amount,
       currency_code: session.currency_code,
-      data: { ...(session.data || {}), paymentID },
+      // and what was asked for: the return route refuses to charge if the bag has changed since, and checks the gateway charged exactly this
+      data: { ...(session.data || {}), paymentID, amount_asked: Number(cart.total) },
     })
     return page
   })

@@ -1,5 +1,7 @@
 import { getT } from "@lib/i18n/server"
 import { retrieveCart } from "@lib/data/cart"
+import { getCartId } from "@lib/data/cookies"
+import { getRegion } from "@lib/data/regions"
 import { retrieveCustomer } from "@lib/data/customer"
 import { listCartShippingMethods } from "@lib/data/fulfillment"
 import { listCartPaymentMethods } from "@lib/data/payment"
@@ -12,9 +14,19 @@ import { Suspense } from "react"
 
 export const generateMetadata = async (): Promise<Metadata> => ({ title: (await getT())("Checkout", "চেকআউট"), robots: { index: false } })
 
-export default async function Checkout() {
-  const cart = await retrieveCart()
-  const t = await getT()
+export default async function Checkout({ params }: { params: Promise<{ countryCode: string }> }) {
+  const { countryCode } = await params
+  // Everything the page needs is asked for at once. It used to read the cart, THEN the delivery options, the payment methods and the
+  // customer: two trips to the server one after the other (about 2 s on the live shop before the form could be drawn). The cart's id is in
+  // the cookie and the region comes from the country in the address (the shop has one), so none of them has to wait for the cart.
+  const cartId = await getCartId()
+  const [cart, shippingOptions, providers, customer, t] = await Promise.all([
+    retrieveCart(),
+    cartId ? listCartShippingMethods(cartId) : null,
+    getRegion(countryCode).then((r) => (r ? listCartPaymentMethods(r.id) : null)),
+    retrieveCustomer(),
+    getT(),
+  ])
 
   if (!cart || !cart.items?.length) {
     return (
@@ -26,12 +38,6 @@ export default async function Checkout() {
       </div>
     )
   }
-
-  const [customer, shippingOptions, providers] = await Promise.all([
-    retrieveCustomer(),
-    listCartShippingMethods(cart.id),
-    listCartPaymentMethods(cart.region?.id ?? ""),
-  ])
 
   return (
     <div className="content-container grid grid-cols-1 gap-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-4 small:grid-cols-[1fr_420px] small:gap-12 small:pb-10 small:pt-10">

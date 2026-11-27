@@ -1,4 +1,5 @@
 import { MedusaContainer } from "@medusajs/framework/types"
+import { saveStoreMeta } from "./store-meta"
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 import { updateShippingOptionsWorkflow } from "@medusajs/medusa/core-flows"
 
@@ -86,11 +87,11 @@ export async function freeDeliveryOver(container: MedusaContainer): Promise<numb
 
 /** Saves the owner's amount and puts it on the shipping options first, so a failure there leaves the old setting in place. */
 export async function saveFreeOver(container: MedusaContainer, freeOver: number): Promise<DeliverySettings> {
-  const { stores, store } = await theStore(container)
+  const { store } = await theStore(container)
   if (!store) throw new MedusaError(MedusaError.Types.NOT_FOUND, "The store is not set up yet")
   const next = normalizeDelivery({ free_over: freeOver })
   if (next.free_over === null) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Free delivery must be a whole number of taka, 0 or more")
   await applyFreeDelivery(container, next.free_over)
-  await stores.updateStores(store.id, { metadata: { ...(store.metadata || {}), kc_delivery: next } })
+  await saveStoreMeta(container, { kc_delivery: next })
   return next
 }

@@ -1,46 +1,82 @@
 import { MetadataRoute } from "next"
-import { sdk } from "@lib/config"
 import { getBaseURL } from "@lib/util/env"
-import { listCategories } from "@lib/data/categories"
-import { listBlogPosts } from "@lib/data/blog"
-import { listCollections } from "@lib/data/collections"
 import { publicPath } from "@lib/util/country-path"
 import { UTILITY_PRODUCT_HANDLES, sitemapSlug } from "@lib/util/seo"
 
-export const revalidate = 3600
+/**
+ * Built on request and kept in memory for an hour. The first version went through `sdk.client.fetch` (which reads the shopper's locale
+ * cookie), so Next treated the route as dynamic and rebuilt it, product page after product page in a row, on EVERY request: 12 to 23
+ * seconds each time on the live shop, for the file a search engine reads first. Now the pages of products are asked for together, with
+ * a plain `fetch` that reads no cookie, and the finished list is reused for an hour; after that the old list is served while a new one is
+ * built in the background, so nobody waits for it. A list built while the shop could not be reached (no products) is never kept.
+ */
+export const dynamic = "force-dynamic"
 
 const cc = process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"
+const TTL = 60 * 60 * 1000
+const API = process.env.MEDUSA_BACKEND_URL || "http://localhost:9000"
+const KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || ""
 
-async function allProducts() {
-  const out: { handle: string; updated_at?: string }[] = []
-  for (let offset = 0; ; offset += 100) {
-    const { products, count } = await sdk.client
-      .fetch<{ products: { handle: string; updated_at?: string }[]; count: number }>("/store/products", {
-        query: { limit: 100, offset, fields: "handle,updated_at" },
-      })
-      .catch(() => ({ products: [], count: 0 }))
-    out.push(...products)
-    if (offset + 100 >= count) break
+async function get<T>(path: string, query: Record<string, string | number>): Promise<T | null> {
+  try {
+    const qs = new URLSearchParams(Object.entries(query).map(([k, v]) => [k, String(v)]))
+    const r = await fetch(`${API}${path}?${qs}`, { headers: { "x-publishable-api-key": KEY }, cache: "no-store", signal: AbortSignal.timeout(15_000) })
+    return r.ok ? ((await r.json()) as T) : null
+  } catch {
+    return null
   }
-  return out
 }
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+type Product = { handle: string; updated_at?: string }
+
+async function allProducts(): Promise<Product[]> {
+  const page = (offset: number) => get<{ products: Product[]; count: number }>("/store/products", { limit: 100, offset, fields: "handle,updated_at" })
+  const first = await page(0)
+  if (!first) return []
+  const rest = await Promise.all(Array.from({ length: Math.max(0, Math.ceil(first.count / 100) - 1) }, (_, i) => page((i + 1) * 100)))
+  return [...first.products, ...rest.flatMap((r) => r?.products ?? [])]
+}
+
+async function build(): Promise<{ list: MetadataRoute.Sitemap; complete: boolean }> {
   const base = getBaseURL() + publicPath(cc, "").replace(/^\/$/, "")
-  const [products, categories, blog, brands] = await Promise.all([
+  const [products, cats, blog, brands] = await Promise.all([
     allProducts(),
-    listCategories({ fields: "handle,updated_at" }).catch(() => []),
-    listBlogPosts({ limit: 200 }).catch(() => ({ posts: [] as any[] })),
-    listCollections({ limit: "200", fields: "handle" }).then((r) => r.collections, () => []),
+    get<{ product_categories: { handle: string; updated_at?: string }[] }>("/store/product-categories", { limit: 100, fields: "handle,updated_at" }),
+    get<{ posts: { slug: string; updated_at?: string; published_at?: string }[] }>("/store/blog-posts", { limit: 200 }),
+    get<{ collections: { handle: string }[] }>("/store/collections", { limit: 200, fields: "handle" }),
   ])
   const info = ["about", "contact", "faq", "delivery", "returns", "terms", "privacy", "blog", "bundles", "store", "categories"]
-  return [
+  const list: MetadataRoute.Sitemap = [
     // Google ignores changefreq and priority, so they are not written
     { url: base },
     ...info.map((p) => ({ url: `${base}/${p}` })),
-    ...categories.map((c) => ({ url: `${base}/categories/${c.handle}`, lastModified: c.updated_at })),
-    ...brands.map((c) => ({ url: `${base}/collections/${c.handle}` })),
+    ...(cats?.product_categories ?? []).map((c) => ({ url: `${base}/categories/${c.handle}`, lastModified: c.updated_at })),
+    ...(brands?.collections ?? []).map((c) => ({ url: `${base}/collections/${c.handle}` })),
     ...products.filter((p) => !UTILITY_PRODUCT_HANDLES.includes(p.handle)).map((p) => ({ url: `${base}/products/${p.handle}`, lastModified: p.updated_at })),
-    ...blog.posts.map((p) => ({ url: `${base}/blog/${sitemapSlug(p.slug)}`, lastModified: p.updated_at || p.published_at })),
+    ...(blog?.posts ?? []).map((p) => ({ url: `${base}/blog/${sitemapSlug(p.slug)}`, lastModified: p.updated_at || p.published_at })),
   ]
+  return { list, complete: products.length > 0 && !!cats && !!blog }
+}
+
+let kept: { at: number; list: MetadataRoute.Sitemap } | null = null
+let building: Promise<MetadataRoute.Sitemap> | null = null
+
+function refresh(): Promise<MetadataRoute.Sitemap> {
+  building ??= build()
+    .then(({ list, complete }) => {
+      if (complete) kept = { at: Date.now(), list }
+      return list
+    })
+    .finally(() => {
+      building = null
+    })
+  return building
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  if (kept) {
+    if (Date.now() - kept.at > TTL) void refresh() // serve the old list now, build the new one meanwhile
+    return kept.list
+  }
+  return refresh()
 }

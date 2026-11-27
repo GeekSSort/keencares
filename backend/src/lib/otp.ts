@@ -69,14 +69,18 @@ export async function setPassword(container: MedusaContainer, phone: string, pas
   const auth = container.resolve(Modules.AUTH)
   const pi = await phoneIdentity(container, phone)
   if (!pi) throw new Error("No account for this number")
-  await auth.updateProviderIdentities({ id: pi.id, provider_metadata: { ...(pi.provider_metadata || {}), password_hash: hashPassword(password) } } as any)
-  // mark when credentials changed so tokens issued earlier stop working (lib/session-guard.ts)
-  const customerId = (await auth.retrieveAuthIdentity(pi.auth_identity_id).catch(() => null))?.app_metadata?.customer_id as string | undefined
+  // Mark when credentials changed FIRST, so tokens issued earlier stop working (lib/session-guard.ts), and let a failure here fail the reset: every
+  // step used to swallow its error (`.catch(() => null)`, `.catch(() => {})`), so a lookup that failed left the password changed and the old
+  // sessions (a stolen login, 7 days) still working, with nothing to say so. If the password write then fails, the old sessions are signed out for
+  // nothing and the customer tries again, which is the safe way round.
+  const identity = await auth.retrieveAuthIdentity(pi.auth_identity_id)
+  const customerId = identity?.app_metadata?.customer_id as string | undefined
   if (customerId) {
     const customers = container.resolve(Modules.CUSTOMER)
-    const current = await customers.retrieveCustomer(customerId).catch(() => null)
-    await customers.updateCustomers(customerId, { metadata: { ...(current?.metadata || {}), kc_pw_changed_at: Math.floor(Date.now() / 1000) } }).catch(() => {})
+    const current = await customers.retrieveCustomer(customerId)
+    await customers.updateCustomers(customerId, { metadata: { ...(current?.metadata || {}), kc_pw_changed_at: Math.floor(Date.now() / 1000) } })
   }
+  await auth.updateProviderIdentities({ id: pi.id, provider_metadata: { ...(pi.provider_metadata || {}), password_hash: hashPassword(password) } } as any)
 }
 
 /** Checks a 6-digit SMS code (max 5 tries, 5-minute life). Returns an error message or null. */

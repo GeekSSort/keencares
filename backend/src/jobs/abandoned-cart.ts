@@ -4,6 +4,7 @@ import { countryPath, storefrontUrl } from "../lib/urls"
 import { normalizeBdPhone } from "../lib/phone"
 import { SMS } from "../lib/sms-texts"
 import { sendSms } from "../lib/sms"
+import { graphAll } from "../lib/read-all"
 
 /**
  * Every 30 minutes: one text to shoppers who left products in the bag. Only carts that ticked "SMS updates"
@@ -13,11 +14,12 @@ import { sendSms } from "../lib/sms"
 export default async function abandonedCart(container: MedusaContainer) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const now = Date.now()
-  const { data } = await query.graph({
+  // every cart in the window, not the first 500: carts that do not qualify (no SMS consent, no number) are never marked, so they kept the 500 slots and
+  // the ones that did qualify were never reached on a busy day
+  const { data } = await graphAll(query, {
     entity: "cart",
     fields: ["id", "metadata", "completed_at", "updated_at", "items.id", "shipping_address.phone"],
     filters: { completed_at: null, updated_at: { $gte: new Date(now - 24 * 3600_000), $lte: new Date(now - 3600_000) } } as any,
-    pagination: { take: 500 },
   })
   const carts = container.resolve(Modules.CART)
   const orders = container.resolve(Modules.ORDER)

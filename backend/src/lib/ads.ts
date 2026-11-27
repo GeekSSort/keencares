@@ -1,4 +1,5 @@
 import { MedusaContainer } from "@medusajs/framework/types"
+import { readRows } from "./read-all"
 import { dhakaDay, dhakaMidnight } from "./dates"
 import { isCounterOrder } from "./counter-rules"
 import { costPerOrder, countsAsSale, roas } from "./finance"
@@ -66,7 +67,7 @@ export function adsReport(orders: AdOrder[], spend: number) {
 export async function loadAds(container: MedusaContainer, days: number) {
   const from = dhakaMidnight(days - 1)
   const data = await readOrders(container, { fields: ["id", "created_at", "total", "status", "metadata"], filters: { created_at: { $gte: from } } })
-  const spent = await kc(container).listExpenses({ spent_on: { $gte: dhakaDay(from) }, category: "ads" } as any, { take: 5000, select: ["amount"] })
+  const spent = await readRows((skip, take) => kc(container).listExpenses({ spent_on: { $gte: dhakaDay(from) }, category: "ads" } as any, { skip, take, select: ["amount"] }))
   const orders = (data as any[]).filter((o) => !isCounterOrder(o)).map((o): AdOrder => ({ total: Number(o.total) || 0, counts: countsAsSale(o), attr: (o.metadata?.kc_attr as Attr) || null }))
   const report = adsReport(orders, spent.reduce((s, e) => s + Number(e.amount), 0))
   const m = await metaReport(container, days)

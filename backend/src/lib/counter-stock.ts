@@ -1,4 +1,5 @@
 import { MedusaContainer } from "@medusajs/framework/types"
+import { graphAll } from "./read-all"
 import { ContainerRegistrationKeys, MedusaError, Modules, QueryContext } from "@medusajs/framework/utils"
 import { updateProductVariantsWorkflow } from "@medusajs/medusa/core-flows"
 import { regionFor } from "./bundles"
@@ -8,17 +9,17 @@ import { batchesSince, purchaseBatches } from "./batches"
 import { pricedVariants } from "./counter-catalogue"
 import { LOW_STOCK, StockStatus, costOf } from "./counter-rules"
 import { pageDetails } from "./page-checklist"
+import { withKeyLock } from "./key-lock"
 
 export async function listStock(container: MedusaContainer, opts: { q?: string; status?: string; category?: string; missing?: string; offset?: number; limit?: number }) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const { data } = await query.graph({
+  // ponytail: loads every variant and filters in memory, because status depends on stock levels; every variant, not the first 5,000
+  const { data } = await graphAll(query, {
     entity: "variant",
     fields: [
       "id", "title", "sku", "barcode", "manage_inventory", "allow_backorder", "metadata", "product.metadata", "product.description", "product.id", "product.title", "product.thumbnail", "product.status", "product.categories.id",
       "inventory_items.inventory.location_levels.stocked_quantity", "inventory_items.inventory.location_levels.reserved_quantity",
     ],
-    // ponytail: loads every variant and filters in memory, because status depends on stock levels; fine to a few thousand products
-    pagination: { take: 5000 },
   })
   const rows = (data as any[]).filter((v) => v.product?.status === "published").map((v) => {
     const levels = ((v.inventory_items || []) as any[]).flatMap((ii) => ii.inventory?.location_levels || [])
@@ -154,8 +155,15 @@ export async function linkBarcode(container: MedusaContainer, variantId: string,
  * Records how many units of a product are on the shelf, and switches stock tracking on for it if it was off.
  * From then on every sale, online or at the counter, lowers this number and the product stops selling at zero.
  * The count is everything physically in the shop, including items already promised to unshipped online orders.
+ * This is an absolute count (a stock count by hand). To add or take away pieces use `changeStock`: an absolute number worked out from an
+ * earlier read overwrites a sale that happened in between.
  */
-export async function setStock(container: MedusaContainer, variantId: string, quantity: number) {
+export function setStock(container: MedusaContainer, variantId: string, quantity: number) {
+  return withKeyLock(`stock:${variantId}`, () => setStockNow(container, variantId, quantity))
+}
+
+/** What a stock change needs to know about a variant: its inventory item (made when there is none), the shop's location and the level, if any. */
+async function stockTarget(container: MedusaContainer, variantId: string) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({ entity: "variant", fields: ["id", "sku", "product.title", "inventory_items.inventory_item_id"], filters: { id: variantId } })
   const variant = data[0] as any
@@ -174,7 +182,36 @@ export async function setStock(container: MedusaContainer, variantId: string, qu
     })
   }
   const [level] = await inventory.listInventoryLevels({ inventory_item_id: itemId, location_id: location.id }, { take: 1 })
-  if (level) await inventory.updateInventoryLevels([{ inventory_item_id: itemId, location_id: location.id, stocked_quantity: quantity }])
-  else await inventory.createInventoryLevels([{ inventory_item_id: itemId, location_id: location.id, stocked_quantity: quantity }])
+  return { inventory, itemId: itemId as string, locationId: location.id as string, level }
+}
+
+async function setStockNow(container: MedusaContainer, variantId: string, quantity: number) {
+  const { inventory, itemId, locationId, level } = await stockTarget(container, variantId)
+  if (level) await inventory.updateInventoryLevels([{ inventory_item_id: itemId, location_id: locationId, stocked_quantity: quantity }])
+  else await inventory.createInventoryLevels([{ inventory_item_id: itemId, location_id: locationId, stocked_quantity: quantity }])
   await container.resolve(Modules.PRODUCT).updateProductVariants(variantId, { manage_inventory: true, allow_backorder: false })
+}
+
+/**
+ * Adds (or, negative, takes away) pieces on the shelf. One change at a time per product (`withKeyLock`), and the change is applied to what the
+ * shelf holds NOW (Medusa's `adjustInventory`), not to a number worked out earlier. The callers used to read the shelf, add the delivery in
+ * memory and write the total back, seconds later: a sale made in between was overwritten and the shop oversold; two lines of one purchase for
+ * the same product lost the first line. A product that was never counted becomes counted at `max(0, delta)`. `floorAtZero` never goes below
+ * zero. Returns the count before and after.
+ * (Medusa's own adjust reads the level and writes it back in two steps inside the inventory module, so a sale landing in those milliseconds can
+ * still be lost; that window is a few milliseconds, not the seconds between a form being opened and saved.)
+ */
+export function changeStock(container: MedusaContainer, variantId: string, delta: number, opts: { floorAtZero?: boolean } = {}) {
+  return withKeyLock(`stock:${variantId}`, async () => {
+    const { inventory, itemId, locationId, level } = await stockTarget(container, variantId)
+    if (!level) {
+      await setStockNow(container, variantId, Math.max(0, delta))
+      return { before: null as number | null, after: Math.max(0, delta) }
+    }
+    const before = Number(level.stocked_quantity)
+    const adjustment = opts.floorAtZero ? Math.max(delta, -before) : delta
+    if (adjustment !== 0) await inventory.adjustInventory([{ inventoryItemId: itemId, locationId, adjustment }])
+    await container.resolve(Modules.PRODUCT).updateProductVariants(variantId, { manage_inventory: true, allow_backorder: false })
+    return { before: before as number | null, after: before + adjustment }
+  })
 }
