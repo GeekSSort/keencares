@@ -20,27 +20,27 @@ type Props = {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params
-  try {
-    const productCategory = await getCategoryByHandle(params.category)
+  // A failed lookup (the backend is down) must not look like a missing category: this used to be a try/catch around the whole function that
+  // answered 404, so an outage made every category page a 404 that a search engine could drop. Now a failure throws (an error page, never
+  // cached) and only a lookup that succeeded and found nothing is a 404.
+  const productCategory = await getCategoryByHandle(params.category)
+  if (!productCategory) notFound()
 
-    const title = productCategory.name
-    // a category's own description when it says enough; a one-liner is too thin for a search result
-    const description =
-      (productCategory.description || "").length >= 70
-        ? productCategory.description
-        : `Shop original ${productCategory.name} online in Bangladesh at KeenCares. ${productCategory.description ? productCategory.description + " " : ""}Cash on delivery all over the country.`
+  const title = productCategory.name
+  // a category's own description when it says enough; a one-liner is too thin for a search result
+  const description =
+    (productCategory.description || "").length >= 70
+      ? productCategory.description
+      : `Shop original ${productCategory.name} online in Bangladesh at KeenCares. ${productCategory.description ? productCategory.description + " " : ""}Cash on delivery all over the country.`
 
-    const canonical = `${getBaseURL()}${publicPath(params.countryCode, `/categories/${params.category.join("/")}`)}`
+  const canonical = `${getBaseURL()}${publicPath(params.countryCode, `/categories/${params.category.join("/")}`)}`
 
-    return {
-      title,
-      description,
-      // the list has no pages: it loads as the shopper scrolls
-      alternates: { canonical },
-      openGraph: { ...ogCommon(canonical), type: "website", title, description, images: [OG_IMAGE] },
-    }
-  } catch {
-    notFound()
+  return {
+    title,
+    description,
+    // the list has no pages: it loads as the shopper scrolls
+    alternates: { canonical },
+    openGraph: { ...ogCommon(canonical), type: "website", title, description, images: [OG_IMAGE] },
   }
 }
 

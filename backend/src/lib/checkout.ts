@@ -4,6 +4,7 @@ import { completeCartWorkflow } from "@medusajs/medusa/core-flows"
 import BkashProviderService from "../modules/bkash/service"
 import SslcommerzProviderService from "../modules/sslcommerz/service"
 import { countryPath, env, storefrontUrl } from "./urls"
+import { flag, realBaseUrl } from "./flags"
 
 export const SSL_PROVIDER = "pp_sslcommerz_sslcommerz"
 export const BKASH_PROVIDER = "pp_bkash_bkash"
@@ -12,8 +13,8 @@ export function sslClient(container: MedusaContainer) {
   return new SslcommerzProviderService({ logger: container.resolve("logger") } as any, {
     store_id: env("SSLCOMMERZ_STORE_ID"),
     store_passwd: env("SSLCOMMERZ_STORE_PASSWORD"),
-    live: env("SSLCOMMERZ_LIVE") === "true",
-    base_url: env("SSLCOMMERZ_BASE_URL") || undefined,
+    live: flag("SSLCOMMERZ_LIVE", env("SSLCOMMERZ_LIVE")),
+    base_url: realBaseUrl("SSLCOMMERZ_BASE_URL", env("SSLCOMMERZ_BASE_URL")),
   })
 }
 
@@ -25,8 +26,8 @@ export function bkashClient(container: MedusaContainer) {
     app_secret: env("BKASH_APP_SECRET"),
     username: env("BKASH_USERNAME"),
     password: env("BKASH_PASSWORD"),
-    live: env("BKASH_LIVE") === "true",
-    base_url: env("BKASH_BASE_URL") || undefined,
+    live: flag("BKASH_LIVE", env("BKASH_LIVE")),
+    base_url: realBaseUrl("BKASH_BASE_URL", env("BKASH_BASE_URL")),
   })
   return bkash
 }
