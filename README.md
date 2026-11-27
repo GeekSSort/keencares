@@ -111,7 +111,7 @@ All nine names (`@`, `www`, `api`, `admin`, `docs`, `staging`, `api-staging`, `a
 | Sell to all of Bangladesh | BDT prices, a 64-district address form, Inside Dhaka / Outside Dhaka delivery charges, free delivery above a set amount |
 | Take the payments people actually use | **Cash on Delivery**, **bKash** and **SSLCommerz** (cards, Nagad, Rocket, net banking) |
 | Cut fake COD orders | SMS confirmation link, a risk score per phone number (your own history plus Pathao's delivery record), and a call-to-confirm step for staff |
-| Ship fast | One-click **Steadfast** / **Pathao** / **CarryBee** booking, automatic tracking SMS, status checks every 30 minutes |
+| Ship fast | One-click **CarryBee** booking, automatic tracking SMS, status checks every 30 minutes |
 | Build trust | Reviews with customer photos, "Verified buyer" badges, product facts (importer, batch, expiry, MRP), a prescription-medicine lock |
 | Sell more | Bundles, "frequently bought together", back-in-stock SMS, a blog, rich product pages |
 | Feel like an app on phones | Bottom tab bar, bottom sheets, smooth animations, installable to the home screen (PWA) |
@@ -532,6 +532,7 @@ Everything except the domains is optional. A feature without keys falls back saf
 | SMS | `SMS_API_KEY`, `SMS_SENDER_ID` | BulkSMSBD |
 | Steadfast | `STEADFAST_API_KEY`, `STEADFAST_SECRET_KEY`, `STEADFAST_WEBHOOK_TOKEN` | |
 | Pathao | `PATHAO_CLIENT_ID`, `PATHAO_CLIENT_SECRET`, `PATHAO_USERNAME`, `PATHAO_PASSWORD`, `PATHAO_STORE_ID`, `PATHAO_SANDBOX` | |
+| Couriers offered | `KC_COURIERS` | empty = CarryBee only; `carrybee,steadfast,pathao` offers all three |
 | CarryBee | `CARRYBEE_CLIENT_ID`, `CARRYBEE_CLIENT_SECRET`, `CARRYBEE_CLIENT_CONTEXT`, `CARRYBEE_STORE_ID`, `CARRYBEE_SANDBOX`, `CARRYBEE_WEBHOOK_SECRET`, `CARRYBEE_WEBHOOK_REPLY` | or admin Courier settings |
 | E-mail | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `EMAIL_REPLY_TO` | any SMTP |
 
@@ -592,11 +593,11 @@ How it works: the backend never trusts what the browser sends back. It re-checks
 
 Texts are in Bangla and kept short, since a Bangla SMS segment is 70 characters. You can edit them in `backend/src/lib/sms-texts.ts` → `SMS`.
 
-### 🚚 Steadfast
+### 🚚 Steadfast (hidden: add it to `KC_COURIERS` to offer it)
 1. Steadfast merchant panel → **API**: copy the API key and secret into `STEADFAST_API_KEY` / `STEADFAST_SECRET_KEY`.
 2. For instant status updates, set a long random `STEADFAST_WEBHOOK_TOKEN`. In the Steadfast panel, add the webhook `https://API_DOMAIN/hooks/steadfast` with that token as the Bearer token.
 
-### 🛵 Pathao
+### 🛵 Pathao (hidden: add it to `KC_COURIERS` to offer it)
 1. Pathao merchant panel → developer API: copy the client ID and secret, plus your merchant login e-mail and password, into the `PATHAO_*` settings.
 2. Set `PATHAO_STORE_ID` to the ID of your pickup store. Use `PATHAO_SANDBOX=true` while testing.
 
@@ -726,7 +727,7 @@ Before the switch, tick these on `new.keencares.com`:
 
 - [ ] Place a test COD order and a small real bKash/card payment, then refund it from the gateway panel.
 - [ ] Check that the order SMS and e-mail arrive.
-- [ ] Book a test parcel with Steadfast or Pathao, then cancel it in their panel.
+- [ ] Book a test parcel with CarryBee, then cancel it in their panel.
 - [ ] Print an invoice, a packing slip and a label.
 - [ ] Fill in the business details (`STORE_*`) and WhatsApp / support numbers.
 - [ ] Set the SSLCommerz IPN and Steadfast webhook URLs (section 7).
@@ -758,7 +759,7 @@ stateDiagram-v2
     [*] --> Placed: customer orders
     Placed --> Confirmed: taps SMS link / staff calls
     Placed --> Cancelled: no answer / fake
-    Confirmed --> WithCourier: 🖨 packing slip → 🚚 book Steadfast / Pathao
+    Confirmed --> WithCourier: 🖨 packing slip → 🚚 book CarryBee
     WithCourier --> Delivered: courier status (every 30 min / webhook)
     WithCourier --> Cancelled: returned
     Delivered --> [*]
@@ -778,7 +779,7 @@ stateDiagram-v2
    - If the customer tapped the SMS link, the order has already moved on.
 3. **To ship.**
    - Print the **packing slip**, then pack (the slip lists batch and expiry).
-   - Press **Book Steadfast** or **Book Pathao**. The tracking number is saved, texted and e-mailed to the customer, and the order moves to *With courier*.
+   - Press **Book CarryBee**. The tracking number is saved, texted and e-mailed to the customer, and the order moves to *With courier*.
    - Print the **delivery label** and stick it on the parcel.
    - To do many at once, tick orders in the Order desk and use **Print labels** / **Packing slips**.
 4. **With courier.** The status is checked every 30 minutes (Steadfast can also push updates instantly). When a parcel is delivered, the order is completed, the COD cash is recorded, and the customer gets a thank-you SMS/e-mail asking for a review.

@@ -10,7 +10,7 @@ export type Risk = {
   reasons: string[]
 }
 export type Courier = "steadfast" | "pathao" | "carrybee"
-// the couriers the shop can book, in the order their buttons appear; the names mirror lib/courier-settings.ts on the server
+// every courier the shop knows; which of them it offers comes from the server (bookableCouriers). The names mirror lib/courier-settings.ts
 export const COURIERS: Courier[] = ["steadfast", "pathao", "carrybee"]
 export const COURIER_NAMES: Record<Courier, string> = { steadfast: "Steadfast", pathao: "Pathao", carrybee: "CarryBee" }
 /** A name typed by hand ("RedX") stays as typed; none, or "manual", is "our courier". */
@@ -41,7 +41,7 @@ export type OrderKc = {
   confirmed_by: string | null
   staff_note: string
   courier: CourierInfo | null
-  couriers: Record<Courier, boolean>
+  couriers: Partial<Record<Courier, boolean>>
   risk: Risk
   phone: string | null
 }
@@ -67,7 +67,7 @@ export const decide = (id: string, decision: "confirmed" | "cancelled", note?: s
 export const bookCourier = (id: string, courier: Courier, note?: string) =>
   sdk.client.fetch<{ courier: CourierInfo }>(`/admin/kc/orders/${id}/courier`, { method: "POST", body: { courier, note } })
 export const getQueue = () =>
-  sdk.client.fetch<{ couriers?: Record<Courier, boolean>; to_confirm: QueueRow[]; to_ship: QueueRow[]; in_transit: QueueRow[]; cancelled: QueueRow[] }>(`/admin/kc/cod-queue`)
+  sdk.client.fetch<{ couriers?: Partial<Record<Courier, boolean>>; to_confirm: QueueRow[]; to_ship: QueueRow[]; in_transit: QueueRow[]; cancelled: QueueRow[] }>(`/admin/kc/cod-queue`)
 export const syncCouriers = () => sdk.client.fetch<{ changed: number }>(`/admin/kc/courier-sync`, { method: "POST" })
 /** Marks an order delivered by hand, when the courier's own status never arrives (same path, same bookkeeping). */
 export const markDeliveredByHand = (id: string, body: { courier?: string; tracking?: string } = {}) => sdk.client.fetch(`/admin/kc/orders/${id}/delivered`, { method: "POST", body })

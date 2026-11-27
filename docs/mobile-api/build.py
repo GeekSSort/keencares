@@ -136,7 +136,7 @@ adm("GET", "/admin/kc/orders/{id}/risk", G + "orders (the Order desk)", "Everyth
 adm("POST", "/admin/kc/orders/{id}/confirmation", G + "orders (the Order desk)", "Confirm or cancel an order",
     params=[("id", P, True, "order id")], body=[("decision", "string", True, "`confirmed` or `cancelled`"), ("note", "string", False, "max 500")], returns='{ "ok": true, "confirmation": "confirmed" }', notes="Texts the customer. A value outside the two is refused (400).")
 adm("POST", "/admin/kc/orders/{id}/courier", G + "orders (the Order desk)", "Book the parcel with a courier, mark the order shipped and text the tracking number",
-    params=[("id", P, True, "order id")], body=[("courier", "string", False, "`steadfast` (default), `pathao` or `carrybee`"), ("note", "string", False, "max 300")])
+    params=[("id", P, True, "order id")], body=[("courier", "string", False, "`carrybee` (default). `steadfast` and `pathao` only when the server's KC_COURIERS lists them"), ("note", "string", False, "max 300")])
 adm("POST", "/admin/kc/orders/{id}/delivered", G + "orders (the Order desk)", "Mark an order delivered by hand (a parcel booked in the courier's own panel)",
     params=[("id", P, True, "order id")], body=[("courier", "string", False, ""), ("tracking", "string", False, "")], notes="Delivered orders earn the customer loyalty points.")
 adm("GET", "/admin/kc/print", G + "orders (the Order desk)", "Printable pages (HTML) for orders",

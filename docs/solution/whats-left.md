@@ -4,7 +4,7 @@ Almost everything described in these docs is built and running. This is the hone
 
 ## Before the shop opens to the public
 
-- **Real payment and courier accounts.** bKash, SSLCommerz, Steadfast, Pathao and CarryBee are built and tested against stand-ins, but have never run with the shop's real accounts. Each needs a first real transaction.
+- **Real payment and courier accounts.** bKash, SSLCommerz and CarryBee are built and tested against stand-ins, but have never run with the shop's real accounts. Each needs a first real transaction.
 - **The domain and HTTPS.** The shop is on the server for review at its IP address, over plain http. It needs its domain name and a secure connection before customers use it.
 
 ## Small gaps

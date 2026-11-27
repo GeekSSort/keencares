@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { courierEnabled } from "../../../../../../lib/couriers"
+import { offeredCouriers } from "../../../../../../lib/couriers"
 import { hasRealEmail } from "../../../../../../lib/emails"
 import { getOrder, isCod, payments } from "../../../../../../lib/orders"
 import { stageOf } from "../../../../../../lib/order-lifecycle"
@@ -36,7 +36,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     staff_note: m.kc_staff_note || "",
     rider_note: m.kc_note || "",
     courier: m.kc_courier || null,
-    couriers: { steadfast: await courierEnabled(req.scope, "steadfast"), pathao: await courierEnabled(req.scope, "pathao"), carrybee: await courierEnabled(req.scope, "carrybee") },
+    couriers: await offeredCouriers(req.scope),
     risk,
     phone: a.phone || null,
     customer: {

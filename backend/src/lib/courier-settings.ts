@@ -15,6 +15,16 @@ import { MedusaError, Modules } from "@medusajs/framework/utils"
 export type CourierName = "steadfast" | "pathao" | "carrybee"
 export const COURIERS: CourierName[] = ["steadfast", "pathao", "carrybee"]
 const LABELS: Record<CourierName, string> = { steadfast: "Steadfast", pathao: "Pathao", carrybee: "CarryBee" }
+/**
+ * The couriers the shop offers: booking buttons, the booking route and Courier settings show these only. The shop books with CarryBee;
+ * Steadfast and Pathao are hidden, not removed, so a parcel already with them still reports (status check, webhook, risk record).
+ * KC_COURIERS in the server's environment ("carrybee,pathao") brings them back. The first one is the default for a booking.
+ */
+export function bookableCouriers(raw: string | undefined = process.env.KC_COURIERS): CourierName[] {
+  const asked = (raw || "").split(",").map((s) => s.trim().toLowerCase())
+  const known = [...new Set(asked.filter((c): c is CourierName => (COURIERS as string[]).includes(c)))]
+  return known.length ? known : ["carrybee"]
+}
 /** The courier's name as people read it. A name typed by hand ("RedX") stays as typed; none, or "manual", is "our courier". */
 export const courierLabel = (name?: string | null) => LABELS[name as CourierName] ?? (name && name !== "manual" ? name : "our courier")
 export const FIELDS = {
