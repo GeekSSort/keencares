@@ -33,7 +33,12 @@ backend() {
   cd backend
   $Y install --immutable
   # src/admin is vite-built ESM: TS1479/TS1470 there are expected (see CLAUDE.md)
-  if npx tsc --noEmit | grep "error TS" | grep -vE "TS1479|TS1470"; then exit 1; fi
+  # Read tsc's output after it has finished: piped straight into grep, its own exit code (with pipefail) kept the `if` false for
+  # every error, so this step could never fail. A tsc that fails without naming an error (not installed, out of memory) fails too.
+  local out rc=0
+  out=$(npx tsc --noEmit) || rc=$?
+  if grep "error TS" <<<"$out" | grep -vE "TS1479|TS1470"; then exit 1; fi
+  if [ "$rc" -ne 0 ] && ! grep -q "error TS" <<<"$out"; then echo "$out"; echo "tsc failed (exit $rc)"; exit 1; fi
   $Y lint
   $Y test:unit
   # the real build the Docker image runs (`medusa build`): it type-checks with its own settings, and a job that passed `tsc --noEmit` above still
