@@ -7,9 +7,6 @@ on:
   pull_request:
     branches: [staging]
   workflow_dispatch:
-  # temporary: to prove it runs before the file is on main (workflow_dispatch needs it there). Removed before the pull request is final.
-  push:
-    branches: [siraj/e2e-ci]
 concurrency: { group: "e2e-${{ github.ref }}", cancel-in-progress: true }
 permissions:
   contents: read
