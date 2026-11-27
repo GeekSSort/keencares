@@ -1,6 +1,7 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError } from "@medusajs/framework/utils"
 import { normalizeBdPhone } from "./phone"
+import { flag, realBaseUrl } from "./flags"
 import { isTimeout, timeoutSignal } from "./http-timeout"
 import { Config, courierConfig, CourierName } from "./courier-settings"
 
@@ -37,7 +38,7 @@ async function courierFetch(who: string, url: string, init: RequestInit): Promis
 }
 
 async function sf(k: Config["values"], path: string, init: RequestInit = {}) {
-  const res = await courierFetch("Steadfast", `${(k.base_url || "https://portal.packzy.com/api/v1").replace(/\/$/, "")}${path}`, {
+  const res = await courierFetch("Steadfast", `${(realBaseUrl("Steadfast base_url", k.base_url) || "https://portal.packzy.com/api/v1").replace(/\/$/, "")}${path}`, {
     ...init,
     headers: {
       "Api-Key": k.api_key,
@@ -51,7 +52,7 @@ async function sf(k: Config["values"], path: string, init: RequestInit = {}) {
 
 // ---------------- Pathao (aladdin API) ----------------
 const ptBase = (k: Config["values"]) =>
-  (k.base_url || (process.env.PATHAO_SANDBOX === "true" ? "https://courier-api-sandbox.pathao.com" : "https://api-hermes.pathao.com")).replace(/\/$/, "")
+  (realBaseUrl("Pathao base_url", k.base_url) || (flag("PATHAO_SANDBOX") ? "https://courier-api-sandbox.pathao.com" : "https://api-hermes.pathao.com")).replace(/\/$/, "")
 // one token per set of keys, so new keys saved in the admin log in afresh
 let ptToken: { who: string; value: string; expires: number } | null = null
 async function pathaoToken(k: Config["values"]) {
