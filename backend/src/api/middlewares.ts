@@ -3,7 +3,8 @@ import { requireOrderAccess } from "../lib/order-access"
 import multer from "multer"
 import { rateLimit } from "../lib/rate-limit"
 import { blockRestricted } from "../lib/restricted"
-import { blockIdentityEdits } from "../lib/customer-guard"
+import { blockIdentityEdits, unverifiedSignupPhone } from "../lib/customer-guard"
+import { guardCartMetadata } from "../lib/cart-guard"
 import { freshSession } from "../lib/session-guard"
 import { lockBundleQuantity, removeWholeBundle } from "../lib/bundle-guards"
 import { BannerBody, BannerUpdateBody } from "./admin/kc/banners/validators"
@@ -59,6 +60,11 @@ export default defineMiddlewares({
     // freshSession: a token from before the last password change can't touch the profile or addresses
     { matcher: "/store/customers/me", middlewares: [authenticate("customer", ["session", "bearer"]), freshSession] },
     { matcher: "/store/customers/me", method: "POST", middlewares: [blockIdentityEdits] },
+    // the order list is personal data too: a token from before a password reset must not read it
+    { matcher: "/store/orders", method: "GET", middlewares: [authenticate("customer", ["session", "bearer"]), freshSession] },
+    // a shopper may not write the shop's own kc_ keys into a cart or a line (lib/cart-guard.ts)
+    { matcher: "/store/carts/:id", method: "POST", middlewares: [guardCartMetadata] },
+    { matcher: "/store/carts/:id/line-items/:line_id", method: "POST", middlewares: [guardCartMetadata] },
     // staff roles: a cashier login is refused everything outside the till
     { matcher: "/admin/*", middlewares: [cashierGuard] },
     // changes made on Medusa's own screens go into the History too
@@ -106,8 +112,8 @@ export default defineMiddlewares({
     { matcher: "/store/stock-alerts", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), validateAndTransformBody(StockAlertBody)] },
     // analytics: the storefront posts visitor events (public, capped against flooding); the live stream for the admin map is /admin/kc/analytics-stream
     { matcher: "/store/analytics", method: "POST", middlewares: [rateLimit(120, 60_000)] },
-    { matcher: "/store/carts/:id/line-items", method: "POST", middlewares: [blockRestricted] },
-    { matcher: "/store/carts", method: "POST", middlewares: [blockRestricted] },
+    { matcher: "/store/carts/:id/line-items", method: "POST", middlewares: [blockRestricted, guardCartMetadata] },
+    { matcher: "/store/carts", method: "POST", middlewares: [blockRestricted, guardCartMetadata] },
     { matcher: "/store/carts/:id/line-items/:line_id", method: "POST", middlewares: [lockBundleQuantity] },
     { matcher: "/store/carts/:id/line-items/:line_id", method: "DELETE", middlewares: [removeWholeBundle] },
     { matcher: "/store/bundles/:id/add", method: "POST", middlewares: [rateLimit(30, 60_000)] },
@@ -136,7 +142,8 @@ export default defineMiddlewares({
     // (the storefront forwards it on non-GET calls); 10 in 10 minutes is far above a person fumbling a password
     { matcher: "/auth/customer/emailpass", method: "POST", middlewares: [rateLimit(10, 10 * 60_000)] },
     { matcher: "/auth/customer/emailpass/register", method: "POST", middlewares: [rateLimit(10, 10 * 60_000)] },
-    { matcher: "/store/customers", method: "POST", middlewares: [rateLimit(10, 10 * 60_000)] },
+    // sign-up: the phone typed there is not verified, so it must not become customer.phone (lib/customer-guard.ts)
+    { matcher: "/store/customers", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), unverifiedSignupPhone] },
     { matcher: "/store/otp/request", method: "POST", middlewares: [rateLimit(8, 10 * 60_000)] },
     { matcher: "/store/otp/verify", method: "POST", middlewares: [rateLimit(20, 10 * 60_000)] },
     { matcher: "/store/phone-auth/*", method: "POST", middlewares: [rateLimit(15, 10 * 60_000)] },

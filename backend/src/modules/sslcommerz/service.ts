@@ -9,6 +9,7 @@ import { AbstractPaymentProvider, MedusaError, PaymentActions, PaymentSessionSta
 import crypto from "crypto"
 import { extraPaid } from "../../lib/double-payment"
 import { tellOwner, TG } from "../../lib/telegram"
+import { timeoutSignal } from "../../lib/http-timeout"
 
 export type SslcommerzOptions = {
   store_id: string
@@ -54,7 +55,7 @@ export default class SslcommerzProviderService extends AbstractPaymentProvider<S
     Object.entries({ ...fields, store_id: this.options_.store_id, store_passwd: this.options_.store_passwd }).forEach(
       ([k, v]) => form.append(k, String(v ?? ""))
     )
-    const res = await fetch(`${this.baseUrl}/gwprocess/v4/api.php`, { method: "POST", body: form })
+    const res = await fetch(`${this.baseUrl}/gwprocess/v4/api.php`, { method: "POST", body: form, signal: timeoutSignal() })
     const json: any = await res.json().catch(() => ({}))
     if (json.status !== "SUCCESS" || !json.GatewayPageURL) {
       throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `SSLCommerz: ${json.failedreason || "could not start payment"}`)
@@ -64,13 +65,13 @@ export default class SslcommerzProviderService extends AbstractPaymentProvider<S
 
   /** Verify a payment by the val_id SSLCommerz sends back. */
   async validate(valId: string) {
-    const res = await fetch(`${this.baseUrl}/validator/api/validationserverAPI.php?val_id=${encodeURIComponent(valId)}&${this.auth()}`)
+    const res = await fetch(`${this.baseUrl}/validator/api/validationserverAPI.php?val_id=${encodeURIComponent(valId)}&${this.auth()}`, { signal: timeoutSignal() })
     return (await res.json().catch(() => ({}))) as Record<string, any>
   }
 
   /** Look up all attempts for our transaction id. */
   async queryByTranId(tranId: string) {
-    const res = await fetch(`${this.baseUrl}/validator/api/merchantTransIDvalidationAPI.php?tran_id=${encodeURIComponent(tranId)}&${this.auth()}`)
+    const res = await fetch(`${this.baseUrl}/validator/api/merchantTransIDvalidationAPI.php?tran_id=${encodeURIComponent(tranId)}&${this.auth()}`, { signal: timeoutSignal() })
     const json: any = await res.json().catch(() => ({}))
     return (Array.isArray(json.element) ? json.element : []) as Record<string, any>[]
   }
@@ -138,7 +139,7 @@ export default class SslcommerzProviderService extends AbstractPaymentProvider<S
       refund_remarks: "KeenCares refund",
       refe_id: `rf_${Date.now()}`,
     })
-    const res = await fetch(`${this.baseUrl}/validator/api/merchantTransIDvalidationAPI.php?${q}&${this.auth()}`)
+    const res = await fetch(`${this.baseUrl}/validator/api/merchantTransIDvalidationAPI.php?${q}&${this.auth()}`, { signal: timeoutSignal() })
     const json: any = await res.json().catch(() => ({}))
     if (json.APIConnect !== "DONE" || !["success", "processing"].includes(String(json.status))) {
       throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `SSLCommerz refund failed: ${json.errorReason || json.status || "unknown"}`)

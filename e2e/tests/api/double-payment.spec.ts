@@ -68,6 +68,23 @@ test.describe("Paying twice for one bag", () => {
     expect(executed.filter((id) => id === second), "the paying payment was executed once").toHaveLength(1)
   })
 
+  test("bKash: a bag changed after the payment page was opened is not charged", async ({ request }) => {
+    const cartId = await bagFor(request, "pp_bkash_bkash")
+    const paymentID = new URL(await startPaying(request, "bkash", cartId)).searchParams.get("paymentID")!
+    // the bag grows in another tab after the payment page was opened for the old total
+    const { cart } = await ok(await request.get(`${ENV.backend}/store/carts/${cartId}`, { headers: store, params: { fields: "*items" } }))
+    await ok(await request.post(`${ENV.backend}/store/carts/${cartId}/line-items`, { headers: store, data: { variant_id: cart.items[0].variant_id, quantity: 1 } }))
+    // the customer approves the old page: nothing is charged and no order is placed. (Medusa drops the bag's payment session when the bag
+    // changes, so the return fails at "choose the payment method again"; the route's own amount check is the second guard for a session
+    // that survives a change.)
+    const approved = await request.get(`${ENV.mocksUrl}/bkash/pay`, { params: { paymentID, go: "1" }, maxRedirects: 0 })
+    const back = await request.get(await nextStop(approved), { maxRedirects: 0 })
+    expect(await nextStop(back)).toMatch(/\/checkout\?step=payment&payment_error=/)
+    const executed = (await mockLog(request, "/bkash/checkout/execute")).map((e) => e.body?.paymentID)
+    expect(executed.filter((id) => id === paymentID), "the old page was never executed").toHaveLength(0)
+    expect(await orderFor(request, cartId)).toBeFalsy()
+  })
+
   test("SSLCommerz: a bag already paid is not sent to a second payment page", async ({ request }) => {
     const cartId = await bagFor(request, "pp_sslcommerz_sslcommerz")
     const page = await startPaying(request, "sslcommerz", cartId)
