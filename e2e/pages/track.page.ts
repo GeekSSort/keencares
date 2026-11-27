@@ -6,7 +6,10 @@ export class TrackPage extends BasePage {
   }
 
   async track(phone: string, orderNumber: number | string) {
-    await this.page.getByRole("textbox", { name: "Mobile number" }).fill(phone)
+    const phoneBox = this.page.getByRole("textbox", { name: "Mobile number" })
+    // the boxes are controlled by React: text typed before the page is hydrated is wiped when it is (the phone box came back empty once under load)
+    await this.waitForHydration(phoneBox)
+    await phoneBox.fill(phone)
     await this.page.getByRole("textbox", { name: "Order number" }).fill(String(orderNumber))
     await this.page.getByRole("button", { name: "Track" }).click()
   }
