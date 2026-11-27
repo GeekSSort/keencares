@@ -28,12 +28,12 @@ const CSP_REPORT_ONLY = [
   "object-src 'none'",
   "frame-ancestors 'self'",
   "form-action 'self' https://*.sslcommerz.com https://*.bka.sh",
-  `script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net`,
+  `script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net https://static.cloudflareinsights.com`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' ${API_ORIGIN} https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://www.facebook.com https://connect.facebook.net`.replace(/\s+/g, " ").trim(),
+  `connect-src 'self' ${API_ORIGIN} https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com https://www.facebook.com https://connect.facebook.net https://cloudflareinsights.com`.replace(/\s+/g, " ").trim(),
   "frame-src https://www.youtube-nocookie.com https://www.google.com https://www.facebook.com",
   "worker-src 'self'",
   "manifest-src 'self'",
@@ -45,6 +45,9 @@ const nextConfig = {
     ? [new URL(process.env.NEXT_PUBLIC_BASE_URL).hostname]
     : [],
   reactStrictMode: true,
+  // a stray console.log must not reach shoppers' consoles (audit test 19): production builds drop console.log and console.debug, and keep error, warn and
+  // info (the opt-in [timing] logger in lib/util/timing.ts uses console.info)
+  compiler: { removeConsole: { exclude: ["error", "warn", "info"] } },
   // no floating "N" badge in development: it sits on top of the phone tab bar
   devIndicators: false,
   poweredByHeader: false,

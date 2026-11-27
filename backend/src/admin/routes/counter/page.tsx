@@ -77,7 +77,7 @@ const CounterPage = () => {
   })
   const grid = useQuery({
     queryKey: ["kc-counter-items", category, page, search, category === "recent" ? recent.join(",") : ""],
-    queryFn: () => sdk.client.fetch<{ items: Item[]; count?: number }>("/admin/kc/counter/items", {
+    queryFn: () => sdk.client.fetch<{ items: Item[]; count?: number; more?: boolean }>("/admin/kc/counter/items", {
       query: search ? { q: search } : category === "recent" ? { ids: recent.join(",") } : { category_id: category || undefined, offset: page * PAGE, limit: PAGE },
     }),
     placeholderData: keepPreviousData,
@@ -194,11 +194,19 @@ const CounterPage = () => {
   // round amounts a customer is likely to hand over: the exact total, then the next 100, 500 and 1,000
   const quick = [...new Set([payable, ...[100, 500, 1000].map((n) => Math.ceil(payable / n) * n)])].filter((n) => n > 0).slice(0, 4)
 
+  // One key per sale attempt, kept while the sale is the same: if the answer is lost (Wi-Fi, a timeout) and Confirm is pressed again, the server
+  // returns the sale it already made instead of making a second one (stock taken twice, cash counted twice). A different sale gets a new key.
+  const saleKey = useRef<{ sig: string; key: string } | null>(null)
   const sell = useMutation({
-    mutationFn: () => sdk.client.fetch<{ order_id: string; display_id?: number; total: number; parts?: Record<string, number>; warning?: string }>("/admin/kc/counter/sales", {
-      method: "POST",
-      body: { items: lines.map((l) => ({ variant_id: l.variant_id, quantity: l.quantity })), payment, also, phone: phone || null, transaction_id: usesBkash ? trx : null, discount: off || null, promo_code: promo?.code || null },
-    }),
+    mutationFn: () => {
+      const body = { items: lines.map((l) => ({ variant_id: l.variant_id, quantity: l.quantity })), payment, also, phone: phone || null, transaction_id: usesBkash ? trx : null, discount: off || null, promo_code: promo?.code || null }
+      const sig = JSON.stringify(body)
+      if (saleKey.current?.sig !== sig) saleKey.current = { sig, key: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `k${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}` }
+      return sdk.client.fetch<{ order_id: string; display_id?: number; total: number; parts?: Record<string, number>; warning?: string }>("/admin/kc/counter/sales", {
+        method: "POST",
+        body: { ...body, sale_key: saleKey.current.key },
+      })
+    },
     onSuccess: (r) => {
       navigator.vibrate?.([18, 40, 18])
       play("sale")
@@ -213,7 +221,7 @@ const CounterPage = () => {
     onError: (e: any) => { play("error"); toast.error(tt("Sale not completed", "বিক্রি হয়নি"), { description: e.message }) },
   })
   const nextCustomer = () => {
-    setLines([]); setReceived(""); setTrx(""); setDiscount(""); setPromo(null); setPhone(""); setPayment("cash"); setRest(null); setDone(null); setStep(0); setReview(false); backToGrid()
+    setLines([]); setReceived(""); setTrx(""); setDiscount(""); setPromo(null); setPhone(""); setPayment("cash"); setRest(null); setDone(null); setStep(0); setReview(false); saleKey.current = null; backToGrid()
     if (flowEntry.current) { flowEntry.current = false; history.back() } // the payment screen's history entry
   }
   // Payment is a screen of its own: it gets a history entry, so the phone's Back button or swipe (and the top bar's arrow) go back to the

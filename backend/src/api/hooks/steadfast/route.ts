@@ -23,7 +23,9 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const hit = (await recentOrders(req.scope, 60)).find((o) => o.metadata?.kc_courier?.name === "steadfast" && String(o.metadata.kc_courier.consignment_id) === cid)
   if (hit) {
     const order = await getOrder(req.scope, hit.id)
-    if (order) await applyCourierStatus(req.scope, order, mapSteadfast(raw), raw)
+    const status = mapSteadfast(raw)
+    // "unknown" is no news, not "in transit"
+    if (order && status) await applyCourierStatus(req.scope, order, status, raw)
   }
   res.json({ status: "success", message: "Webhook received successfully." })
 }

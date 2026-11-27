@@ -64,7 +64,7 @@ export function ThemeRows() {
 
   const setMode = (on: boolean) => {
     const next: Mode = on ? "dark" : "light"
-    applyTheme(next)
+    applyTheme(next, { animate: true })
     try { localStorage.setItem(KEY, next) } catch {}
     setDark(on)
     setDevice(false)
@@ -73,7 +73,7 @@ export function ThemeRows() {
     if (on) {
       try { localStorage.setItem(KEY, "device") } catch {}
       const next = deviceMode()
-      applyTheme(next)
+      applyTheme(next, { animate: true })
       setDark(next === "dark")
     } else {
       try { localStorage.setItem(KEY, dark ? "dark" : "light") } catch {}

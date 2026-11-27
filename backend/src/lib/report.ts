@@ -1,4 +1,5 @@
 import { MedusaContainer } from "@medusajs/framework/types"
+import { readRows } from "./read-all"
 import { dhakaDay } from "./dates"
 import { isCounterOrder, partsOf } from "./counter-rules"
 import { listDues, movesSince } from "./counter-sale"
@@ -33,9 +34,9 @@ export async function monthBooks(container: MedusaContainer, ym: string): Promis
   const profit = grossProfit(orders.flatMap((o) => ((o.items || []) as any[]).map((i) => profitLine(i, unitCost)).filter(Boolean) as ProfitLine[]))
 
   const service = kc(container)
-  const expenses = await service.listExpenses({ spent_on: days } as any, { order: { spent_on: "ASC" }, take: 5000 })
-  const purchases = await service.listPurchases({ bought_on: days } as any, { order: { bought_on: "ASC" }, take: 5000 })
-  const writeoffs = await service.listWriteOffs({ day: days } as any, { order: { day: "ASC" }, take: 5000 })
+  const expenses = await readRows((skip, take) => service.listExpenses({ spent_on: days } as any, { order: { spent_on: "ASC" }, skip, take }))
+  const purchases = await readRows((skip, take) => service.listPurchases({ bought_on: days } as any, { order: { bought_on: "ASC" }, skip, take }))
+  const writeoffs = await readRows((skip, take) => service.listWriteOffs({ day: days } as any, { order: { day: "ASC" }, skip, take }))
   const spent = expenses.reduce((s, e) => s + Number(e.amount), 0)
   const lost = writeOffLoss(writeoffs.map((w) => ({ quantity: Number(w.quantity), cost: w.cost === null ? null : Number(w.cost) })))
   const collected = r2(orders.reduce((s, o) => s + Number(o.tax_total || 0), 0))

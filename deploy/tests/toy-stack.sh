@@ -58,8 +58,33 @@ expect "backup_db succeeds" backup_db
 newest=$(ls -1t "$KC_BACKUP_DIR"/production-*.sql.gz | head -1)
 expect "the dump contains the row" bash -c "gzip -dc '$newest' | grep -q hello-backup"
 for _ in 1 2 3 4 5; do sleep 1; backup_db >/dev/null; done
-expect "only the newest 3 backups are kept" test "$(ls -1 "$KC_BACKUP_DIR"/production-*.sql.gz | wc -l | tr -d ' ')" = 3
+# kept by age, not only by count: six backups made within seconds are all young, so all six stay even though only the newest 3 are "protected"
+expect "young backups are kept even beyond the newest 3 (age, not count)" test "$(ls -1 "$KC_BACKUP_DIR"/production-*.sql.gz | wc -l | tr -d ' ')" = 6
+# the three oldest become 20 days old (GNU date on Linux, BSD date on a Mac)
+old_stamp=$(date -d '20 days ago' +%Y%m%d%H%M 2>/dev/null || date -v-20d +%Y%m%d%H%M)
+for f in $(ls -1tr "$KC_BACKUP_DIR"/production-*.sql.gz | head -3); do touch -t "$old_stamp" "$f"; done
+sleep 1; backup_db >/dev/null
+expect "old backups beyond the newest 3 are removed, the rest stay" test "$(ls -1 "$KC_BACKUP_DIR"/production-*.sql.gz | wc -l | tr -d ' ')" = 4
 expect_fail "a missing database is refused" bash -c "APP=nope; source '$HERE/../dokploy-deploy.sh'; backup_db"
+
+echo "2b. restoring a backup (the documented gunzip | psql into the existing database does not work; restore-dokploy.sh does)"
+newest=$(ls -1t "$KC_BACKUP_DIR"/production-*.sql.gz | head -1)
+RESTORE="$HERE/../restore-dokploy.sh"
+export KC_APP=kctoy KC_RESTORE_HEALTH_CMD="curl -fs -m 3 localhost:$PORT/health"
+expect_fail "without --yes it refuses" bash "$RESTORE" production "$newest"
+expect_fail "a missing file is refused" bash "$RESTORE" production "$KC_BACKUP_DIR/nope.sql.gz" --yes
+echo "not a gzip" > "$W/bad.sql.gz"
+expect_fail "a file that is not a gzip is refused before anything is touched" bash "$RESTORE" production "$W/bad.sql.gz" --yes
+expect_fail "an unknown stack is refused" bash "$RESTORE" prod "$newest" --yes
+# the plain way fails: the tables already exist
+expect_fail "the old documented way (psql into the existing database) leaves errors" bash -c "gzip -dc '$newest' | docker exec -i kctoy-postgres-1 psql -U medusa -d medusa -v ON_ERROR_STOP=1 -q"
+# change the data, then restore: the row from the backup is back and the change is gone
+docker exec kctoy-postgres-1 psql -U medusa -d medusa -c "delete from t; insert into t values ('changed-after-backup');" >/dev/null
+expect "restore succeeds and the backend answers again" bash "$RESTORE" production "$newest" --yes
+expect "the backed-up row is back" test "$(docker exec kctoy-postgres-1 psql -U medusa -d medusa -tA -c "select v from t")" = "hello-backup"
+expect "a copy of the data before the restore was kept" test "$(ls -1 "$KC_BACKUP_DIR"/pre-restore-production-*.sql.gz | wc -l | tr -d ' ')" -ge 1
+expect "and it holds what the database had just before" bash -c "gzip -dc \"\$(ls -1t '$KC_BACKUP_DIR'/pre-restore-production-*.sql.gz | head -1)\" | grep -q changed-after-backup"
+unset KC_APP KC_RESTORE_HEALTH_CMD
 
 echo "3. a broken v2 is deployed: the checks must fail"
 up v2; sleep 2
@@ -67,7 +92,9 @@ expect_fail "the checks fail on v2" run_checks
 expect "v2 is what is running" test "$(version)" = v2
 
 echo "4. rollback to the last good images"
-expect "rollback succeeds" rollback
+PURGE_ON_RB="$W/purge-on-rollback"; : > "$PURGE_ON_RB"
+expect "rollback succeeds" env KC_PURGE_CMD="echo purged >> $PURGE_ON_RB" bash -c "source '$HERE/../dokploy-deploy.sh'; rollback"
+expect "a rollback purges Cloudflare (it may hold pages of the build that was taken away)" test "$(wc -l < "$PURGE_ON_RB" | tr -d ' ')" = 1
 expect "the checks pass again" run_checks
 expect "v1 is running again" test "$(version)" = v1
 
@@ -80,6 +107,16 @@ echo "6. nothing remembered: a rollback refuses and leaves the stack alone"
 docker rmi -f kctoy-backend:good >/dev/null 2>&1
 expect_fail "rollback refuses without a last-good image" rollback
 expect "the stack still runs v3" test "$(version)" = v3
+
+echo "6a. on a good deploy the Cloudflare purge comes before the seeds (they can take 15 minutes)"
+expect "purge_cdn is called before run_seeds in the success path" python3 - "$HERE/../dokploy-deploy.sh" <<'PY'
+import sys, re
+t = open(sys.argv[1]).read()
+block = t[t.index("if run_checks; then"):]
+block = block[:block.index("exit 0")]
+p, r = block.find("purge_cdn"), block.find("run_seeds")
+sys.exit(0 if 0 <= p < r else 1)
+PY
 
 echo "6b. the one-time seeds: every one runs in the backend container, and a failing one never fails the deploy"
 SEED_LOG="$W/seeds"; : > "$SEED_LOG"
@@ -100,6 +137,13 @@ expect "warm_cache runs its command and returns 0" test "$warm_rc" = 0 -a "$(wc 
 KC_COMPOSE_DIR="$W/empty-stack" warm_cache >"$W/warm.out" 2>&1; warm_rc=$?
 expect "with no SHOP_DOMAIN it does nothing and returns 0" test "$warm_rc" = 0
 expect "and says so" grep -q "nothing to warm" "$W/warm.out"
+mkdir -p "$W/warm-stack"; echo "SHOP_DOMAIN=shop.test" > "$W/warm-stack/.env"
+CURL_LOG="$W/warm-curl"; : > "$CURL_LOG"
+curl() { echo "$*" >> "$CURL_LOG"; }
+KC_COMPOSE_DIR="$W/warm-stack" warm_cache >"$W/warm2.out" 2>&1; warm_rc=$?
+unset -f curl
+expect "with a shop it asks for the sitemap (so the first search engine request is not the slow one)" grep -q 'https://shop.test/sitemap.xml' "$CURL_LOG"
+expect "and still returns 0" test "$warm_rc" = 0
 
 echo "6d. purging Cloudflare's cache: it runs only with the zone and token, and it never fails the deploy"
 PURGE_LOG="$W/purge"; : > "$PURGE_LOG"

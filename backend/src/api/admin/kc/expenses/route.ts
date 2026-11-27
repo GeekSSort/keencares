@@ -1,4 +1,5 @@
 import type { AuthenticatedMedusaRequest, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { readRows } from "../../../../lib/read-all"
 import { dhakaDay } from "../../../../lib/dates"
 import { kc } from "../../../../lib/kc-service"
 import { ExpenseBodyType } from "./validators"
@@ -6,7 +7,7 @@ import { ExpenseBodyType } from "./validators"
 /** GET /admin/kc/expenses?month=2026-10 — that month's expenses, newest first, with the total per category. */
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const month = /^\d{4}-\d{2}$/.test(String(req.query.month)) ? String(req.query.month) : dhakaDay(new Date()).slice(0, 7)
-  const expenses = await kc(req.scope).listExpenses({ spent_on: { $gte: `${month}-01`, $lte: `${month}-31` } } as any, { order: { spent_on: "DESC", created_at: "DESC" }, take: 2000 })
+  const expenses = await readRows((skip, take) => kc(req.scope).listExpenses({ spent_on: { $gte: `${month}-01`, $lte: `${month}-31` } } as any, { order: { spent_on: "DESC", created_at: "DESC", id: "DESC" }, skip, take }))
   const by_category: Record<string, number> = {}
   for (const e of expenses) by_category[e.category] = (by_category[e.category] || 0) + Number(e.amount)
   // what each kind of expense cost the last time, so a regular one (rent, salaries) is one tap to enter again

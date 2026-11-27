@@ -1,4 +1,5 @@
 import { MedusaContainer } from "@medusajs/framework/types"
+import { readRows } from "./read-all"
 import { Batch, validExpiry } from "./expiry"
 import { kc } from "./kc-service"
 
@@ -9,7 +10,7 @@ import { kc } from "./kc-service"
  */
 export async function purchaseBatches(container: MedusaContainer) {
   // ponytail: reads every purchase; fine to a few thousand, then keep batches in their own table
-  const purchases = await kc(container).listPurchases({}, { select: ["id", "items", "created_at"], take: 10000 })
+  const purchases = await readRows((skip, take) => kc(container).listPurchases({}, { select: ["id", "items", "created_at"], skip, take }))
   const by = new Map<string, (Batch & { at: string })[]>()
   for (const p of purchases) for (const i of ((p.items as unknown) as any[]) || []) {
     if (!validExpiry(i.expiry)) continue

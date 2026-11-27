@@ -37,12 +37,14 @@ export function routeKey(path: string): string {
     .slice(0, 120)
 }
 
-const gate = makeAlertGate()
+// Separate budgets: the browser-error route is open to anyone, and every distinct fake address burned a slot of the shared hour, so a real payment 5xx
+// later in the same hour was silent. A server error and a page crash now have six slots each.
+const gates = { server: makeAlertGate(), page: makeAlertGate() }
 
 /** `where` is already a route key (no ids). Returns true when a message was sent. */
 export async function reportError(input: { kind: "server" | "page"; where: string; detail?: string }): Promise<boolean> {
   try {
-    const g = gate(`${input.kind}:${input.where}`)
+    const g = gates[input.kind](`${input.kind}:${input.where}`)
     if (!g.send) return false
     return await tellOwner(TG.error({ ...input, count: g.count }))
   } catch {

@@ -3,7 +3,7 @@ import { Metadata } from "next"
 import Overview from "@modules/account/components/overview"
 import { notFound } from "next/navigation"
 import { retrieveCustomer } from "@lib/data/customer"
-import { listOrders } from "@lib/data/orders"
+import { countOrders, listOrders } from "@lib/data/orders"
 import { getT } from "@lib/i18n/server"
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,7 +18,7 @@ export default async function OverviewTemplate() {
   if (!customer) {
     notFound()
   }
-  const orders = (await listOrders().catch(() => null)) || null
+  const [orders, total] = await Promise.all([listOrders().catch(() => null), countOrders()])
 
-  return <Overview customer={customer} orders={orders} />
+  return <Overview customer={customer} orders={orders || null} orderCount={total} ordersFailed={orders === null} />
 }

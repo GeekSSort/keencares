@@ -14,6 +14,8 @@ export const CounterSaleBody = z.object({
   discount: z.number().int("Use whole taka").min(0).max(10000000).nullish(),
   // the TrxID from the customer's bKash confirmation; required when payment is bkash (checked in sellAtCounter)
   transaction_id: z.string().trim().max(40).nullish(),
+  // made by the till once per sale attempt (see sellAtCounter): a repeat of the same sale returns the order it already became
+  sale_key: z.string().trim().min(8).max(80).nullish(),
 })
 export type CounterSaleBodyType = z.infer<typeof CounterSaleBody>
 

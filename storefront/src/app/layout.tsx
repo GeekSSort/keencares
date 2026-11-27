@@ -54,10 +54,20 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
             addresses; the body font's files are hashed by the build, so they cannot be named here). The Bangla part is 200 KB, so only Bangla pages ask. */}
         <link rel="preload" href="/fonts/anek-bangla-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         {lang === "bn" && <link rel="preload" href="/fonts/anek-bangla-bengali.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />}
+        {/* the body font's regular weight: the same address the @font-face in globals.css names, so it is fetched once and early (the text no longer flashes in a fallback font) */}
+        <link rel="preload" href="/fonts/hind-siliguri-latin-400.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        {/* JavaScript off: Next streams the late parts of a page as <div hidden id="S:n"> blocks that a script swaps in; without it they stay hidden and the page is a
+            skeleton and a footer. Show them (only those blocks, never every [hidden]). */}
+        <noscript><style>{`div[hidden][id^="S:"]{display:block!important}`}</style></noscript>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="font-sans text-blk-ink bg-blk-page antialiased" suppressHydrationWarning>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-full focus:bg-blk-ink focus:px-5 focus:py-3 focus:font-bold focus:text-white">{t("Skip to content", "মূল অংশে যান")}</a>
+        <noscript>
+          <p style={{ margin: 0, padding: "10px 16px", background: "#FFF4D6", color: "#0E281A", fontSize: 14, textAlign: "center" }}>
+            {t("The bag and checkout need JavaScript. Please turn it on.", "ব্যাগ ও চেকআউটের জন্য JavaScript চালু করুন।")}
+          </p>
+        </noscript>
         <LangProvider lang={lang}>
           <main id="main" tabIndex={-1} className="relative outline-none">{props.children}</main>
           <LazyPwa />

@@ -1,4 +1,5 @@
 import { MedusaContainer } from "@medusajs/framework/types"
+import { graphAll, readRows } from "./read-all"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { dhakaDay, dhakaMidnight } from "./dates"
 import { cashState } from "./cashup"
@@ -11,7 +12,8 @@ import { batchesLeft, daysToExpiry, EXPIRY_SOON_DAYS, validExpiry } from "./expi
 import { countsAsSale, grossProfit, netProfit, netSales, orderRates, ProfitLine } from "./finance"
 import { kc } from "./kc-service"
 import { taxReport } from "./tax-report"
-import { readOrders } from "./order-feed"
+import { readOldOpenOrders, readOrders } from "./order-feed"
+import { stageOf } from "./order-lifecycle"
 
 const DAYS = 30
 const CHART_DAYS = 14
@@ -47,12 +49,15 @@ export async function dashboard(container: MedusaContainer) {
 
   // what the Order desk is waiting on (website orders only; counter sales are finished at the till)
   const waiting = { to_confirm: 0, to_ship: 0, in_transit: 0 }
-  for (const o of orders) {
+  // the open orders older than the month too: they do not count as this month's sales but they are still waiting for someone
+  const olderOpen = (await readOldOpenOrders(container, dhakaMidnight(DAYS - 1), ["id", "status", "metadata"])).filter(countsAsSale)
+  for (const o of [...orders, ...olderOpen]) {
     if (isCounterOrder(o)) continue
-    const m = o.metadata || {}
-    if ((m.kc_confirmation || "pending") === "pending") waiting.to_confirm++
-    else if (m.kc_confirmation === "confirmed" && !m.kc_courier) waiting.to_ship++
-    else if (m.kc_courier && !["delivered", "cancelled"].includes(m.kc_courier.status)) waiting.in_transit++
+    // one rule for "where is this order" (lib/order-lifecycle.ts): an order cancelled on Medusa's own screen is no longer counted as waiting
+    const stage = stageOf(o)
+    if (stage === "pending") waiting.to_confirm++
+    else if (stage === "confirmed") waiting.to_ship++
+    else if (stage === "booked" || stage === "in_transit") waiting.in_transit++
   }
 
   const sold = new Map<string, { title: string; thumbnail: string | null; units: number; value: number }>()
@@ -89,12 +94,11 @@ export async function dashboard(container: MedusaContainer) {
     return grossProfit(lines)
   }
 
-  const { data: variants } = await query.graph({
+  const { data: variants } = await graphAll(query, {
     entity: "variant",
     fields: ["id", "allow_backorder", "product.id", "product.title", "product.thumbnail", "product.status", "inventory_items.required_quantity", "inventory_items.inventory.location_levels.available_quantity",
       "inventory_items.inventory.location_levels.stocked_quantity"],
     filters: { manage_inventory: true } as any,
-    pagination: { take: 2000 },
   })
   const counted = (variants as any[]).filter((v) => v.product?.status === "published" && !v.allow_backorder).map((v) => ({
     product_id: v.product.id as string, title: v.product.title as string, thumbnail: (v.product.thumbnail || null) as string | null,
@@ -109,11 +113,10 @@ export async function dashboard(container: MedusaContainer) {
   ])
 
   /* ---------- what needs the owner's eye: expiry, empty shelves, stock that does not sell ---------- */
-  const { data: products } = await query.graph({
+  const { data: products } = await graphAll(query, {
     entity: "product",
     fields: ["id", "title", "thumbnail", "status", "metadata", "variants.id", "variants.manage_inventory", "variants.metadata",
       "variants.inventory_items.inventory.location_levels.stocked_quantity"],
-    pagination: { take: 5000 },
   })
   const batches = await purchaseBatches(container)
   const soldUnits = new Map<string, number>()
@@ -162,9 +165,9 @@ export async function dashboard(container: MedusaContainer) {
     const stocked = ((v.inventory_items || []) as any[]).flatMap((ii) => ii.inventory?.location_levels || []).reduce((n: number, l: any) => n + Number(l.stocked_quantity || 0), 0)
     if (cost != null && stocked > 0) { stockValue += cost * stocked; stockUnits += stocked }
   }
-  const purchases = await service.listPurchases({}, { select: ["total", "paid"], take: 10000 })
+  const purchases = await readRows((skip, take) => service.listPurchases({}, { select: ["total", "paid"], skip, take }))
   const monthStart = `${dhakaDay(new Date()).slice(0, 7)}-01`
-  const monthSpend = await service.listExpenses({ spent_on: { $gte: monthStart } } as any, { take: 5000, select: ["amount"] })
+  const monthSpend = await readRows((skip, take) => service.listExpenses({ spent_on: { $gte: monthStart } } as any, { skip, take, select: ["amount"] }))
   const refundsToday = Object.values(await refundsSince(container, dhakaMidnight())).reduce((a, b) => a + b, 0)
   const refundsMonth = Object.values(await refundsSince(container, dhakaMidnight(DAYS - 1))).reduce((a, b) => a + b, 0)
   // what the products sold for, delivery charges left out (order.total carries them on website orders)
@@ -174,7 +177,7 @@ export async function dashboard(container: MedusaContainer) {
   const month = since(DAYS - 1)
   const monthProfit = profit(month, true)
   // running costs entered on the Expenses page, for the same 30 days
-  const spent = await service.listExpenses({ spent_on: { $gte: dhakaDay(dhakaMidnight(DAYS - 1)) } } as any, { take: 5000, select: ["amount"] })
+  const spent = await readRows((skip, take) => service.listExpenses({ spent_on: { $gte: dhakaDay(dhakaMidnight(DAYS - 1)) } } as any, { skip, take, select: ["amount"] }))
   const expenses = spent.reduce((s, e) => s + Number(e.amount), 0)
   // stock thrown away in the same 30 days, at cost
   const writtenOff = (await listWriteOffs(container, DAYS)).loss

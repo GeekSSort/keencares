@@ -14,6 +14,8 @@
  * The pure formulas here are checked by src/lib/__tests__/loyalty.unit.spec.ts.
  */
 import { MedusaContainer } from "@medusajs/framework/types"
+import { saveStoreMeta } from "./store-meta"
+import { withKeyLock } from "./key-lock"
 import { MedusaError, Modules } from "@medusajs/framework/utils"
 import { normalizeBdPhone } from "./phone"
 import { countsAsSale } from "./finance"
@@ -53,7 +55,7 @@ export async function saveLoyalty(container: MedusaContainer, patch: Partial<Loy
   const [store] = await stores.listStores({}, { take: 1, select: ["id", "metadata"] })
   if (!store) throw new MedusaError(MedusaError.Types.NOT_FOUND, "The store is not set up yet")
   const settings = { ...(await getLoyalty(container)), ...patch }
-  await stores.updateStores(store.id, { metadata: { ...(store.metadata || {}), kc_loyalty: settings } })
+  await saveStoreMeta(container, { kc_loyalty: settings })
   return settings
 }
 
@@ -108,18 +110,48 @@ export async function awardForOrder(container: MedusaContainer, o: KcOrder) {
   if (new Date(o.created_at) < new Date(`${s.since}T00:00:00+06:00`)) return null
   const points = pointsFor(spendBase(o), s)
   if (points <= 0) return null
-  const had = await kc(container).listLoyaltyEntries({ phone, order_id: o.id, kind: "earn" }, { take: 1 })
-  if (had.length) return null
-  const created = await kc(container).createLoyaltyEntries({
-    phone,
-    customer_id: o.customer_id || null,
-    order_id: o.id,
-    kind: "earn",
-    points,
-    taka: spendBase(o),
-    name: nameOf(o),
-  } as any)
-  return Array.isArray(created) ? created[0] : created
+  // One award per order at a time: the delivery, the hand-marking and the 30-minute backfill could all reach this for the same order together,
+  // each "listed, found nothing, inserted" and the points were awarded twice (and points turn into vouchers). The check is made inside the lock.
+  return withKeyLock(`loyalty-award:${o.id}`, async () => {
+    const had = await kc(container).listLoyaltyEntries({ phone, order_id: o.id, kind: "earn" }, { take: 1 })
+    if (had.length) return null
+    const created = await kc(container).createLoyaltyEntries({
+      phone,
+      customer_id: o.customer_id || null,
+      order_id: o.id,
+      kind: "earn",
+      points,
+      taka: spendBase(o),
+      name: nameOf(o),
+    } as any)
+    return Array.isArray(created) ? created[0] : created
+  })
+}
+
+/** Pure: how many points to take back for a refund, never more than the order earned that has not already been taken back. */
+export function pointsToReverse(refundTaka: number, earnedForOrder: number, alreadyReversed: number, s: Pick<LoyaltySettings, "earn_per_taka">): number {
+  const wanted = pointsFor(refundTaka, s)
+  return Math.max(0, Math.min(wanted, earnedForOrder - alreadyReversed))
+}
+
+/**
+ * A return at the till refunds money, and the points the order earned stay with the customer, who can turn them into a voucher. Takes back the share
+ * that belongs to the refunded money, never more than the order earned and never twice (a negative `adjust` row on the order, with a note).
+ * Returns the points taken back (0 when the programme is off or the order earned nothing).
+ */
+export async function reversePointsForReturn(container: MedusaContainer, input: { phone: string | null | undefined; order_id: string; display_id?: number | string; refundTaka: number; actor?: string | null }): Promise<number> {
+  const s = await getLoyalty(container)
+  const phone = normalizeBdPhone(input.phone)
+  if (!s.on || !phone || input.refundTaka <= 0) return 0
+  return withKeyLock(`loyalty:${phone}`, async () => {
+    const rows = (await kc(container).listLoyaltyEntries({ phone, order_id: input.order_id }, {})) as any[]
+    const earned = rows.filter((r) => r.kind === "earn").reduce((t, r) => t + Number(r.points || 0), 0)
+    const reversed = -rows.filter((r) => r.kind === "adjust" && Number(r.points) < 0).reduce((t, r) => t + Number(r.points || 0), 0)
+    const points = pointsToReverse(input.refundTaka, earned, reversed, s)
+    if (points <= 0) return 0
+    await kc(container).createLoyaltyEntries({ phone, order_id: input.order_id, kind: "adjust", points: -points, note: `Return on KC-${input.display_id ?? input.order_id}`, actor: input.actor || null } as any)
+    return points
+  })
 }
 
 /**
@@ -159,6 +191,12 @@ export async function redeemBalance(
   if (!s.on) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Loyalty points are not being given right now")
   const phone = normalizeBdPhone(input.phone)
   if (!phone) throw new MedusaError(MedusaError.Types.INVALID_DATA, "That is not a valid mobile number")
+  // one redeem per number at a time: two presses (the storefront, or the till and the storefront) each read the whole balance, each made a
+  // voucher and each wrote a negative row, so the points were spent twice and the balance went below zero
+  return withKeyLock(`loyalty:${phone}`, () => redeemNow(container, s, phone, input))
+}
+
+async function redeemNow(container: MedusaContainer, s: LoyaltySettings, phone: string, input: { customer_id?: string | null; name?: string | null; actor?: string | null }) {
   const entries = (await kc(container).listLoyaltyEntries({ phone }, {})) as LedgerEntry[]
   const balance = balanceOf(entries)
   const taka = voucherTaka(balance, s)

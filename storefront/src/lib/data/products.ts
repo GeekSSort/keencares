@@ -39,12 +39,9 @@ export const listProducts = async ({
     region = await retrieveRegion(regionId!)
   }
 
-  if (!region) {
-    return {
-      response: { products: [], count: 0 },
-      nextPage: null,
-    }
-  }
+  // no region = the backend could not be asked (or the country is unknown): that is a failure, not "no products". It used to answer an empty
+  // list, so an outage drew an empty shop with HTTP 200 that Cloudflare could keep.
+  if (!region) throw new Error("The shop's region could not be loaded")
 
   const headers = {
     ...(await getAuthHeaders()),

@@ -25,6 +25,9 @@ set -uo pipefail
 LOG="${KC_LOG:-/var/log/keencares-deploy.log}"
 BACKUP_DIR="${KC_BACKUP_DIR:-/var/backups/keencares}"
 KEEP_BACKUPS="${KC_KEEP_BACKUPS:-7}"
+# a backup is kept when it is one of the newest KEEP_BACKUPS OR younger than KEEP_DAYS: counting deploys alone left nothing older than a few hours
+# after a busy day of deploys (seven deploys in an afternoon pushed out every backup from the days before)
+KEEP_DAYS="${KC_KEEP_DAYS:-14}"
 SERVICES="${KC_SERVICES:-backend storefront}"
 COMPOSE_FILE_NAME="${KC_COMPOSE_FILE:-docker-compose.dokploy.yml}"
 
@@ -66,15 +69,18 @@ run_seeds() {
 
 # Warm Next's image cache right after a deploy. The first request for a picture size is slow (3 to 6 seconds: the server fetches the photo and encodes
 # it to AVIF), and it was the visitor who paid for it. This asks for the pictures of the home page, the store, the blog and the first categories at the
-# phone-sized widths, so a visitor gets a copy that already exists. Never fails the deploy.
+# phone-sized widths, so a visitor gets a copy that already exists. It also asks for /sitemap.xml once: the storefront builds that list on the first
+# request after a start (a few seconds on the live shop, #309) and keeps it for an hour, so search engines should not be the ones to wait for it.
+# Never fails the deploy.
 warm_cache() {
   if [ -n "${KC_WARM_CMD:-}" ]; then bash -c "$KC_WARM_CMD"; return 0; fi
   local ENVF SHOP cats pages urls n
   ENVF="$(compose_dir)/.env"
   SHOP=$(grep -E "^SHOP_DOMAIN=" "$ENVF" 2>/dev/null | head -1 | cut -d= -f2- | tr -d '"')
   [ -n "$SHOP" ] || { say "    (no SHOP_DOMAIN, so there is nothing to warm)"; return 0; }
-  say "==> warming the image cache (home, store, blog, the first categories)"
+  say "==> warming the sitemap and the image cache (home, store, blog, the first categories)"
   get() { curl -sk -m 40 --compressed --resolve "$SHOP:443:127.0.0.1" "https://$SHOP$1" 2>/dev/null; }
+  get /sitemap.xml >/dev/null || true
   cats=$(get / | grep -oE 'href="/categories/[a-z0-9-]+"' | sort -u | head -4 | sed 's/href="//; s/"//')
   pages="/ /store /blog /categories $cats"
   urls=$(for p in $pages; do get "$p" | grep -oE '/_next/image\?url=[^" ]+' | sed 's/&amp;/\&/g'; done | grep -E '&w=(256|384|640|828)&' | sort -u | head -"${KC_WARM_MAX:-150}")
@@ -148,7 +154,10 @@ backup_db() {
   if [ "$(wc -c < "$file.part")" -lt 1000 ]; then rm -f "$file.part"; say "The database dump is suspiciously small; not using it."; return 1; fi
   mv "$file.part" "$file"
   # shellcheck disable=SC2012
-  ls -1t "$BACKUP_DIR/$TARGET"-*.sql.gz 2>/dev/null | tail -n +"$((KEEP_BACKUPS + 1))" | while read -r old; do rm -f "$old"; done
+  ls -1t "$BACKUP_DIR/$TARGET"-*.sql.gz 2>/dev/null | tail -n +"$((KEEP_BACKUPS + 1))" | while read -r old; do
+    # beyond the newest KEEP_BACKUPS: only the ones older than KEEP_DAYS go
+    [ -n "$(find "$old" -mtime +"$KEEP_DAYS" 2>/dev/null)" ] && rm -f "$old"
+  done
   say "==> database backed up: $file ($(du -h "$file" | cut -f1))"
 }
 
@@ -159,7 +168,10 @@ rollback() {
   for s in $SERVICES; do docker tag "$(img "$s"):good" "$(img "$s"):latest" || return 1; done
   say "==> rolling $TARGET back to the last good images"
   ( cd "$(compose_dir)" && docker compose -p "$APP" -f "$COMPOSE_FILE_NAME" up -d --no-build $SERVICES ) || { say "docker compose could not start the previous images."; return 1; }
-  run_checks
+  run_checks || return 1
+  # Cloudflare may hold pages of the build that was just taken away, naming script files the old images do not have
+  purge_cdn
+  return 0
 }
 
 status() {
@@ -297,8 +309,10 @@ main() {
 
   if run_checks; then
     tag_good
-    run_seeds
+    # purge BEFORE the seeds: they can take up to 15 minutes, and the old pages stay at Cloudflare that whole time, naming script files of the
+    # build that was just replaced
     purge_cdn
+    run_seeds
     warm_cache
     say "==> $TARGET is up and answering"; exit 0
   fi
