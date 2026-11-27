@@ -36,7 +36,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   }))
   res.json({
     // which couriers are switched on with keys (admin Courier settings or .env); the list offers a Book button only for those
-    couriers: { steadfast: await courierEnabled(req.scope, "steadfast"), pathao: await courierEnabled(req.scope, "pathao") },
+    couriers: { steadfast: await courierEnabled(req.scope, "steadfast"), pathao: await courierEnabled(req.scope, "pathao"), carrybee: await courierEnabled(req.scope, "carrybee") },
     to_confirm: rows.filter((r) => r.stage === "pending"),
     to_ship: rows.filter((r) => r.stage === "confirmed"),
     in_transit: rows.filter((r) => r.stage === "booked" || r.stage === "in_transit"),

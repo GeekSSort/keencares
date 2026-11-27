@@ -1,7 +1,7 @@
 import { expect, Page } from "@playwright/test"
 import { ENV } from "../config/env"
 
-export type Courier = "Steadfast" | "Pathao"
+export type Courier = "Steadfast" | "Pathao" | "CarryBee"
 
 /** The order cockpit widget on the Medusa admin order page. */
 export class AdminOrderPage {

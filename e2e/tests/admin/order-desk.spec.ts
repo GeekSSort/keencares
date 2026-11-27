@@ -43,6 +43,47 @@ test.describe("Admin order desk", () => {
     expect(order.steps[2].label).toBe("With Pathao")
   })
 
+  test("CarryBee: booked from the order page, and its webhook brings the delivery back", async ({ placedOrder, adminOrder, api, mocks, request }) => {
+    const { phone } = placedOrder.customer
+    await adminOrder.goto(placedOrder.id)
+    await adminOrder.confirm()
+    await adminOrder.book("CarryBee")
+    const sms = await mocks.waitForSms(phone, /পাঠানো হয়েছে/, "shipped")
+    expect(sms).toContain("CarryBee")
+    const booked = await api.trackedOrder(phone, placedOrder.displayId)
+    expect(booked.courier.name).toBe("carrybee")
+    expect(booked.courier.tracking_code).toMatch(/^FX\d+$/)
+    expect(booked.steps[2].label).toBe("With CarryBee")
+
+    // the passwords are the mock ones in run.sh
+    const hook = (event: string, secret = "cb_hook") =>
+      request.post(`${ENV.backend}/hooks/carrybee`, { data: { event, consignment_id: booked.courier.tracking_code }, headers: { "X-CB-Webhook-Integration-Header": secret } })
+    expect((await hook("order.delivered", "wrong")).status()).toBe(401)
+    const registration = await hook("webhook.integration")
+    expect(registration.status()).toBe(202)
+    expect(registration.headers()["x-cb-webhook-integration-header"]).toBe("cb_reply")
+    expect((await hook("order.partial-delivery")).status()).toBe(202)
+    expect((await api.trackedOrder(phone, placedOrder.displayId)).steps[3].done, "a part delivery is not a delivery").toBe(false)
+
+    // events may carry the password in the other header CarryBee's panel names
+    const event = await request.post(`${ENV.backend}/hooks/carrybee`, { data: { event: "order.delivered", consignment_id: booked.courier.tracking_code }, headers: { "X-Carrybee-Webhook-Signature": "cb_hook" } })
+    expect(event.status()).toBe(202)
+    await mocks.waitForSms(phone, /ডেলিভারি হয়েছে/, "delivered")
+    await expect.poll(async () => (await api.trackedOrder(phone, placedOrder.displayId)).steps[3].done, { timeout: 30_000 }).toBe(true)
+  })
+
+  test("CarryBee: a status check picks up the delivery when no webhook arrives", async ({ placedOrder, adminOrder, api, mocks }) => {
+    const { phone } = placedOrder.customer
+    await adminOrder.goto(placedOrder.id)
+    await adminOrder.confirm()
+    await adminOrder.book("CarryBee")
+    const { courier } = await api.trackedOrder(phone, placedOrder.displayId)
+    await mocks.markDelivered("carrybee", courier.tracking_code)
+    await adminOrder.checkCourierStatus()
+    await mocks.waitForSms(phone, /ডেলিভারি হয়েছে/, "delivered")
+    await expect.poll(async () => (await api.trackedOrder(phone, placedOrder.displayId)).steps[3].done, { timeout: 30_000 }).toBe(true)
+  })
+
   test("the courier cannot be booked before the order is confirmed", async ({ placedOrder, adminOrder }) => {
     await adminOrder.goto(placedOrder.id)
     await expect(adminOrder.confirmButton).toBeVisible()

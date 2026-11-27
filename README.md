@@ -111,7 +111,7 @@ All nine names (`@`, `www`, `api`, `admin`, `docs`, `staging`, `api-staging`, `a
 | Sell to all of Bangladesh | BDT prices, a 64-district address form, Inside Dhaka / Outside Dhaka delivery charges, free delivery above a set amount |
 | Take the payments people actually use | **Cash on Delivery**, **bKash** and **SSLCommerz** (cards, Nagad, Rocket, net banking) |
 | Cut fake COD orders | SMS confirmation link, a risk score per phone number (your own history plus Pathao's delivery record), and a call-to-confirm step for staff |
-| Ship fast | One-click **Steadfast** / **Pathao** booking, automatic tracking SMS, status checks every 30 minutes |
+| Ship fast | One-click **Steadfast** / **Pathao** / **CarryBee** booking, automatic tracking SMS, status checks every 30 minutes |
 | Build trust | Reviews with customer photos, "Verified buyer" badges, product facts (importer, batch, expiry, MRP), a prescription-medicine lock |
 | Sell more | Bundles, "frequently bought together", back-in-stock SMS, a blog, rich product pages |
 | Feel like an app on phones | Bottom tab bar, bottom sheets, smooth animations, installable to the home screen (PWA) |
@@ -328,7 +328,7 @@ flowchart LR
     D -->|confirm| C
     D -->|cancel| X([❌ Cancelled + SMS])
     C --> E[🚚 Booked with courier<br/>SMS + e-mail with tracking no.]
-    E --> F[📍 Status checked every 30 min<br/>+ Steadfast webhook]
+    E --> F[📍 Status checked every 30 min<br/>+ Steadfast / CarryBee webhook]
     F --> G([🎉 Delivered<br/>cash recorded · review request])
 ```
 
@@ -368,7 +368,7 @@ flowchart TB
         direction LR
         PAY["💳 SSLCommerz · bKash"]
         SMS["📨 BulkSMSBD"]
-        COU["🚚 Steadfast · Pathao"]
+        COU["🚚 Steadfast · Pathao · CarryBee"]
         MAIL["✉️ SMTP e-mail"]
     end
 
@@ -436,7 +436,7 @@ keencares/
 ├── mobile/                      Android app: the shop in a web view (Capacitor)
 ├── app/                         native shopping app (Expo / React Native)
 ├── e2e/                         Playwright end-to-end tests + load test
-├── tools/mock-gateways/         fake SSLCommerz / bKash / Steadfast / Pathao / SMS for local tests
+├── tools/mock-gateways/         fake SSLCommerz / bKash / couriers / SMS for local tests
 ├── .github/workflows/           CI (typecheck + lint) and SSH deploy
 ├── deploy/                      setup-vps.sh, deploy.sh, backup.sh
 ├── docker-compose.yml           production stack (Contabo)
@@ -532,6 +532,7 @@ Everything except the domains is optional. A feature without keys falls back saf
 | SMS | `SMS_API_KEY`, `SMS_SENDER_ID` | BulkSMSBD |
 | Steadfast | `STEADFAST_API_KEY`, `STEADFAST_SECRET_KEY`, `STEADFAST_WEBHOOK_TOKEN` | |
 | Pathao | `PATHAO_CLIENT_ID`, `PATHAO_CLIENT_SECRET`, `PATHAO_USERNAME`, `PATHAO_PASSWORD`, `PATHAO_STORE_ID`, `PATHAO_SANDBOX` | |
+| CarryBee | `CARRYBEE_CLIENT_ID`, `CARRYBEE_CLIENT_SECRET`, `CARRYBEE_CLIENT_CONTEXT`, `CARRYBEE_STORE_ID`, `CARRYBEE_SANDBOX`, `CARRYBEE_WEBHOOK_SECRET`, `CARRYBEE_WEBHOOK_REPLY` | or admin Courier settings |
 | E-mail | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, `EMAIL_REPLY_TO` | any SMTP |
 
 After changing payment keys or delivery fees on the VPS, run:
@@ -600,6 +601,12 @@ Texts are in Bangla and kept short, since a Bangla SMS segment is 70 characters.
 2. Set `PATHAO_STORE_ID` to the ID of your pickup store. Use `PATHAO_SANDBOX=true` while testing.
 
 With Pathao keys set, the risk score also includes Pathao's delivery success rate for each customer's phone number.
+
+### 🐝 CarryBee
+1. CarryBee merchant panel → **Developer → API Credentials**: copy the Client ID, Client Secret and Client Context into admin **Courier settings** (CarryBee card). The sandbox has its own set; choose "Sandbox (testing)" on the card while using it.
+2. Press **Save and test**: the card lists your pickup stores. Put the Store ID in and save again.
+3. Delivery updates: on the card choose a webhook password. In CarryBee's **Developer → Webhook Integration** paste the address `https://API_DOMAIN/hooks/carrybee` and the same password, copy the value that page says your answer must contain into the card, save, then **Add Webhook** with all events.
+4. A parcel cancelled in CarryBee shows as returned in the shop. A part delivery, a failed attempt or a paid return changes nothing: handle it by hand.
 
 ### ✉️ E-mail (any SMTP)
 Options, all free to start:
@@ -908,7 +915,7 @@ Restore into an **empty** database, i.e. on a fresh server or after `docker comp
 | `POST /store/kc/track` | Order tracking (phone + order no.) |
 | `GET /store/kc/orders/:id/invoice` | Customer invoice |
 | `/admin/kc/*` | Order cockpit, courier booking, Order desk, printing, reviews, bundles, e-mail previews |
-| `/hooks/steadfast`, `/hooks/payment/sslcommerz_sslcommerz` | Webhooks |
+| `/hooks/steadfast`, `/hooks/carrybee`, `/hooks/payment/sslcommerz_sslcommerz` | Webhooks |
 
 - **Mobile API reference:** the shop's API for the iOS and Android apps, customers and staff, is generated from `docs/mobile-api/build.py` into `docs/mobile-api/` (a readable page and `openapi.json` for Postman or Insomnia). The API itself serves it as Swagger at `/docs` (`https://api.keencares.com/docs`), and the manual has it at `/api/index.html`. When a `/store` or `/admin/kc` route used by an app changes, update the list in `build.py` and run `python3 docs/mobile-api/build.py docs/mobile-api backend/src/api/docs/spec.ts`.
 - **Rules the code follows:**

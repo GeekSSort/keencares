@@ -4,6 +4,7 @@ import { escapeHtml as e } from "./barcode"
 import { countryPath, env, storefrontUrl } from "./urls"
 import { taka } from "./taka"
 import { getOrder, isCod, KcOrder } from "./orders"
+import { courierLabel } from "./courier-settings"
 
 /* ------------------------------------------------------------------ *
  *  KeenCares e-mails. Table layout + inline styles so they look right
@@ -102,17 +103,18 @@ export function orderPlacedEmail(o: KcOrder) {
 
 export function orderShippedEmail(o: KcOrder) {
   const c = o.metadata?.kc_courier || {}
-  const courier = c.name === "pathao" ? "Pathao" : "Steadfast"
+  const courier = courierLabel(c.name)
+  const shown = e(courier)
   return {
     subject: `Your KeenCares order #${o.display_id} is on the way 🚚`,
     html: layout({
-      preheader: `${courier} tracking: ${c.tracking_code || ""}`,
+      preheader: `${shown} tracking: ${c.tracking_code || ""}`,
       heroBg: C.sky, kicker: `Order #${o.display_id}`, title: "It's on the way!",
-      intro: `We've handed your parcel to <b>${courier}</b>. ${isCod(o) ? `Please keep <b>${taka(o.total)}</b> ready for the rider.` : "It's already paid — nothing to pay the rider."}`,
+      intro: `We've handed your parcel to <b>${shown}</b>. ${isCod(o) ? `Please keep <b>${taka(o.total)}</b> ready for the rider.` : "It's already paid — nothing to pay the rider."}`,
       body: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${C.lime}" style="padding:18px;border:2px solid ${C.ink};border-radius:16px;font-family:${FONT};text-align:center">
-          <div style="font-size:12px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">${courier} tracking number</div>
+          <div style="font-size:12px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">${shown} tracking number</div>
           <div style="font-size:26px;font-weight:900;letter-spacing:1px;margin-top:4px">${e(c.tracking_code || "—")}</div></td></tr></table>
-        <div style="height:22px"></div>${c.tracking_url ? button("Track with " + courier, c.tracking_url, C.ink) : ""}
+        <div style="height:22px"></div>${c.tracking_url ? button("Track with " + shown, c.tracking_url, C.ink) : ""}
         <div style="height:22px"></div>${itemsTable(o)}${addressBlock(o)}`,
     }),
   }

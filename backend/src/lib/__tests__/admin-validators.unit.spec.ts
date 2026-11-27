@@ -11,6 +11,7 @@ describe("order buttons", () => {
   })
   it("books only a courier the shop can book, and none means the default", () => {
     expect(CourierBookBody.safeParse({ courier: "pathao" }).success).toBe(true)
+    expect(CourierBookBody.safeParse({ courier: "carrybee" }).success).toBe(true)
     expect(CourierBookBody.safeParse({}).success).toBe(true)
     expect(CourierBookBody.safeParse({ courier: "dhl" }).success).toBe(false)
   })
