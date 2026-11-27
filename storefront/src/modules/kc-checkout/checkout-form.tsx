@@ -473,8 +473,26 @@ function DistrictList({ query, setQuery, value, onPick }: { query: string; setQu
   const groups = [{ division: t("Inside Dhaka", "ঢাকার ভিতরে"), en: "Inside Dhaka", districts: [INSIDE_DHAKA] }, ...DIVISIONS.map((d) => ({ division: t(`${d.division} division`, `${placeLabel(d.division, lang)} বিভাগ`), en: `${d.division} division`, districts: d.districts }))]
     .map((g) => ({ ...g, districts: q ? g.districts.filter((x) => hit(x, placeLabel(x, "bn"), g.en, g.division)) : g.districts }))
     .filter((g) => g.districts.length)
+  // One Tab stop for the whole list (roving tabindex): Tab enters the list at the chosen district (or the first), the arrow keys, Home and End
+  // move inside it, Tab leaves it. With 64 buttons that were each a Tab stop a keyboard user needed up to 64 presses to get past the list.
+  const listRef = useRef<HTMLDivElement>(null)
+  const names = groups.flatMap((g) => g.districts)
+  const [active, setActive] = useState<string | null>(null)
+  const current = names.includes(active as string) ? (active as string) : names.includes(value) ? value : names[0]
+  const move = (to: string | undefined) => {
+    if (!to) return
+    setActive(to)
+    listRef.current?.querySelector<HTMLButtonElement>(`[data-district="${CSS.escape(to)}"]`)?.focus()
+  }
+  const onKeys = (e: React.KeyboardEvent) => {
+    const i = names.indexOf(current)
+    if (e.key === "ArrowDown") { e.preventDefault(); move(names[Math.min(names.length - 1, i + 1)]) }
+    else if (e.key === "ArrowUp") { e.preventDefault(); if (i <= 0) (e.currentTarget.closest("[data-district-sheet]")?.querySelector("input[type=search]") as HTMLInputElement | null)?.focus(); else move(names[i - 1]) }
+    else if (e.key === "Home") { e.preventDefault(); move(names[0]) }
+    else if (e.key === "End") { e.preventDefault(); move(names[names.length - 1]) }
+  }
   return (
-    <div>
+    <div data-district-sheet>
       <div className="sticky top-0 z-10 -mx-4 bg-white px-4 pb-3">
         <label className="flex h-11 items-center gap-2 rounded-xl bg-blk-paper px-3 text-blk-ink/70 focus-within:ring-2 focus-within:ring-blk-ink">
           <Icon name="search" size={18} className="shrink-0" />
@@ -482,6 +500,7 @@ function DistrictList({ query, setQuery, value, onPick }: { query: string; setQu
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); move(current) } }}
             placeholder={t("Search districts", "জেলা খুঁজুন")}
             aria-label={t("Search districts", "জেলা খুঁজুন")}
             autoComplete="off"
@@ -491,7 +510,7 @@ function DistrictList({ query, setQuery, value, onPick }: { query: string; setQu
         </label>
       </div>
       {groups.length === 0 && <p className="py-10 text-center text-[16px] text-blk-ink/70">{t(`No district matches “${query}”.`, `“${query}” নামে কোনো জেলা পাওয়া যায়নি।`)}</p>}
-      <div className="grid gap-5">
+      <div ref={listRef} role="group" aria-label={t("Districts", "জেলা")} onKeyDown={onKeys} className="grid gap-5">
         {groups.map((g) => (
           <section key={g.division}>
             <h3 className="px-1 pb-1.5 text-[14px] font-semibold text-blk-ink/70">{g.division}</h3>
@@ -500,7 +519,7 @@ function DistrictList({ query, setQuery, value, onPick }: { query: string; setQu
                 const on = d === value
                 return (
                   <li key={d} className="[&+&]:border-t [&+&]:border-blk-ink/10">
-                    <button type="button" onClick={() => onPick(d)} className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 text-left text-[16px] active:bg-blk-ink/5" aria-pressed={on}>
+                    <button type="button" data-district={d} tabIndex={d === current ? 0 : -1} onFocus={() => setActive(d)} onClick={() => onPick(d)} className="flex min-h-[48px] w-full items-center justify-between gap-3 px-4 text-left text-[16px] active:bg-blk-ink/5" aria-pressed={on}>
                       <span>{placeLabel(d, lang)}</span>
                       {on && <Icon name="check" size={20} className="shrink-0 text-blk-leaf" />}
                     </button>
