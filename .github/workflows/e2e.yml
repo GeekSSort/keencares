@@ -1,0 +1,64 @@
+name: E2E
+# The Playwright suite (e2e/) on a throwaway shop with mock gateways: no secrets, so no real SMS, Telegram, courier or payment.
+# A workflow of its own on purpose: Deploy (Dokploy) waits for the whole "CI" workflow, so this one never delays a deploy.
+# Non-blocking: it is not a required check, so a red run informs and does not stop a merge.
+# The visual snapshot tests are left out: their baselines exist for macOS only. `bash sqaloop.sh` on a Mac still runs them.
+on:
+  pull_request:
+    branches: [staging]
+  workflow_dispatch:
+  # temporary: to prove it runs before the file is on main (workflow_dispatch needs it there). Removed before the pull request is final.
+  push:
+    branches: [siraj/e2e-ci]
+concurrency: { group: "e2e-${{ github.ref }}", cancel-in-progress: true }
+permissions:
+  contents: read
+
+jobs:
+  playwright:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    defaults:
+      run: { shell: bash }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            backend/.yarn/cache
+            storefront/.yarn/cache
+          key: yarn-e2e-${{ hashFiles('backend/yarn.lock', 'storefront/yarn.lock') }}
+          restore-keys: yarn-e2e-
+      - name: Install the test tools
+        working-directory: e2e
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Build a throwaway shop
+        run: bash e2e/scripts/fresh-stack.sh
+      - name: Start it with the mock gateways
+        run: |
+          bash e2e/run.sh up > up.log 2>&1 || { cat up.log; exit 1; }
+          cat up.log
+          # without this the gateway tests would skip themselves and the run would still be green
+          if grep -q "sync-settings failed" up.log; then cat e2e/.stack/settings.log; exit 1; fi
+      - name: Smoke tests (is the shop alive at all)
+        working-directory: e2e
+        env: { E2E_MOCKS: 1 }
+        run: npx playwright test --grep @smoke
+      - name: The whole suite, without the visual snapshots
+        working-directory: e2e
+        env: { E2E_MOCKS: 1 }
+        run: npx playwright test --grep-invert "Visual regression"
+      # the repository is public: everything here comes from the throwaway shop and made-up customers
+      - uses: actions/upload-artifact@v4
+        if: failure() || cancelled()
+        with:
+          name: e2e-report
+          path: |
+            e2e/reports
+            e2e/.stack/*.log
+          include-hidden-files: true
+          retention-days: 7
