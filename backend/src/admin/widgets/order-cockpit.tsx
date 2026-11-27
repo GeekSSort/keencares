@@ -4,7 +4,7 @@ import { ArrowUpRightMini, Check, Phone, TruckFast } from "@medusajs/icons"
 import { Badge, Button, Container, Input, Skeleton, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
-import { bookCourier, decide, getOrderKc, markDeliveredByHand, openPrint, RISK_COLOR, RISK_LABEL, syncCouriers, taka } from "../lib/kc"
+import { bookCourier, Courier, COURIER_NAMES, courierName, COURIERS, decide, getOrderKc, markDeliveredByHand, openPrint, RISK_COLOR, RISK_LABEL, syncCouriers, taka } from "../lib/kc"
 
 const STEPS = [
   { key: "placed", label: "Placed" },
@@ -72,8 +72,8 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
     onError: (e: any) => toast.error(e.message),
   })
   const bookM = useMutation({
-    mutationFn: (c: "steadfast" | "pathao") => bookCourier(order.id, c, note || undefined),
-    onSuccess: (r) => { toast.success(`Booked with ${r.courier.name} · ${r.courier.tracking_code}`); refresh() },
+    mutationFn: (c: Courier) => bookCourier(order.id, c, note || undefined),
+    onSuccess: (r) => { toast.success(`Booked with ${courierName(r.courier.name)} · ${r.courier.tracking_code}`); refresh() },
     onError: (e: any) => toast.error(e.message),
   })
   const syncM = useMutation({
@@ -83,7 +83,7 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
   })
   // marking delivered by hand: which courier it really was, and the tracking number from their panel
   const [handOpen, setHandOpen] = useState(false)
-  const [handCourier, setHandCourier] = useState<"steadfast" | "pathao" | "other">("steadfast")
+  const [handCourier, setHandCourier] = useState<Courier | "other">("steadfast")
   const [handOther, setHandOther] = useState("")
   const [handTracking, setHandTracking] = useState("")
   const deliverM = useMutation({
@@ -150,7 +150,7 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
       ),
     }
   } else if (d.stage === "confirmed") {
-    const none = !d.couriers.steadfast && !d.couriers.pathao
+    const none = !COURIERS.some((c) => d.couriers[c])
     next = {
       title: "Step 2 · Pack it and book the courier",
       body: (
@@ -158,20 +158,20 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
           <Text size="small" className="max-w-[65ch]">Print the packing slip, pack the items, then book. The tracking number is texted to {first} automatically.</Text>
           <div className="flex flex-wrap gap-2">
             <Button size="small" variant="secondary" onClick={() => openPrint("slip", [order.id])}>Print packing slip</Button>
-            {(["steadfast", "pathao"] as const).map((c) => (
+            {COURIERS.map((c) => (
               <Button key={c} size="small" disabled={!d.couriers[c]} isLoading={bookM.isPending && bookM.variables === c} onClick={() => bookM.mutate(c)}>
-                <TruckFast /> Book {c === "steadfast" ? "Steadfast" : "Pathao"}
+                <TruckFast /> Book {COURIER_NAMES[c]}
               </Button>
             ))}
             <Button size="small" variant="secondary" isLoading={deliverM.isPending} onClick={() => setHandOpen(true)}>Delivered by hand</Button>
           </div>
-          {none && <Text size="xsmall" className="text-ui-fg-muted">Add Steadfast or Pathao keys on the server to book from here.</Text>}
+          {none && <Text size="xsmall" className="text-ui-fg-muted">Add a courier's keys on Courier settings to book from here.</Text>}
         </div>
       ),
     }
   } else if (d.stage === "shipped") {
     next = {
-      title: `Step 3 · On the way with ${d.courier?.name === "pathao" ? "Pathao" : "Steadfast"}`,
+      title: `Step 3 · On the way with ${courierName(d.courier?.name)}`,
       body: (
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -234,10 +234,10 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
               <div className="space-y-1">
                 <Text size="xsmall" className="text-ui-fg-subtle">Which courier?</Text>
                 <div className="flex gap-1.5">
-                  {(["steadfast", "pathao", "other"] as const).map((c) => (
+                  {([...COURIERS, "other"] as const).map((c) => (
                     <button key={c} type="button" onClick={() => setHandCourier(c)}
                       className={`txt-compact-small-plus h-8 rounded-full px-3 ${handCourier === c ? "bg-ui-bg-highlight text-ui-fg-interactive shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-base text-ui-fg-subtle hover:bg-ui-bg-subtle-hover"}`}>
-                      {c === "other" ? "Other" : c === "steadfast" ? "Steadfast" : "Pathao"}
+                      {c === "other" ? "Other" : COURIER_NAMES[c]}
                     </button>
                   ))}
                 </div>

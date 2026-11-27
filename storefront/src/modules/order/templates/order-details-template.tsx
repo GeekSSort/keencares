@@ -7,6 +7,7 @@ import { shelfSubtotal } from "@lib/util/tax"
 import { addToCart } from "@lib/data/cart"
 import { must } from "@lib/util/must"
 import { convertToLocale } from "@lib/util/money"
+import { courierName } from "@lib/util/courier"
 import { HttpTypes } from "@medusajs/types"
 import { orderStage } from "@modules/account/components/order-row"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -81,7 +82,7 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
       {courier && (
         <ListGroup title={t("Courier", "কুরিয়ার")}>
           <ListRow
-            title={courier.name === "pathao" ? "Pathao" : "Steadfast"}
+            title={courierName(courier.name, t("Courier", "কুরিয়ার"))}
             subtitle={t(`Tracking ${courier.tracking_code}`, `ট্র্যাকিং ${courier.tracking_code}`)}
             icon="truck"
             tint="bg-blk-green text-white"
@@ -165,7 +166,7 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
       )}
       {courier && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] bg-blk-paper px-5 py-4">
-          <p className="text-[16px]"><b>{courier.name === "pathao" ? "Pathao" : "Steadfast"}</b> · {t("tracking", "ট্র্যাকিং")} <b>{courier.tracking_code}</b></p>
+          <p className="text-[16px]"><b>{courierName(courier.name, t("Courier", "কুরিয়ার"))}</b> · {t("tracking", "ট্র্যাকিং")} <b>{courier.tracking_code}</b></p>
           {courier.tracking_url && <a href={courier.tracking_url} target="_blank" rel="noreferrer" className={pillClass({ variant: "white", size: "chip" })}>{t("Courier tracking", "কুরিয়ার ট্র্যাকিং")} ↗</a>}
         </div>
       )}

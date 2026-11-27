@@ -3,7 +3,8 @@ import { MedusaError } from "@medusajs/framework/utils"
 import { normalizeBdPhone } from "./phone"
 import { flag, realBaseUrl } from "./flags"
 import { isTimeout, timeoutSignal } from "./http-timeout"
-import { Config, courierConfig, CourierName } from "./courier-settings"
+import { Config, courierConfig, courierLabel, CourierName } from "./courier-settings"
+import { carrybeeBase, carrybeeHeaders, carrybeeOrderBody, carrybeeProblem, carrybeeStoreCheck, mapCarrybee } from "./carrybee"
 
 export type { CourierName }
 export type Booking = { consignment_id: string; tracking_code: string; tracking_url?: string; raw_status?: string }
@@ -82,7 +83,14 @@ async function pt(k: Config["values"], path: string, init: RequestInit = {}) {
   return (await res.json().catch(() => ({}))) as Record<string, any>
 }
 
-/** One harmless signed-in call (Steadfast balance, Pathao login), for "Test connection". Throws with the courier's message. */
+// ---------------- CarryBee (Delivery API v2.0; the pure parts are in carrybee.ts) ----------------
+async function cb(k: Config["values"], path: string, init: RequestInit = {}) {
+  const res = await courierFetch("CarryBee", `${carrybeeBase(k)}${path}`, { ...init, headers: carrybeeHeaders(k) })
+  const json: any = await res.json().catch(() => null)
+  return { status: res.status, ok: res.ok && !json?.error, json }
+}
+
+/** One harmless signed-in call (Steadfast balance, Pathao login, CarryBee's store list), for "Test connection". Throws with the courier's message. */
 export async function testCourier(container: MedusaContainer, courier: CourierName) {
   const k = await cfgOf(container, courier)
   if (courier === "steadfast") {
@@ -90,6 +98,13 @@ export async function testCourier(container: MedusaContainer, courier: CourierNa
     const json = await sf(k, "/get_balance")
     if (Number(json.status) !== 200) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `Steadfast: ${json.message || json.error || "the keys were not accepted"}`)
     return { balance: Number(json.current_balance) || 0 }
+  }
+  if (courier === "carrybee") {
+    if (!k.client_id || !k.client_secret || !k.client_context) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Enter the client ID, client secret and client context first")
+    const r = await cb(k, "/api/v2/stores")
+    const stores = r.json?.data?.stores
+    if (!r.ok || !Array.isArray(stores)) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `CarryBee: ${carrybeeProblem(r.json, r.status)}`)
+    return carrybeeStoreCheck(stores, k.store_id)
   }
   if (!k.client_id || !k.client_secret || !k.username || !k.password) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Enter the client id, client secret, username and password first")
   ptToken = null // log in afresh, so the test checks the keys and not a saved token
@@ -99,7 +114,7 @@ export async function testCourier(container: MedusaContainer, courier: CourierNa
 
 export async function bookParcel(container: MedusaContainer, courier: CourierName, p: Parcel): Promise<Booking> {
   const k = await cfgOf(container, courier)
-  if (!(await courierEnabled(container, courier))) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `${courier} is switched off or has no keys (admin Courier settings)`)
+  if (!(await courierEnabled(container, courier))) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `${courierLabel(courier)} is switched off or has no keys (admin Courier settings)`)
   const phone = normalizeBdPhone(p.phone)
   if (!phone) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Customer phone number is missing or invalid")
 
@@ -124,6 +139,19 @@ export async function bookParcel(container: MedusaContainer, courier: CourierNam
       tracking_url: `https://steadfast.com.bd/t/${c.tracking_code}`,
       raw_status: c.status,
     }
+  }
+
+  if (courier === "carrybee") {
+    if (!k.client_secret || !k.client_context || !k.store_id) throw new MedusaError(MedusaError.Types.INVALID_DATA, "CarryBee needs the client secret, client context and Store ID (admin Courier settings)")
+    const r = await cb(k, "/api/v2/orders", { method: "POST", body: JSON.stringify(carrybeeOrderBody(k.store_id, { ...p, phone })) })
+    const id = r.json?.data?.order?.consignment_id
+    if (!id) {
+      // a server error or an unreadable answer: the parcel may have been made all the same, and CarryBee has no "same request" key
+      if (r.status >= 500 || !r.json) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `CarryBee gave no clear answer (HTTP ${r.status}). Look for ${p.invoice} in CarryBee's panel before booking again`)
+      throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `CarryBee: ${carrybeeProblem(r.json, r.status)}`)
+    }
+    // CarryBee publishes no tracking page for customers, so no link is made up
+    return { consignment_id: String(id), tracking_code: String(id) }
   }
 
   const json = await pt(k, "/orders", {
@@ -165,6 +193,12 @@ export async function parcelStatus(container: MedusaContainer, courier: CourierN
     if (json?.delivery_status === undefined || json?.delivery_status === null) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `Steadfast: no status in the reply (${String(json?.message || "empty reply").slice(0, 80)})`)
     const raw = String(json.delivery_status)
     return { raw, status: mapSteadfast(raw) }
+  }
+  if (courier === "carrybee") {
+    const r = await cb(k, `/api/v2/orders/${encodeURIComponent(consignmentId)}/details`)
+    const raw = r.json?.data?.transfer_status
+    if (!r.ok || typeof raw !== "string") throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `CarryBee: no status in the reply (${carrybeeProblem(r.json, r.status).slice(0, 80)})`)
+    return { raw, status: mapCarrybee(raw) }
   }
   const json = await pt(k, `/orders/${encodeURIComponent(consignmentId)}`)
   if (json?.data?.order_status === undefined || json?.data?.order_status === null) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `Pathao: no status in the reply (${String(json?.message || "empty reply").slice(0, 80)})`)

@@ -9,11 +9,14 @@ import { MedusaError, Modules } from "@medusajs/framework/utils"
  * keeps working with nothing saved. Secrets are stored encrypted with COOKIE_SECRET (cashiers can read
  * store.metadata through GET /admin/stores) and never go back to the browser.
  *
- *   kc_couriers = { steadfast?: { on?: boolean, api_key?: "enc:…", base_url?: "…" }, pathao?: { … } }
+ *   kc_couriers = { steadfast?: { on?: boolean, api_key?: "enc:…", base_url?: "…" }, pathao?: { … }, carrybee?: { … } }
  *   on missing = on whenever the courier has its key (how it worked before this page)
  */
-export type CourierName = "steadfast" | "pathao"
-export const COURIERS: CourierName[] = ["steadfast", "pathao"]
+export type CourierName = "steadfast" | "pathao" | "carrybee"
+export const COURIERS: CourierName[] = ["steadfast", "pathao", "carrybee"]
+const LABELS: Record<CourierName, string> = { steadfast: "Steadfast", pathao: "Pathao", carrybee: "CarryBee" }
+/** The courier's name as people read it. A name typed by hand ("RedX") stays as typed; none, or "manual", is "our courier". */
+export const courierLabel = (name?: string | null) => LABELS[name as CourierName] ?? (name && name !== "manual" ? name : "our courier")
 export const FIELDS = {
   steadfast: [
     { key: "api_key", env: "STEADFAST_API_KEY", secret: true },
@@ -29,9 +32,20 @@ export const FIELDS = {
     { key: "store_id", env: "PATHAO_STORE_ID", secret: false },
     { key: "base_url", env: "PATHAO_BASE_URL", secret: false },
   ],
+  carrybee: [
+    { key: "client_id", env: "CARRYBEE_CLIENT_ID", secret: true },
+    { key: "client_secret", env: "CARRYBEE_CLIENT_SECRET", secret: true },
+    { key: "client_context", env: "CARRYBEE_CLIENT_CONTEXT", secret: true },
+    { key: "store_id", env: "CARRYBEE_STORE_ID", secret: false },
+    // "true" = CarryBee's sandbox (test parcels, its own keys); empty or "false" = real parcels
+    { key: "sandbox", env: "CARRYBEE_SANDBOX", secret: false },
+    { key: "webhook_secret", env: "CARRYBEE_WEBHOOK_SECRET", secret: true },
+    { key: "webhook_reply", env: "CARRYBEE_WEBHOOK_REPLY", secret: false },
+    { key: "base_url", env: "CARRYBEE_BASE_URL", secret: false },
+  ],
 } as const
 // the key without which the courier counts as not set up
-const NEEDS: Record<CourierName, string> = { steadfast: "api_key", pathao: "client_id" }
+const NEEDS: Record<CourierName, string> = { steadfast: "api_key", pathao: "client_id", carrybee: "client_id" }
 
 type Entry = { on?: boolean } & Record<string, unknown>
 export type Saved = Partial<Record<CourierName, Entry>>

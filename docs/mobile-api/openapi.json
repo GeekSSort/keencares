@@ -2108,7 +2108,7 @@
         "properties": {
          "courier": {
           "type": "string",
-          "description": "`steadfast` or `pathao`"
+          "description": "`steadfast` (default), `pathao` or `carrybee`"
          },
          "note": {
           "type": "string",

@@ -4,6 +4,7 @@ import { useLang, useT } from "@lib/i18n/client"
 import { pillClass } from "@modules/common/components/pill"
 import { trackOrder, TrackView } from "@lib/data/kc"
 import { convertToLocale } from "@lib/util/money"
+import { courierName } from "@lib/util/courier"
 import { Icon } from "@modules/common/icons/kc-icons"
 import { useEffect, useState, useTransition } from "react"
 
@@ -83,7 +84,7 @@ export default function TrackForm({ initial }: { initial?: { phone?: string; ord
           )}
           {order.courier && (
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-blk-paper px-4 py-3">
-              <p className="text-[16px]"><b>{order.courier.name === "pathao" ? "Pathao" : "Steadfast"}</b> · {order.courier.tracking_code} · <span className="text-blk-ink/70">{order.courier.status}</span></p>
+              <p className="text-[16px]"><b>{courierName(order.courier.name, t("Courier", "কুরিয়ার"))}</b> · {order.courier.tracking_code} · <span className="text-blk-ink/70">{order.courier.status}</span></p>
               {order.courier.tracking_url && <a href={order.courier.tracking_url} target="_blank" rel="noreferrer" className={pillClass({ variant: "white", size: "chip" })}>{t("Courier tracking", "কুরিয়ার ট্র্যাকিং")} ↗</a>}
             </div>
           )}

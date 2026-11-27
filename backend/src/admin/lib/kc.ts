@@ -9,8 +9,14 @@ export type Risk = {
   courier: { total: number; successful: number } | null
   reasons: string[]
 }
+export type Courier = "steadfast" | "pathao" | "carrybee"
+// the couriers the shop can book, in the order their buttons appear; the names mirror lib/courier-settings.ts on the server
+export const COURIERS: Courier[] = ["steadfast", "pathao", "carrybee"]
+export const COURIER_NAMES: Record<Courier, string> = { steadfast: "Steadfast", pathao: "Pathao", carrybee: "CarryBee" }
+/** A name typed by hand ("RedX") stays as typed; none, or "manual", is "our courier". */
+export const courierName = (name?: string | null) => COURIER_NAMES[name as Courier] ?? (name && name !== "manual" ? name : "our courier")
 export type CourierInfo = {
-  name: "steadfast" | "pathao"
+  name: Courier
   consignment_id: string
   tracking_code: string
   tracking_url?: string
@@ -35,7 +41,7 @@ export type OrderKc = {
   confirmed_by: string | null
   staff_note: string
   courier: CourierInfo | null
-  couriers: { steadfast: boolean; pathao: boolean }
+  couriers: Record<Courier, boolean>
   risk: Risk
   phone: string | null
 }
@@ -58,10 +64,10 @@ export type QueueRow = {
 export const getOrderKc = (id: string) => sdk.client.fetch<OrderKc>(`/admin/kc/orders/${id}/risk`)
 export const decide = (id: string, decision: "confirmed" | "cancelled", note?: string) =>
   sdk.client.fetch(`/admin/kc/orders/${id}/confirmation`, { method: "POST", body: { decision, note } })
-export const bookCourier = (id: string, courier: "steadfast" | "pathao", note?: string) =>
+export const bookCourier = (id: string, courier: Courier, note?: string) =>
   sdk.client.fetch<{ courier: CourierInfo }>(`/admin/kc/orders/${id}/courier`, { method: "POST", body: { courier, note } })
 export const getQueue = () =>
-  sdk.client.fetch<{ couriers?: { steadfast: boolean; pathao: boolean }; to_confirm: QueueRow[]; to_ship: QueueRow[]; in_transit: QueueRow[]; cancelled: QueueRow[] }>(`/admin/kc/cod-queue`)
+  sdk.client.fetch<{ couriers?: Record<Courier, boolean>; to_confirm: QueueRow[]; to_ship: QueueRow[]; in_transit: QueueRow[]; cancelled: QueueRow[] }>(`/admin/kc/cod-queue`)
 export const syncCouriers = () => sdk.client.fetch<{ changed: number }>(`/admin/kc/courier-sync`, { method: "POST" })
 /** Marks an order delivered by hand, when the courier's own status never arrives (same path, same bookkeeping). */
 export const markDeliveredByHand = (id: string, body: { courier?: string; tracking?: string } = {}) => sdk.client.fetch(`/admin/kc/orders/${id}/delivered`, { method: "POST", body })

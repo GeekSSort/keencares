@@ -307,7 +307,7 @@ function Track() {
               ))}
             </View>
           )}
-          {!!found.courier?.tracking_url && <Btn title={`Track with ${found.courier.name === 'pathao' ? 'Pathao' : 'Steadfast'}`} kind="soft" icon="open-outline" onPress={() => Linking.openURL(found.courier.tracking_url)} />}
+          {!!found.courier?.tracking_url && <Btn title={`Track with ${{ pathao: 'Pathao', steadfast: 'Steadfast', carrybee: 'CarryBee' }[found.courier.name as string] ?? 'courier'}`} kind="soft" icon="open-outline" onPress={() => Linking.openURL(found.courier.tracking_url)} />}
         </View>
       )}
     </View>

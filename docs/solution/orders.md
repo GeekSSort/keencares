@@ -26,7 +26,7 @@ Staff work website orders from one list, the Order desk. An order is confirmed o
 
 ![The Order desk](../screenshots/admin/order-desk.png)
 
-- **Book a courier** with one click, with Steadfast or Pathao. The customer is sent the tracking code by SMS.
+- **Book a courier** with one click, with Steadfast, Pathao or CarryBee. The customer is sent the tracking code by SMS.
 - **Status updates itself.** The shop asks the courier every 30 minutes and moves the order along.
 - **Print** an invoice. It carries the order number as a barcode, so a return can be scanned later.
 
