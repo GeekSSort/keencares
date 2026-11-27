@@ -1,6 +1,7 @@
 import { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError } from "@medusajs/framework/utils"
 import { normalizeBdPhone } from "./phone"
+import { isTimeout, timeoutSignal } from "./http-timeout"
 import { Config, courierConfig, CourierName } from "./courier-settings"
 
 export type { CourierName }
@@ -22,8 +23,21 @@ export const courierEnabled = async (container: MedusaContainer, c: CourierName)
 const cfgOf = async (container: MedusaContainer, c: CourierName) => (await courierConfig(container))[c].values
 
 // ---------------- Steadfast (portal.packzy.com/api/v1) ----------------
+/** A courier that does not answer in time. For a booking the parcel may still exist at the courier: check its panel before booking again. */
+const noAnswer = (who: string) => new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `${who} did not answer in time. If you were booking a parcel, check ${who}'s panel before booking again`)
+
+/** `fetch` with the provider time limit; a timeout becomes a message staff can act on. A caller's own `signal` wins. */
+async function courierFetch(who: string, url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, { signal: timeoutSignal(), ...init })
+  } catch (e) {
+    if (isTimeout(e)) throw noAnswer(who)
+    throw e
+  }
+}
+
 async function sf(k: Config["values"], path: string, init: RequestInit = {}) {
-  const res = await fetch(`${(k.base_url || "https://portal.packzy.com/api/v1").replace(/\/$/, "")}${path}`, {
+  const res = await courierFetch("Steadfast", `${(k.base_url || "https://portal.packzy.com/api/v1").replace(/\/$/, "")}${path}`, {
     ...init,
     headers: {
       "Api-Key": k.api_key,
@@ -43,7 +57,7 @@ let ptToken: { who: string; value: string; expires: number } | null = null
 async function pathaoToken(k: Config["values"]) {
   const who = [ptBase(k), k.client_id, k.username, k.password].join("|")
   if (ptToken && ptToken.who === who && ptToken.expires > Date.now() + 60_000) return ptToken.value
-  const res = await fetch(`${ptBase(k)}/aladdin/api/v1/issue-token`, {
+  const res = await courierFetch("Pathao", `${ptBase(k)}/aladdin/api/v1/issue-token`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
@@ -60,7 +74,7 @@ async function pathaoToken(k: Config["values"]) {
   return ptToken.value
 }
 async function pt(k: Config["values"], path: string, init: RequestInit = {}) {
-  const res = await fetch(`${ptBase(k)}/aladdin/api/v1${path}`, {
+  const res = await courierFetch("Pathao", `${ptBase(k)}/aladdin/api/v1${path}`, {
     ...init,
     headers: { Authorization: `Bearer ${await pathaoToken(k)}`, "Content-Type": "application/json", Accept: "application/json", ...(init.headers || {}) },
   })
