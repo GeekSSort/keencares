@@ -70,3 +70,16 @@ export function budget(max: number, windowMs: number) {
     return true
   }
 }
+
+/**
+ * A cap per caller per window on something that writes to the server's disk. `POST /store/reviews/uploads` is open to anyone and keeps what it
+ * is sent for good (up to 4 files of 6 MB a request), so the 10-per-10-minutes limit alone still allowed about 20 GB a day from one address.
+ * Answers 429 past `max` requests in `windowMs`.
+ */
+export function windowCap(max: number, windowMs: number) {
+  const allowed = budget(max, windowMs)
+  return (req: IpSource & { path?: string }, res: { status: (c: number) => { json: (b: unknown) => unknown } }, next: () => void) => {
+    if (!allowed(clientIp(req))) return res.status(429).json({ message: "Too many uploads from this address today. Try again tomorrow." })
+    next()
+  }
+}

@@ -104,6 +104,14 @@ export const TG = {
   offlineOverCap: (p: { receipt: string; order?: number | string; note: string }): string =>
     [`⚠️ ${b("Offline sale: discount above the limit")}`, `Receipt ${b(p.receipt)}${p.order ? ` (order KC-${esc(p.order)})` : ""}. ${esc(p.note)}`].join("\n"),
 
+  // the server's disk is nearly full: Postgres stops writing when it is, and the shop with it
+  diskLow: (p: { freeGb: number; totalGb: number }): string =>
+    [
+      `⚠️ ${b("Server disk almost full")}`,
+      `${b(`${p.freeGb} GB`)} free of ${p.totalGb} GB. When it fills, the database stops writing and the shop stops.`,
+      `Free space now: old backups in /var/backups/keencares, unused Docker images (docker image prune), uploads.`,
+    ].join("\n"),
+
   // the day's SMS cap was reached: no more texts go out today, so order/refill messages are silently dropped until midnight
   smsCapHit: (cap: number): string =>
     [
