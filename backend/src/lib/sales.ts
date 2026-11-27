@@ -1,3 +1,4 @@
+import { bumpCatalogVersion } from "./catalog-cache"
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 import { salePrice } from "./finance"
@@ -107,6 +108,7 @@ export async function createSale(container: MedusaContainer, input: SaleInput & 
     title: input.name, description: "Automatic sale (admin Discount codes page)", type: "sale", status: input.on === false ? "draft" : "active",
     starts_at: input.starts_at || null, ends_at: input.ends_at || null, metadata: { kc_sale: setup }, prices,
   }] as any)
+  await bumpCatalogVersion("createSale")
   return getSale(container, list.id)
 }
 
@@ -127,6 +129,7 @@ export async function updateSale(container: MedusaContainer, id: string, input: 
     ...(input.ends_at !== undefined ? { ends_at: input.ends_at || null } : {}),
   }] as any)
   if (JSON.stringify(setup) !== JSON.stringify({ kind: before.kind, amount: before.amount, scope: before.scope, ids: before.ids })) await refreshSale(container, id)
+  await bumpCatalogVersion("updateSale")
   return { before, after: await getSale(container, id) }
 }
 
@@ -138,6 +141,7 @@ export async function refreshSale(container: MedusaContainer, id: string) {
   const prices = await pricesFor(container, list.metadata.kc_sale as SaleSetup)
   if (old.length) await pricing(container).removePrices(old.map((p) => p.id))
   if (prices.length) await pricing(container).addPriceListPrices([{ price_list_id: id, prices }] as any)
+  await bumpCatalogVersion("refreshSale")
   return getSale(container, id)
 }
 
@@ -154,6 +158,7 @@ export async function refreshSalesFor(container: MedusaContainer, variantId: str
 export async function deleteSale(container: MedusaContainer, id: string) {
   const before = await getSale(container, id)
   await pricing(container).deletePriceLists([id])
+  await bumpCatalogVersion("deleteSale")
   return before
 }
 
