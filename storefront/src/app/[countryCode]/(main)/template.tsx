@@ -10,7 +10,9 @@ const MOTION = { "nav-forward": "nav-forward", "nav-back": "nav-back", "nav-tab"
 export default function MainTemplate({ children }: { children: React.ReactNode }) {
   return (
     <ViewTransition enter={MOTION} exit={MOTION} default="none">
-      <div>{children}</div>
+      {/* at least one screen tall, whatever the page has drawn so far: between the address changing and the page (or its skeleton) arriving
+          there is a moment with nothing here, and the footer used to jump up under the header */}
+      <div className="min-h-[100dvh]">{children}</div>
     </ViewTransition>
   )
 }
