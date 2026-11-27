@@ -1,6 +1,7 @@
 import { AbstractNotificationProviderService, MedusaError } from "@medusajs/framework/utils"
 import { Logger, ProviderSendNotificationDTO, ProviderSendNotificationResultsDTO } from "@medusajs/framework/types"
 import { normalizeBdPhone, toIntlBd } from "../../lib/phone"
+import { timeoutSignal } from "../../lib/http-timeout"
 
 export type SmsGateway = "bulksmsbd" | "alpha"
 type Options = {
@@ -69,7 +70,7 @@ class SmsProviderService extends AbstractNotificationProviderService {
     }
 
     const { url, body } = buildSms(this.gateway_, this.options_, phone, text)
-    const res = await fetch(url, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body })
+    const res = await fetch(url, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body, signal: timeoutSignal() })
     const json: any = await res.json().catch(() => ({}))
     const out = parseSms(this.gateway_, json, res.status)
     if (!out.ok) throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, `SMS failed (${this.gateway_}): ${out.error}`)
