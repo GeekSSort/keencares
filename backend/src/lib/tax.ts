@@ -1,4 +1,5 @@
 import { MedusaContainer } from "@medusajs/framework/types"
+import { saveStoreMeta } from "./store-meta"
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 
 /**
@@ -57,7 +58,7 @@ export async function saveTax(container: MedusaContainer, input: TaxSettings) {
   }
 
   const kc_tax: TaxSettings = { on: input.on, country: input.country, name: input.name.trim() || "VAT", rate: input.rate, included: input.included, number: input.number.trim() }
-  await stores.updateStores(store.id, { metadata: { ...(store.metadata || {}), kc_tax } })
+  await saveStoreMeta(container, { kc_tax })
   return kc_tax
 }
 
