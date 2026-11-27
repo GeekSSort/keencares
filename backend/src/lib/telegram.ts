@@ -63,6 +63,27 @@ export const TG = {
       `Bag ${esc(p.cart)}  ·  ${esc(p.refs.join(", "))}`,
     ].join("\n"),
 
+  // the gateway took the customer's money but the order was not placed: the owner must act (the job tries again every 10 minutes)
+  paidNoOrder: (p: { gateway: string; cart: string; amount: number; ref: string; error: string }): string =>
+    [
+      `🚨 ${b("Paid, but no order")}  ·  ${esc(p.gateway)}`,
+      `${b(taka(p.amount))} was taken and the order was not placed. The shop keeps trying; if this does not clear, place it by hand or refund.`,
+      `Bag ${esc(p.cart)}  ·  payment ${esc(p.ref)}`,
+      `Why: ${esc(p.error)}`,
+    ].join("\n"),
+
+  // a paid-but-unplaced bag was placed by the retry
+  paidRecovered: (p: { cart: string; order: string; gateway: string; amount: number }): string =>
+    [`✅ ${b("Paid order placed")}  ·  ${esc(p.gateway)}`, `${b(taka(p.amount))}  ·  bag ${esc(p.cart)} became order ${esc(p.order)}.`].join("\n"),
+
+  // the gateway charged a different amount from what was asked
+  paymentMismatch: (p: { gateway: string; cart: string; asked: number; charged: number; ref: string }): string =>
+    [
+      `⚠️ ${b("Wrong amount charged")}  ·  ${esc(p.gateway)}`,
+      `Asked ${b(taka(p.asked))}, charged ${b(taka(p.charged))}. Check the order and refund or collect the difference.`,
+      `Bag ${esc(p.cart)}  ·  payment ${esc(p.ref)}`,
+    ].join("\n"),
+
   // the day's SMS cap was reached: no more texts go out today, so order/refill messages are silently dropped until midnight
   smsCapHit: (cap: number): string =>
     [
