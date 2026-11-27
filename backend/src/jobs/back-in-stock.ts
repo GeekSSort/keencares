@@ -4,11 +4,14 @@ import { countryPath, storefrontUrl } from "../lib/urls"
 import { SMS } from "../lib/sms-texts"
 import { kc } from "../lib/kc-service"
 import { sendSms } from "../lib/sms"
+import { readRows } from "../lib/read-all"
 
 /** Every 30 minutes: text customers whose "notify me" product is back in stock. */
 export default async function backInStock(container: MedusaContainer) {
   const service = kc(container)
-  const alerts = await service.listStockAlerts({ notified_at: null }, { take: 1000 })
+  // every waiting alert, oldest first: it read an unordered first 1,000, and alerts for products that never come back stay for ever, so once 1,000 of
+  // those piled up the newer alerts were never read and nobody was texted
+  const alerts = await readRows((skip, take) => service.listStockAlerts({ notified_at: null }, { order: { created_at: "ASC", id: "ASC" }, skip, take }))
   if (!alerts.length) return
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const ids = [...new Set(alerts.map((a: any) => a.product_id))]
@@ -27,8 +30,8 @@ export default async function backInStock(container: MedusaContainer) {
     const variants = a.variant_id ? p.variants.filter((v: any) => v.id === a.variant_id) : p.variants
     if (!variants.some(available)) continue
     const url = `${storefrontUrl()}/${countryPath()}/products/${p.handle}`
-    await sendSms(container, a.phone, SMS.backInStock(p.title, url), "back-in-stock")
-    await service.updateStockAlerts({ id: a.id, notified_at: new Date() })
+    // marked as notified only when the text was sent: a cap, a bad number or a gateway that is down returns false, and the alert used to be closed anyway
+    if (await sendSms(container, a.phone, SMS.backInStock(p.title, url), "back-in-stock")) await service.updateStockAlerts({ id: a.id, notified_at: new Date() })
   }
 }
 

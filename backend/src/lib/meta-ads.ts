@@ -1,4 +1,5 @@
 import { MedusaContainer } from "@medusajs/framework/types"
+import { saveStoreMeta } from "./store-meta"
 import { MedusaError, Modules } from "@medusajs/framework/utils"
 import { dhakaDay, dhakaMidnight } from "./dates"
 import { open, seal } from "./courier-settings"
@@ -58,7 +59,7 @@ export async function metaView(container: MedusaContainer) {
   return { connected: !!(c.token && c.account), account: c.account, rate: c.rate, token_source: c.token_source }
 }
 export async function saveMeta(container: MedusaContainer, ch: { token?: string; account?: string; rate?: number | null; clear?: boolean }) {
-  const { stores, store: s, saved } = await store(container)
+  const { saved } = await store(container)
   let next: Saved = { ...saved }
   const changed: string[] = []
   if (ch.clear) { next = {}; changed.push("everything saved here") }
@@ -67,7 +68,7 @@ export async function saveMeta(container: MedusaContainer, ch: { token?: string;
     if (ch.account !== undefined && accountId(ch.account) !== accountId(saved.account || "")) { next.account = accountId(ch.account) || undefined; changed.push("account") }
     if (ch.rate !== undefined && (ch.rate || undefined) !== saved.rate) { next.rate = ch.rate || undefined; changed.push("rate") }
   }
-  await stores.updateStores(s.id, { metadata: { ...(s.metadata || {}), kc_meta: next } })
+  await saveStoreMeta(container, { kc_meta: next })
   cache.clear()
   return changed
 }

@@ -1,4 +1,5 @@
 import { MedusaContainer } from "@medusajs/framework/types"
+import { saveStoreMeta } from "./store-meta"
 import { MedusaError, Modules } from "@medusajs/framework/utils"
 import { normalizeBdPhone } from "./phone"
 
@@ -22,6 +23,6 @@ export async function saveRules(container: MedusaContainer, input: { cashier_dis
   const phone = input.owner_phone ? normalizeBdPhone(input.owner_phone) : ""
   if (input.owner_phone && !phone) throw new MedusaError(MedusaError.Types.INVALID_DATA, "That mobile number is not valid (01XXXXXXXXX)")
   const kc_rules: ShopRules = { cashier_discount_max: input.cashier_discount_max, owner_phone: phone || "" }
-  await stores.updateStores(store.id, { metadata: { ...(store.metadata || {}), kc_rules } })
+  await saveStoreMeta(container, { kc_rules })
   return kc_rules
 }

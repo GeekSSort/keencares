@@ -1,4 +1,5 @@
 import crypto from "node:crypto"
+import { saveStoreMeta } from "./store-meta"
 import { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError, Modules } from "@medusajs/framework/utils"
 
@@ -134,7 +135,7 @@ export async function saveCourier(container: MedusaContainer, ch: Change) {
   const [store] = await stores.listStores({}, { take: 1, select: ["id", "metadata"] })
   if (!store) throw new MedusaError(MedusaError.Types.NOT_FOUND, "The store is not set up yet")
   const r = apply((store.metadata?.kc_couriers as Saved) || {}, ch, fromEnv)
-  await stores.updateStores(store.id, { metadata: { ...(store.metadata || {}), kc_couriers: r.saved } })
+  await saveStoreMeta(container, { kc_couriers: r.saved })
   cache = { at: Date.now(), saved: r.saved }
   return r.changed
 }

@@ -1,4 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { readRows } from "../../../../lib/read-all"
 import { record } from "../../../../lib/activity"
 import { byPhone, getLoyalty, saveLoyalty, voucherTaka } from "../../../../lib/loyalty"
 import { kc } from "../../../../lib/kc-service"
@@ -9,7 +10,7 @@ const say = (s: Awaited<ReturnType<typeof getLoyalty>>) => `${s.on ? "on" : "off
 /** GET /admin/kc/loyalty — the settings, every phone's balance and the latest ledger rows. */
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const settings = await getLoyalty(req.scope)
-  const entries = (await kc(req.scope).listLoyaltyEntries({}, { order: { created_at: "DESC" }, take: 10000 })) as any[]
+  const entries = (await readRows((skip, take) => kc(req.scope).listLoyaltyEntries({}, { order: { created_at: "DESC", id: "DESC" }, skip, take }))) as any[]
   const customers = byPhone(entries)
     .map((c) => ({ ...c, value: voucherTaka(c.points, settings) }))
     .filter((c) => c.points > 0)

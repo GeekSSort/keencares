@@ -1,4 +1,5 @@
 import { MedusaContainer } from "@medusajs/framework/types"
+import { graphAll } from "./read-all"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { costOf } from "./counter-rules"
 import { ProfitLine } from "./finance"
@@ -13,13 +14,13 @@ export const PROFIT_FIELDS = ["items.id", "items.variant_id", "items.quantity", 
  */
 export async function costLookup(container: MedusaContainer, since: Date) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const { data: costs } = await query.graph({ entity: "variant", fields: ["id", "metadata"], pagination: { take: 5000 } })
+  const { data: costs } = await graphAll(query, { entity: "variant", fields: ["id", "metadata"] })
   const costNow = new Map((costs as any[]).map((v) => [v.id as string, costOf(v)]))
-  const { data: lines } = await query.graph({
+  // every line since then: past the old 20,000 cap the cost saved when the sale was made was not found, and profit fell back to today's cost price
+  const { data: lines } = await graphAll(query, {
     entity: "order_line_item",
     fields: ["id", "metadata"],
     filters: { created_at: { $gte: new Date(since.getTime() - 60_000) } } as any,
-    pagination: { take: 20000 },
   })
   const costThen = new Map((lines as any[]).map((l) => [l.id as string, costOf(l)]))
   return { costNow, unitCost: (i: { id: string; variant_id: string }) => costThen.get(i.id) ?? costNow.get(i.variant_id) ?? null }

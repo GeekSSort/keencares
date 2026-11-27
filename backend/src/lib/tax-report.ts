@@ -1,4 +1,5 @@
 import { MedusaContainer } from "@medusajs/framework/types"
+import { readRows } from "./read-all"
 import { dhakaDay } from "./dates"
 import { countsAsSale, taxDue } from "./finance"
 import { kc } from "./kc-service"
@@ -23,7 +24,7 @@ export async function taxReport(container: MedusaContainer) {
     // a little before the 1st in UTC, then cut precisely by Dhaka month below
     filters: { created_at: { $gte: new Date(new Date(`${lastMonth}-01T00:00:00Z`).getTime() - 24 * 3600_000) } },
   })
-  const purchases = await kc(container).listPurchases({ bought_on: { $gte: `${lastMonth}-01` } } as any, { select: ["bought_on", "tax"], take: 5000 })
+  const purchases = await readRows((skip, take) => kc(container).listPurchases({ bought_on: { $gte: `${lastMonth}-01` } } as any, { select: ["bought_on", "tax"], skip, take }))
   const period = (ym: string) => {
     const sales = (data as any[]).filter((o) => countsAsSale(o) && monthOf(new Date(o.created_at)) === ym)
     const collected = Math.round(sales.reduce((s, o) => s + Number(o.tax_total || 0), 0) * 100) / 100
