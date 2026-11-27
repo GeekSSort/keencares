@@ -1,7 +1,7 @@
 import { authenticate, defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http"
 import { requireOrderAccess } from "../lib/order-access"
 import multer from "multer"
-import { rateLimit } from "../lib/rate-limit"
+import { rateLimit, windowCap } from "../lib/rate-limit"
 import { blockRestricted } from "../lib/restricted"
 import { blockIdentityEdits } from "../lib/customer-guard"
 import { freshSession } from "../lib/session-guard"
@@ -99,7 +99,8 @@ export default defineMiddlewares({
     ...["/store/products", "/store/product-categories", "/store/banners", "/store/kc/app-home", "/store/product-tags", "/store/regions"].map((matcher) => ({ matcher, method: "GET" as const, middlewares: [publicCache] })),
 
     // Reviews: photo upload, posting, helpful votes (rate-limited per IP)
-    { matcher: "/store/reviews/uploads", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), photos.array("files", 4)] },
+    // the second cap is per day: this route is open to anyone and keeps every file it is sent
+    { matcher: "/store/reviews/uploads", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), windowCap(20, 24 * 3600_000), photos.array("files", 4)] },
     // verified + auto-publish is granted only to a signed-in buyer (checked against their own account phone), so allow (but don't require) a customer session
     { matcher: "/store/reviews", method: "POST", middlewares: [rateLimit(5, 10 * 60_000), authenticate("customer", ["session", "bearer"], { allowUnauthenticated: true }), validateAndTransformBody(ReviewBody)] },
     { matcher: "/store/reviews/:id/helpful", method: "POST", middlewares: [rateLimit(30, 10 * 60_000)] },
