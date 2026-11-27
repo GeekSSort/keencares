@@ -27,6 +27,11 @@ describe("CarryBee statuses in the shop's words", () => {
     for (const s of ["", "  ", "Pending", "Partial Delivery", "delivered_approval_pending", "undelivered", "constructor", "__proto__"]) expect(mapCarrybee(s)).toBeNull()
     expect(mapCarrybee(undefined)).toBeNull()
   })
+  it("the words the sandbox really sends (27 Nov 2026) are understood", () => {
+    expect(mapCarrybee("Pickup requested")).toBe("booked")
+    expect(mapCarrybee("Pickup cancelled")).toBeNull() // after cancelling the order in CarryBee
+    expect(carrybeeKnows("Pickup cancelled")).toBe(true)
+  })
   it("tells a documented word from one nobody has seen", () => {
     expect(carrybeeKnows("order.paid")).toBe(true)
     expect(carrybeeKnows("Pending")).toBe(false)

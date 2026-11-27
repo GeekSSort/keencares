@@ -56,7 +56,7 @@ const EVENTS = new Map<string, CourierStatus | null>([
 ])
 
 // The documentation does not publish the values of the lookup's `transfer_status`, so it is read against the same words ("In Transit",
-// "in_transit" and "order.in-transit" are one word). Anything else is no news.
+// "in_transit" and "order.in-transit" are one word). Anything else is no news. The sandbox sends them as words ("Pickup requested").
 const word = (raw: unknown) => String(raw ?? "").trim().toLowerCase().replace(/^order\./, "").replace(/[\s_]+/g, "-")
 export const mapCarrybee = (raw: unknown): CourierStatus | null => EVENTS.get(word(raw)) ?? null
 /** Is this one of the documented words? One that is not gets logged, so it can be added once seen. */
