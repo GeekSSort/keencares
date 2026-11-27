@@ -12,11 +12,14 @@ import { getOrder } from "../../../lib/orders"
  */
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const { webhook_secret, webhook_reply } = (await courierConfig(req.scope)).carrybee.values
-  if (!CARRYBEE_SECRET_HEADERS.some((h) => carrybeeSigned(req.headers[h], webhook_secret))) return res.status(401).json({ status: "error", message: "unauthorized" })
-  res.setHeader(CARRYBEE_HEADER, carrybeeReply(webhook_reply, webhook_secret))
-
   const b = (req.body || {}) as Record<string, any>
   const event = String(b.event || "")
+  const holds = (value: string) => CARRYBEE_SECRET_HEADERS.some((h) => carrybeeSigned(req.headers[h], value))
+  // the registration call changes nothing, and CarryBee's pages can be read as sending their own value with it; a status event needs the
+  // owner's password, because their value may be the same for every merchant
+  if (!holds(webhook_secret) && !(event === "webhook.integration" && holds(webhook_reply))) return res.status(401).json({ status: "error", message: "unauthorized" })
+  res.setHeader(CARRYBEE_HEADER, carrybeeReply(webhook_reply, webhook_secret))
+
   const status = event.startsWith("order.") ? mapCarrybee(event) : null
   const cid = String(b.consignment_id || "")
   if (status && cid) {

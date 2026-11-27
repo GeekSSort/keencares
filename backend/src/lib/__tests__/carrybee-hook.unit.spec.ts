@@ -34,6 +34,12 @@ describe("POST /hooks/carrybee", () => {
     expect(r).toEqual({ status: 202, headers: { "X-CB-Webhook-Integration-Header": "their-value" } })
     expect(recentOrders).not.toHaveBeenCalled()
   })
+  it("the registration call may carry CarryBee's own value instead; a status event may not (that value may be the same for every merchant)", async () => {
+    expect((await call({ event: "webhook.integration" }, "their-value")).status).toBe(202)
+    for (const header of ["x-cb-webhook-integration-header", "x-carrybee-webhook-signature"])
+      expect((await call({ event: "order.delivered", consignment_id: "FX1" }, "their-value", header)).status).toBe(401)
+    expect(applyCourierStatus).not.toHaveBeenCalled()
+  })
   it("a delivery reaches the order that holds the parcel", async () => {
     const r = await call({ event: "order.delivered", consignment_id: "FX1" }, "hook-pw")
     expect(r.status).toBe(202)
