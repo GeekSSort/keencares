@@ -84,7 +84,7 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
   })
   // marking delivered by hand: which courier it really was, and the tracking number from their panel
   const [handOpen, setHandOpen] = useState(false)
-  const [handCourier, setHandCourier] = useState<Courier | "other">("steadfast")
+  const [handCourier, setHandCourier] = useState<Courier | "other" | null>(null)
   const [handOther, setHandOther] = useState("")
   const [handTracking, setHandTracking] = useState("")
   const deliverM = useMutation({
@@ -120,6 +120,11 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
   }
 
   const d = data
+  const offered = Object.keys(d.couriers) as Courier[]
+  // "Delivered by hand" offers those, plus the courier that already holds this parcel (a hidden one may); it starts on that one
+  const holder = d.courier?.name && COURIERS.includes(d.courier.name) ? d.courier.name : null
+  const handChoices = holder && !offered.includes(holder) ? [holder, ...offered] : offered
+  const handPick = handCourier ?? holder ?? offered[0] ?? "other"
   const at = STEPS.findIndex((s) => s.key === d.stage)
   const first = d.customer.name.split(" ")[0] || "the customer"
   const tel = d.customer.phone ? d.customer.phone.replace(/^\+?88/, "") : ""
@@ -168,7 +173,7 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
       ),
     }
   } else if (d.stage === "confirmed") {
-    const none = !COURIERS.some((c) => d.couriers[c])
+    const none = !offered.some((c) => d.couriers[c])
     next = {
       title: "Step 2 · Pack it and book the courier",
       body: (
@@ -176,7 +181,7 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
           <Text size="small" className="max-w-[65ch]">Print the packing slip, pack the items, then book. The tracking number is texted to {first} automatically.</Text>
           <div className="flex flex-wrap gap-2">
             <Button size="small" variant="secondary" onClick={() => openPrint("slip", [order.id])}>Print packing slip</Button>
-            {COURIERS.map((c) => (
+            {offered.map((c) => (
               <Button key={c} size="small" disabled={!d.couriers[c]} isLoading={bookM.isPending && bookM.variables === c} onClick={() => bookM.mutate(c)}>
                 <TruckFast /> Book {COURIER_NAMES[c]}
               </Button>
@@ -252,15 +257,15 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
               <div className="space-y-1">
                 <Text size="xsmall" className="text-ui-fg-subtle">Which courier?</Text>
                 <div className="flex gap-1.5">
-                  {([...COURIERS, "other"] as const).map((c) => (
+                  {([...handChoices, "other"] as const).map((c) => (
                     <button key={c} type="button" onClick={() => setHandCourier(c)}
-                      className={`txt-compact-small-plus h-8 rounded-full px-3 ${handCourier === c ? "bg-ui-bg-highlight text-ui-fg-interactive shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-base text-ui-fg-subtle hover:bg-ui-bg-subtle-hover"}`}>
+                      className={`txt-compact-small-plus h-8 rounded-full px-3 ${handPick === c ? "bg-ui-bg-highlight text-ui-fg-interactive shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-base text-ui-fg-subtle hover:bg-ui-bg-subtle-hover"}`}>
                       {c === "other" ? "Other" : COURIER_NAMES[c]}
                     </button>
                   ))}
                 </div>
               </div>
-              {handCourier === "other" && (
+              {handPick === "other" && (
                 <div className="space-y-1">
                   <Text size="xsmall" className="text-ui-fg-subtle">Courier name</Text>
                   <Input size="small" value={handOther} onChange={(e) => setHandOther(e.target.value)} placeholder="e.g. RedX" className="w-40" />
@@ -271,7 +276,7 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
                 <Input size="small" value={handTracking} onChange={(e) => setHandTracking(e.target.value)} placeholder="e.g. 8345H291" className="w-56 font-mono" />
               </div>
               <div className="flex gap-2">
-                <Button size="small" isLoading={deliverM.isPending} onClick={() => deliverM.mutate({ courier: handCourier === "other" ? handOther.trim() : handCourier, tracking: handTracking.trim() })}>Mark delivered</Button>
+                <Button size="small" isLoading={deliverM.isPending} onClick={() => deliverM.mutate({ courier: handPick === "other" ? handOther.trim() : handPick, tracking: handTracking.trim() })}>Mark delivered</Button>
                 <Button size="small" variant="secondary" onClick={() => setHandOpen(false)}>Cancel</Button>
               </div>
             </div>
