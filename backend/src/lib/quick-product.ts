@@ -1,3 +1,4 @@
+import { bumpCatalogVersion } from "./catalog-cache"
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError, Modules, ProductStatus } from "@medusajs/framework/utils"
 import { createProductsWorkflow, deleteProductsWorkflow, updateProductsWorkflow } from "@medusajs/medusa/core-flows"
@@ -94,6 +95,7 @@ export async function addProduct(container: MedusaContainer, input: QuickProduct
     await deleteProductsWorkflow(container).run({ input: { ids: [product.id] } }).catch(() => undefined)
     throw e
   }
+  await bumpCatalogVersion("addProduct")
   return { product_id: product.id as string, variant_id: variantId, title, handle: product.handle as string, organised: content.organised }
 }
 
@@ -160,5 +162,6 @@ export async function editProduct(container: MedusaContainer, productId: string,
   })
   // a single-variant product's variant carries the product's name (the till and receipts print it)
   if (variants.length === 1) await products.updateProductVariants(variants[0].id, { ...(variants[0].title === before.title ? { title } : {}), barcode })
+  await bumpCatalogVersion("editProduct")
   return productForEdit(container, productId)
 }

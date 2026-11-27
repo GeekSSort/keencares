@@ -647,6 +647,134 @@
     ]
    }
   },
+  "/store/fast-products": {
+   "get": {
+    "tags": [
+     "Shop content"
+    ],
+    "summary": "A page of products with what a product card needs, from one fast query (price, was-price, in stock)",
+    "description": "Needs the publishable key like every /store route. Prices are whole taka for an anonymous shopper (no customer prices, no tax added): the bag and checkout still price everything through Medusa. `showable` is the website's rule (photo, in stock, not prescription-only, not intimate); `showable_intimate` is the same for the Sexual Wellness shelf. Kept for a minute and refreshed the moment a product, price or stock changes; the header `x-kc-fast` says `cache`, `built`, `uncached` or `fallback` (Medusa's own list answered). Unknown parameters are a 400. This does not replace GET /store/products, which has everything (images, tags, metadata, categories).\n\n**Returns:** `{ \"products\": [ { \"id\", \"handle\", \"title\", \"thumbnail\", \"collection\": { \"id\", \"title\", \"handle\" } | null, \"variants\": [ { \"id\", \"price\", \"original_price\", \"in_stock\" } ], \"price\", \"original_price\", \"currency_code\", \"on_sale\", \"in_stock\", \"restricted\", \"intimate\", \"showable\", \"showable_intimate\" } ], \"count\", \"limit\", \"offset\" }`",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Missing or invalid input. Body: { message }"
+     }
+    },
+    "parameters": [
+     {
+      "name": "region_id",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "the shop's region id (GET /store/regions)"
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "default 12, max 100"
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "collection",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "collection handle"
+     },
+     {
+      "name": "category",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "category handle"
+     },
+     {
+      "name": "ids",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "up to 100 product ids, comma separated (the answer is in the database's order, not the order given)"
+     },
+     {
+      "name": "order",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "`newest` (default) or `title`"
+     }
+    ],
+    "security": [
+     {
+      "publishableKey": []
+     }
+    ]
+   }
+  },
+  "/store/fast-products/{handle}": {
+   "get": {
+    "tags": [
+     "Shop content"
+    ],
+    "summary": "One product, with the same fields as the list",
+    "description": "404 for a handle or region nobody has.\n\n**Returns:** `{ \"product\": { ... as in the list } }`",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Missing or invalid input. Body: { message }"
+     }
+    },
+    "parameters": [
+     {
+      "name": "handle",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "product handle"
+     },
+     {
+      "name": "region_id",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "the shop's region id"
+     }
+    ],
+    "security": [
+     {
+      "publishableKey": []
+     }
+    ]
+   }
+  },
   "/store/kc/products/{id}/together": {
    "get": {
     "tags": [
