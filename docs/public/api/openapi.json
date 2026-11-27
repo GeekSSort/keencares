@@ -2108,7 +2108,7 @@
         "properties": {
          "courier": {
           "type": "string",
-          "description": "`steadfast` (default), `pathao` or `carrybee`"
+          "description": "`carrybee` (default). `steadfast` and `pathao` only when the server's KC_COURIERS lists them"
          },
          "note": {
           "type": "string",

@@ -5,13 +5,13 @@ import { codAmount, customerName, fullAddress, getOrder, orderPhone, setOrderMet
 import { sendSms } from "../../../../../../lib/sms"
 import { emailOrder } from "../../../../../../lib/emails"
 import { canBook, resumableBooking, withOrderLock } from "../../../../../../lib/order-lifecycle"
-import { courierLabel } from "../../../../../../lib/courier-settings"
+import { bookableCouriers, courierLabel } from "../../../../../../lib/courier-settings"
 import { CourierBookBodyType } from "../../validators"
 
 /** Book the parcel with a courier, mark the order shipped and text the tracking number. */
 export async function POST(req: MedusaRequest<CourierBookBodyType>, res: MedusaResponse) {
   const body = req.validatedBody
-  const courier: CourierName = body.courier ?? "steadfast" // no courier named = Steadfast, the default
+  const courier: CourierName = body.courier ?? bookableCouriers()[0] // no courier named = the first one the shop offers
   // one change at a time per order: a double click on Book used to call the courier twice, because "already booked" was checked before the
   // courier call and written after it (lib/order-lifecycle.ts)
   const result = await withOrderLock(req.params.id, async (): Promise<{ status: number; body: Record<string, unknown> }> => {

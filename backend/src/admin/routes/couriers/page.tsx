@@ -5,13 +5,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { enterNext, Key, LoadError, RowsSkeleton, usePhone } from "../../components/kc"
 import { Callout, Hero, IconChip, Steps, type Tone } from "../../components/visual"
-import { Courier, COURIER_NAMES as NAMES, COURIERS, taka } from "../../lib/kc"
+import { Courier, COURIER_NAMES as NAMES, taka } from "../../lib/kc"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
 type Field = { secret: boolean; source: "saved" | "env" | "none"; value?: string; env_value?: string }
 type View = { on: boolean; ready: boolean; saved: boolean; fields: Record<string, Field> }
-type Data = { couriers: Record<Courier, View> }
+type Data = { couriers: Partial<Record<Courier, View>> } // the couriers the shop offers, in order
 type Check = { ok: boolean; message?: string; balance?: number; no_store_id?: boolean; store_problem?: string; stores?: { id: string; name: string }[] }
 type Spec = { key: string; en: string; bn: string; need?: boolean; hint?: [string, string] }
 
@@ -271,7 +271,7 @@ function Card({ courier, v, onSaved, openId, setOpenId }: { courier: Courier; v:
 }
 
 /**
- * Courier settings: switch Steadfast, Pathao and CarryBee on or off and enter their keys here instead of in the server's
+ * Courier settings: switch each courier the shop offers (CarryBee; see bookableCouriers on the server) on or off and enter their keys here instead of in the server's
  * .env. A box left empty uses the .env value; saved keys are never shown again, only whether they are set.
  * Each card checks its keys with the courier when the page opens, so its status is what the courier says now.
  */
@@ -289,7 +289,7 @@ const CouriersPage = () => {
         <Hero icon={<TruckFast />} title={t("Courier settings", "কুরিয়ার সেটিংস")} hint={phone ? t("Tap a courier to open its keys.", "কুরিয়ার চেপে কি দিন।") : t("The delivery partners you book parcels with from the Order desk. For each one: enter its keys, press Save and test, and the status tells you if it works.", "অর্ডার ডেস্ক থেকে যাদের দিয়ে পার্সেল পাঠান। প্রতিটির কি লিখে “সেভ ও পরীক্ষা” চাপুন, ঠিক থাকলে স্ট্যাটাসেই দেখা যাবে।")} />
       </Container>
       {isLoading || !data ? <Container className="p-0"><RowsSkeleton rows={4} /></Container>
-        : COURIERS.map((c) => <Card key={`${c}-${rev[c] || 0}`} courier={c} v={data.couriers[c]} openId={openId} setOpenId={setOpenId} onSaved={() => setRev((r) => ({ ...r, [c]: (r[c] || 0) + 1 }))} />)}
+        : (Object.keys(data.couriers) as Courier[]).map((c) => <Card key={`${c}-${rev[c] || 0}`} courier={c} v={data.couriers[c]!} openId={openId} setOpenId={setOpenId} onSaved={() => setRev((r) => ({ ...r, [c]: (r[c] || 0) + 1 }))} />)}
     </div>
   )
 }
