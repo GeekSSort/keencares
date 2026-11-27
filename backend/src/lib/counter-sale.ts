@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/frame
 import { completeCartWorkflow, createCartWorkflow, createPaymentCollectionForCartWorkflow, createPaymentSessionsWorkflow, createShippingOptionsWorkflow } from "@medusajs/medusa/core-flows"
 import { dhakaMidnight } from "./dates"
 import { normalizeBdPhone } from "./phone"
+import { withKeyLock } from "./key-lock"
 import { regionFor } from "./bundles"
 import { getTax } from "./tax"
 import { splitPayment } from "./finance"
@@ -64,15 +65,37 @@ export async function counterCustomer(container: MedusaContainer, rawPhone: stri
   }
 }
 
-/** Rings up a counter sale: order placed, payment recorded, items handed over. Returns the order id. */
+/**
+ * Rings up a counter sale: order placed, payment recorded, items handed over. Returns the order id.
+ *
+ * Safe to repeat and safe to race. `sale_key` (made by the till once per sale attempt) makes a second Confirm after a lost answer return the sale
+ * that was made, flagged `already`, instead of making another order (stock taken twice, cash counted twice). And a bKash TrxID is claimed under a
+ * lock, so two tills (or a retry) cannot both pass the "is this ID already used" check and book one payment twice.
+ */
 export async function sellAtCounter(container: MedusaContainer, input: CounterSaleInput, staffId?: string, limits: SaleLimits = {}) {
-  try {
-    return await ringUp(container, input, staffId, limits)
-  } catch (e: any) {
-    // the last pieces sold (here or on the website) between scanning and paying
-    if (/required inventory/i.test(String(e?.message))) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "There is not enough stock left for this sale. Check the quantities and try again.")
-    throw e
+  const run = async () => {
+    try {
+      return await ringUp(container, input, staffId, limits)
+    } catch (e: any) {
+      // the last pieces sold (here or on the website) between scanning and paying
+      if (/required inventory/i.test(String(e?.message))) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "There is not enough stock left for this sale. Check the quantities and try again.")
+      throw e
+    }
   }
+  const usesBkash = input.payment === "bkash" || input.also?.method === "bkash"
+  const trx = usesBkash ? (input.transaction_id || "").trim().toUpperCase() : ""
+  const withTrx = () => (trx ? withKeyLock(`trx:${trx}`, run) : run())
+  const key = (input.sale_key || "").trim()
+  if (!key) return withTrx()
+  return withKeyLock(`sale:${key}`, async () => (await saleByKey(container, key)) ?? withTrx())
+}
+
+/** The sale a till already made for this key (within the last 6 hours), shaped like a fresh sale and flagged `already`; null when there is none. */
+export async function saleByKey(container: MedusaContainer, key: string, now = Date.now()) {
+  const recent = await readOrders(container, { fields: ["id", "display_id", "total", "metadata"], filters: { created_at: { $gte: new Date(now - 6 * 3600_000) } } })
+  const hit = (recent as any[]).find((o) => o.metadata?.kc_sale_key === key)
+  if (!hit) return null
+  return { order_id: hit.id as string, display_id: hit.display_id as number | undefined, total: Number(hit.total), parts: (hit.metadata?.kc_counter_parts || {}) as Record<string, number>, warning: undefined as string | undefined, already: true as const }
 }
 
 async function ringUp(container: MedusaContainer, input: CounterSaleInput, staffId?: string, limits: SaleLimits = {}) {
@@ -107,7 +130,7 @@ async function ringUp(container: MedusaContainer, input: CounterSaleInput, staff
       items: input.items,
       promo_codes: input.promo_code ? [input.promo_code.trim().toUpperCase()] : undefined,
       // copied onto the order: tells the order.placed subscriber and the order desk to leave this one alone
-      metadata: { kc_channel: COUNTER, kc_confirmation: "confirmed", kc_confirmed_by: "staff", kc_payment: "prepaid", kc_counter_payment: input.payment, kc_counter_trx: methods.includes("bkash") ? trx : null, kc_counter_discount: input.discount || null, kc_staff: staffId || null, kc_phone: phone, ...(limits.offline ? { kc_offline: limits.offline } : {}) },
+      metadata: { kc_channel: COUNTER, kc_confirmation: "confirmed", kc_confirmed_by: "staff", kc_payment: "prepaid", kc_counter_payment: input.payment, kc_counter_trx: methods.includes("bkash") ? trx : null, kc_counter_discount: input.discount || null, kc_staff: staffId || null, kc_phone: phone, ...(input.sale_key ? { kc_sale_key: input.sale_key.trim() } : {}), ...(limits.offline ? { kc_offline: limits.offline } : {}) },
     } as any,
   })
 

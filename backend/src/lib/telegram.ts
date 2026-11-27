@@ -63,6 +63,18 @@ export const TG = {
       `Bag ${esc(p.cart)}  ·  ${esc(p.refs.join(", "))}`,
     ].join("\n"),
 
+  // a sale made at the counter while the internet was down could not be booked: the goods and the money have changed hands, but no order exists
+  offlineRejected: (p: { receipt: string; payable: number; reason: string }): string =>
+    [
+      `🚨 ${b("Offline sale not booked")}`,
+      `Receipt ${b(p.receipt)} (${b(taka(p.payable))}) could not be recorded: ${esc(p.reason)}`,
+      `The goods and the money have changed hands. Ring it up by hand and clear it from the counter PC's offline list.`,
+    ].join("\n"),
+
+  // an offline sale carried a discount above what the cashier who sent it may give
+  offlineOverCap: (p: { receipt: string; order?: number | string; note: string }): string =>
+    [`⚠️ ${b("Offline sale: discount above the limit")}`, `Receipt ${b(p.receipt)}${p.order ? ` (order KC-${esc(p.order)})` : ""}. ${esc(p.note)}`].join("\n"),
+
   // the day's SMS cap was reached: no more texts go out today, so order/refill messages are silently dropped until midnight
   smsCapHit: (cap: number): string =>
     [

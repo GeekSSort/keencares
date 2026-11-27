@@ -5,6 +5,7 @@ import { CounterPayment } from "./counter-rules"
 import { pricedVariants } from "./counter-catalogue"
 import { sellAtCounter } from "./counter-sale"
 import { changeStock } from "./counter-stock"
+import { withKeyLock } from "./key-lock"
 import { store } from "./print"
 import { getTax } from "./tax"
 import { readOrders } from "./order-feed"
@@ -45,8 +46,9 @@ export type OfflineSale = {
 
 /** The order an offline sale already became, if it was sent before. */
 async function alreadySynced(container: MedusaContainer, offlineId: string) {
-  // ponytail: scans a month of orders for the sale's id (all of them: a miss here would book the sale twice); give it its own column when that gets slow
-  const data = await readOrders(container, { fields: ["id", "display_id", "total", "metadata"], filters: { created_at: { $gte: dhakaMidnight(30) } } })
+  // ponytail: scans three months of orders for the sale's id (all of them: a miss here would book the sale twice; it was one month, so a till that came
+  // back online after more than a month sent its old sales again as new ones); give it its own column when that gets slow
+  const data = await readOrders(container, { fields: ["id", "display_id", "total", "metadata"], filters: { created_at: { $gte: dhakaMidnight(90) } } })
   return data.find((o) => o.metadata?.kc_offline?.id === offlineId)
 }
 
@@ -107,19 +109,41 @@ async function coverOversell(container: MedusaContainer, items: OfflineSale["ite
   return notes
 }
 
-/** Records one sale made offline. Safe to call again for the same sale. */
-export async function syncOfflineSale(container: MedusaContainer, sale: OfflineSale, staffId?: string) {
-  const before = await alreadySynced(container, sale.offline_id)
-  if (before) return { offline_id: sale.offline_id, order_id: before.id as string, display_id: before.display_id as number, total: Number(before.total), status: "already" as const, notes: [] as string[] }
+/**
+ * Records one sale made offline. Safe to call again for the same sale, and safe to call twice at once: the desktop app's 20-second timer, a sale
+ * being rung up and a retry could all send the same sale together, and each one's "has it been synced?" check ran before any of them created
+ * the order, so the sale was booked twice (stock and cash twice). One at a time per sale id, and the check is made again inside the lock.
+ *
+ * `discountMaxPercent` is the cap of the login that sent it (a cashier's), if any. The goods and the money have already changed hands, so the sale
+ * is never refused for it, but a discount above the cap is reported (`overCap`) so the owner sees it.
+ */
+export function syncOfflineSale(container: MedusaContainer, sale: OfflineSale, staffId?: string, discountMaxPercent?: number | null) {
+  return withKeyLock(`offline:${sale.offline_id}`, () => syncOfflineSaleNow(container, sale, staffId, discountMaxPercent))
+}
 
-  const notes = await coverOversell(container, sale.items)
+/** Pure: is this discount above the percent a cashier may give? (null / undefined cap = no limit) */
+export function overDiscountCap(discount: number, worth: number, maxPercent: number | null | undefined): boolean {
+  if (maxPercent == null || worth <= 0 || discount <= 0) return false
+  return (discount / worth) * 100 > maxPercent + 0.0001
+}
+
+async function syncOfflineSaleNow(container: MedusaContainer, sale: OfflineSale, staffId?: string, discountMaxPercent?: number | null) {
+  const before = await alreadySynced(container, sale.offline_id)
+  if (before) return { offline_id: sale.offline_id, order_id: before.id as string, display_id: before.display_id as number, total: Number(before.total), status: "already" as const, notes: [] as string[], overCap: false }
+
+  // everything that can refuse the sale is checked BEFORE the shelf is lifted: it used to be lifted first, so a sale that was then refused (a
+  // product gone from the catalogue) left the shelf higher, and the desktop's retry every 20 seconds lifted it again and again
   // The sale is booked at today's prices, and the gap to what the customer really paid goes in as a discount, so the
   // order's total equals the money taken. That covers the cashier's own discount and a price raised during the outage.
   const now = new Map((await pricedVariants(container, { id: sale.items.map((i) => i.variant_id) }, 500)).map((v) => [v.variant_id, v.price]))
   if (sale.items.some((i) => !now.has(i.variant_id))) throw new Error("A product on this sale is no longer in the shop's catalogue. Ring it up by hand and remove it from the offline list.")
   const plan = planOfflineDiscount(sale.items, new Map([...now].map(([id, price]) => [id, price as number])), sale.discount)
   const { discount, worthNow, worthCharged } = plan
+  const notes: string[] = []
+  notes.push(...(await coverOversell(container, sale.items)))
   if (plan.note) notes.push(plan.note)
+  const overCap = overDiscountCap(discount, worthNow, discountMaxPercent)
+  if (overCap) notes.push(`A discount of ৳${discount} on ৳${worthNow} is more than the ${discountMaxPercent}% this login may give.`)
 
   const r = await sellAtCounter(
     container,
@@ -129,5 +153,5 @@ export async function syncOfflineSale(container: MedusaContainer, sale: OfflineS
   )
   if (r.warning) notes.push(r.warning)
   if (Math.abs(r.total - sale.payable) > 0.009 && worthCharged <= worthNow) notes.push(`The receipt said ৳${sale.payable}; the order came to ৳${r.total}. Check the tax settings.`)
-  return { offline_id: sale.offline_id, order_id: r.order_id, display_id: r.display_id as number, total: r.total, status: "synced" as const, notes }
+  return { offline_id: sale.offline_id, order_id: r.order_id, display_id: r.display_id as number, total: r.total, status: "synced" as const, notes, overCap }
 }
