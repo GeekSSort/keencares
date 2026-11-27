@@ -104,3 +104,15 @@ export const declineTransferRequest = async (id: string, token: string) => {
     .then(({ order }) => ({ success: true, error: null, order }))
     .catch((err) => ({ success: false, error: err.message, order: null }))
 }
+
+/**
+ * How many orders this customer has, in all. The account overview showed the length of the newest 10 it had fetched, so a customer with 30 orders was
+ * told "10". Returns null when the count could not be read (the page then shows a dash, not a wrong number).
+ */
+export const countOrders = async (): Promise<number | null> => {
+  const headers = { ...(await getAuthHeaders()) }
+  return sdk.client
+    .fetch<{ count?: number }>(`/store/orders`, { method: "GET", query: { limit: 1, fields: "id" }, headers, cache: "no-store" })
+    .then((r) => (typeof r.count === "number" ? r.count : null))
+    .catch(() => null)
+}

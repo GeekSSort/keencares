@@ -7,13 +7,17 @@ import { ListGroup, ListRow, LargeTitle } from "@modules/mobile/list"
 import OrderRow, { orderStage } from "../order-row"
 import { HelpGroups, SignOutRow, ThemeRows } from "../phone-menu"
 
-const Overview = async ({ customer, orders }: { customer: HttpTypes.StoreCustomer | null; orders: HttpTypes.StoreOrder[] | null }) => {
+/**
+ * `orderCount` is the customer's real number of orders (the list holds only the newest 10); `ordersFailed` says the list could not be read, so the page
+ * shows a dash and a message instead of "No orders yet", which would tell a customer with orders that they have none.
+ */
+const Overview = async ({ customer, orders, orderCount = null, ordersFailed = false }: { customer: HttpTypes.StoreCustomer | null; orders: HttpTypes.StoreOrder[] | null; orderCount?: number | null; ordersFailed?: boolean }) => {
   const t = await getT()
   const list = orders || []
   const active = list.filter((o) => ["Placed", "Confirmed", "On the way"].includes(orderStage(o).label)).length
   const completion = getProfileCompletion(customer)
   const tiles = [
-    { label: t("Orders", "অর্ডার"), value: list.length, bg: "bg-blk-lime", href: "/account/orders" },
+    { label: t("Orders", "অর্ডার"), value: ordersFailed ? "–" : orderCount ?? list.length, bg: "bg-blk-lime", href: "/account/orders" },
     { label: t("On the way", "পথে আছে"), value: active, bg: "bg-blk-paper", href: "/account/orders" },
     { label: t("Addresses", "ঠিকানা"), value: customer?.addresses?.length || 0, bg: "bg-blk-paper", href: "/account/addresses" },
     { label: t("Profile", "প্রোফাইল"), value: `${completion}%`, bg: "bg-blk-lime", href: "/account/profile" },
@@ -21,7 +25,7 @@ const Overview = async ({ customer, orders }: { customer: HttpTypes.StoreCustome
   return (
     <>
       <PhoneOverview customer={customer} orders={list} active={active} completion={completion} t={t} />
-      <DesktopOverview customer={customer} list={list} tiles={tiles} completion={completion} t={t} />
+      <DesktopOverview customer={customer} list={list} tiles={tiles} completion={completion} t={t} ordersFailed={ordersFailed} />
     </>
   )
 }
@@ -66,7 +70,7 @@ function PhoneOverview({ customer, orders, active, completion, t }: { customer: 
 
 type Tile = { label: string; value: number | string; bg: string; href: string }
 
-function DesktopOverview({ customer, list, tiles, completion, t }: { customer: HttpTypes.StoreCustomer | null; list: HttpTypes.StoreOrder[]; tiles: Tile[]; completion: number; t: T }) {
+function DesktopOverview({ customer, list, tiles, completion, t, ordersFailed = false }: { customer: HttpTypes.StoreCustomer | null; list: HttpTypes.StoreOrder[]; tiles: Tile[]; completion: number; t: T; ordersFailed?: boolean }) {
   return (
     <div data-testid="overview-page-wrapper" className="hidden gap-8 small:grid">
       <span className="sr-only" data-testid="welcome-message" data-value={customer?.first_name}>{t("Hello", "হ্যালো")} {customer?.first_name}</span>
@@ -99,7 +103,7 @@ function DesktopOverview({ customer, list, tiles, completion, t }: { customer: H
           ) : (
             <li className="rounded-[24px] border-2 border-dashed border-blk-ink/30 p-8 text-center" data-testid="no-orders-message">
               <Icon name="bag" size={40} className="mx-auto" />
-              <p className="text-[16px] font-black">{t("No orders yet", "এখনো কোনো অর্ডার নেই")}</p>
+              <p className="text-[16px] font-black">{ordersFailed ? t("We could not load your orders. Please try again in a moment.", "আপনার অর্ডার আনা যায়নি। একটু পরে আবার চেষ্টা করুন।") : t("No orders yet", "এখনো কোনো অর্ডার নেই")}</p>
               <LocalizedClientLink href="/store" className="mt-4 inline-flex h-11 items-center rounded-full border-2 border-blk-ink bg-blk-ink px-5 font-bold text-white">{t("Start shopping", "কেনাকাটা শুরু করুন")}</LocalizedClientLink>
             </li>
           )}

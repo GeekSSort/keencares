@@ -1,4 +1,5 @@
 import { MedusaContainer } from "@medusajs/framework/types"
+import { graphAll, readRows } from "./read-all"
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 
 /**
@@ -86,7 +87,7 @@ export async function listProductTax(container: MedusaContainer) {
   const tax = container.resolve(Modules.TAX)
   const [region] = await tax.listTaxRegions({}, { take: 1 })
   if (!region) return []
-  const own = (await tax.listTaxRates({ tax_region_id: region.id }, { take: 2000 })).filter((r) => r.code?.startsWith("kc-product-"))
+  const own = (await readRows((skip, take) => tax.listTaxRates({ tax_region_id: region.id }, { skip, take }))).filter((r) => r.code?.startsWith("kc-product-"))
   if (!own.length) return []
   const ids = own.map((r) => r.code!.slice("kc-product-".length))
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
@@ -103,7 +104,7 @@ export async function listProductTax(container: MedusaContainer) {
  */
 export async function setCategoryTax(container: MedusaContainer, categoryId: string, rate: number | null) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const { data } = await query.graph({ entity: "product", fields: ["id"], filters: { categories: { id: [categoryId] } } as any, pagination: { take: 5000 } })
+  const { data } = await graphAll(query, { entity: "product", fields: ["id"], filters: { categories: { id: [categoryId] } } as any })
   // ponytail: one product at a time; a category of a few hundred takes some seconds. Batch the tax rates if it grows.
   for (const p of data as any[]) await setProductTax(container, p.id, rate)
   return { products: (data as any[]).length }

@@ -5,6 +5,7 @@ import { parcelStatus, Unified } from "./couriers"
 import { getOrder, KcOrder, markDelivered, orderPhone, setOrderMeta } from "./orders"
 import { sendSms } from "./sms"
 import { emailOrder } from "./emails"
+import { readOldOpenOrders } from "./order-feed"
 
 /** Reads every row `fetch` can give, a page at a time, until a page comes back short. */
 export async function pageAll<T>(fetch: (skip: number, take: number) => Promise<T[]>, take = 500): Promise<T[]> {
@@ -23,7 +24,7 @@ export async function pageAll<T>(fetch: (skip: number, take: number) => Promise<
 export async function recentOrders(container: MedusaContainer, days: number): Promise<{ id: string; metadata: any }[]> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const since = new Date(Date.now() - 1000 * 60 * 60 * 24 * days)
-  return pageAll(async (skip, take) => {
+  const recent = await pageAll(async (skip, take) => {
     const { data } = await query.graph({
       entity: "order",
       fields: ["id", "metadata"],
@@ -32,6 +33,10 @@ export async function recentOrders(container: MedusaContainer, days: number): Pr
     })
     return data as any[]
   })
+  // a parcel still on the way after `days` days (lost, held, never updated) is checked too: the sync used to stop looking at day 46, exactly
+  // for the parcels that most needed a status
+  const old = (await readOldOpenOrders(container, since, ["id", "metadata"])).filter((o) => o.metadata?.kc_courier)
+  return [...recent, ...old]
 }
 
 /** Apply a courier status to an order: saves it, and on delivery completes the order + texts the customer. */
