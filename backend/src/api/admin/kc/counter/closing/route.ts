@@ -1,7 +1,7 @@
 import type { AuthenticatedMedusaRequest, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { record, tk } from "../../../../../lib/activity"
 import { SMS } from "../../../../../lib/sms-texts"
-import { cashHistory, cashState, closeCash } from "../../../../../lib/cashup"
+import { cashHistory, cashState, closeCashDetailed } from "../../../../../lib/cashup"
 import { dashboard } from "../../../../../lib/dashboard"
 import { getRules } from "../../../../../lib/shop-rules"
 import { sendSms } from "../../../../../lib/sms"
@@ -15,7 +15,9 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
 
 /** POST /admin/kc/counter/closing — save a count of the drawer. */
 export async function POST(req: AuthenticatedMedusaRequest<CashClosingBodyType>, res: MedusaResponse) {
-  const closing = await closeCash(req.scope, req.validatedBody, req.auth_context?.actor_id)
+  const { closing, again } = await closeCashDetailed(req.scope, req.validatedBody, req.auth_context?.actor_id)
+  // the same closing pressed twice: the first one stands; nothing is recorded or sent a second time
+  if (again) return res.status(200).json({ closing, again: true })
   const diff = Number(closing.difference)
   await record(req, "closing.add", "Day closed", `Counted ${tk(Number(closing.counted))}, expected ${tk(Number(closing.expected))}: ${diff === 0 ? "matched" : `${tk(Math.abs(diff))} ${diff < 0 ? "short" : "over"}`}`)
   res.status(201).json({ closing })
