@@ -88,10 +88,10 @@ test.describe("Automatic sales", () => {
 })
 
 test.describe("Courier settings", () => {
-  // never switches a courier off: the order desk specs book Steadfast and Pathao at the same time
+  // never switches a courier off: the order desk specs book Steadfast, Pathao and CarryBee at the same time
   test("shows where each key comes from and never sends a secret back", async ({ request }) => {
     const { couriers } = await ok(await request.get("/admin/kc/couriers"))
-    for (const name of ["steadfast", "pathao"]) {
+    for (const name of ["steadfast", "pathao", "carrybee"]) {
       const c = couriers[name]
       expect(c, name).toBeTruthy()
       for (const [key, f] of Object.entries<any>(c.fields)) {
@@ -106,8 +106,8 @@ test.describe("Courier settings", () => {
     await ok(await request.post("/admin/kc/couriers", { data: { courier: "pathao", on: true, values: { store_id: "4321" } } }))
     let { couriers } = await ok(await request.get("/admin/kc/couriers"))
     expect(couriers.pathao.fields.store_id).toMatchObject({ source: "saved", value: "4321" })
-    for (const courier of ["pathao", "steadfast"]) {
-      const t = await ok(await request.post("/admin/kc/couriers/test", { data: { courier } }))
+    for (const courier of ["pathao", "steadfast", "carrybee"]) {
+      const t = await ok(await request.post("/admin/kc/couriers/check", { data: { courier } }))
       expect(t.ok, `${courier}: ${t.message}`).toBeTruthy()
     }
     await ok(await request.post("/admin/kc/couriers", { data: { courier: "pathao", on: true, clear: true } }))

@@ -1,10 +1,11 @@
-// Stand-in for SSLCommerz, bKash, Steadfast, Pathao, BulkSMSBD, Meta CAPI and GA4 (testing only)
+// Stand-in for SSLCommerz, bKash, Steadfast, Pathao, CarryBee, BulkSMSBD, Meta CAPI and GA4 (testing only)
 const http = require("http")
 const log = []
 const ssl = {}      // tran_id -> {amount, val_id, paid, value_a, success_url, fail_url}
 const bk = {}       // paymentID -> {amount, callbackURL, status, trxID}
 const sf = {}       // consignment_id -> {status, polls}
 const pt = {}       // consignment_id -> {status}
+const cb = {}       // consignment_id -> {status}
 let n = 1000
 const json = (res, obj, code = 200) => { res.writeHead(code, { "content-type": "application/json" }); res.end(JSON.stringify(obj)) }
 // the gateway's own page, where the shopper approves or cancels (the real ones ask for a PIN or card)
@@ -104,6 +105,30 @@ http.createServer(async (req, res) => {
   if (p === "/pathao/aladdin/api/v1/user/success") return json(res, { code: 200, data: { customer: { total_delivery: 12, successful_delivery: body.phone?.endsWith("9") ? 3 : 11 } } })
   const pset = p.match(/^\/_set\/pathao\/(\w+)\/(\w+)/)
   if (pset) { pt[pset[1]] = { status: pset[2] }; return json(res, { ok: true }) }
+
+  // ---------- CarryBee (Delivery API v2.0) ----------
+  if (p.startsWith("/carrybee/")) {
+    const h = req.headers
+    if (!h["client-id"] || !h["client-secret"] || !h["client-context"]) return json(res, { error: true, message: "Unauthorized" }, 401)
+    if (p === "/carrybee/api/v2/stores") return json(res, { error: false, message: "Store list", data: { stores: [{ id: "cb_store", name: "Mock store", is_active: true, is_approved: true }] } })
+    if (p === "/carrybee/api/v2/orders" && req.method === "POST") {
+      // the documented rules a booking can break
+      const causes = {}
+      const length = (k, min, max) => { const v = String(body[k] || ""); if (v.length < min || v.length > max) causes[k] = [{ type: v.length < min ? "min" : "max" }] }
+      if (!body.store_id) causes.store_id = [{ type: "required" }]
+      length("recipient_name", 2, 99)
+      length("recipient_address", 10, 200)
+      length("recipient_phone", 11, 14)
+      for (const [k, min, max] of [["item_weight", 1, 25000], ["collectable_amount", 0, 100000]]) if (!Number.isInteger(body[k]) || body[k] < min || body[k] > max) causes[k] = [{ type: "range" }]
+      if (Object.keys(causes).length) return json(res, { error: true, message: "Validation error", causes }, 422)
+      const id = "FX" + n++; cb[id] = { status: "Pending" }
+      return json(res, { error: false, message: "Order created successfully", data: { order: { consignment_id: id, store_id: body.store_id, merchant_order_id: body.merchant_order_id, collectable_amount: String(body.collectable_amount), cod_fee: 15, delivery_fee: "60" } } }, 201)
+    }
+    const d = p.match(/^\/carrybee\/api\/v2\/orders\/(\w+)\/details$/)
+    if (d) return cb[d[1]] ? json(res, { error: false, message: "Order details", data: { consignment_id: d[1], transfer_status: cb[d[1]].status } }) : json(res, { error: true, message: "Order not found" }, 404)
+  }
+  const cset = p.match(/^\/_set\/carrybee\/(\w+)\/([\w-]+)/)
+  if (cset) { cb[cset[1]] = { status: cset[2] }; return json(res, { ok: true }) }
 
   // ---------- SMS / Meta / GA ----------
   if (p === "/sms/api/smsapi") return json(res, { response_code: 202, success_message: "SMS Submitted Successfully", message_id: n++ }) // BulkSMSBD

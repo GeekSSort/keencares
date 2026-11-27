@@ -28,6 +28,8 @@ MOCK_ENV=(
   STEADFAST_API_KEY=sf_test STEADFAST_SECRET_KEY=sf_secret STEADFAST_BASE_URL=http://localhost:4010/steadfast
   PATHAO_CLIENT_ID=pt_id PATHAO_CLIENT_SECRET=pt_secret PATHAO_USERNAME=test@keencares.com PATHAO_PASSWORD=test
   PATHAO_STORE_ID=1234 PATHAO_BASE_URL=http://localhost:4010/pathao
+  CARRYBEE_CLIENT_ID=cb_id CARRYBEE_CLIENT_SECRET=cb_secret CARRYBEE_CLIENT_CONTEXT=cb_context CARRYBEE_STORE_ID=cb_store CARRYBEE_SANDBOX=false
+  CARRYBEE_WEBHOOK_SECRET=cb_hook CARRYBEE_WEBHOOK_REPLY=cb_reply CARRYBEE_BASE_URL=http://localhost:4010/carrybee
   SSLCOMMERZ_STORE_ID=teststore SSLCOMMERZ_STORE_PASSWORD=testpass SSLCOMMERZ_BASE_URL=http://localhost:4010/ssl
   BKASH_APP_KEY=k BKASH_APP_SECRET=s BKASH_USERNAME=u BKASH_PASSWORD=p BKASH_BASE_URL=http://localhost:4010/bkash
   # empty on purpose: test orders must never reach the owner's real Telegram

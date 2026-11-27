@@ -89,6 +89,20 @@ export class CheckoutPage extends BasePage {
     await expect(this.deliveryChargeText, "delivery charge did not appear after choosing a district").toBeVisible({ timeout: 20_000 })
   }
 
+  /** Phones: opens the district sheet (the list of 64 districts). */
+  async openDistrictSheet() {
+    await this.page.locator("#co-district-m").click()
+    await expect(this.page.getByRole("dialog")).toBeVisible()
+  }
+
+  /** The district buttons inside the open sheet, and how many of them a Tab key press can land on. */
+  get districtButtons() {
+    return this.page.getByRole("dialog").locator("button[aria-pressed]")
+  }
+  async districtTabStops(): Promise<number> {
+    return this.districtButtons.evaluateAll((els) => els.filter((e) => (e as HTMLElement).tabIndex >= 0).length)
+  }
+
   /** Fills the contact + address fields. Pass `district: ""` to leave the district unchosen. */
   async fill(c: Customer) {
     await this.nameInput.fill(c.name)

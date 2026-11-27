@@ -5,21 +5,20 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { enterNext, Key, LoadError, RowsSkeleton, usePhone } from "../../components/kc"
 import { Callout, Hero, IconChip, Steps, type Tone } from "../../components/visual"
-import { taka } from "../../lib/kc"
+import { Courier, COURIER_NAMES as NAMES, COURIERS, taka } from "../../lib/kc"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
-type Courier = "steadfast" | "pathao"
 type Field = { secret: boolean; source: "saved" | "env" | "none"; value?: string; env_value?: string }
 type View = { on: boolean; ready: boolean; saved: boolean; fields: Record<string, Field> }
 type Data = { couriers: Record<Courier, View> }
-type Check = { ok: boolean; message?: string; balance?: number; no_store_id?: boolean }
+type Check = { ok: boolean; message?: string; balance?: number; no_store_id?: boolean; store_problem?: string; stores?: { id: string; name: string }[] }
 type Spec = { key: string; en: string; bn: string; need?: boolean; hint?: [string, string] }
 
-const NAMES: Record<Courier, string> = { steadfast: "Steadfast", pathao: "Pathao" }
 const ABOUT: Record<Courier, [string, string]> = {
   steadfast: ["Books parcels from the Order desk and brings back the delivery status. Get the keys from your Steadfast merchant panel (API settings).", "অর্ডার ডেস্ক থেকে পার্সেল বুক করে, ডেলিভারির অবস্থা ফেরত আনে। কি পাবেন স্টেডফাস্ট মার্চেন্ট প্যানেলের এপিআই সেটিংসে।"],
   pathao: ["Books parcels from the Order desk and brings back the delivery status. Get the keys from your Pathao merchant panel (Developer API).", "অর্ডার ডেস্ক থেকে পার্সেল বুক করে, ডেলিভারির অবস্থা ফেরত আনে। কি পাবেন পাঠাও মার্চেন্ট প্যানেলের ডেভেলপার এপিআই-তে।"],
+  carrybee: ["Books parcels from the Order desk and brings back the delivery status. Get the keys from your CarryBee merchant panel (Developer > API Credentials).", "অর্ডার ডেস্ক থেকে পার্সেল বুক করে, ডেলিভারির অবস্থা ফেরত আনে। কি পাবেন ক্যারিবি মার্চেন্ট প্যানেলে Developer > API Credentials-এ।"],
 }
 // the boxes on each card, in order; keys match FIELDS in lib/courier-settings.ts. `need`: the courier cannot book without it.
 const MAIN: Record<Courier, Spec[]> = {
@@ -34,12 +33,22 @@ const MAIN: Record<Courier, Spec[]> = {
     { key: "password", en: "Password", bn: "পাসওয়ার্ড", need: true },
     { key: "store_id", en: "Store ID", bn: "স্টোর আইডি", need: true, hint: ["Your pickup store's number in Pathao", "পাঠাওতে আপনার পিকআপ স্টোরের নম্বর"] },
   ],
+  carrybee: [
+    { key: "client_id", en: "Client ID", bn: "ক্লায়েন্ট আইডি", need: true },
+    { key: "client_secret", en: "Client secret", bn: "ক্লায়েন্ট সিক্রেট", need: true },
+    { key: "client_context", en: "Client context", bn: "ক্লায়েন্ট কনটেক্সট", need: true },
+    { key: "store_id", en: "Store ID", bn: "স্টোর আইডি", need: true, hint: ["Your pickup store in CarryBee. Save the keys first: the list of your stores appears above.", "ক্যারিবিতে আপনার পিকআপ স্টোর। আগে কি সেভ করুন: উপরে স্টোরের তালিকা দেখাবে।"] },
+  ],
 }
 const TOKEN: Spec = { key: "webhook_token", en: "Password for Steadfast's messages", bn: "স্টেডফাস্টের মেসেজের পাসওয়ার্ড" }
 const ADDRESS: Spec = { key: "base_url", en: "API address", bn: "এপিআই ঠিকানা", hint: ["Leave empty for the usual one", "সাধারণটির জন্য খালি রাখুন"] }
-const SPECS: Record<Courier, Spec[]> = { steadfast: [...MAIN.steadfast, TOKEN, ADDRESS], pathao: [...MAIN.pathao, ADDRESS] }
+// CarryBee only: live or sandbox, and the two webhook values
+const SANDBOX: Spec = { key: "sandbox", en: "Which CarryBee", bn: "কোন ক্যারিবি" }
+const HOOK_PASS: Spec = { key: "webhook_secret", en: "Webhook Secret", bn: "Webhook Secret" }
+const HOOK_REPLY: Spec = { key: "webhook_reply", en: "Value CarryBee asks you to send back", bn: "ক্যারিবি যে মানটা ফেরত চায়", hint: ["On CarryBee's Webhook Integration page, after “value should be exactly”", "ক্যারিবির Webhook Integration পেজে “value should be exactly”-এর পরে"] }
+const SPECS: Record<Courier, Spec[]> = { steadfast: [...MAIN.steadfast, TOKEN, ADDRESS], pathao: [...MAIN.pathao, ADDRESS], carrybee: [...MAIN.carrybee, SANDBOX, HOOK_PASS, HOOK_REPLY, ADDRESS] }
 
-const webhookUrl = () => `${(import.meta.env.VITE_BACKEND_URL || window.location.origin).replace(/\/$/, "")}/hooks/steadfast`
+const webhookUrl = (courier: Courier) => `${(import.meta.env.VITE_BACKEND_URL || window.location.origin).replace(/\/$/, "")}/hooks/${courier}`
 const randomToken = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("")
 
 /** One box. A saved secret shows as dots with "Change" (it never comes back to the browser); everything else is a plain box. */
@@ -77,44 +86,75 @@ function Box({ id, spec, f, value, onChange, made }: { id: string; spec: Spec; f
 
 const copy = (text: string, done: string, fail: string) => navigator.clipboard.writeText(text).then(() => toast.success(done), () => toast.error(fail))
 
-/** The address and password Steadfast needs to tell the shop a parcel was delivered. */
-function Webhook({ v, value, onChange }: { v: View; value: string; onChange: (v: string) => void }) {
+/** The address and password a courier needs to tell the shop a parcel moved (Steadfast and CarryBee). */
+function Webhook({ courier, v, values, set }: { courier: "steadfast" | "carrybee"; v: View; values: Record<string, string>; set: (key: string, x: string) => void }) {
   const t = useT()
-  const url = webhookUrl()
+  const name = NAMES[courier]
+  const url = webhookUrl(courier)
   const local = /^(localhost|127\.|\[::1\])/.test(window.location.hostname)
   const [made, setMade] = useState(false)
   const phone = usePhone()
+  const spec = courier === "steadfast" ? TOKEN : HOOK_PASS
+  const value = values[spec.key] || ""
   return (
-    <details className="rounded-2xl border border-ui-tag-blue-border bg-ui-tag-blue-bg p-4" open={(!phone && v.fields.webhook_token?.source === "none") || undefined}>
+    <details className="rounded-2xl border border-ui-tag-blue-border bg-ui-tag-blue-bg p-4" open={(!phone && v.fields[spec.key]?.source === "none") || undefined}>
       <summary className="cursor-pointer">
-        <Text as="span" size="small" weight="plus"><T en="Automatic delivery updates" bn="ডেলিভারির আপডেট নিজে নিজে" /> <Text as="span" size="xsmall" className="font-normal text-ui-fg-muted"><T en="(optional)" bn="(ঐচ্ছিক)" /></Text></Text>
-        <Text size="xsmall" className="mt-0.5 text-ui-fg-subtle"><T en="Steadfast can tell the shop the moment a parcel is delivered. Without this the shop still checks every 30 minutes." bn="পার্সেল ডেলিভারি হলেই স্টেডফাস্ট দোকানকে জানাতে পারে। এটা না দিলেও দোকান প্রতি ৩০ মিনিটে নিজে দেখে নেয়।" /></Text>
+        <Text as="span" size="small" weight="plus"><T en="Automatic delivery updates" bn="ডেলিভারির আপডেট নিজে নিজে" /> <Text as="span" size="xsmall" className="font-normal text-ui-fg-muted">{courier === "steadfast" ? <T en="(optional)" bn="(ঐচ্ছিক)" /> : <T en="(set this up)" bn="(এটা সেট করুন)" />}</Text></Text>
+        <Text size="xsmall" className="mt-0.5 text-ui-fg-subtle">{courier === "steadfast"
+          ? <T en="Steadfast can tell the shop the moment a parcel is delivered. Without this the shop still checks every 30 minutes." bn="পার্সেল ডেলিভারি হলেই স্টেডফাস্ট দোকানকে জানাতে পারে। এটা না দিলেও দোকান প্রতি ৩০ মিনিটে নিজে দেখে নেয়।" />
+          : <T en="CarryBee tells the shop each time a parcel moves. The shop also checks every 30 minutes, but this is the sure way to learn a parcel was delivered." bn="পার্সেল এগোলেই ক্যারিবি দোকানকে জানায়। দোকান প্রতি ৩০ মিনিটেও দেখে, তবে ডেলিভারি নিশ্চিতভাবে জানার উপায় এটাই।" />}</Text>
       </summary>
       <div className="mt-4">
         <Steps items={[
           { title: <T en="Copy this address" bn="এই ঠিকানা কপি করুন" />, body: (
             <div className="mt-1 space-y-2">
               <div className="flex items-center gap-2">
-                <div className="min-w-0 flex-1"><Input readOnly aria-label={t("Address for Steadfast", "স্টেডফাস্টের জন্য ঠিকানা")} value={url} onFocus={(e) => e.currentTarget.select()} /></div>
+                <div className="min-w-0 flex-1"><Input readOnly aria-label={t(`Address for ${name}`, `${name}-এর জন্য ঠিকানা`)} value={url} onFocus={(e) => e.currentTarget.select()} /></div>
                 <Button size="small" variant="secondary" type="button" onClick={() => copy(url, t("Address copied", "ঠিকানা কপি হয়েছে"), t("Could not copy: select it and press Ctrl+C", "কপি হয়নি: সিলেক্ট করে Ctrl+C চাপুন"))}><T en="Copy" bn="কপি" /></Button>
               </div>
-              {local && <Callout tone="orange" icon={<ExclamationCircle />} className="!p-3"><T en="This is a test computer: Steadfast cannot reach it. Open this page on the live shop to get the real address." bn="এটা টেস্ট কম্পিউটার, স্টেডফাস্ট এখানে পৌঁছাতে পারবে না। আসল ঠিকানার জন্য চালু দোকানে এই পেজ খুলুন।" /></Callout>}
+              {local && <Callout tone="orange" icon={<ExclamationCircle />} className="!p-3"><T en={`This is a test computer: ${name} cannot reach it. Open this page on the live shop to get the real address.`} bn={`এটা টেস্ট কম্পিউটার, ${name} এখানে পৌঁছাতে পারবে না। আসল ঠিকানার জন্য চালু দোকানে এই পেজ খুলুন।`} /></Callout>}
             </div>
           ) },
-          { title: <T en="In your Steadfast merchant panel, paste it as the callback / webhook address." bn="স্টেডফাস্ট মার্চেন্ট প্যানেলে এটা কলব্যাক / ওয়েবহুক ঠিকানা হিসেবে বসান।" /> },
-          { title: <T en="Choose a password here, and give Steadfast the same one." bn="এখানে একটা পাসওয়ার্ড ঠিক করুন, স্টেডফাস্টকেও একই পাসওয়ার্ড দিন।" />, body: (
+          { title: courier === "steadfast"
+            ? <T en="In your Steadfast merchant panel, paste it as the callback / webhook address." bn="স্টেডফাস্ট মার্চেন্ট প্যানেলে এটা কলব্যাক / ওয়েবহুক ঠিকানা হিসেবে বসান।" />
+            : <T en="In your CarryBee panel open Developer > Webhook Integration and paste it as “Webhook Url”." bn="ক্যারিবি প্যানেলে Developer > Webhook Integration খুলে “Webhook Url”-এ বসান।" /> },
+          { title: courier === "steadfast"
+            ? <T en="Choose a password here, and give Steadfast the same one." bn="এখানে একটা পাসওয়ার্ড ঠিক করুন, স্টেডফাস্টকেও একই পাসওয়ার্ড দিন।" />
+            : <T en="Choose a password here, and type the same one in CarryBee's “Webhook Secret”." bn="এখানে একটা পাসওয়ার্ড ঠিক করুন, ক্যারিবির “Webhook Secret”-এ একই পাসওয়ার্ড লিখুন।" />, body: (
             <div className="mt-2 space-y-2">
-              <Box id="steadfast-webhook_token" spec={TOKEN} f={v.fields.webhook_token} value={value} onChange={(x) => { setMade(false); onChange(x) }} made={made} />
+              <Box id={`${courier}-${spec.key}`} spec={spec} f={v.fields[spec.key]} value={value} onChange={(x) => { setMade(false); set(spec.key, x) }} made={made} />
               <div className="flex flex-wrap items-center gap-2">
-                <Button size="small" variant="secondary" type="button" onClick={() => { setMade(true); onChange(randomToken()) }}><T en="Make one for me" bn="আমার জন্য বানিয়ে দিন" /></Button>
+                <Button size="small" variant="secondary" type="button" onClick={() => { setMade(true); set(spec.key, randomToken()) }}><T en="Make one for me" bn="আমার জন্য বানিয়ে দিন" /></Button>
                 {value && <Button size="small" variant="secondary" type="button" onClick={() => copy(value, t("Password copied", "পাসওয়ার্ড কপি হয়েছে"), t("Could not copy", "কপি হয়নি"))}><T en="Copy" bn="কপি" /></Button>}
                 <Text size="xsmall" className="text-ui-fg-muted"><T en="Copy it before saving: after that it is hidden." bn="সেভের আগেই কপি করুন: এরপর এটা লুকানো থাকবে।" /></Text>
               </div>
             </div>
           ) },
+          ...(courier === "carrybee" ? [{ title: <T en="Copy CarryBee's value into the box below, press Save here, then Add Webhook there (choose All events)." bn="ক্যারিবির মানটা নিচের ঘরে বসান, এখানে সেভ চাপুন, তারপর ওখানে Add Webhook (All events বেছে)।" />, body: (
+            <div className="mt-2 max-w-md"><Box id="carrybee-webhook_reply" spec={HOOK_REPLY} f={v.fields.webhook_reply} value={values.webhook_reply || ""} onChange={(x) => set("webhook_reply", x)} /></div>
+          ) }] : []),
         ]} />
       </div>
     </details>
+  )
+}
+
+/** CarryBee only: real parcels, or its sandbox (test parcels; it has its own keys). */
+function Which({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const t = useT()
+  const test = ["true", "1", "yes", "on"].includes(value.trim().toLowerCase())
+  return (
+    <fieldset className="space-y-1">
+      <legend className="txt-compact-small-plus">{t(SANDBOX.en, SANDBOX.bn)}</legend>
+      <div className="flex flex-wrap gap-2">
+        {[false, true].map((s) => (
+          <Button key={String(s)} size="small" type="button" variant={test === s ? "primary" : "secondary"} aria-pressed={test === s} className="max-md:!h-11" onClick={() => onChange(String(s))}>
+            {s ? <T en="Sandbox (testing)" bn="স্যান্ডবক্স (পরীক্ষা)" /> : <T en="Real parcels" bn="আসল পার্সেল" />}
+          </Button>
+        ))}
+      </div>
+      <Text size="xsmall" className="text-ui-fg-muted"><T en="Real parcels and the sandbox each have their own keys." bn="আসল আর স্যান্ডবক্সের কি আলাদা।" /></Text>
+    </fieldset>
   )
 }
 
@@ -141,7 +181,7 @@ function Card({ courier, v, onSaved, openId, setOpenId }: { courier: Courier; v:
   // what the courier says to the keys in force; checked when the page opens and after every save
   const check = useQuery({
     queryKey: ["kc-courier-test", courier],
-    queryFn: () => sdk.client.fetch<Check>("/admin/kc/couriers/test", { method: "POST", body: { courier } }),
+    queryFn: () => sdk.client.fetch<Check>("/admin/kc/couriers/check", { method: "POST", body: { courier } }),
     enabled: v.ready, retry: false, staleTime: 5 * 60_000, refetchOnWindowFocus: false,
   })
   const save = useMutation({
@@ -172,7 +212,9 @@ function Card({ courier, v, onSaved, openId, setOpenId }: { courier: Courier; v:
     : check.isFetching ? { tone: "grey", badge: "Checking…", badgeBn: "দেখা হচ্ছে…", line: t(`Checking the keys with ${name}…`, `${name}-এর সাথে কি মিলিয়ে দেখা হচ্ছে…`) }
     : check.isError || (res && !res.ok) ? { tone: "red", badge: "Problem", badgeBn: "সমস্যা", line: unreachable.test(said) ? t(`Could not reach ${name}. Check the internet connection, and the API address under “Advanced”.`, `${name}-এর সাথে যোগাযোগ হয়নি। ইন্টারনেট আর “অ্যাডভান্সড”-এর এপিআই ঠিকানা দেখুন।`)
         : t(`${name} did not accept the keys: ${said}. Press Change on the box that is wrong, then save.`, `${name} কি নেয়নি: ${said}। যেটা ভুল সেখানে “বদলান” চেপে ঠিক করে সেভ করুন।`) }
-    : res?.no_store_id ? { tone: "orange", badge: "Almost ready", badgeBn: "প্রায় তৈরি", line: t("The keys work, but the Store ID is empty: booking needs it.", "কি ঠিক আছে, কিন্তু স্টোর আইডি খালি: বুকিংয়ে এটা লাগবে।") }
+    : res?.no_store_id || res?.store_problem ? { tone: "orange", badge: "Almost ready", badgeBn: "প্রায় তৈরি", line: `${res.store_problem
+        ? t(`The keys work, but booking will not: ${res.store_problem}.`, `কি ঠিক আছে, কিন্তু বুকিং হবে না: ${res.store_problem}।`)
+        : t("The keys work, but the Store ID is empty: booking needs it.", "কি ঠিক আছে, কিন্তু স্টোর আইডি খালি: বুকিংয়ে এটা লাগবে।")}${res.stores?.length ? ` ${t("Your stores", "আপনার স্টোর")}: ${res.stores.map((s) => `${s.name} = ${s.id}`).join(", ")}` : ""}` }
     : res ? { tone: "green", badge: "Connected", badgeBn: "যুক্ত আছে", line: res.balance !== undefined ? t(`Working. ${name} accepted the keys. Balance ${taka(res.balance)}.`, `ঠিক আছে। ${name} কি নিয়েছে। ব্যালান্স ${taka(res.balance)}।`) : t(`Working. ${name} accepted the keys.`, `ঠিক আছে। ${name} কি নিয়েছে।`) }
     : { tone: "grey", badge: "Not checked", badgeBn: "দেখা হয়নি", line: t("Keys are saved. Press “Test connection” to check them.", "কি সেভ করা আছে। ঠিক কি না দেখতে “সংযোগ পরীক্ষা” চাপুন।") }
   const off = v.ready && !v.on
@@ -191,7 +233,7 @@ function Card({ courier, v, onSaved, openId, setOpenId }: { courier: Courier; v:
               aria-label={open ? t(`Fold ${name}`, `${name} বন্ধ করুন`) : t(`Open ${name}`, `${name} খুলুন`)} onClick={(e) => { e.stopPropagation(); toggle() }}>
               <ChevronDownMini className={`transition-transform duration-150 ${open ? "" : "-rotate-90"}`} />
             </IconButton>
-            <IconChip tone={courier === "steadfast" ? "green" : "purple"} size={32}><TruckFast /></IconChip>
+            <IconChip tone={courier === "steadfast" ? "green" : courier === "pathao" ? "purple" : "blue"} size={32}><TruckFast /></IconChip>
             <Heading level="h2">{name}</Heading>
             <Badge size="2xsmall" color={badgeColor}>{off ? <T en="Switched off" bn="বন্ধ" /> : <T en={status.badge} bn={status.badgeBn} />}</Badge>
           </div>
@@ -205,10 +247,11 @@ function Card({ courier, v, onSaved, openId, setOpenId }: { courier: Courier; v:
       </div>
       <form ref={form} id={`${courier}-body`} hidden={!open} className="space-y-4 px-6 py-4 max-md:px-4" onKeyDown={(e) => enterNext(e, () => form.current?.requestSubmit())} onSubmit={(e) => { e.preventDefault(); if (dirty) submit() }}>
         <div role="status" aria-live="polite"><Callout tone={CALL[status.tone].tone} icon={CALL[status.tone].icon}>{status.line}</Callout></div>
+        {courier === "carrybee" && <Which value={values.sandbox || v.fields.sandbox?.env_value || ""} onChange={(x) => setValues({ ...values, sandbox: x })} />}
         <div className="grid gap-4 small:grid-cols-2">
           {MAIN[courier].map((s) => <Box key={s.key} id={`${courier}-${s.key}`} spec={s} f={v.fields[s.key]} value={values[s.key] || ""} onChange={(x) => setValues({ ...values, [s.key]: x })} />)}
         </div>
-        {courier === "steadfast" && <Webhook v={v} value={values.webhook_token || ""} onChange={(x) => setValues({ ...values, webhook_token: x })} />}
+        {courier !== "pathao" && <Webhook courier={courier} v={v} values={values} set={(k, x) => setValues((now) => ({ ...now, [k]: x }))} />}
         <details open={!!v.fields.base_url?.value || undefined}>
           <summary className="cursor-pointer text-ui-fg-subtle txt-compact-small hover:text-ui-fg-base"><T en="Advanced: API address" bn="অ্যাডভান্সড: এপিআই ঠিকানা" /></summary>
           <div className="mt-2 max-w-md"><Box id={`${courier}-base_url`} spec={ADDRESS} f={v.fields.base_url} value={values.base_url || ""} onChange={(x) => setValues({ ...values, base_url: x })} /></div>
@@ -228,7 +271,7 @@ function Card({ courier, v, onSaved, openId, setOpenId }: { courier: Courier; v:
 }
 
 /**
- * Courier settings: switch Steadfast and Pathao on or off and enter their keys here instead of in the server's
+ * Courier settings: switch Steadfast, Pathao and CarryBee on or off and enter their keys here instead of in the server's
  * .env. A box left empty uses the .env value; saved keys are never shown again, only whether they are set.
  * Each card checks its keys with the courier when the page opens, so its status is what the courier says now.
  */
@@ -246,7 +289,7 @@ const CouriersPage = () => {
         <Hero icon={<TruckFast />} title={t("Courier settings", "কুরিয়ার সেটিংস")} hint={phone ? t("Tap a courier to open its keys.", "কুরিয়ার চেপে কি দিন।") : t("The delivery partners you book parcels with from the Order desk. For each one: enter its keys, press Save and test, and the status tells you if it works.", "অর্ডার ডেস্ক থেকে যাদের দিয়ে পার্সেল পাঠান। প্রতিটির কি লিখে “সেভ ও পরীক্ষা” চাপুন, ঠিক থাকলে স্ট্যাটাসেই দেখা যাবে।")} />
       </Container>
       {isLoading || !data ? <Container className="p-0"><RowsSkeleton rows={4} /></Container>
-        : (["steadfast", "pathao"] as const).map((c) => <Card key={`${c}-${rev[c] || 0}`} courier={c} v={data.couriers[c]} openId={openId} setOpenId={setOpenId} onSaved={() => setRev((r) => ({ ...r, [c]: (r[c] || 0) + 1 }))} />)}
+        : COURIERS.map((c) => <Card key={`${c}-${rev[c] || 0}`} courier={c} v={data.couriers[c]} openId={openId} setOpenId={setOpenId} onSaved={() => setRev((r) => ({ ...r, [c]: (r[c] || 0) + 1 }))} />)}
     </div>
   )
 }

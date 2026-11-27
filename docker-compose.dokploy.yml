@@ -52,6 +52,21 @@ services:
       interval: 5s
       retries: 10
 
+  # The catalogue's read cache (lib/catalog-cache.ts), kept apart from `redis` above on purpose: that one holds the job queue, the workflows and the
+  # locks, so it must never evict (noeviction); a cache has to (allkeys-lru). Nothing here is precious: no disk, and when it is down or empty the
+  # shop builds the answers itself (slower, never wrong). 256 MB is far more than the catalogue answers need (about 50 KB a page of products).
+  cache-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
   backend:
     build:
       context: ./backend
@@ -75,6 +90,8 @@ services:
       STORE_COUNTRY: ${DEFAULT_REGION:-bd}
       DATABASE_URL: postgres://medusa:${POSTGRES_PASSWORD}@postgres:5432/medusa?sslmode=disable
       REDIS_URL: redis://redis:6379
+      # the catalogue's cache (see `cache-redis` above); unset = a small in-process cache instead. No depends_on on purpose: the backend must start without it.
+      CACHE_REDIS_URL: redis://cache-redis:6379
       MEDUSA_BACKEND_URL: https://${API_DOMAIN}
       STORE_CORS: https://${SHOP_DOMAIN}
       ADMIN_CORS: https://${API_DOMAIN}

@@ -2,6 +2,7 @@ import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { SMS } from "./sms-texts"
 import { parcelStatus, Unified } from "./couriers"
+import { carrybeeKnows } from "./carrybee"
 import { getOrder, KcOrder, markDelivered, orderPhone, setOrderMeta } from "./orders"
 import { sendSms } from "./sms"
 import { emailOrder } from "./emails"
@@ -85,7 +86,11 @@ export async function syncCourierStatuses(container: MedusaContainer) {
     tried++
     try {
       const { status, raw } = await parcelStatus(container, c.name, c.consignment_id)
-      if (!status) continue // the courier has no news: leave the parcel as it is
+      if (!status) {
+        // CarryBee does not publish its status words: write down one nobody has mapped yet
+        if (c.name === "carrybee" && !carrybeeKnows(raw)) logger.warn(`[courier-sync] ${row.id}: CarryBee says "${raw.slice(0, 40)}", a status the shop does not know`)
+        continue // the courier has no news: leave the parcel as it is
+      }
       const order = await getOrder(container, row.id)
       if (order && (await applyCourierStatus(container, order, status, raw))) changed++
     } catch (e: any) {

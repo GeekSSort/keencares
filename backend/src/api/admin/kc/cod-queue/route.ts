@@ -3,7 +3,7 @@ import { isCounterOrder } from "../../../../lib/counter-rules"
 import { courierEnabled } from "../../../../lib/couriers"
 import { ORDER_FIELDS } from "../../../../lib/orders"
 import { readOldOpenOrders, readOrders } from "../../../../lib/order-feed"
-import { stageOf } from "../../../../lib/order-lifecycle"
+import { DESK_LISTS, stageOf, type Stage } from "../../../../lib/order-lifecycle"
 
 /** Orders waiting for a phone call / confirmation, and confirmed orders waiting for a courier. */
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
@@ -34,12 +34,14 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     payment: o.metadata?.kc_payment || "cod",
     courier: o.metadata?.kc_courier || null,
   }))
+  const on = (stages: Stage[]) => rows.filter((r) => stages.includes(r.stage))
   res.json({
     // which couriers are switched on with keys (admin Courier settings or .env); the list offers a Book button only for those
-    couriers: { steadfast: await courierEnabled(req.scope, "steadfast"), pathao: await courierEnabled(req.scope, "pathao") },
-    to_confirm: rows.filter((r) => r.stage === "pending"),
-    to_ship: rows.filter((r) => r.stage === "confirmed"),
-    in_transit: rows.filter((r) => r.stage === "booked" || r.stage === "in_transit"),
-    cancelled: rows.filter((r) => r.stage === "cancelled"),
+    couriers: { steadfast: await courierEnabled(req.scope, "steadfast"), pathao: await courierEnabled(req.scope, "pathao"), carrybee: await courierEnabled(req.scope, "carrybee") },
+    to_confirm: on(DESK_LISTS.to_confirm),
+    to_ship: on(DESK_LISTS.to_ship),
+    in_transit: on(DESK_LISTS.in_transit),
+    returned: on(DESK_LISTS.returned),
+    cancelled: on(DESK_LISTS.cancelled),
   })
 }

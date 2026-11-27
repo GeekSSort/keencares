@@ -2,7 +2,7 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { courierEnabled } from "../../../../../../lib/couriers"
 import { hasRealEmail } from "../../../../../../lib/emails"
 import { getOrder, isCod, payments } from "../../../../../../lib/orders"
-import { stageOf } from "../../../../../../lib/order-lifecycle"
+import { cardStage } from "../../../../../../lib/order-lifecycle"
 import { phoneRisk } from "../../../../../../lib/risk"
 
 const PAY: Record<string, string> = { pp_system_default: "Cash on Delivery", pp_bkash_bkash: "bKash", pp_sslcommerz_sslcommerz: "Card / mobile banking" }
@@ -16,11 +16,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const pays = payments(order)
   const provider = pays[0]?.provider_id || "pp_system_default"
   const cod = isCod(order)
-  const f = (order.fulfillments || [])[0]
   const confirmation = m.kc_confirmation || "pending"
-  // the card's words for the one rule in lib/order-lifecycle.ts (a parcel booked by hand has a fulfillment but no courier record: still "shipped")
-  const st = stageOf(order)
-  const stage = st === "cancelled" || st === "delivered" ? st : st === "confirmed" || st === "pending" ? (f ? "shipped" : st === "confirmed" ? "confirmed" : "placed") : "shipped"
+  const stage = cardStage(order)
   const a = order.shipping_address || {}
   res.json({
     id: order.id,
@@ -36,7 +33,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     staff_note: m.kc_staff_note || "",
     rider_note: m.kc_note || "",
     courier: m.kc_courier || null,
-    couriers: { steadfast: await courierEnabled(req.scope, "steadfast"), pathao: await courierEnabled(req.scope, "pathao") },
+    couriers: { steadfast: await courierEnabled(req.scope, "steadfast"), pathao: await courierEnabled(req.scope, "pathao"), carrybee: await courierEnabled(req.scope, "carrybee") },
     risk,
     phone: a.phone || null,
     customer: {

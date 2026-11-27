@@ -1,3 +1,4 @@
+import { bumpCatalogVersion } from "./catalog-cache"
 import { MedusaContainer } from "@medusajs/framework/types"
 import { graphAll } from "./read-all"
 import { ContainerRegistrationKeys, MedusaError, Modules, QueryContext } from "@medusajs/framework/utils"
@@ -107,6 +108,7 @@ export async function setPrice(container: MedusaContainer, variantId: string, am
     if (amount > Number(cp.original_amount ?? 0)) await base(cp.original_price?.id, amount)
   }
   if (autoSale) await refreshSalesFor(container, variantId)
+  await bumpCatalogVersion("setPrice") // the fast catalogue's price
 }
 
 /**
@@ -129,6 +131,7 @@ export async function setOldPrice(container: MedusaContainer, variantId: string,
     throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "This product is in an automatic sale and has no old price of its own; change its selling price instead")
   if (amount <= Number(cp.calculated_amount)) throw new MedusaError(MedusaError.Types.INVALID_DATA, `The old price must be higher than the selling price (৳${Number(cp.calculated_amount)})`)
   await updateProductVariantsWorkflow(container).run({ input: { product_variants: [{ id: variantId, prices: [{ id: cp.original_price.id, amount, currency_code: region.currency_code }] }] } as any })
+  await bumpCatalogVersion("setOldPrice")
 }
 
 /** Saves the expiry month printed on the pack ("YYYY-MM"); null clears it. The dashboard warns when it is near. */
@@ -159,7 +162,10 @@ export async function linkBarcode(container: MedusaContainer, variantId: string,
  * earlier read overwrites a sale that happened in between.
  */
 export function setStock(container: MedusaContainer, variantId: string, quantity: number) {
-  return withKeyLock(`stock:${variantId}`, () => setStockNow(container, variantId, quantity))
+  return withKeyLock(`stock:${variantId}`, async () => {
+    await setStockNow(container, variantId, quantity)
+    await bumpCatalogVersion("setStock") // the fast catalogue's in-stock flag
+  })
 }
 
 /** What a stock change needs to know about a variant: its inventory item (made when there is none), the shop's location and the level, if any. */
@@ -206,12 +212,14 @@ export function changeStock(container: MedusaContainer, variantId: string, delta
     const { inventory, itemId, locationId, level } = await stockTarget(container, variantId)
     if (!level) {
       await setStockNow(container, variantId, Math.max(0, delta))
+      await bumpCatalogVersion("changeStock")
       return { before: null as number | null, after: Math.max(0, delta) }
     }
     const before = Number(level.stocked_quantity)
     const adjustment = opts.floorAtZero ? Math.max(delta, -before) : delta
     if (adjustment !== 0) await inventory.adjustInventory([{ inventoryItemId: itemId, locationId, adjustment }])
     await container.resolve(Modules.PRODUCT).updateProductVariants(variantId, { manage_inventory: true, allow_backorder: false })
+    await bumpCatalogVersion("changeStock")
     return { before: before as number | null, after: before + adjustment }
   })
 }

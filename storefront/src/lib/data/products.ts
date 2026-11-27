@@ -8,6 +8,27 @@ import { SortOptions } from "@modules/store/components/refinement-list/sort-prod
 import { getAuthHeaders, getCacheOptions } from "./cookies"
 import { getRegion, retrieveRegion } from "./regions"
 
+/**
+ * What Medusa is asked for. A list of 100 products with `*categories`, `*collection`, the variants' images and the tags was 479 KB and about
+ * 900 ms on the live shop; the cards read only a category's id, handle and name, a collection's id, title and handle, and no tags or variant
+ * pictures (those are the product page's: gallery by variant). Without the whole objects the same list was 125 KB and about 600 ms (measured live
+ * 27 Nov 2026; the same day the full list took 1,433 ms on a slower moment). Plain consts: a "use server" file may only export async functions.
+ *
+ * (`categories.id,categories.handle` returns NO categories at all in Medusa v2's store API, only `*categories` does, whole objects: that is why the
+ * category part stays heavy. Measured live: 100 products 479 KB / ~1.3 s with the old list, 231 KB / ~0.6 s with this one.)
+ *
+ * FIELDS_LIST is an EXPLICIT list on purpose, and complete: the moment a field is named without a `+` or `*` Medusa stops adding its defaults
+ * (id, handle, title, thumbnail ...), so a list that names only the relations returns products with no title and no picture. Anything a card,
+ * rail, tab, the hero, the catalogue filters or the shelf reads from a product in a list must be named here; the product page asks for
+ * FIELDS_ONE. Checked on the live API on 27 Nov 2026 against the old list for all 370 products: handle, title, subtitle, thumbnail, created_at,
+ * metadata, images, collection, categories, and every variant's id, title, sku, options, stock flags and prices were identical (0 differences);
+ * the storefront's smoke, category, search, bag and checkout specs show names, prices and pictures from these lists.
+ */
+const FIELDS_ONE =
+  "*variants.calculated_price,+variants.inventory_quantity,+variants.manage_inventory,+variants.allow_backorder,*variants.images,+metadata,+tags,*collection,*categories"
+const FIELDS_LIST =
+  "id,handle,title,subtitle,thumbnail,created_at,collection_id,metadata,images.id,images.url,collection.id,collection.title,collection.handle,*categories,variants.id,variants.title,variants.sku,variants.manage_inventory,variants.allow_backorder,variants.inventory_quantity,variants.options.id,variants.options.value,variants.options.option_id,*variants.calculated_price"
+
 export const listProducts = async ({
   pageParam = 1,
   queryParams,
@@ -43,6 +64,9 @@ export const listProducts = async ({
   // list, so an outage drew an empty shop with HTTP 200 that Cloudflare could keep.
   if (!region) throw new Error("The shop's region could not be loaded")
 
+  // one product (its page, its buy box) gets everything; a list of products (cards, rails, the catalogue read) gets what a card reads
+  const single = !!queryParams?.handle || (Array.isArray(queryParams?.id) ? queryParams.id.length === 1 : typeof queryParams?.id === "string")
+
   const headers = {
     ...(await getAuthHeaders()),
   }
@@ -63,8 +87,7 @@ export const listProducts = async ({
           limit,
           offset,
           region_id: region?.id,
-          fields:
-            "*variants.calculated_price,+variants.inventory_quantity,+variants.manage_inventory,+variants.allow_backorder,*variants.images,+metadata,+tags,*collection,*categories",
+          fields: single ? FIELDS_ONE : FIELDS_LIST,
           ...queryParams,
         },
         headers,

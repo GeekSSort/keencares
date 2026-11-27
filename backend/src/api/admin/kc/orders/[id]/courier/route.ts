@@ -5,14 +5,13 @@ import { codAmount, customerName, fullAddress, getOrder, orderPhone, setOrderMet
 import { sendSms } from "../../../../../../lib/sms"
 import { emailOrder } from "../../../../../../lib/emails"
 import { canBook, resumableBooking, withOrderLock } from "../../../../../../lib/order-lifecycle"
+import { courierLabel } from "../../../../../../lib/courier-settings"
 import { CourierBookBodyType } from "../../validators"
-
-const NAMES: Record<CourierName, string> = { steadfast: "Steadfast", pathao: "Pathao" }
 
 /** Book the parcel with a courier, mark the order shipped and text the tracking number. */
 export async function POST(req: MedusaRequest<CourierBookBodyType>, res: MedusaResponse) {
   const body = req.validatedBody
-  const courier: CourierName = body.courier === "pathao" ? "pathao" : "steadfast" // no courier named = Steadfast, the default
+  const courier: CourierName = body.courier ?? "steadfast" // no courier named = Steadfast, the default
   // one change at a time per order: a double click on Book used to call the courier twice, because "already booked" was checked before the
   // courier call and written after it (lib/order-lifecycle.ts)
   const result = await withOrderLock(req.params.id, async (): Promise<{ status: number; body: Record<string, unknown> }> => {
@@ -53,7 +52,6 @@ export async function POST(req: MedusaRequest<CourierBookBodyType>, res: MedusaR
           kc_confirmation: order.metadata?.kc_confirmation === "pending" ? "confirmed" : order.metadata?.kc_confirmation,
         })
       }
-      const named = (info.name === "pathao" ? "pathao" : "steadfast") as CourierName
       // a fulfillment an earlier half-finished try already made is reused, not made again
       const existing = (order.fulfillments || [])[0]?.id as string | undefined
       const fulfillmentId =
@@ -64,14 +62,14 @@ export async function POST(req: MedusaRequest<CourierBookBodyType>, res: MedusaR
       await sendSms(
         req.scope,
         orderPhone(order),
-        SMS.shipped({ no: order.display_id, courier: NAMES[named], tracking: String(info.tracking_code), url: info.tracking_url || undefined }),
+        SMS.shipped({ no: order.display_id, courier: courierLabel(info.name), tracking: String(info.tracking_code), url: info.tracking_url || undefined }),
         "order-shipped"
       )
       await emailOrder(req.scope, order.id, "shipped")
       return { status: 200, body: { courier: info } }
     } catch (e: any) {
       // after the courier call the parcel exists: say so, so staff press Book again (it finishes the record) instead of booking another
-      const held = info ? ` The parcel IS booked with ${NAMES[(info.name === "pathao" ? "pathao" : "steadfast") as CourierName]} (tracking ${info.tracking_code}); press Book again to finish recording it. Do not book it in the courier's panel.` : ""
+      const held = info ? ` The parcel IS booked with ${courierLabel(info.name)} (tracking ${info.tracking_code}); press Book again to finish recording it. Do not book it in the courier's panel.` : ""
       req.scope.resolve("logger").warn(`[courier] booking KC${order.display_id}: ${e.message}${held ? " (parcel already booked)" : ""}`)
       return { status: 400, body: { message: `${e.message}.${held}`.replace("..", ".") } }
     }

@@ -48,6 +48,12 @@ ep("GET", "/store/popups", "Shop content", "public", "Promo popups that are live
 ep("GET", "/store/home-highlights", "Shop content", "public", "Newest 4 and 5 star reviews and newest product videos for the home screen", returns='{ "reviews": [ { review fields + "product": { id, title, handle, thumbnail } } ], "videos": [ { "product": { id, title, handle, thumbnail }, "video": { "url", "title" } } ] }')
 ep("GET", "/store/kc/popular", "Shop content", "public", "Best-selling product ids in the last N days",
    params=[("days", Q, False, "default 14"), ("limit", Q, False, "default 24")], returns='{ "product_ids": ["prod_..."] }', notes="Cached for 10 minutes. Load the products with GET /store/products?id[]=…")
+ep("GET", "/store/fast-products", "Shop content", "public", "A page of products with what a product card needs, from one fast query (price, was-price, in stock)",
+   params=[("region_id", Q, True, "the shop's region id (GET /store/regions)"), ("limit", Q, False, "default 12, max 100"), ("offset", Q, False, ""), ("collection", Q, False, "collection handle"), ("category", Q, False, "category handle"), ("ids", Q, False, "up to 100 product ids, comma separated (the answer is in the database's order, not the order given)"), ("order", Q, False, "`newest` (default) or `title`")],
+   returns='{ "products": [ { "id", "handle", "title", "thumbnail", "collection": { "id", "title", "handle" } | null, "variants": [ { "id", "price", "original_price", "in_stock" } ], "price", "original_price", "currency_code", "on_sale", "in_stock", "restricted", "intimate", "showable", "showable_intimate" } ], "count", "limit", "offset" }',
+   notes="Needs the publishable key like every /store route. Prices are whole taka for an anonymous shopper (no customer prices, no tax added): the bag and checkout still price everything through Medusa. `showable` is the website's rule (photo, in stock, not prescription-only, not intimate); `showable_intimate` is the same for the Sexual Wellness shelf. Kept for a minute and refreshed the moment a product, price or stock changes; the header `x-kc-fast` says `cache`, `built`, `uncached` or `fallback` (Medusa's own list answered). Unknown parameters are a 400. This does not replace GET /store/products, which has everything (images, tags, metadata, categories).")
+ep("GET", "/store/fast-products/{handle}", "Shop content", "public", "One product, with the same fields as the list",
+   params=[("handle", P, True, "product handle"), ("region_id", Q, True, "the shop's region id")], returns='{ "product": { ... as in the list } }', notes="404 for a handle or region nobody has.")
 ep("GET", "/store/kc/products/{id}/together", "Shop content", "public", "Products customers bought together with this one",
    params=[("id", P, True, "product id")], returns='{ "product_ids": ["prod_..."], "sold": 42 }', notes="`sold` is how many pieces of this product were sold in total.")
 ep("GET", "/store/kc/tax", "Shop content", "public", "What the shop calls its sales tax and whether shelf prices include it", returns='{ "tax": { "on": true, "name": "VAT", "rate": 15, "included": true } }', notes="Money is in whole taka (BDT), never in paisa or cents.")
@@ -130,7 +136,7 @@ adm("GET", "/admin/kc/orders/{id}/risk", G + "orders (the Order desk)", "Everyth
 adm("POST", "/admin/kc/orders/{id}/confirmation", G + "orders (the Order desk)", "Confirm or cancel an order",
     params=[("id", P, True, "order id")], body=[("decision", "string", True, "`confirmed` or `cancelled`"), ("note", "string", False, "max 500")], returns='{ "ok": true, "confirmation": "confirmed" }', notes="Texts the customer. A value outside the two is refused (400).")
 adm("POST", "/admin/kc/orders/{id}/courier", G + "orders (the Order desk)", "Book the parcel with a courier, mark the order shipped and text the tracking number",
-    params=[("id", P, True, "order id")], body=[("courier", "string", False, "`steadfast` or `pathao`"), ("note", "string", False, "max 300")])
+    params=[("id", P, True, "order id")], body=[("courier", "string", False, "`steadfast` (default), `pathao` or `carrybee`"), ("note", "string", False, "max 300")])
 adm("POST", "/admin/kc/orders/{id}/delivered", G + "orders (the Order desk)", "Mark an order delivered by hand (a parcel booked in the courier's own panel)",
     params=[("id", P, True, "order id")], body=[("courier", "string", False, ""), ("tracking", "string", False, "")], notes="Delivered orders earn the customer loyalty points.")
 adm("GET", "/admin/kc/print", G + "orders (the Order desk)", "Printable pages (HTML) for orders",
@@ -212,13 +218,13 @@ OWNER_SETUP = [
  ("GET", "/admin/kc/bundles", "Bundle offers; POST creates one. `/admin/kc/bundles/{id}`: GET, POST, DELETE."),
  ("GET", "/admin/kc/sales", "Automatic sales (a % or taka off, between two dates); POST creates one. `/admin/kc/sales/{id}`: POST, DELETE; `/admin/kc/sales/{id}/refresh` works the sale prices out again."),
  ("GET", "/admin/kc/tax", "Tax settings and what is owed this month and last; POST saves them. Also `/admin/kc/tax/category`, `/admin/kc/tax/products`."),
- ("GET", "/admin/kc/couriers", "Courier connection status and settings (never the secrets); POST saves; `/admin/kc/couriers/test` checks the keys; POST `/admin/kc/courier-sync` checks courier updates now."),
+ ("GET", "/admin/kc/couriers", "Courier connection status and settings (never the secrets); POST saves; `/admin/kc/couriers/check` checks the keys; POST `/admin/kc/courier-sync` checks courier updates now."),
  ("GET", "/admin/kc/rules", "Shop rules (the cashier's discount limit, the owner's number for the daily SMS); POST saves."),
  ("GET", "/admin/kc/display", "What the shop window shows (the \"% off\" sticker over products on or off, off by default); POST saves."),
  ("GET", "/admin/kc/delivery", "The order amount from which delivery is free (whole taka, 0 = none) and whether the owner set it; POST `{ free_over }` saves it and updates the shipping prices at once."),
  ("POST", "/admin/kc/staff/{id}", "The owner sets a staff login's role `{ role }` (`cashier` or owner)."),
  ("GET", "/admin/kc/activity", "The history of changes, newest first (`?q=&group=&actor=&from=&to=&offset=&limit=`)."),
- ("GET", "/admin/kc/meta", "Meta (Facebook) ads connection status; POST saves; `/admin/kc/meta/test` checks it."),
+ ("GET", "/admin/kc/meta", "Meta (Facebook) ads connection status; POST saves; `/admin/kc/meta/check` checks it."),
  ("POST", "/admin/kc/import/preview", "Preview a Shopify products CSV (multipart `file`); then POST `/admin/kc/import/start`; GET `/admin/kc/import` shows progress."),
  ("GET", "/admin/kc/email-preview", "An e-mail as customers see it (`?template=placed|shipped|delivered|welcome`)."),
 ]

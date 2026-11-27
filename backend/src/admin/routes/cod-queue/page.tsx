@@ -1,18 +1,19 @@
 import { T, useT } from "../../lib/lang"
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { InformationCircleSolid, Phone, ShoppingBag, TruckFast, XCircle } from "@medusajs/icons"
+import { ArrowUturnLeft, InformationCircleSolid, Phone, ShoppingBag, TruckFast, XCircle } from "@medusajs/icons"
 import { Badge, Button, Checkbox, Container, Input, Table, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { ClearFilters, Empty, LoadError, Pager, Pick, RowsSkeleton } from "../../components/kc"
 import { Avatar, Callout, Hero, StatCard, type Tone } from "../../components/visual"
-import { bookCourier, decide, getQueue, openPrint, QueueRow, syncCouriers, taka } from "../../lib/kc"
+import { bookCourier, Courier, COURIER_NAMES, courierName, COURIERS, decide, getQueue, openPrint, QueueRow, syncCouriers, taka } from "../../lib/kc"
 
 const TABS = [
   { key: "to_confirm", label: "To confirm", bn: "নিশ্চিত করতে হবে", hint: "Call these customers, or wait for them to tap the SMS link.", hintBn: "এই ক্রেতাদের কল করুন, অথবা তারা SMS-এর লিংকে চাপা পর্যন্ত অপেক্ষা করুন।", empty: "No orders are waiting for a call.", emptyBn: "কল করার মতো কোনো অর্ডার নেই।" },
   { key: "to_ship", label: "To ship", bn: "পাঠাতে হবে", hint: "Confirmed and ready to pack. Book the courier from the row.", hintBn: "নিশ্চিত হয়েছে, প্যাক করার জন্য তৈরি। সারি থেকেই কুরিয়ার বুক করুন।", empty: "Every confirmed order has a courier.", emptyBn: "নিশ্চিত হওয়া সব অর্ডার কুরিয়ারে দেওয়া হয়েছে।" },
   { key: "in_transit", label: "With courier", bn: "কুরিয়ারে", hint: "Status is checked every 30 minutes.", hintBn: "প্রতি 30 মিনিটে অবস্থা দেখা হয়।", empty: "No parcels are on the way.", emptyBn: "পথে কোনো পার্সেল নেই।" },
+  { key: "returned", label: "Returned", bn: "ফেরত", hint: "The courier cancelled or returned these parcels. Check the goods are back. If the customer got one after all, open the order and press Delivered by hand.", hintBn: "কুরিয়ার এই পার্সেলগুলো বাতিল বা ফেরত দিয়েছে। পণ্য ফেরত এসেছে কি না দেখুন। ক্রেতা পেয়ে থাকলে অর্ডার খুলে “Delivered by hand” চাপুন।", empty: "No parcel has come back.", emptyBn: "কোনো পার্সেল ফেরত আসেনি।" },
   { key: "cancelled", label: "Cancelled", bn: "বাতিল", hint: "Cancelled in the last 30 days, on this desk or on the order page.", hintBn: "গত 30 দিনে বাতিল হওয়া অর্ডার, এই ডেস্কে বা অর্ডারের পাতায়।", empty: "No order was cancelled in the last 30 days.", emptyBn: "গত 30 দিনে কোনো অর্ডার বাতিল হয়নি।" },
 ] as const
 const SOURCE = { web: { label: "Website", bn: "ওয়েবসাইট" }, app: { label: "App", bn: "অ্যাপ" } } as const
@@ -21,6 +22,7 @@ const LOOK: Record<Tab, { tone: Tone; icon: JSX.Element; short: string; shortBn:
   to_confirm: { tone: "orange", icon: <Phone />, short: "waiting for a call", shortBn: "কলের অপেক্ষায়" },
   to_ship: { tone: "blue", icon: <ShoppingBag />, short: "ready to pack", shortBn: "প্যাক করার জন্য তৈরি" },
   in_transit: { tone: "purple", icon: <TruckFast />, short: "on the way", shortBn: "পথে আছে" },
+  returned: { tone: "red", icon: <ArrowUturnLeft />, short: "came back", shortBn: "ফেরত এসেছে" },
   cancelled: { tone: "red", icon: <XCircle />, short: "last 30 days", shortBn: "গত ৩০ দিন" },
 }
 /** How long an order has been waiting, as a coloured badge: the older it is, the redder. */
@@ -61,12 +63,13 @@ const CodQueuePage = () => {
   }
   // ...and hand a confirmed order to the courier from the list as well
   const book = useMutation({
-    mutationFn: ({ id, courier }: { id: string; courier: "steadfast" | "pathao"; display_id: number }) => bookCourier(id, courier),
-    onSuccess: (r, v) => { toast.success(tt(`#${v.display_id} booked with ${v.courier === "steadfast" ? "Steadfast" : "Pathao"}`, `#${v.display_id} ${v.courier === "steadfast" ? "Steadfast" : "Pathao"}-এ বুক হয়েছে`), { description: r.courier?.tracking_code ? tt(`Tracking ${r.courier.tracking_code}. The customer got an SMS.`, `ট্র্যাকিং ${r.courier.tracking_code}। ক্রেতা SMS পেয়েছে।`) : undefined }); qc.invalidateQueries({ queryKey: ["kc-queue"] }) },
+    mutationFn: ({ id, courier }: { id: string; courier: Courier; display_id: number }) => bookCourier(id, courier),
+    onSuccess: (r, v) => { toast.success(tt(`#${v.display_id} booked with ${COURIER_NAMES[v.courier]}`, `#${v.display_id} ${COURIER_NAMES[v.courier]}-এ বুক হয়েছে`), { description: r.courier?.tracking_code ? tt(`Tracking ${r.courier.tracking_code}. The customer got an SMS.`, `ট্র্যাকিং ${r.courier.tracking_code}। ক্রেতা SMS পেয়েছে।`) : undefined }); qc.invalidateQueries({ queryKey: ["kc-queue"] }) },
     onError: (e: any) => toast.error(tt("Courier not booked", "কুরিয়ার বুক হয়নি"), { description: e?.message }),
   })
   const couriers = data?.couriers
-  const anyCourier = !!couriers && (couriers.steadfast || couriers.pathao)
+  const ready = COURIERS.filter((c) => couriers?.[c])
+  const anyCourier = ready.length > 0
   // find one customer without scrolling: order number, name, phone or city
   const word = q.trim().toLowerCase()
   // "581", "#581" or "KC-581" (the receipt barcode) is an order number: matched exactly, never against phone digits,
@@ -87,7 +90,7 @@ const CodQueuePage = () => {
         <Button size="small" variant="secondary" isLoading={sync.isPending} onClick={() => sync.mutate()}><T en="Check courier updates" bn="কুরিয়ারের খবর দেখুন" /></Button>
       </Hero>
       <div className="px-6 py-4 max-md:px-4 max-md:py-3">
-        <div role="tablist" aria-label={tt("Order stage", "অর্ডারের ধাপ")} className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
+        <div role="tablist" aria-label={tt("Order stage", "অর্ডারের ধাপ")} className="grid grid-cols-5 gap-3 max-lg:grid-cols-3 max-md:grid-cols-2">
           {TABS.map((t) => <StatCard key={t.key} className="max-md:min-w-[150px] max-md:snap-start" tone={LOOK[t.key].tone} icon={LOOK[t.key].icon} label={tt(t.label, t.bn)} value={data?.[t.key]?.length ?? "–"} hint={tt(LOOK[t.key].short, LOOK[t.key].shortBn)} active={tab === t.key} onClick={() => { setTab(t.key); setPicked([]); setPage(0) }} />)}
         </div>
         <Callout tone={LOOK[tab].tone} icon={<InformationCircleSolid />} className="mt-3 max-md:hidden">{tt(current.hint, current.hintBn)}</Callout>
@@ -134,7 +137,7 @@ const CodQueuePage = () => {
                 <Table.HeaderCell className="text-right"><T en="Total" bn="মোট" /></Table.HeaderCell>
                 <Table.HeaderCell><T en="Payment" bn="পেমেন্ট" /></Table.HeaderCell>
                 <Table.HeaderCell><T en="Source" bn="কোথা থেকে" /></Table.HeaderCell>
-                <Table.HeaderCell>{tab === "in_transit" ? tt("Courier", "কুরিয়ার") : tt("Placed", "অর্ডারের সময়")}</Table.HeaderCell>
+                <Table.HeaderCell>{tab === "in_transit" || tab === "returned" ? tt("Courier", "কুরিয়ার") : tt("Placed", "অর্ডারের সময়")}</Table.HeaderCell>
                 {tab === "to_confirm" && <Table.HeaderCell className="w-64"><T en="After the call" bn="কলের পরে" /></Table.HeaderCell>}
                 {tab === "to_ship" && <Table.HeaderCell className="w-64"><T en="Hand to courier" bn="কুরিয়ারে দিন" /></Table.HeaderCell>}
               </Table.Row>
@@ -164,16 +167,15 @@ const CodQueuePage = () => {
                   <Table.Cell><Badge size="2xsmall" color={r.payment === "cod" ? "orange" : "green"}>{r.payment === "cod" ? "COD" : tt("Paid", "পেইড")}</Badge>{tab === "cancelled" && <Badge size="2xsmall" color="red" className="ml-1 md:hidden">{tt("Cancelled", "বাতিল")}</Badge>}</Table.Cell>
                   <Table.Cell>{r.source ? <Badge size="2xsmall" color={r.source === "app" ? "purple" : "blue"}>{tt(SOURCE[r.source].label, SOURCE[r.source].bn)}</Badge> : <span className="text-ui-fg-muted" title={tt("Placed before the source was recorded", "উৎস রাখা শুরুর আগের অর্ডার")}>–</span>}</Table.Cell>
                   <Table.Cell className="tabular-nums">
-                    {tab === "in_transit" && r.courier
-                      ? <><span className="capitalize">{r.courier.name}</span> · {r.courier.courier_status || r.courier.status}</>
+                    {(tab === "in_transit" || tab === "returned") && r.courier
+                      ? <><span>{courierName(r.courier.name)}</span> · {r.courier.courier_status || r.courier.status}</>
                       : <>{new Date(r.created_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}{(tab === "to_confirm" || tab === "to_ship") && <Waiting since={r.created_at} />}</>}
                   </Table.Cell>
                   {tab === "to_ship" && (
                     <Table.Cell>
                       {anyCourier ? (
-                        <div className="flex gap-2">
-                          {couriers!.steadfast && <Button size="small" disabled={book.isPending} onClick={() => book.mutate({ id: r.id, courier: "steadfast", display_id: r.display_id })}>Steadfast</Button>}
-                          {couriers!.pathao && <Button size="small" variant={couriers!.steadfast ? "secondary" : "primary"} disabled={book.isPending} onClick={() => book.mutate({ id: r.id, courier: "pathao", display_id: r.display_id })}>Pathao</Button>}
+                        <div className="flex flex-wrap gap-2">
+                          {ready.map((c, i) => <Button key={c} size="small" variant={i ? "secondary" : "primary"} disabled={book.isPending} onClick={() => book.mutate({ id: r.id, courier: c, display_id: r.display_id })}>{COURIER_NAMES[c]}</Button>)}
                         </div>
                       ) : <Link to="/couriers" className="txt-compact-xsmall text-ui-fg-interactive hover:text-ui-fg-interactive-hover"><T en="No courier is connected yet: set one up" bn="এখনো কোনো কুরিয়ার যুক্ত হয়নি: সেট করুন" /></Link>}
                     </Table.Cell>

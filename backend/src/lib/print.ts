@@ -6,6 +6,7 @@ import { env, storefrontUrl } from "./urls"
 import { taka } from "./taka"
 import { LOGO_SVG } from "./brand-logo"
 import { ORDER_FIELDS } from "./orders"
+import { courierLabel } from "./courier-settings"
 
 export type DocType = "invoice" | "slip" | "label" | "receipt"
 
@@ -140,7 +141,7 @@ function label(o: any) {
   return `<section class="page label">
     <div class="lab-top">
       <div class="lab-logo">${LOGO_SVG}</div>
-      <div class="lab-courier">${c ? e(c.name === "pathao" ? "PATHAO" : "STEADFAST") : e(o.shipping_methods?.[0]?.name || "")}</div>
+      <div class="lab-courier">${c ? e(courierLabel(c.name).toUpperCase()) : e(o.shipping_methods?.[0]?.name || "")}</div>
     </div>
     <div class="lab-to">
       <div class="cap">TO</div>

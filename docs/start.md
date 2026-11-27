@@ -55,6 +55,6 @@ Watch a deploy on [GitHub Actions](https://github.com/GeekSSort/keencares/action
 
 1. **Swap on the server** (the server shares its memory with other apps and has no swap, so it can run out).
 2. **Connect the domain** and HTTPS. Card and bKash payments, courier webhooks and the installable app only work on HTTPS.
-3. **Keys** for bKash, SSLCommerz, Steadfast and Pathao: they have never run with real keys.
+3. **Keys** for bKash, SSLCommerz, Steadfast, Pathao and CarryBee: they have never run with real keys.
 4. **An SMS or e-mail provider**, so customers can reset passwords and get order messages.
 5. **Memory limits** for the shop's containers, and building the images off the server.
