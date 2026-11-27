@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { CARRYBEE_HEADER, carrybeeReply, carrybeeSigned, mapCarrybee } from "../../../lib/carrybee"
+import { CARRYBEE_HEADER, CARRYBEE_SECRET_HEADERS, carrybeeReply, carrybeeSigned, mapCarrybee } from "../../../lib/carrybee"
 import { applyCourierStatus, recentOrders } from "../../../lib/courier-sync"
 import { courierConfig } from "../../../lib/courier-settings"
 import { getOrder } from "../../../lib/orders"
@@ -12,7 +12,7 @@ import { getOrder } from "../../../lib/orders"
  */
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const { webhook_secret, webhook_reply } = (await courierConfig(req.scope)).carrybee.values
-  if (!carrybeeSigned(req.headers[CARRYBEE_HEADER.toLowerCase()], webhook_secret)) return res.status(401).json({ status: "error", message: "unauthorized" })
+  if (!CARRYBEE_SECRET_HEADERS.some((h) => carrybeeSigned(req.headers[h], webhook_secret))) return res.status(401).json({ status: "error", message: "unauthorized" })
   res.setHeader(CARRYBEE_HEADER, carrybeeReply(webhook_reply, webhook_secret))
 
   const b = (req.body || {}) as Record<string, any>

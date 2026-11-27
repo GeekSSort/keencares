@@ -106,12 +106,16 @@ export function carrybeeStoreCheck(stores: Store[], storeId: string): StoreCheck
 
 // ---------------- webhook ----------------
 export const CARRYBEE_HEADER = "X-CB-Webhook-Integration-Header"
+// Where the owner's password may arrive. The panel's pages disagree: "API Documentation" and "Webhook Integration" name the header above,
+// "Webhook Events" says every event carries X-Carrybee-Webhook-Signature (and quotes the value in its example). Either one is accepted.
+export const CARRYBEE_SECRET_HEADERS = [CARRYBEE_HEADER.toLowerCase(), "x-carrybee-webhook-signature"]
 
-/** CarryBee sends the password the owner gave it in that header. Nothing saved = refuse everything. Compared in constant time. */
+/** Does this header value hold the password? Nothing saved = refuse everything. Compared in constant time. */
 export function carrybeeSigned(got: string | string[] | undefined, secret: string): boolean {
   if (!secret || typeof got !== "string" || !got) return false
   const hash = (s: string) => crypto.createHash("sha256").update(s).digest()
-  return crypto.timingSafeEqual(hash(got), hash(secret))
+  const wanted = hash(secret)
+  return [got, got.replace(/^"(.*)"$/, "$1")].some((v) => crypto.timingSafeEqual(hash(v), wanted))
 }
 
 /**

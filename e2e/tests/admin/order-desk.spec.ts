@@ -65,7 +65,9 @@ test.describe("Admin order desk", () => {
     expect((await hook("order.partial-delivery")).status()).toBe(202)
     expect((await api.trackedOrder(phone, placedOrder.displayId)).steps[3].done, "a part delivery is not a delivery").toBe(false)
 
-    expect((await hook("order.delivered")).status()).toBe(202)
+    // events may carry the password in the other header CarryBee's panel names
+    const event = await request.post(`${ENV.backend}/hooks/carrybee`, { data: { event: "order.delivered", consignment_id: booked.courier.tracking_code }, headers: { "X-Carrybee-Webhook-Signature": "cb_hook" } })
+    expect(event.status()).toBe(202)
     await mocks.waitForSms(phone, /ডেলিভারি হয়েছে/, "delivered")
     await expect.poll(async () => (await api.trackedOrder(phone, placedOrder.displayId)).steps[3].done, { timeout: 30_000 }).toBe(true)
   })
