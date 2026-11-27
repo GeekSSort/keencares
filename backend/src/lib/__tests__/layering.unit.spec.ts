@@ -14,7 +14,7 @@ const SRC = path.resolve(__dirname, "../..")
 const rel = (f: string) => path.relative(SRC, f).split(path.sep).join("/")
 
 // files with no container and no shop logic in them: safe for a module to import. Each may import only from this set.
-const LEAVES = ["lib/phone.ts", "lib/dates.ts", "lib/urls.ts", "lib/taka.ts", "lib/tokens.ts", "lib/double-payment.ts", "lib/telegram.ts"]
+const LEAVES = ["lib/phone.ts", "lib/dates.ts", "lib/urls.ts", "lib/taka.ts", "lib/tokens.ts", "lib/double-payment.ts", "lib/telegram.ts", "lib/http-timeout.ts"]
 // ponytail: everything needs the shop's data module and the audit log, so these two are imported by ~40 files each on purpose
 const WELL_KNOWN = ["lib/kc-service.ts", "lib/activity.ts"]
 const MAX_IMPORTERS = 30
