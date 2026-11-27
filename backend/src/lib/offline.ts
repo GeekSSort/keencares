@@ -4,7 +4,7 @@ import { dhakaMidnight } from "./dates"
 import { CounterPayment } from "./counter-rules"
 import { pricedVariants } from "./counter-catalogue"
 import { sellAtCounter } from "./counter-sale"
-import { setStock } from "./counter-stock"
+import { changeStock } from "./counter-stock"
 import { store } from "./print"
 import { getTax } from "./tax"
 import { readOrders } from "./order-feed"
@@ -98,7 +98,12 @@ async function coverOversell(container: MedusaContainer, items: OfflineSale["ite
     filters: { id: items.map((i) => i.variant_id) },
   })
   const { fixes, notes } = planOversell(data as StockRow[], items)
-  for (const f of fixes) await setStock(container, f.variant_id, f.stocked)
+  // lift each shelf by the shortfall (a change applied to the shelf as it is now), not to an absolute number worked out a moment ago
+  const stockedNow = new Map((data as any[]).map((v) => [v.id, ((v.inventory_items || []) as any[]).flatMap((ii) => ii.inventory?.location_levels || []).reduce((s: number, l: any) => s + Number(l.stocked_quantity || 0), 0)]))
+  for (const f of fixes) {
+    const delta = f.stocked - (stockedNow.get(f.variant_id) ?? 0)
+    if (delta > 0) await changeStock(container, f.variant_id, delta)
+  }
   return notes
 }
 
