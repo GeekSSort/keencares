@@ -33,6 +33,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     staff_note: m.kc_staff_note || "",
     rider_note: m.kc_note || "",
     courier: m.kc_courier || null,
+    // pieces of a returned parcel already added back to the shelf (null: not yet)
+    restocked: m.kc_restocked ? (m.kc_restocked as { lines: { quantity: number }[] }).lines.reduce((s, l) => s + l.quantity, 0) : null,
     couriers: await offeredCouriers(req.scope),
     risk,
     phone: a.phone || null,

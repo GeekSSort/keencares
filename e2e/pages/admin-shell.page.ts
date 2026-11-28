@@ -15,6 +15,14 @@ export class AdminShellPage {
     await expect(this.page.getByRole("main").getByText(heading).first()).toBeVisible({ timeout: 45_000 })
   }
 
+  /** The links of the short menu, as it starts. */
+  async shortMenu(): Promise<string[]> {
+    const more = this.page.locator("[data-kc-more]")
+    await expect(more).toBeVisible({ timeout: 45_000 })
+    if ((await more.getAttribute("aria-expanded")) === "true") await more.click()
+    return this.page.locator("aside nav a[href]").evaluateAll((links) => links.filter((a) => a.getBoundingClientRect().height > 0).map((a) => (a.getAttribute("href") || "").replace(/^\/app/, "")))
+  }
+
   /** A dashboard figure: the tile holding this label (a link when it opens a page). */
   tile(label: string) {
     // the label is itself a <p>; the tile is the nearest box that also holds the big figure, the next <p>
@@ -50,6 +58,10 @@ export class AdminShellPage {
   /** The menu links a person can see, top to bottom as shown on screen (CSS reorders them, so by position). */
   async menu(): Promise<string[]> {
     await expect(this.page.locator("aside nav a[href$='/dashboard']")).toBeVisible({ timeout: 45_000 })
+    // the menu starts short: open it so every page is listed
+    const more = this.page.locator("[data-kc-more]")
+    await expect(more).toBeVisible()
+    if ((await more.getAttribute("aria-expanded")) === "false") await more.click()
     return this.page.locator("aside nav a[href]").evaluateAll((links) =>
       links
         .map((a) => ({ href: a.getAttribute("href") || "", box: a.getBoundingClientRect() }))

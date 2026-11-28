@@ -1,16 +1,14 @@
-import { getFreeDeliveryOver } from "@lib/data/kc"
+import { getDeliveryRules } from "@lib/data/kc"
 import { arrival } from "@lib/util/arrival"
 import { SITE } from "@lib/site"
 import { getLang, getT } from "@lib/i18n/server"
 import { Icon } from "@modules/common/icons/kc-icons"
 import { ListGroup, ListRow } from "@modules/mobile/list"
 /** Delivery promise: fee, estimated arrival dates (Dhaka time) and the free-delivery threshold. */
-const INSIDE = Number(process.env.NEXT_PUBLIC_INSIDE_DHAKA_FEE || 70)
-const OUTSIDE = Number(process.env.NEXT_PUBLIC_OUTSIDE_DHAKA_FEE || 130)
 
 export default async function DeliveryBox({ price, online = "" }: { price?: number; /** online payment methods switched on, e.g. "bKash & card" */ online?: string }) {
   const t = await getT()
-  const FREE_OVER = await getFreeDeliveryOver()
+  const { insideFee: INSIDE, outsideFee: OUTSIDE, freeOver: FREE_OVER } = await getDeliveryRules()
   // Bangla day and month names, digits kept as 0-9 like the prices
   const loc = (await getLang()) === "bn" ? "bn-BD-u-nu-latn" : "en-GB"
   const freeWord = t("Free", "ফ্রি")

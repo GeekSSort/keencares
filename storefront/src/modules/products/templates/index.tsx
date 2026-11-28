@@ -10,7 +10,7 @@ import React, { Suspense } from "react"
 
 import { getBoughtTogether, getReviews } from "@lib/data/pdp"
 import { benefitLines } from "@lib/util/benefit"
-import { getDisplay, getProductPage } from "@lib/data/kc"
+import { getDeliveryRules, getDisplay, getProductPage } from "@lib/data/kc"
 import { themeFor } from "@lib/util/category-theme"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { HttpTypes } from "@medusajs/types"
@@ -60,13 +60,14 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
   const theme = themeFor(category?.handle)
   const videos = productVideos(product.metadata)
   // one round of backend calls instead of three (payment methods used to wait for the others, then for the FAQ)
-  const [reviews, together, display, pageSettings, providers, faq] = await Promise.all([
+  const [reviews, together, display, pageSettings, providers, faq, delivery] = await Promise.all([
     timed("product reviews", getReviews(product.id, { limit: 5 })),
     timed("product bought together", getBoughtTogether(product.id)),
     getDisplay(),
     getProductPage(),
     timed("product payment methods", listCartPaymentMethods(region.id)),
     faqFor(product),
+    getDeliveryRules(),
   ])
   const { cheapestPrice } = getProductPrice({ product })
   const highlights = benefitLines(product.metadata?.kc_highlights)
@@ -106,8 +107,8 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
             // how long this price is promised: a month ahead, so a sale that ends is not advertised for ever
             priceValidUntil: priceValidUntil(),
             shippingDetails: [
-              { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: SITE.delivery.insideFee, currency: "BDT" }, shippingDestination: { "@type": "DefinedRegion", addressCountry: "BD", addressRegion: "Dhaka" }, deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" }, transitTime: { "@type": "QuantitativeValue", minValue: SITE.delivery.insideDays[0], maxValue: SITE.delivery.insideDays[1], unitCode: "DAY" } } },
-              { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: SITE.delivery.outsideFee, currency: "BDT" }, shippingDestination: { "@type": "DefinedRegion", addressCountry: "BD" }, deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" }, transitTime: { "@type": "QuantitativeValue", minValue: SITE.delivery.outsideDays[0], maxValue: SITE.delivery.outsideDays[1], unitCode: "DAY" } } },
+              { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: delivery.insideFee, currency: "BDT" }, shippingDestination: { "@type": "DefinedRegion", addressCountry: "BD", addressRegion: "Dhaka" }, deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" }, transitTime: { "@type": "QuantitativeValue", minValue: SITE.delivery.insideDays[0], maxValue: SITE.delivery.insideDays[1], unitCode: "DAY" } } },
+              { "@type": "OfferShippingDetails", shippingRate: { "@type": "MonetaryAmount", value: delivery.outsideFee, currency: "BDT" }, shippingDestination: { "@type": "DefinedRegion", addressCountry: "BD" }, deliveryTime: { "@type": "ShippingDeliveryTime", handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" }, transitTime: { "@type": "QuantitativeValue", minValue: SITE.delivery.outsideDays[0], maxValue: SITE.delivery.outsideDays[1], unitCode: "DAY" } } },
             ],
             hasMerchantReturnPolicy: { "@type": "MerchantReturnPolicy", applicableCountry: "BD", returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow", merchantReturnDays: SITE.returns.returnDays, returnMethod: "https://schema.org/ReturnByMail", returnFees: "https://schema.org/ReturnFeesCustomerResponsibility" },
           },

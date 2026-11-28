@@ -154,7 +154,7 @@ const CounterPage = () => {
   // the loyalty voucher comes off like a discount, from the customer's own points
   const voucher = Math.min(total - off, Math.max(0, promo?.taka || 0))
   const offAll = off + voucher
-  // the owner can limit what a cashier login may take off (Settings > Store > Shop rules); the server checks it again
+  // the owner can limit what a cashier login may take off (Shop settings > Cashier discount); the server checks it again
   const limit = summary.data?.discount_max ?? null
   const maxOff = limit === null ? total : Math.floor((total * limit) / 100)
   const discountOk = discount === "" || (Number.isInteger(Number(discount)) && Number(discount) >= 0 && Number(discount) <= maxOff)

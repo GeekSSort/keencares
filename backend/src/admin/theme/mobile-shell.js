@@ -20,7 +20,7 @@
   ];
   var MORE = [
     { en: "Today", bn: "আজকের কাজ", items: [
-      ["/app/orders", "All orders", "সব অর্ডার"], ["/app/support", "Support", "সাপোর্ট"], ["/app/reminders", "Reminders", "রিমাইন্ডার"] ] },
+      ["/app/shop-settings", "Shop settings", "দোকানের সেটিং"], ["/app/orders", "All orders", "সব অর্ডার"], ["/app/support", "Support", "সাপোর্ট"], ["/app/reminders", "Reminders", "রিমাইন্ডার"] ] },
     { en: "Stock and products", bn: "স্টক ও পণ্য", items: [
       ["/app/purchases", "Purchases", "ক্রয়"], ["/app/products", "Products", "পণ্য"], ["/app/shop-categories", "Categories", "ক্যাটাগরি"], ["/app/import", "Import products", "পণ্য ইমপোর্ট"], ["/app/bundles", "Bundles", "বান্ডেল"] ] },
     { en: "Money", bn: "টাকাপয়সা", items: [
@@ -32,6 +32,7 @@
   ];
   // one small icon per More page (stroke icons, drawn in the sheet's colours)
   var PAGE_ICON = {
+    'shop-settings': '<circle cx="12" cy="12" r="3"/><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     couriers: '<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/>',
     orders: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/>',
     support: '<path d="M4 5h16v11H9l-5 4z"/>',

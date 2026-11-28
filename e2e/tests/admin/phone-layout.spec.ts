@@ -19,10 +19,10 @@ test.describe("Admin on a phone", () => {
   }
 
   for (const [path, ready, tabs] of [
-    // the page heading is hidden on a phone (the app bar names the screen), so wait for text the page shows there
-    ["/cod-queue", "Check courier updates", "Order stage"], ["/support", /Messages from the Contact page/, "Ticket status"],
-    ["/reviews", /Verified buyers are published automatically/, "Review status"], ["/emails", /These go out by themselves/, "E-mail"],
-    ["/stock", /Stock, cost and selling price/, "Show"],
+    // the page heading and its sentence are hidden on a phone (the app bar names the screen), so wait for text the page shows there
+    ["/cod-queue", "To confirm", "Order stage"], ["/support", "Overdue", "Ticket status"],
+    ["/reviews", "Pending", "Review status"], ["/emails", /If e-mails are not arriving/, "E-mail"],
+    ["/stock", "All products", "Show"],
   ] as const) {
     test(`${path}: all four tabs are on the screen`, async ({ adminPhone }) => {
       await adminPhone.open(path, ready)
@@ -39,7 +39,7 @@ test.describe("Admin on a phone", () => {
   })
 
   test("Add product: the title is below the top bar and the keyboard does not open by itself", async ({ adminPhone }) => {
-    await adminPhone.open("/stock", /Stock, cost and selling price/)
+    await adminPhone.open("/stock", "All products")
     await adminPhone.addProductButton.click()
     await expect(adminPhone.drawerTitle).toBeVisible()
     expect((await adminPhone.drawerTitle.boundingBox())!.y).toBeGreaterThanOrEqual(await adminPhone.topBarBottom())

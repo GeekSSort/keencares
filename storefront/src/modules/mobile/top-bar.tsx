@@ -1,6 +1,6 @@
 "use client"
 
-import { SITE } from "@lib/site"
+import { useShop } from "@modules/common/components/shop-details"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon } from "@modules/common/icons/kc-icons"
 import BrandLogo from "@modules/layout/components/theme/brand-logo"
@@ -95,6 +95,7 @@ const iconBtn =
 function DefaultBar({ back }: { back: boolean }) {
   const goBack = useBack()
   const t = useT()
+  const shop = useShop()
   const { collapsed, title } = useTitleCollapsed()
   return (
     <header
@@ -120,7 +121,7 @@ function DefaultBar({ back }: { back: boolean }) {
             {title}
           </p>
         </div>
-        <a href={`tel:${SITE.phone}`} aria-label={t("Call KeenCares", "KeenCares-এ কল করুন")} className={iconBtn}>
+        <a href={`tel:${shop.phone}`} aria-label={t("Call KeenCares", "KeenCares-এ কল করুন")} className={iconBtn}>
           <Icon name="phone" size={22} />
         </a>
       </div>
@@ -130,6 +131,7 @@ function DefaultBar({ back }: { back: boolean }) {
 
 function HomeBar() {
   const t = useT()
+  const shop = useShop()
   return (
     <>
       {/* installed app / web view: keeps the page from showing through behind the phone's status bar */}
@@ -138,7 +140,7 @@ function HomeBar() {
         <BrandLogo className="h-9 w-auto" />
         <div className="flex items-center gap-1">
           <LangToggle />
-          <a href={`tel:${SITE.phone}`} aria-label={t("Call KeenCares", "KeenCares-এ কল করুন")} className={`${iconBtn} -mr-2`}>
+          <a href={`tel:${shop.phone}`} aria-label={t("Call KeenCares", "KeenCares-এ কল করুন")} className={`${iconBtn} -mr-2`}>
             <Icon name="phone" size={22} />
           </a>
         </div>

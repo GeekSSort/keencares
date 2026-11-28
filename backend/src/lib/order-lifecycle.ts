@@ -24,7 +24,7 @@ export type CourierStatus = "booked" | "in_transit" | "delivered" | "cancelled"
 
 type OrderLike = {
   status?: string | null
-  metadata?: { kc_confirmation?: string; kc_courier?: { status?: string } | null } | null
+  metadata?: { kc_confirmation?: string; kc_courier?: { status?: string } | null; kc_restocked?: unknown } | null
   fulfillments?: { delivered_at?: unknown }[] | null
 }
 
@@ -107,7 +107,36 @@ export function canCancel(o: OrderLike): Verdict {
 export function canMarkDelivered(o: OrderLike): Verdict {
   if (stageOf(o) === "cancelled") return { ok: false, reason: "Order is cancelled" }
   if (o.metadata?.kc_courier?.status === "delivered") return { ok: false, reason: "Order is already delivered" }
+  // the pieces are counted on the shelf again: delivering them too would be the same goods in two places
+  if (o.metadata?.kc_restocked) return { ok: false, reason: "The goods were put back on the shelf. Undo that first." }
   return { ok: true }
+}
+
+/** May the pieces of this parcel be put back on the shelf? Only a parcel that came back, and only once. */
+export function canRestock(o: OrderLike): Verdict {
+  if (stageOf(o) !== "returned") return { ok: false, reason: "Only a parcel the courier returned or cancelled can be put back" }
+  if (o.metadata?.kc_restocked) return { ok: false, reason: "These goods are already back on the shelf" }
+  return { ok: true }
+}
+
+export type RestockLine = { variant_id: string; quantity: number; title: string }
+export type ParcelItem = { variant_id?: string | null; title?: string | null; product_title?: string | null; detail?: { fulfilled_quantity?: unknown; return_received_quantity?: unknown } | null }
+
+/**
+ * What really left the shelf for this parcel and has not come back another way: the pieces a fulfillment took, less any received through a
+ * return. A product whose stock is not counted is only named: adding to it would start counting it, at the wrong number.
+ */
+export function restockLines(items: ParcelItem[], counted: (variantId: string) => boolean): { lines: RestockLine[]; uncounted: string[] } {
+  const lines: RestockLine[] = []
+  const uncounted: string[] = []
+  for (const i of items) {
+    const quantity = Number(i.detail?.fulfilled_quantity || 0) - Number(i.detail?.return_received_quantity || 0)
+    if (!i.variant_id || quantity <= 0) continue
+    const title = i.product_title || i.title || "Product"
+    if (!counted(i.variant_id)) uncounted.push(title)
+    else lines.push({ variant_id: i.variant_id, quantity, title })
+  }
+  return { lines, uncounted }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------

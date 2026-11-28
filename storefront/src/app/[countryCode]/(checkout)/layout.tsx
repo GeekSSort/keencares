@@ -1,12 +1,14 @@
 import { getT } from "@lib/i18n/server"
-import { SITE } from "@lib/site"
+import { getShopDetails } from "@lib/data/kc"
 import FreeDeliveryScope from "@modules/common/components/free-delivery/scope"
+import ShopDetailsScope from "@modules/common/components/shop-details/scope"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import BrandLogo from "@modules/layout/components/theme/brand-logo"
 import { Icon } from "@modules/common/icons/kc-icons"
 
 export default async function CheckoutLayout({ children }: { children: React.ReactNode }) {
   const t = await getT()
+  const shop = await getShopDetails()
   const STEPS = [t("Bag", "ব্যাগ"), t("Details & payment", "ঠিকানা ও পেমেন্ট"), t("Done", "সম্পন্ন")]
   return (
     <div className="relative min-h-dvh w-full bg-blk-paper">
@@ -21,7 +23,7 @@ export default async function CheckoutLayout({ children }: { children: React.Rea
             <p className="text-[16px] font-semibold">{t("Checkout", "চেকআউট")}</p>
             <p className="flex items-center justify-center gap-1 text-[12px] text-blk-ink/70"><Icon name="lock" size={12} className="shrink-0" />{t("100% original · Cash on delivery", "100% অরিজিনাল · ক্যাশ অন ডেলিভারি")}</p>
           </div>
-          <a href={`tel:${SITE.phone}`} className="flex h-11 w-11 items-center justify-center justify-self-end rounded-full text-blk-ink active:bg-blk-ink/10" aria-label={t("Call the shop for help", "সাহায্যের জন্য দোকানে ফোন করুন")}>
+          <a href={`tel:${shop.phone}`} className="flex h-11 w-11 items-center justify-center justify-self-end rounded-full text-blk-ink active:bg-blk-ink/10" aria-label={t("Call the shop for help", "সাহায্যের জন্য দোকানে ফোন করুন")}>
             <Icon name="phone" size={22} />
           </a>
         </nav>
@@ -50,7 +52,7 @@ export default async function CheckoutLayout({ children }: { children: React.Rea
           ))}
         </ol>
       </header>
-      <div className="relative" data-testid="checkout-container"><FreeDeliveryScope>{children}</FreeDeliveryScope></div>
+      <div className="relative" data-testid="checkout-container"><ShopDetailsScope><FreeDeliveryScope>{children}</FreeDeliveryScope></ShopDetailsScope></div>
       <footer className="hidden border-t-2 border-blk-ink/10 py-6 small:block text-center text-[14px] text-blk-ink/70">
         {t("Cash on delivery all over Bangladesh - bKash - Cards - 100% original products", "সারা বাংলাদেশে ক্যাশ অন ডেলিভারি - বিকাশ - কার্ড - 100% অরিজিনাল পণ্য")}
       </footer>

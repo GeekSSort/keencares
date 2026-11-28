@@ -1,13 +1,13 @@
-import { defineWidgetConfig } from "@medusajs/admin-sdk"
 import { Button, Container, Heading, Input, Label, Text, toast } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
-import { T, useT } from "../lib/lang"
-import { sdk } from "../lib/sdk"
+import { digitsOnly } from "../../lib/digits"
+import { T, useT } from "../../lib/lang"
+import { sdk } from "../../lib/sdk"
 
 type Rules = { cashier_discount_max: number | null; owner_phone: string }
 
-/** Settings > Store: how much a cashier may take off a sale, and the number that gets the end-of-day SMS. */
+/** Shop settings: how much a cashier may take off a sale, and the number that gets the end-of-day SMS. */
 const ShopRules = () => {
   const qc = useQueryClient()
   const t = useT()
@@ -34,7 +34,7 @@ const ShopRules = () => {
         </div>
         <div className="space-y-1">
           <Label htmlFor="r-phone" size="small"><T en="Your mobile number for the daily SMS" bn="রোজকার SMS-এর জন্য আপনার মোবাইল নম্বর" /></Label>
-          <Input id="r-phone" inputMode="numeric" maxLength={11} placeholder="01XXXXXXXXX" className="w-44 tabular-nums" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} />
+          <Input id="r-phone" inputMode="numeric" maxLength={11} placeholder="01XXXXXXXXX" className="w-44 tabular-nums" value={phone} onChange={(e) => setPhone(digitsOnly(e.target.value))} />
           <Text size="xsmall" className={phoneOk ? "text-ui-fg-muted" : "text-ui-fg-error"}>{phoneOk ? t("When the day is closed at the till: sales, profit and whether the cash matched.", "কাউন্টারে দিন শেষ করলে আসবে: বিক্রি, লাভ, আর নগদ মিলেছে কি না।") : t("11 digits, starting with 01.", "11 সংখ্যা, শুরু 01 দিয়ে।")}</Text>
         </div>
         <Button type="submit" className="mt-6" disabled={!maxOk || !phoneOk} isLoading={save.isPending}><T en="Save" bn="সেভ" /></Button>
@@ -43,5 +43,4 @@ const ShopRules = () => {
   )
 }
 
-export const config = defineWidgetConfig({ zone: "store.details.after" })
 export default ShopRules

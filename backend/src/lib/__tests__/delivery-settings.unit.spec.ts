@@ -1,14 +1,25 @@
-import { currentFee, effectiveFreeOver, normalizeDelivery, shippingPrices } from "../delivery-settings"
+import { currentFee, effectiveFreeOver, envFee, normalizeDelivery, shippingPrices } from "../delivery-settings"
+
+const NOTHING = { free_over: null, inside_fee: null, outside_fee: null }
 
 describe("normalizeDelivery", () => {
   it("is 'not set' when nothing usable is stored", () => {
-    for (const odd of [undefined, null, {}, "5000", 5000, [], { free_over: "5000" }, { free_over: 12.5 }, { free_over: -1 }, { free_over: NaN }, { free_over: 2_000_000 }, { free_over: null }]) {
-      expect(normalizeDelivery(odd)).toEqual({ free_over: null })
+    for (const odd of [undefined, null, {}, "5000", 5000, [], { free_over: "5000" }, { free_over: 12.5 }, { free_over: -1 }, { free_over: NaN }, { free_over: 2_000_000 }, { free_over: null }, { inside_fee: -1, outside_fee: 20_000 }]) {
+      expect(normalizeDelivery(odd)).toEqual(NOTHING)
     }
   })
   it("keeps a whole, non-negative number, 0 included", () => {
-    expect(normalizeDelivery({ free_over: 5000 })).toEqual({ free_over: 5000 })
-    expect(normalizeDelivery({ free_over: 0 })).toEqual({ free_over: 0 })
+    expect(normalizeDelivery({ free_over: 5000 })).toEqual({ ...NOTHING, free_over: 5000 })
+    expect(normalizeDelivery({ free_over: 0, inside_fee: 0, outside_fee: 150 })).toEqual({ free_over: 0, inside_fee: 0, outside_fee: 150 })
+  })
+})
+
+describe("envFee", () => {
+  it("is the server's fee, else 70 inside and 130 outside Dhaka", () => {
+    expect(envFee("Inside Dhaka", {})).toBe(70)
+    expect(envFee("Outside Dhaka", {})).toBe(130)
+    expect(envFee("Inside Dhaka", { INSIDE_DHAKA_FEE: "80" })).toBe(80)
+    expect(envFee("Outside Dhaka", { OUTSIDE_DHAKA_FEE: "abc" })).toBe(130)
   })
 })
 
@@ -27,13 +38,12 @@ describe("effectiveFreeOver", () => {
 })
 
 describe("currentFee", () => {
-  it("is the flat bdt price with no rule on it", () => {
-    const prices = [
-      { amount: 0, currency_code: "bdt", price_rules: [{ attribute: "item_total" }] },
-      { amount: 90, currency_code: "bdt", price_rules: [{ attribute: "region_id" }] },
-      { amount: 80, currency_code: "bdt", price_rules: [] },
-    ]
-    expect(currentFee(prices, 70)).toBe(80)
+  it("is the region's price, which wins at checkout, else the flat bdt one; the free-delivery price never counts", () => {
+    const free = { amount: 0, currency_code: "bdt", price_rules: [{ attribute: "item_total" }] }
+    const region = { amount: 90, currency_code: "bdt", price_rules: [{ attribute: "region_id" }] }
+    const flat = { amount: 80, currency_code: "bdt", price_rules: [] }
+    expect(currentFee([free, region, flat], 70)).toBe(90)
+    expect(currentFee([free, flat], 70)).toBe(80)
   })
   it("uses the fallback when there is no flat price", () => {
     expect(currentFee(undefined, 70)).toBe(70)

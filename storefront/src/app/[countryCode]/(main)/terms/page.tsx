@@ -1,3 +1,4 @@
+import { getShopDetails } from "@lib/data/kc"
 import { getT } from "@lib/i18n/server"
 import { daysLabel, SITE } from "@lib/site"
 import InfoPage, { InfoSection } from "@modules/info/info-page"
@@ -15,12 +16,13 @@ const UPDATED = "1 October 2026"
 export default async function TermsPage(props: { params: Promise<{ countryCode: string }> }) {
   const { countryCode } = await props.params
   const t = await getT()
+  const shop = await getShopDetails()
   const sections: InfoSection[] = [
     {
       id: "about",
       title: t("About these terms", "এই শর্তাবলি সম্পর্কে"),
       body: (
-        <p>These terms apply when you use keencares.com or buy from KeenCares ({SITE.address}). By placing an order you agree to them, together with our <LocalizedClientLink href="/privacy">Privacy policy</LocalizedClientLink>, <LocalizedClientLink href="/delivery">Delivery information</LocalizedClientLink> and <LocalizedClientLink href="/returns">Return &amp; refund policy</LocalizedClientLink>.</p>
+        <p>These terms apply when you use keencares.com or buy from KeenCares ({shop.address}). By placing an order you agree to them, together with our <LocalizedClientLink href="/privacy">Privacy policy</LocalizedClientLink>, <LocalizedClientLink href="/delivery">Delivery information</LocalizedClientLink> and <LocalizedClientLink href="/returns">Return &amp; refund policy</LocalizedClientLink>.</p>
       ),
     },
     {
@@ -111,7 +113,7 @@ export default async function TermsPage(props: { params: Promise<{ countryCode: 
       id: "complaints",
       title: t("Complaints", "অভিযোগ"),
       body: (
-        <p>Contact us on the <LocalizedClientLink href="/contact">Contact page</LocalizedClientLink>, by phone {SITE.phoneDisplay} or e-mail {SITE.email}. You&apos;ll get a ticket number and we&apos;ll respond within 72 hours.</p>
+        <p>Contact us on the <LocalizedClientLink href="/contact">Contact page</LocalizedClientLink>, by phone {shop.phoneDisplay} or e-mail {shop.email}. You&apos;ll get a ticket number and we&apos;ll respond within 72 hours.</p>
       ),
     },
     {

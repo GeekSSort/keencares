@@ -33,12 +33,14 @@ function keencaresAdminTheme() {
     transformIndexHtml(html: string) {
       const css = readFileSync(`${dir}/keencares.css`, "utf8") // re-read so edits show on reload
       const shell = readFileSync(`${dir}/mobile-shell.js`, "utf8") // phone tab bar, see the file
+      const menu = readFileSync(`${dir}/side-menu.js`, "utf8") // the short left menu on a computer
       return html
         .replace(/<link rel="icon"[^>]*>/, `<link rel="icon" href="${icon}" />`)
         .replace(
           "</head>",
           `<style id="kc-theme">${css}</style>
 <script id="kc-mobile-shell">${shell}</script>
+<script id="kc-side-menu">${menu}</script>
 <script>window.__KC_LOGO__=${JSON.stringify(logo)};window.__KC_SHOP_URL__=${JSON.stringify(process.env.STOREFRONT_URL || "")};
 new MutationObserver(function(){var t=document.title;if(t.indexOf("Medusa")>-1)document.title=t.replace(/Welcome to Medusa/g,"Sign in").replace(/Medusa/g,"KeenCares Admin")}).observe(document.querySelector("title")||document.head,{subtree:true,childList:true,characterData:true});
 document.title="KeenCares Admin";

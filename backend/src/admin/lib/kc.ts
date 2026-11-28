@@ -31,6 +31,7 @@ export type OrderKc = {
   stage: "placed" | "confirmed" | "shipped" | "delivered" | "returned" | "cancelled"
   paid: boolean
   payment_label: string
+  restocked: number | null
   confirmed_at: string | null
   rider_note: string
   customer: { name: string; phone: string | null; email: string | null; address: string; city: string }
@@ -59,8 +60,12 @@ export type QueueRow = {
   payment: string
   source: "web" | "app" | null
   courier: CourierInfo | null
+  restocked?: boolean
 }
 
+// a returned parcel: put its pieces back on the shelf, or take that back
+export type Restock = { display_id: number; pieces: number; uncounted?: string[]; failed?: string[]; short?: number }
+export const restock = (id: string, undo = false) => sdk.client.fetch<Restock>(`/admin/kc/orders/${id}/restock`, { method: undo ? "DELETE" : "POST" })
 export const getOrderKc = (id: string) => sdk.client.fetch<OrderKc>(`/admin/kc/orders/${id}/risk`)
 export const decide = (id: string, decision: "confirmed" | "cancelled", note?: string) =>
   sdk.client.fetch(`/admin/kc/orders/${id}/confirmation`, { method: "POST", body: { decision, note } })
