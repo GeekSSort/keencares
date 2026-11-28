@@ -59,7 +59,8 @@ const SaveMark = ({ pending, saved }: { pending: boolean; saved: boolean }) => (
 function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSaved: () => void; onEdit: () => void; startOpen?: boolean }) {
   // a phone shows the count and the selling price; cost, old price, write-off and labels open on a tap
   const [more, setMore] = useState<boolean | null>(null)
-  const open = more ?? startOpen
+  // a product selling below its cost opens by itself: the warning is in the cost cell
+  const open = more ?? (startOpen || (row.cost !== null && row.price !== null && row.price < row.cost))
   const t = useT()
   const [value, setValue] = useState(row.stocked === null ? "" : String(row.stocked))
   const [justSaved, setJustSaved] = useState(false)

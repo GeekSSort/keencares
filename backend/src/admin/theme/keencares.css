@@ -500,7 +500,7 @@ aside nav div:has(> a[href$="/product-options"]) { display: none; }
   html.kc-shell:not(.kc-cashier) #medusa main [data-kc-fab] { position: fixed; z-index: 30; right: 14px; bottom: calc(74px + env(safe-area-inset-bottom)); display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; padding: 0 22px; border: 0; border-radius: 999px; background: #00873f; color: #fff; font-size: 15px; font-weight: 600; box-shadow: 0 10px 24px -8px rgba(4, 40, 22, .55); }
   html.kc-shell.kc-typing #medusa main [data-kc-fab], html.kc-shell.kc-flow #medusa main [data-kc-fab] { display: none; }
   /* never on top of an open panel or question: it would sit over the panel's own boxes and look like its Save button */
-  html.kc-shell body:has([role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]) #medusa main [data-kc-fab] { display: none; }
+  html.kc-shell body:has([role="dialog"][data-state="open"][class*="inset-"], [role="alertdialog"][data-state="open"]) #medusa main [data-kc-fab] { display: none; }
   html.kc-shell #medusa main:has([data-kc-fab]) { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
 
   /* number cards: one short row. As tabs, all of them on the screen; the value over its name */
@@ -512,7 +512,7 @@ aside nav div:has(> a[href$="/product-options"]) { display: none; }
   html.kc-shell #medusa main .kc-stat > div:first-child p { font-size: 10px; line-height: 1.2; letter-spacing: -.01em; text-transform: none; overflow-wrap: break-word; }
   html.kc-shell #medusa main .kc-stat > span { order: 1; margin: 0; font-size: clamp(14px, 4.6vw, 18px) !important; line-height: 1.15; overflow-wrap: break-word; }
 
-  /* the Order desk: a card about half as tall, so three fit instead of one */
+  /* the Order desk: a card about half as tall as before */
   html.kc-shell #medusa main .kc-orders tbody tr { padding: 10px 12px; gap: 2px 8px; }
   html.kc-shell #medusa main .kc-orders .kc-cust > div { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
   html.kc-shell #medusa main .kc-orders .kc-cust > span + span { display: none; }
@@ -558,5 +558,6 @@ aside nav div:has(> a[href$="/product-options"]) { display: none; }
   html.kc-shell #medusa main .kc-blog td:first-child > a > div:last-child > p + p, html.kc-shell #medusa main .kc-blog td:nth-child(3), html.kc-shell #medusa main .kc-blog td:nth-child(5) { display: none; }
 }
 
-/* an open panel or question owns the screen: the tab bar was painted over the panel's own bottom buttons ("Add product" was behind it) */
-html.kc-shell body:has([role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]) #kc-tabbar { display: none; }
+/* an open panel or question owns the screen: the tab bar was painted over the panel's own bottom buttons ("Add product" was behind it).
+   Drawers and full-screen panels are placed with inset-*; a small pop-over (a filter, a date) is not, and leaves the bar alone */
+html.kc-shell body:has([role="dialog"][data-state="open"][class*="inset-"], [role="alertdialog"][data-state="open"]) #kc-tabbar { display: none; }
