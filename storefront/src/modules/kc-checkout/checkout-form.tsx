@@ -1,9 +1,10 @@
 "use client"
 
+import { useShop } from "@modules/common/components/shop-details"
 import { chooseDelivery, placeKcOrder } from "@lib/data/checkout"
 import { DIVISIONS, INSIDE_DHAKA, detectDistricts, isInsideDhaka, normalizeBdPhone, placeLabel } from "@lib/util/bd-districts"
 import { convertToLocale } from "@lib/util/money"
-import { SITE, hoursLabel } from "@lib/site"
+import { SITE } from "@lib/site"
 import { arrival } from "@lib/util/arrival"
 import { shelfSubtotal } from "@lib/util/tax"
 import type { T } from "@lib/i18n"
@@ -39,6 +40,7 @@ export default function CheckoutForm({
   shippingOptions: Option[]
   providers: Provider[]
 }) {
+  const shop = useShop()
   const { countryCode } = useParams() as { countryCode: string }
   const t = useT()
   const lang = useLang()
@@ -411,10 +413,10 @@ export default function CheckoutForm({
         ))}
       </ul>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl bg-blk-sage px-4 py-3 text-[14px]" data-testid="checkout-help">
-        <p><span className="font-semibold">{t("Need help?", "সাহায্য লাগবে?")}</span> <span className="text-blk-ink/70">{hoursLabel(lang)}</span></p>
+        <p><span className="font-semibold">{t("Need help?", "সাহায্য লাগবে?")}</span> <span className="text-blk-ink/70">{lang === "bn" ? shop.hoursBn : shop.hours}</span></p>
         <p className="flex flex-wrap gap-x-4">
-          <a href={`tel:${SITE.phone}`} className="inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-blk-leaf small:min-h-0"><Icon name="phone" size={16} className="shrink-0" />{SITE.phoneDisplay}</a>
-          {SITE.whatsapp && <a href={`https://wa.me/${SITE.whatsapp}`} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-blk-leaf small:min-h-0"><Icon name="chat" size={16} className="shrink-0" />WhatsApp</a>}
+          <a href={`tel:${shop.phone}`} className="inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-blk-leaf small:min-h-0"><Icon name="phone" size={16} className="shrink-0" />{shop.phoneDisplay}</a>
+          {shop.whatsapp && <a href={`https://wa.me/${shop.whatsapp}`} target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] items-center gap-1.5 font-semibold text-blk-leaf small:min-h-0"><Icon name="chat" size={16} className="shrink-0" />WhatsApp</a>}
         </p>
       </div>
 

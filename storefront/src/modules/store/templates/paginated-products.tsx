@@ -1,4 +1,4 @@
-import { SITE } from "@lib/site"
+import { getShopDetails } from "@lib/data/kc"
 import { getT } from "@lib/i18n/server"
 import { listProductsWithSort } from "@lib/data/products"
 import { getRegion } from "@lib/data/regions"
@@ -49,6 +49,7 @@ export default async function PaginatedProducts({
   countryCode: string
 }) {
   const t = await getT()
+  const shop = await getShopDetails()
   const queryParams: ProductListParams = { limit: PRODUCT_LIMIT }
   if (collectionId) queryParams["collection_id"] = [collectionId]
   if (categoryId) queryParams["category_id"] = [categoryId]
@@ -82,8 +83,8 @@ export default async function PaginatedProducts({
           <LocalizedClientLink href="/store" className={pillClass({ variant: "dark", size: "lg", className: "text-[16px]" })}>
             {t("See all products", "সব পণ্য দেখুন")}
           </LocalizedClientLink>
-          <a href={`tel:${SITE.phone}`} className={pillClass({ variant: "outline", size: "lg", className: "bg-white text-[16px]" })}>
-            {t("Call", "কল করুন")} {SITE.phoneDisplay}
+          <a href={`tel:${shop.phone}`} className={pillClass({ variant: "outline", size: "lg", className: "bg-white text-[16px]" })}>
+            {t("Call", "কল করুন")} {shop.phoneDisplay}
           </a>
         </div>
         <div className="mt-10 border-t border-blk-ink/15 pt-8">

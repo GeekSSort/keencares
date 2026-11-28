@@ -4,7 +4,9 @@ import { getT } from "@lib/i18n/server"
 import { friendlyError } from "@lib/util/friendly-error"
 import type { Pair } from "@lib/util/page-text"
 import { sdk } from "@lib/config"
-import { SITE } from "@lib/site"
+import { DELIVERY_BASE, SHOP_BASE } from "@lib/site"
+import { mergeDelivery, type DeliveryRules, type SavedDelivery } from "@lib/util/delivery"
+import { mergeShopDetails, type SavedShopDetails, type ShopInfo } from "@lib/util/shop-details"
 
 export type ConfirmView = {
   id: string
@@ -164,19 +166,27 @@ export async function getDisplay(): Promise<DisplaySettings> {
     .catch(() => ({ discount_pill: false, hero_image: "" }))
 }
 
-/**
- * The order amount from which delivery is free (whole taka, 0 = none), set by the owner in the admin (Settings > Store > Delivery) and
- * applied by the backend at checkout. Cached for a minute, so a change shows within that time. If the shop cannot be reached, it is the
- * amount built into the page from the server's environment, so the text never shows a number the shop has not had.
- */
-export async function getFreeDeliveryOver(): Promise<number> {
+/** The shop's contact details, social links and footer words: what the owner typed (admin: Shop settings), else what is built in. */
+export async function getShopDetails(): Promise<ShopInfo> {
   return sdk.client
-    .fetch<{ delivery?: { free_over?: number } }>("/store/kc/delivery", { next: { revalidate: 60, tags: ["delivery"] }, cache: "force-cache" })
-    .then((r) => {
-      const n = Number(r.delivery?.free_over)
-      return Number.isFinite(n) && n >= 0 ? n : SITE.delivery.freeOver
-    })
-    .catch(() => SITE.delivery.freeOver)
+    .fetch<{ shop_details?: SavedShopDetails }>("/store/kc/shop-details", { next: { revalidate: 60, tags: ["shop-details"] }, cache: "force-cache" })
+    .then((r) => mergeShopDetails(r.shop_details, SHOP_BASE))
+    .catch(() => SHOP_BASE)
+}
+
+/**
+ * The delivery charges and the free-delivery amount (whole taka, 0 = none) the checkout applies, set in the admin (Shop settings >
+ * Delivery charge). Cached for a minute, so a change shows within that time. If the shop cannot be reached, the amounts built into the page.
+ */
+export async function getDeliveryRules(): Promise<DeliveryRules> {
+  return sdk.client
+    .fetch<{ delivery?: SavedDelivery }>("/store/kc/delivery", { next: { revalidate: 60, tags: ["delivery"] }, cache: "force-cache" })
+    .then((r) => mergeDelivery(r.delivery, DELIVERY_BASE))
+    .catch(() => DELIVERY_BASE)
+}
+
+export async function getFreeDeliveryOver(): Promise<number> {
+  return (await getDeliveryRules()).freeOver
 }
 
 export type PromoBanner = { id: string; title: string; image: string; image_mobile: string | null; link: string | null; placement: string; /** the words on a big-slider slide's button (placement "slide") */ button_label?: string | null } // placement: a home page slot such as "after_hero" (see the admin Banners page for the list)

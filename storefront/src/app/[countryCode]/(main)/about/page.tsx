@@ -1,6 +1,6 @@
+import { getShopDetails } from "@lib/data/kc"
 import { getLang, getT } from "@lib/i18n/server"
 import { pillClass } from "@modules/common/components/pill"
-import { hoursLabel, SITE } from "@lib/site"
 import InfoPage from "@modules/info/info-page"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon, IconName } from "@modules/common/icons/kc-icons"
@@ -24,7 +24,8 @@ const STEP_ICONS: IconName[] = ["bag", "check", "box", "truck"]
 export default async function AboutPage(props: { params: Promise<{ countryCode: string }> }) {
   const { countryCode } = await props.params
   const t = await getT()
-  const hours = hoursLabel(await getLang())
+  const shop = await getShopDetails()
+  const hours = (await getLang()) === "bn" ? shop.hoursBn : shop.hours
   const PROMISES = [
     { title: t("Original, or we don't sell it.", "অরিজিনাল না হলে আমরা বেচি না।"), text: t("We buy only from authorised importers and distributors. Product pages show origin, importer, batch and expiry where the pack prints them, so you can check for yourself.", "আমরা শুধু অনুমোদিত আমদানিকারক ও ডিস্ট্রিবিউটরের কাছ থেকে কিনি। পণ্যের পেজে (প্যাকেটে ছাপা থাকলে) দেশ, আমদানিকারক, ব্যাচ ও মেয়াদ লেখা থাকে, নিজেই মিলিয়ে নিতে পারেন।") },
     { title: t("Fresh dates.", "মেয়াদ দেখে দিই।"), text: t("We check the expiry before packing. If it would run out soon after it reaches you, it doesn't leave the shop.", "প্যাক করার আগে মেয়াদ দেখি। হাতে পাওয়ার কিছুদিনের মধ্যেই মেয়াদ শেষ হবে, এমন পণ্য দোকান থেকে বের হয় না।") },
@@ -92,7 +93,7 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
           </ol>
         </section>
         <ListGroup title={t("Come and see us", "দোকানে আসুন")} footer={hours} className="[&>div]:bg-blk-paper">
-          <ListRow title={t("Open in Maps", "ম্যাপে দেখুন")} subtitle={SITE.address} icon="pin" tint="bg-blk-ink text-white" href={SITE.mapUrl} external />
+          <ListRow title={t("Open in Maps", "ম্যাপে দেখুন")} subtitle={shop.address} icon="pin" tint="bg-blk-ink text-white" href={shop.mapUrl} external />
           <ListRow title={t("Contact us", "যোগাযোগ")} icon="chat" tint="bg-blk-green text-white" href="/contact" />
         </ListGroup>
       </div>
@@ -130,10 +131,10 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
         <section className="grid gap-4 rounded-[24px] border-2 border-blk-ink bg-blk-paper p-5 small:grid-cols-[1fr_auto] small:items-center small:p-7">
           <div>
             <h2 className="text-[28px] font-black leading-tight">{t("Come and see us", "দোকানে আসুন")}</h2>
-            <p className="mt-1 text-[16px]">{SITE.address} · {hours}</p>
+            <p className="mt-1 text-[16px]">{shop.address} · {hours}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <a href={SITE.mapUrl} target="_blank" rel="noreferrer" className={pillClass({ variant: "white", size: "btn-sm", className: "shadow-[3px_3px_0_rgb(var(--kc-shadow))] transition-transform hover:-translate-y-0.5" })}>{t("Open map", "ম্যাপে দেখুন")}</a>
+            <a href={shop.mapUrl} target="_blank" rel="noreferrer" className={pillClass({ variant: "white", size: "btn-sm", className: "shadow-[3px_3px_0_rgb(var(--kc-shadow))] transition-transform hover:-translate-y-0.5" })}>{t("Open map", "ম্যাপে দেখুন")}</a>
             <LocalizedClientLink href="/contact" className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-blk-ink px-5 text-[16px] font-bold text-white transition-transform hover:-translate-y-0.5">{t("Contact us", "যোগাযোগ")}</LocalizedClientLink>
           </div>
         </section>

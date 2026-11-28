@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto"
 import { SITE } from "@lib/site"
+import type { DeliveryRules } from "@lib/util/delivery"
 import { getBaseURL } from "@lib/util/env"
 
-export type AgentSkill = { name: string; description: string; body: () => string }
+export type AgentSkill = { name: string; description: string; body: (delivery: DeliveryRules) => string }
 
 const taka = (n: number) => `৳${n}`
 
@@ -41,7 +42,7 @@ Each product page \`${b}/products/<handle>\` has schema.org Product JSON-LD with
   {
     name: "keencares-delivery-and-returns",
     description: "Delivery fees and times, payment options and the returns policy of KeenCares in Bangladesh.",
-    body: () => {
+    body: (fees) => {
       const b = getBaseURL()
       const d = SITE.delivery
       const r = SITE.returns
@@ -53,8 +54,8 @@ description: Answer questions about KeenCares delivery, payment and returns in B
 # KeenCares delivery, payment and returns
 
 ## Delivery
-- Inside Dhaka: ${taka(d.insideFee)}, ${d.insideDays[0]}-${d.insideDays[1]} days.
-- Outside Dhaka (all districts): ${taka(d.outsideFee)}, ${d.outsideDays[0]}-${d.outsideDays[1]} days.${d.freeOver > 0 ? `\n- Free delivery on orders over ${taka(d.freeOver)}.` : ""}
+- Inside Dhaka: ${taka(fees.insideFee)}, ${d.insideDays[0]}-${d.insideDays[1]} days.
+- Outside Dhaka (all districts): ${taka(fees.outsideFee)}, ${d.outsideDays[0]}-${d.outsideDays[1]} days.${fees.freeOver > 0 ? `\n- Free delivery on orders over ${taka(fees.freeOver)}.` : ""}
 
 ## Payment
 Cash on delivery all over Bangladesh. Online payment (bKash and cards) is available at checkout when enabled.

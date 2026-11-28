@@ -857,8 +857,30 @@
     "tags": [
      "Shop content"
     ],
-    "summary": "The order amount from which delivery is free",
-    "description": "Whole taka (BDT) on the items before delivery. `0` means there is no free delivery. The owner sets it in the admin (Settings > Store > Delivery); the checkout already applies it, so this is only for showing \"Free over ৳5,000\" and a progress bar.\n\n**Returns:** `{ \"delivery\": { \"free_over\": 5000 } }`",
+    "summary": "The delivery charges and the order amount from which delivery is free",
+    "description": "Whole taka (BDT). The two charges are what the checkout applies inside and outside Dhaka. `free_over` is on the items before delivery; `0` means there is no free delivery. The owner sets them in the admin (Shop settings > Delivery charge).\n\n**Returns:** `{ \"delivery\": { \"inside_fee\": 70, \"outside_fee\": 130, \"free_over\": 5000 } }`",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Missing or invalid input. Body: { message }"
+     }
+    },
+    "security": [
+     {
+      "publishableKey": []
+     }
+    ]
+   }
+  },
+  "/store/kc/shop-details": {
+   "get": {
+    "tags": [
+     "Shop content"
+    ],
+    "summary": "Contact details and footer words the owner typed",
+    "description": "Every value is a string; empty means the app should show its own built-in value. Also: alt_phone, whatsapp, hours_bn, area_en, area_bn, map_url, facebook, instagram, youtube, tiktok (both: no button when empty), tagline_en, tagline_bn, about_en, about_bn.\n\n**Returns:** `{ \"shop_details\": { \"phone\": \"\", \"email\": \"\", \"hours_en\": \"\", \"address\": \"\" } }`",
     "responses": {
      "200": {
       "description": "OK"
@@ -5133,8 +5155,8 @@
     "tags": [
      "Admin app: settings and content (owner)"
     ],
-    "summary": "The order amount from which delivery is free (whole taka, 0 = none) and whether the owner ",
-    "description": "The order amount from which delivery is free (whole taka, 0 = none) and whether the owner set it; POST `{ free_over }` saves it and updates the shipping prices at once.",
+    "summary": "Delivery charges inside and outside Dhaka, the free-delivery amount (0 = none) and the sho",
+    "description": "Delivery charges inside and outside Dhaka, the free-delivery amount (0 = none) and the shop's address; POST any of `{ inside_fee, outside_fee, free_over }` saves it and updates the shipping prices at once.",
     "security": [
      {
       "adminToken": []

@@ -1,4 +1,4 @@
-import { getFreeDeliveryOver } from "@lib/data/kc"
+import { getDeliveryRules } from "@lib/data/kc"
 import { getLang, getT } from "@lib/i18n/server"
 import { daysLabel, SITE } from "@lib/site"
 import InfoPage, { InfoSection } from "@modules/info/info-page"
@@ -6,10 +6,13 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { Metadata } from "next"
 
 const D = SITE.delivery
-export const metadata: Metadata = {
-  title: "Delivery information",
-  alternates: { canonical: "/delivery" },
-  description: `Inside Dhaka ৳${D.insideFee} (${daysLabel(D.insideDays)}), outside Dhaka ৳${D.outsideFee} (${daysLabel(D.outsideDays)}). Cash on delivery all over Bangladesh.`,
+export async function generateMetadata(): Promise<Metadata> {
+  const fees = await getDeliveryRules()
+  return {
+    title: "Delivery information",
+    alternates: { canonical: "/delivery" },
+    description: `Inside Dhaka ৳${fees.insideFee} (${daysLabel(D.insideDays)}), outside Dhaka ৳${fees.outsideFee} (${daysLabel(D.outsideDays)}). Cash on delivery all over Bangladesh.`,
+  }
 }
 
 const UPDATED = "1 October 2026"
@@ -18,7 +21,7 @@ export default async function DeliveryPage(props: { params: Promise<{ countryCod
   const { countryCode } = await props.params
   const t = await getT()
   const lang = await getLang()
-  const freeOver = await getFreeDeliveryOver()
+  const { insideFee, outsideFee, freeOver } = await getDeliveryRules()
   const en: InfoSection[] = [
     {
       id: "how",
@@ -170,8 +173,8 @@ export default async function DeliveryPage(props: { params: Promise<{ countryCod
     >
       <div className="mb-8 grid grid-cols-2 gap-3">
         {[
-          { where: t("Inside Dhaka City", "ঢাকা সিটির ভিতরে"), fee: D.insideFee, days: D.insideDays, bg: "bg-blk-lime" },
-          { where: t("Outside Dhaka", "ঢাকার বাইরে"), fee: D.outsideFee, days: D.outsideDays, bg: "bg-blk-paper" },
+          { where: t("Inside Dhaka City", "ঢাকা সিটির ভিতরে"), fee: insideFee, days: D.insideDays, bg: "bg-blk-lime" },
+          { where: t("Outside Dhaka", "ঢাকার বাইরে"), fee: outsideFee, days: D.outsideDays, bg: "bg-blk-paper" },
         ].map((z) => (
           <div key={z.where} className={`min-w-0 rounded-2xl p-4 small:rounded-[24px] small:border-2 small:border-blk-ink small:p-5 small:shadow-[4px_4px_0_rgb(var(--kc-shadow))] ${z.bg}`}>
             <p className="text-[14px] font-semibold small:font-black small:uppercase small:tracking-[0.12em]">{z.where}</p>

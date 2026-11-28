@@ -8,8 +8,8 @@ test.describe("Admin frame @upgrade", () => {
   test("the menu is in the shop's order, and Medusa's replaced screens stay hidden", async ({ adminShell }) => {
     await adminShell.open("/dashboard", "Sales today")
     const menu = await adminShell.menu()
-    // by importance: today's work, stock and products, money, customers and marketing, then setup
-    const wanted = ["/dashboard", "/cod-queue", "/counter", "/orders", "/reminders", "/stock", "/products", "/shop-categories", "/import", "/expenses", "/tax", "/history", "/customers", "/loyalty", "/discounts"]
+    // by importance: today's work (Shop settings sits near the top so the owner finds it), stock and products, money, customers and marketing, then setup
+    const wanted = ["/dashboard", "/shop-settings", "/cod-queue", "/counter", "/orders", "/reminders", "/stock", "/products", "/shop-categories", "/import", "/expenses", "/tax", "/history", "/customers", "/loyalty", "/discounts"]
     expect(menu.filter((href) => wanted.includes(href)), `menu as shown: ${menu.join(" ")}`).toEqual(wanted)
     // replaced by the shop's simpler pages (Inventory, Discount codes, Categories)
     for (const hidden of ["/inventory", "/price-lists", "/promotions", "/categories"]) expect(menu, `${hidden} should be hidden`).not.toContain(hidden)
@@ -18,7 +18,7 @@ test.describe("Admin frame @upgrade", () => {
   for (const [path, heading] of [
     ["/counter", "Counter sale"], ["/stock", "Inventory"], ["/purchases", "Purchases"], ["/expenses", "Expenses"],
     ["/tax", "Tax"], ["/history", "History"], ["/cod-queue", "Order desk"], ["/discounts", "Discount codes"], ["/reminders", "Reminders"], ["/loyalty", "Loyalty"],
-    ["/couriers", "Courier settings"], ["/shop-categories", "Categories"],
+    ["/couriers", "Courier settings"], ["/shop-categories", "Categories"], ["/shop-settings", "Shop settings"],
   ] as const) {
     test(`${heading} opens`, async ({ adminShell }) => {
       await adminShell.open(path, heading)

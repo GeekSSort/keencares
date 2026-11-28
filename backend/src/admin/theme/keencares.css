@@ -95,7 +95,9 @@ aside span.rounded-md { box-shadow: 0 0 0 2px #bdeb3b !important; }
 aside nav .gap-y-1 > div { order: 59; }
 aside nav .gap-y-1 > div:has(> button) { order: 0; }                                   /* Search */
 /* 1. Today: what is done all day, most used first */
-aside nav .gap-y-1 > div:has(> div > a[href$="/dashboard"]) { order: 9; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/dashboard"]) { order: 8; }
+/* the owner's settings in one place: near the top so nobody has to look for them */
+aside nav .gap-y-1 > div:has(> div > a[href$="/shop-settings"]) { order: 9; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/cod-queue"]) { order: 10; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/counter"]) { order: 11; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/app/orders"]) { order: 12; }
