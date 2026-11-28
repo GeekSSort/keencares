@@ -148,6 +148,22 @@ aside nav .gap-y-1 > div:has(> div > a[href$="/customers"])::before { content: "
 aside nav .gap-y-1 > div:has(> div > a[href$="/couriers"])::before { content: "Setup"; }
 /* a little more room to tap, and a visible keyboard focus on the dark background */
 aside nav a { min-height: 30px; }
+/* ---------------- a short menu (side-menu.js) ----------------
+   Computers only: the daily screens stay, the rest wait behind "More". The page you are on always stays. */
+.kc-more { display: none; }
+@media (min-width: 1024px) {
+  aside nav .gap-y-1 > .kc-more {
+    display: block; order: 90; margin-top: 6px; width: 100%; min-height: 32px; padding: 4px 8px; text-align: left; cursor: pointer;
+    border-radius: 6px; border: 1px solid rgba(226, 243, 232, 0.25); background: transparent; color: #e2f3e8; font-size: 13px; font-weight: 500;
+  }
+  aside nav .gap-y-1 > .kc-more:hover { background: rgba(255, 255, 255, 0.08); }
+  html.kc-cashier aside nav .gap-y-1 > .kc-more { display: none; }
+  html.kc-short:not(.kc-cashier) aside nav .gap-y-1:has(a[href$="/dashboard"]) > div:not(:has(> button)):not(:has(a.bg-ui-bg-base)):not(
+    :has(a[href$="/dashboard"], a[href$="/shop-settings"], a[href$="/cod-queue"], a[href$="/counter"], a[href$="/support"], a[href$="/stock"], a[href$="/purchases"], a[href$="/expenses"])
+  ) { display: none; }
+  /* eight links need no group names */
+  html.kc-short:not(.kc-cashier) aside nav .gap-y-1 > div::before { display: none !important; }
+}
 /* 24 items and 5 group names; on a short laptop the list scrolls inside the sidebar */
 aside nav .gap-y-1 { row-gap: 1px; }
 aside nav.py-3 { padding-top: 6px; padding-bottom: 6px; }

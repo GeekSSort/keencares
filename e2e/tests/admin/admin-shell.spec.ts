@@ -5,6 +5,13 @@ import { test, expect } from "../../fixtures"
  * matches, or breaks one of the shop's own pages. Run them after every Medusa upgrade (bash upgrade-check.sh).
  */
 test.describe("Admin frame @upgrade", () => {
+  test("the menu starts short, with the daily screens", async ({ adminShell }) => {
+    await adminShell.open("/dashboard", "Sales today")
+    const short = await adminShell.shortMenu()
+    for (const daily of ["/dashboard", "/shop-settings", "/cod-queue", "/counter", "/stock", "/purchases", "/expenses"]) expect(short, short.join(" ")).toContain(daily)
+    for (const rare of ["/history", "/tax", "/blog", "/couriers", "/import"]) expect(short, short.join(" ")).not.toContain(rare)
+  })
+
   test("the menu is in the shop's order, and Medusa's replaced screens stay hidden", async ({ adminShell }) => {
     await adminShell.open("/dashboard", "Sales today")
     const menu = await adminShell.menu()
