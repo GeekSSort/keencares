@@ -166,21 +166,21 @@ export default async function Footer() {
             <img key={file} src={`/payments/${file}.svg`} alt={label} width={44} height={44} loading="lazy" className="h-9 w-9 rounded-lg border-2 border-blk-ink bg-[#fff] object-contain max-small:h-9 max-small:w-full small:h-9 small:w-9" />
           ))}
         </div>
-        {/* delivery fees as three pills, same language as the payment tiles */}
-        <div className="flex flex-wrap items-center gap-2 max-small:hidden">
-          <span className="mr-1 flex basis-full items-center gap-1.5 text-[14px] font-bold uppercase tracking-wide small:basis-auto">
+        {/* delivery fees as three pills, same language as the payment tiles; on a phone the two charges share a row */}
+        <div className="flex flex-wrap items-center gap-2 max-small:grid max-small:grid-cols-2" data-testid="footer-delivery">
+          <span className="mr-1 flex basis-full items-center gap-1.5 text-[14px] font-bold uppercase tracking-wide max-small:col-span-2 small:basis-auto">
             <Icon name="truck" size={18} className="shrink-0" /> {tr("Delivery", "ডেলিভারি")}
           </span>
           {[
             { where: tr("Inside Dhaka", "ঢাকার ভিতরে"), fee: `৳${SITE.delivery.insideFee}`, cls: "bg-white text-blk-ink" },
             { where: tr("Outside Dhaka", "ঢাকার বাইরে"), fee: `৳${SITE.delivery.outsideFee}`, cls: "bg-white text-blk-ink" },
           ].map((d) => (
-            <span key={d.where} className={`inline-flex h-10 items-center gap-2 rounded-lg border-2 border-blk-ink px-3 max-small:h-9 text-[14px] font-semibold small:h-9 ${d.cls}`}>
+            <span key={d.where} className={`inline-flex h-10 items-center gap-2 rounded-lg border-2 border-blk-ink px-3 max-small:h-9 max-small:justify-center max-small:gap-1.5 max-small:whitespace-nowrap max-small:px-1 text-[14px] font-semibold small:h-9 ${d.cls}`}>
               {d.where} <b className="text-[16px] font-black tabular-nums">{d.fee}</b>
             </span>
           ))}
           {freeOver > 0 && (
-            <span className="inline-flex h-10 items-center gap-1.5 rounded-lg border-2 border-blk-ink bg-blk-lime px-3 max-small:h-9 small:h-9 text-[14px] font-semibold text-blk-ink">
+            <span className="inline-flex h-10 items-center gap-1.5 rounded-lg border-2 border-blk-ink bg-blk-lime px-3 max-small:col-span-2 max-small:h-9 max-small:justify-center small:h-9 text-[14px] font-semibold text-blk-ink">
               {tr("Free over", "ফ্রি ডেলিভারি")} <b className="text-[16px] font-black tabular-nums">৳{freeOver.toLocaleString("en-IN")}</b>{tr("", "+ অর্ডারে")}
             </span>
           )}
