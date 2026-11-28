@@ -1,6 +1,6 @@
 import { Button, Container, Input, Label, Text, Textarea, toast } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
+import { useDraft } from "../../lib/drafts"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
@@ -51,7 +51,8 @@ const ShopDetails = ({ group }: { group: DetailGroup }) => {
   const qc = useQueryClient()
   const t = useT()
   const { data, isError } = useShopDetails()
-  const [edit, setEdit] = useState<Details>({})
+  const [draft, setEdit] = useDraft<Details>(group)
+  const edit = draft as Details
   const { note, boxes } = GROUPS[group]
 
   const save = useMutation({
@@ -82,7 +83,8 @@ const ShopDetails = ({ group }: { group: DetailGroup }) => {
         <div className="grid gap-4 sm:grid-cols-2">
           {boxes.map(([key, en, bn, example, long]) => {
             const value = edit[key] ?? saved[key] ?? ""
-            const set = (v: string) => setEdit({ ...edit, [key]: v })
+            // typed back to what is saved: nothing left to save for this box
+            const set = (v: string) => { const next = { ...edit, [key]: v }; if (v === (saved[key] ?? "")) delete next[key]; setEdit(next) }
             return (
               <div key={key} className={`space-y-1 ${long ? "sm:col-span-2" : ""}`}>
                 <Label htmlFor={`shop-${key}`}>{t(en, bn)}</Label>

@@ -1,7 +1,8 @@
 import { Button, Container, Input, Label, Switch, Text, toast } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
+import { useEffect } from "react"
 import { digitsOnly } from "../../lib/digits"
+import { useDraft } from "../../lib/drafts"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
@@ -17,7 +18,7 @@ const DeliveryFees = () => {
   const t = useT()
   const { data, isError } = useDelivery()
   // only what the owner changed; everything else shows what the checkout charges now
-  const [edit, setEdit] = useState<{ inside?: string; outside?: string; free?: boolean; over?: string }>({})
+  const [edit, setEdit] = useDraft<{ inside: string; outside: string; free: boolean; over: string }>("delivery")
   const live = data?.delivery
   const inside = edit.inside ?? String(live?.inside_fee ?? "")
   const outside = edit.outside ?? String(live?.outside_fee ?? "")
@@ -32,6 +33,8 @@ const DeliveryFees = () => {
     if (nOver !== live.free_over) change.free_over = nOver!
   }
   const dirty = Object.keys(change).length > 0
+  const typed = Object.keys(edit).length > 0
+  useEffect(() => { if (live && ok && typed && !dirty) setEdit({}) }, [!!live, ok, typed, dirty])
 
   const save = useMutation({
     mutationFn: () => sdk.client.fetch<{ delivery: Delivery; shop_url: string }>("/admin/kc/delivery", { method: "POST", body: change }),

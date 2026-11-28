@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react"
 import type { ReactNode } from "react"
 import { Link, useLocation, useSearchParams } from "react-router-dom"
 import { usePhone } from "../../components/kc"
+import { useUnsaved } from "../../lib/drafts"
 import CustomerPassword from "../../components/settings/customer-password"
 import DeliveryFees, { money, useDelivery } from "../../components/settings/delivery"
 import DisplaySettings from "../../components/settings/display"
@@ -37,12 +38,13 @@ const ShopSettings = () => {
   const display = useQuery({ queryKey: ["kc-display"], queryFn: () => sdk.client.fetch<{ display: { discount_pill: boolean } }>("/admin/kc/display") })
   const rules = useQuery({ queryKey: ["kc-rules"], queryFn: () => sdk.client.fetch<{ rules: { cashier_discount_max: number | null; owner_phone: string } }>("/admin/kc/rules") })
   const top = useRef<HTMLDivElement>(null)
+  const unsaved = useUnsaved()
 
   // what a row says now: the owner's own words, else that the shop's built-in ones are still showing
   const typed = (...keys: string[]) => {
     if (!details.data) return "…"
     const found = keys.map((k) => details.data!.shop_details[k]).filter(Boolean)
-    return found.length ? found.join(" · ") : t("Not changed yet", "এখনো বদলানো হয়নি")
+    return found.length ? found.join(" · ") : t("The shop's own is showing", "আগের তথ্যই চলছে")
   }
   const d = delivery.data?.delivery
   const r = rules.data?.rules
@@ -53,7 +55,7 @@ const ShopSettings = () => {
     { key: "delivery", icon: <TruckFast />, tone: "green", title: t("Delivery charge", "ডেলিভারি চার্জ"), see: "/delivery", body: <DeliveryFees />,
       now: d ? `${t("Dhaka", "ঢাকা")} ${money(d.inside_fee)} · ${t("outside", "বাইরে")} ${money(d.outside_fee)} · ${d.free_over ? t(`free from ${money(d.free_over)}`, `${money(d.free_over)} থেকে ফ্রি`) : t("no free delivery", "ফ্রি ডেলিভারি নেই")}` : "…" },
     { key: "contact", icon: <Phone />, tone: "blue", title: t("Phone, WhatsApp, e-mail", "ফোন, WhatsApp, ই-মেইল"), see: "/contact", body: group("contact"), now: typed("phone", "whatsapp", "email") },
-    { key: "social", icon: <Share />, tone: "purple", title: t("Social media", "সোশ্যাল মিডিয়া"), see: "/", body: group("social"), now: details.data ? socials || t("Not changed yet", "এখনো বদলানো হয়নি") : "…" },
+    { key: "social", icon: <Share />, tone: "purple", title: t("Social media", "সোশ্যাল মিডিয়া"), see: "/", body: group("social"), now: details.data ? socials || t("The shop's own is showing", "আগের তথ্যই চলছে") : "…" },
     { key: "hours", icon: <Clock />, tone: "orange", title: t("Opening hours", "খোলার সময়"), see: "/contact", body: group("hours"), now: typed(lang === "bn" ? "hours_bn" : "hours_en") },
     { key: "location", icon: <MapPin />, tone: "red", title: t("Address and map", "ঠিকানা ও ম্যাপ"), see: "/contact", body: group("location"), now: typed("address") },
     { key: "words", icon: <DocumentText />, tone: "grey", title: t("Words at the bottom of the shop", "দোকানের নিচের লেখা"), see: "/", body: group("words"), now: typed(lang === "bn" ? "tagline_bn" : "tagline_en") },
@@ -107,7 +109,7 @@ const ShopSettings = () => {
           <Button type="button" size="small" variant="secondary" className="max-md:hidden" onClick={back}><ArrowLeft />{t("All settings", "সব সেটিং")}</Button>
           <Heading level="h1" className="min-w-0 flex-1 max-md:hidden">{open.title}</Heading>
           {open.see && shopUrl && (
-            <a href={`${shopUrl}${open.see}`} target="_blank" rel="noreferrer" className="txt-compact-small-plus flex min-h-9 items-center gap-1.5 text-ui-fg-interactive">
+            <a href={`${shopUrl}${open.see}`} target="_blank" rel="noreferrer" className="txt-compact-small-plus flex min-h-11 items-center gap-1.5 text-ui-fg-interactive">
               {t("See it on the shop", "দোকানে দেখুন")}<ArrowUpRightOnBox />
             </a>
           )}
@@ -125,7 +127,9 @@ const ShopSettings = () => {
           <IconChip tone={x.tone}>{x.icon}</IconChip>
           <span className="min-w-0 flex-1">
             <span className="txt-compact-medium-plus block text-ui-fg-base">{x.title}</span>
-            <span className="txt-small block truncate text-ui-fg-subtle">{x.now}</span>
+            {unsaved(x.key)
+              ? <span className="txt-compact-small-plus block truncate text-ui-tag-orange-text">{t("Typed but not saved yet", "লেখা হয়েছে, সেভ হয়নি")}</span>
+              : <span className="txt-small block truncate text-ui-fg-subtle">{x.now}</span>}
           </span>
           <ChevronRight className="shrink-0 text-ui-fg-muted" />
         </button>

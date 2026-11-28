@@ -45,7 +45,7 @@ const StaffSettings = () => {
 
   if (isError) return <Container className="px-6 py-4"><Text size="small" className="text-ui-fg-subtle"><T en="Could not load the staff. Reload the page." bn="কর্মচারীর তালিকা লোড হয়নি। পেজটা আবার খুলুন।" /></Text></Container>
   if (!data) return <Container className="px-6 py-4"><Text size="small" className="text-ui-fg-subtle"><T en="Loading…" bn="লোড হচ্ছে…" /></Text></Container>
-  if (made) return <Container className="px-6 py-4"><div className="max-w-[560px]"><NewPassword password={made.password} signIn={made.email} onDone={() => setMade(null)} /></div></Container>
+  if (made) return <Container className="px-6 py-4"><div className="max-w-[560px]"><NewPassword password={made.password} signIn={made.email} at={`${window.location.origin}/app`} onDone={() => setMade(null)} /></div></Container>
 
   return (
     <>
