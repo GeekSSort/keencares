@@ -63,21 +63,8 @@ storefront() {
 # month report, run through Medusa's own workflows against mock gateways (e2e/tests/admin). Needs Docker. It uses the
 # dev compose file and database, so it is NOT part of the default run: on a laptop it would use your dev data.
 money() {
-  docker compose -f docker-compose.dev.yml up -d
-  for _ in $(seq 1 30); do docker compose -f docker-compose.dev.yml exec -T postgres pg_isready -U postgres >/dev/null 2>&1 && break; sleep 2; done
-  ( cd backend
-    [ -f .env ] || { cp .env.template .env; sed -i.bak 's/^# REDIS_URL=/REDIS_URL=/' .env; }
-    $Y install --immutable
-    npx medusa db:migrate --execute-safe-links --execute-safe-search
-    log=$($Y setup-store 2>&1 | tee /dev/stderr)
-    echo "$log" | grep -o 'pk_[a-f0-9]*' | tail -1 > /tmp/kc-pk
-    $Y import-sample
-    $Y sync-settings || true
-    bash ../e2e/scripts/create-admin.sh )
-  ( cd storefront
-    [ -f .env.local ] || cp .env.template .env.local
-    sed -i.bak "s|^NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=.*|NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=$(cat /tmp/kc-pk)|" .env.local
-    $Y install --immutable )
+  # its own script so a failed migrate or seed stops there (see the note at its top); .github/workflows/e2e.yml uses it too
+  bash e2e/scripts/fresh-stack.sh || return 1
   bash e2e/run.sh tests/admin
 }
 

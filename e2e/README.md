@@ -76,7 +76,9 @@ npx playwright test tests/visual --update-snapshots  # after an intended design 
 ```
 
 Baselines are per project and per OS (`desktop-darwin`, `phone-darwin`): fonts render differently on
-Linux, so CI needs its own baselines generated on the CI machine. Catalogue-driven areas are masked.
+Linux, so CI needs its own baselines generated on the CI machine. Until it has them, the GitHub run
+(`.github/workflows/e2e.yml`: pull requests into `staging`, and by hand) leaves the visual tests out.
+Catalogue-driven areas are masked.
 
 ## Load test
 

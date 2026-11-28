@@ -382,6 +382,10 @@ div:has(> div > .kc-login) > :nth-child(2) { display: none !important; }
   /* the page's buttons drop under its title instead of running off the right edge */
   html.kc-shell #medusa main .kc-head > :first-child { flex: 1 1 100%; }
   html.kc-shell #medusa main .kc-head > :last-child:not(:first-child) { flex: 1 1 100%; flex-wrap: wrap; max-width: 100%; }
+  /* Medusa's own list headers (Orders, Products, Customers) have no .kc-head: where their buttons do not fit beside the title (a wider
+     font is enough) they drop under it, instead of the last one being cut off at the right edge */
+  html.kc-shell #medusa main .items-start.justify-between.px-6 { flex-wrap: wrap; }
+  html.kc-shell #medusa main .items-start.justify-between.px-6 > .shrink-0 { flex-shrink: 1; flex-wrap: wrap; max-width: 100%; }
   /* a row holding a drop-down may wrap, and a drop-down never wider than the screen */
   html.kc-shell #medusa main div:has(> select) { flex-wrap: wrap; }
   html.kc-shell #medusa main select { max-width: 100%; }
