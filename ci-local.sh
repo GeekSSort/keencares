@@ -12,7 +12,11 @@ failed=()
 job() { # job <name> <function>
   [[ -n "${ONLY:-}" && "$ONLY" != "$1" ]] && return
   echo; echo "=== $1 ==="
-  if ( set -e; "$2" ); then echo "--- $1: PASS"; else echo "--- $1: FAIL"; failed+=("$1"); fi
+  # The subshell must stand on its own: inside `if`, `||` or `&&` bash ignores its `set -e`, so a command failing in the middle
+  # of a job was skipped over and the job passed whenever its last command did.
+  ( set -e; "$2" )
+  local rc=$?
+  if [ "$rc" -eq 0 ]; then echo "--- $1: PASS"; else echo "--- $1: FAIL"; failed+=("$1"); fi
 }
 
 # On a pull request, a part the change does not touch is skipped (a storefront-only change needs no backend tests, and the other way round),
@@ -29,7 +33,12 @@ backend() {
   cd backend
   $Y install --immutable
   # src/admin is vite-built ESM: TS1479/TS1470 there are expected (see CLAUDE.md)
-  if npx tsc --noEmit | grep "error TS" | grep -vE "TS1479|TS1470"; then exit 1; fi
+  # Read tsc's output after it has finished: piped straight into grep, its own exit code (with pipefail) kept the `if` false for
+  # every error, so this step could never fail. A tsc that fails without naming an error (not installed, out of memory) fails too.
+  local out rc=0
+  out=$(npx tsc --noEmit) || rc=$?
+  if grep "error TS" <<<"$out" | grep -vE "TS1479|TS1470"; then exit 1; fi
+  if [ "$rc" -ne 0 ] && ! grep -q "error TS" <<<"$out"; then echo "$out"; echo "tsc failed (exit $rc)"; exit 1; fi
   $Y lint
   $Y test:unit
   # the real build the Docker image runs (`medusa build`): it type-checks with its own settings, and a job that passed `tsc --noEmit` above still
