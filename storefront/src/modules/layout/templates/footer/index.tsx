@@ -1,6 +1,6 @@
 import BrandLogo from "@modules/layout/components/theme/brand-logo"
 import { listCategories } from "@lib/data/categories"
-import { getFreeDeliveryOver } from "@lib/data/kc"
+import { getFreeDeliveryOver, getShopDetails } from "@lib/data/kc"
 import { getT } from "@lib/i18n/server"
 import { SITE } from "@lib/site"
 import { themeFor } from "@lib/util/category-theme"
@@ -12,6 +12,7 @@ import ShopLinks from "./shop-links"
 export default async function Footer() {
   const tr = await getT()
   const freeOver = await getFreeDeliveryOver()
+  const shop = await getShopDetails()
   const HELP = [
     { href: "/track", label: tr("Track your order", "অর্ডার ট্র্যাক করুন") },
     { href: "/faq", label: tr("FAQ", "সাধারণ প্রশ্ন") },
@@ -36,10 +37,10 @@ export default async function Footer() {
   ].filter(Boolean)
 
   const contact = [
-    { icon: "phone" as const, label: tr("Call us", "কল করুন"), value: SITE.phoneDisplay, sub: tr(SITE.hours, SITE.hoursBn), href: `tel:${SITE.phone}`, bg: "bg-blk-lime" },
-    ...(SITE.whatsapp ? [{ icon: "chat" as const, label: "WhatsApp", value: tr("Chat with us", "মেসেজ দিন"), sub: tr("Replies within the day", "দিনের মধ্যেই উত্তর পাবেন"), href: `https://wa.me/${SITE.whatsapp}`, bg: "bg-[#25D366]" }] : []),
-    { icon: "mail" as const, email: true, label: tr("Email", "ইমেইল"), value: SITE.email, sub: tr("We reply within 24 hours", "24 ঘণ্টার মধ্যে উত্তর দিই"), href: `mailto:${SITE.email}`, bg: "bg-blk-green text-white" },
-    { icon: "pin" as const, label: tr("Visit our shop", "দোকানে আসুন"), value: tr("Azimpur, Dhaka", "আজিমপুর, ঢাকা"), sub: SITE.address, href: SITE.mapUrl, bg: "bg-blk-ink text-white" },
+    { icon: "phone" as const, label: tr("Call us", "কল করুন"), value: shop.phoneDisplay, sub: tr(shop.hours, shop.hoursBn), href: `tel:${shop.phone}`, bg: "bg-blk-lime" },
+    ...(shop.whatsapp ? [{ icon: "chat" as const, label: "WhatsApp", value: tr("Chat with us", "মেসেজ দিন"), sub: tr("Replies within the day", "দিনের মধ্যেই উত্তর পাবেন"), href: `https://wa.me/${shop.whatsapp}`, bg: "bg-[#25D366]" }] : []),
+    { icon: "mail" as const, email: true, label: tr("Email", "ইমেইল"), value: shop.email, sub: tr("We reply within 24 hours", "24 ঘণ্টার মধ্যে উত্তর দিই"), href: `mailto:${shop.email}`, bg: "bg-blk-green text-white" },
+    { icon: "pin" as const, label: tr("Visit our shop", "দোকানে আসুন"), value: tr(shop.area, shop.areaBn), sub: shop.address, href: shop.mapUrl, bg: "bg-blk-ink text-white" },
   ]
 
   const rest = contact.filter((c) => !("email" in c))
@@ -76,24 +77,21 @@ export default async function Footer() {
           ))}
         </ul>
         {/* phones: the number and hours under the tiles, since the tiles only carry the names */}
-        <p className="mt-2.5 text-center text-[14px] text-blk-ink/70 small:hidden">{SITE.phoneDisplay} · {tr(SITE.hours, SITE.hoursBn)}</p>
+        <p className="mt-2.5 text-center text-[14px] text-blk-ink/70 small:hidden">{shop.phoneDisplay} · {tr(shop.hours, shop.hoursBn)}</p>
       </div>
 
       <div className="content-container grid w-full grid-cols-1 gap-4 pt-5 small:grid-cols-12 small:gap-8 small:pt-4">
         <div className="small:col-span-4">
-          <p className="kc-head text-balance text-[28px] max-small:hidden leading-[1] tracking-[-0.2px] text-blk-green small:text-[44px] small:leading-[48px]">{tr("Right product, right care", "সঠিক পণ্য, সঠিক যত্ন")}</p>
+          <p className="kc-head text-balance text-[28px] max-small:hidden leading-[1] tracking-[-0.2px] text-blk-green small:text-[44px] small:leading-[48px]">{tr(shop.tagline, shop.taglineBn)}</p>
           <p className="mt-3 max-w-sm text-[16px] max-small:hidden small:mx-0 small:mt-2 small:max-w-[427px] small:text-[16px] font-medium leading-[26px]">
-            {tr(
-              "Original supplements, health care, beauty and baby care - imported, checked and delivered across Bangladesh with cash on delivery.",
-              "অরিজিনাল সাপ্লিমেন্ট, হেলথকেয়ার, বিউটি ও বেবি কেয়ার পণ্য - ইমপোর্ট করা, যাচাই করা, সারা দেশে ক্যাশ অন ডেলিভারিতে।"
-            )}
+            {tr(shop.about, shop.aboutBn)}
           </p>
           <div className="flex items-center gap-2 small:mt-3">
             <span className="mr-1 text-[14px] font-bold uppercase tracking-wide small:hidden">{tr("Follow us", "অনুসরণ করুন")}</span>
-            <a href={SITE.facebook} target="_blank" rel="noreferrer" aria-label={tr("KeenCares on Facebook", "ফেসবুকে KeenCares")} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink/30 transition-colors hover:border-blk-ink hover:bg-blk-ink hover:text-white">
+            <a href={shop.facebook} target="_blank" rel="noreferrer" aria-label={tr("KeenCares on Facebook", "ফেসবুকে KeenCares")} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink/30 transition-colors hover:border-blk-ink hover:bg-blk-ink hover:text-white">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M14 8h3V4h-3c-2.8 0-4 1.8-4 4.5V11H7v4h3v9h4v-9h3l1-4h-4V8.5c0-.3.2-.5.5-.5z" /></svg>
             </a>
-            <a href={SITE.instagram} target="_blank" rel="noreferrer" aria-label={tr("KeenCares on Instagram", "ইনস্টাগ্রামে KeenCares")} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink/30 transition-colors hover:border-blk-ink hover:bg-blk-ink hover:text-white">
+            <a href={shop.instagram} target="_blank" rel="noreferrer" aria-label={tr("KeenCares on Instagram", "ইনস্টাগ্রামে KeenCares")} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink/30 transition-colors hover:border-blk-ink hover:bg-blk-ink hover:text-white">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" /></svg>
             </a>
           </div>

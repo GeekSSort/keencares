@@ -1,3 +1,4 @@
+import { getShopDetails } from "@lib/data/kc"
 import { getT } from "@lib/i18n/server"
 import { daysLabel, SITE } from "@lib/site"
 import InfoPage, { InfoSection } from "@modules/info/info-page"
@@ -16,6 +17,7 @@ const UPDATED = "1 October 2026"
 export default async function ReturnsPage(props: { params: Promise<{ countryCode: string }> }) {
   const { countryCode } = await props.params
   const t = await getT()
+  const shop = await getShopDetails()
   const sections: InfoSection[] = [
     {
       id: "eligible",
@@ -61,8 +63,8 @@ export default async function ReturnsPage(props: { params: Promise<{ countryCode
       title: t("How to return", "কীভাবে ফেরত দেবেন"),
       body: (
         <ol>
-          <li>Send a message on the <LocalizedClientLink href="/contact">Contact page</LocalizedClientLink> (topic &ldquo;Return / refund&rdquo;) or call {SITE.phoneDisplay}. You&apos;ll get a ticket number by SMS.</li>
-          <li>We&apos;ll confirm whether the item can be returned and how to send it - by courier or drop-off at our Azimpur shop.</li>
+          <li>Send a message on the <LocalizedClientLink href="/contact">Contact page</LocalizedClientLink> (topic &ldquo;Return / refund&rdquo;) or call {shop.phoneDisplay}. You&apos;ll get a ticket number by SMS.</li>
+          <li>We&apos;ll confirm whether the item can be returned and how to send it - by courier or drop-off at our shop ({shop.area}).</li>
           <li>Pack it securely with the order number inside.</li>
           <li>Once we receive and check it, we&apos;ll tell you by SMS and start the refund or exchange.</li>
         </ol>

@@ -1,3 +1,4 @@
+import { getShopDetails } from "@lib/data/kc"
 import { getT } from "@lib/i18n/server"
 import { SITE } from "@lib/site"
 import InfoPage, { InfoSection } from "@modules/info/info-page"
@@ -15,6 +16,7 @@ const UPDATED = "1 October 2026"
 export default async function PrivacyPage(props: { params: Promise<{ countryCode: string }> }) {
   const { countryCode } = await props.params
   const t = await getT()
+  const shop = await getShopDetails()
   const sections: InfoSection[] = [
     {
       id: "collect",
@@ -92,7 +94,7 @@ export default async function PrivacyPage(props: { params: Promise<{ countryCode
       id: "changes",
       title: t("Changes & contact", "পরিবর্তন ও যোগাযোগ"),
       body: (
-        <p>We may update this policy; the date at the top shows the latest version. Questions? <LocalizedClientLink href="/contact">Contact us</LocalizedClientLink>, call {SITE.phoneDisplay} or e-mail <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
+        <p>We may update this policy; the date at the top shows the latest version. Questions? <LocalizedClientLink href="/contact">Contact us</LocalizedClientLink>, call {shop.phoneDisplay} or e-mail <a href={`mailto:${shop.email}`}>{shop.email}</a>.</p>
       ),
     },
   ]

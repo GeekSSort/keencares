@@ -1,5 +1,6 @@
 "use client"
 
+import { useShop } from "@modules/common/components/shop-details"
 import { addToCart } from "@lib/data/cart"
 import { must } from "@lib/util/must"
 import { trackBag } from "@lib/util/bag-store"
@@ -39,11 +40,14 @@ const optionsAsKeymap = (variantOptions: HttpTypes.StoreProductVariant["options"
     return acc
   }, {})
 
-const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || ""
-const PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE || ""
+const SUPPORT_PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE || ""
 
 export default function ProductActions({ product, disabled, packs }: ProductActionsProps) {
   const t = useT()
+  const shop = useShop()
+  const WHATSAPP = shop.whatsapp
+  // the "call us" button shows only where the server asks for it; a number typed in the admin wins over the server's
+  const PHONE = SUPPORT_PHONE && (shop.ownPhone ? shop.phone : SUPPORT_PHONE)
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()

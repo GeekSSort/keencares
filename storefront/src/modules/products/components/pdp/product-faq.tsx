@@ -1,6 +1,6 @@
-import { getFreeDeliveryOver } from "@lib/data/kc"
+import { getFreeDeliveryOver, getShopDetails } from "@lib/data/kc"
 import { getLang, getT } from "@lib/i18n/server"
-import { SITE, daysLabel, hoursLabel } from "@lib/site"
+import { SITE, daysLabel } from "@lib/site"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { productFaq, type Faq } from "@lib/util/product-faq"
 import { HttpTypes } from "@medusajs/types"
@@ -31,20 +31,21 @@ export async function faqFor(product: HttpTypes.StoreProduct): Promise<Faq[]> {
 
 /** "Still have a question?": the shop's own WhatsApp and phone (from `SITE`), so a doubt that is not on the list can be asked on the spot. */
 async function AskCard({ title }: { title: string }) {
+  const shop = await getShopDetails()
   const t = await getT()
   const lang = (await getLang()) === "bn" ? "bn" : "en"
   const text = encodeURIComponent(`Hi KeenCares, I have a question about: ${title}`)
   return (
     <div className="rounded-[24px] bg-blk-sage p-5">
       <p className="text-[18px] font-bold">{t("Still have a question?", "আরও কিছু জানার আছে?")}</p>
-      <p className="mt-1 text-[15px] text-blk-ink/70">{t(`Ask a pharmacist. We answer ${hoursLabel(lang)}.`, `ফার্মাসিস্টকে জিজ্ঞেস করুন। আমরা উত্তর দিই ${hoursLabel(lang)}।`)}</p>
+      <p className="mt-1 text-[15px] text-blk-ink/70">{t(`Ask a pharmacist. We answer ${(lang === "bn" ? shop.hoursBn : shop.hours)}.`, `ফার্মাসিস্টকে জিজ্ঞেস করুন। আমরা উত্তর দিই ${(lang === "bn" ? shop.hoursBn : shop.hours)}।`)}</p>
       <div className="mt-4 flex flex-wrap gap-2">
-        {SITE.whatsapp && (
-          <a href={`https://wa.me/${SITE.whatsapp}?text=${text}`} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-ink/15 bg-white px-5 text-[16px] font-bold">
+        {shop.whatsapp && (
+          <a href={`https://wa.me/${shop.whatsapp}?text=${text}`} target="_blank" rel="noreferrer" className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-ink/15 bg-white px-5 text-[16px] font-bold">
             <WhatsAppIcon /> WhatsApp
           </a>
         )}
-        <a href={`tel:${SITE.phone}`} className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-ink bg-blk-ink px-5 text-[16px] font-bold text-white">
+        <a href={`tel:${shop.phone}`} className="inline-flex h-12 items-center gap-2 rounded-full border-2 border-blk-ink bg-blk-ink px-5 text-[16px] font-bold text-white">
           <Icon name="phone" size={18} className="shrink-0" />
           {t("Call us", "কল করুন")}
         </a>

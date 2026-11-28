@@ -874,6 +874,28 @@
     ]
    }
   },
+  "/store/kc/shop-details": {
+   "get": {
+    "tags": [
+     "Shop content"
+    ],
+    "summary": "Contact details and footer words the owner typed",
+    "description": "Every value is a string; empty means the app should show its own built-in value. Also: alt_phone, whatsapp, hours_bn, area_en, area_bn, map_url, facebook, instagram, tagline_en, tagline_bn, about_en, about_bn.\n\n**Returns:** `{ \"shop_details\": { \"phone\": \"\", \"email\": \"\", \"hours_en\": \"\", \"address\": \"\" } }`",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Missing or invalid input. Body: { message }"
+     }
+    },
+    "security": [
+     {
+      "publishableKey": []
+     }
+    ]
+   }
+  },
   "/store/kc/client-error": {
    "post": {
     "tags": [

@@ -1,7 +1,7 @@
 "use client"
 
+import { useShop } from "@modules/common/components/shop-details"
 import { useT } from "@lib/i18n/client"
-import { SITE } from "@lib/site"
 import { Icon } from "@modules/common/icons/kc-icons"
 
 type Mode = "buy" | "choose" | "notify" | "restricted"
@@ -44,7 +44,8 @@ export default function MobileBuyBar({
   onNotify: () => void
 }) {
   const t = useT()
-  const tel = phone || SITE.phone
+  const shop = useShop()
+  const tel = phone || shop.phone
   return (
     <div
       className="fixed inset-x-0 bottom-0 z-40 border-t border-blk-ink/10 bg-white/85 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-2.5 short:pb-[max(env(safe-area-inset-bottom),6px)] short:pt-1.5 backdrop-blur-xl backdrop-saturate-150 motion-safe:animate-[kc-sheet-up_.45s_cubic-bezier(0.16,1,0.3,1)_both] small:hidden"

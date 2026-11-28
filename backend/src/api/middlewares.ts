@@ -20,6 +20,7 @@ import { RulesBody } from "./admin/kc/rules/validators"
 import { DisplayBody } from "./admin/kc/display/validators"
 import { DeliveryBody } from "./admin/kc/delivery/validators"
 import { ProductPageBody } from "./admin/kc/product-page/validators"
+import { ShopDetailsBody } from "./admin/kc/shop-details/validators"
 import { ClientErrorBody } from "./store/kc/client-error/validators"
 import { reportServerErrors } from "../lib/error-alerts"
 import { CourierBody, CourierTestBody } from "./admin/kc/couriers/validators"
@@ -75,6 +76,7 @@ export default defineMiddlewares({
     { matcher: "/admin/kc/display", method: "POST", middlewares: [validateAndTransformBody(DisplayBody)] },
     { matcher: "/admin/kc/delivery", method: "POST", middlewares: [validateAndTransformBody(DeliveryBody)] },
     { matcher: "/admin/kc/product-page", method: "POST", middlewares: [validateAndTransformBody(ProductPageBody)] },
+    { matcher: "/admin/kc/shop-details", method: "POST", middlewares: [validateAndTransformBody(ShopDetailsBody)] },
     { matcher: "/admin/kc/couriers", method: "POST", middlewares: [validateAndTransformBody(CourierBody)] },
     { matcher: "/admin/kc/meta", method: "POST", middlewares: [validateAndTransformBody(MetaBody)] },
     { matcher: "/admin/kc/couriers/check", method: "POST", middlewares: [validateAndTransformBody(CourierTestBody)] },

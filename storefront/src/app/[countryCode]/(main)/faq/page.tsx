@@ -1,3 +1,4 @@
+import { getShopDetails } from "@lib/data/kc"
 import { getFreeDeliveryOver } from "@lib/data/kc"
 import { getLang, getT } from "@lib/i18n/server"
 import { SITE } from "@lib/site"
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
 }
 
 export default async function FaqPage(props: { params: Promise<{ countryCode: string }> }) {
+  const shop = await getShopDetails()
   const { countryCode } = await props.params
   const t = await getT()
   const GROUPS = faqGroups(await getLang(), await getFreeDeliveryOver())
@@ -30,8 +32,8 @@ export default async function FaqPage(props: { params: Promise<{ countryCode: st
       title={t("Questions? Answers.", "প্রশ্ন? উত্তর।")}
       bg="bg-blk-lime"
       intro={t(
-        <>The things people ask us most. Can&apos;t find yours? <LocalizedClientLink href="/contact" className="kc-hit font-bold underline underline-offset-4">Contact us</LocalizedClientLink> or call {SITE.phoneDisplay}.</>,
-        <>ক্রেতারা যা সবচেয়ে বেশি জানতে চান। আপনার প্রশ্ন নেই? <LocalizedClientLink href="/contact" className="kc-hit font-bold underline underline-offset-4">আমাদের লিখুন</LocalizedClientLink> অথবা কল করুন {SITE.phoneDisplay}।</>
+        <>The things people ask us most. Can&apos;t find yours? <LocalizedClientLink href="/contact" className="kc-hit font-bold underline underline-offset-4">Contact us</LocalizedClientLink> or call {shop.phoneDisplay}.</>,
+        <>ক্রেতারা যা সবচেয়ে বেশি জানতে চান। আপনার প্রশ্ন নেই? <LocalizedClientLink href="/contact" className="kc-hit font-bold underline underline-offset-4">আমাদের লিখুন</LocalizedClientLink> অথবা কল করুন {shop.phoneDisplay}।</>
       )}
     >
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: toLd(jsonLd) }} />

@@ -4,7 +4,8 @@ import { getT } from "@lib/i18n/server"
 import { friendlyError } from "@lib/util/friendly-error"
 import type { Pair } from "@lib/util/page-text"
 import { sdk } from "@lib/config"
-import { SITE } from "@lib/site"
+import { SITE, SHOP_BASE } from "@lib/site"
+import { mergeShopDetails, type SavedShopDetails, type ShopInfo } from "@lib/util/shop-details"
 
 export type ConfirmView = {
   id: string
@@ -169,6 +170,13 @@ export async function getDisplay(): Promise<DisplaySettings> {
  * applied by the backend at checkout. Cached for a minute, so a change shows within that time. If the shop cannot be reached, it is the
  * amount built into the page from the server's environment, so the text never shows a number the shop has not had.
  */
+export async function getShopDetails(): Promise<ShopInfo> {
+  return sdk.client
+    .fetch<{ shop_details?: SavedShopDetails }>("/store/kc/shop-details", { next: { revalidate: 60, tags: ["shop-details"] }, cache: "force-cache" })
+    .then((r) => mergeShopDetails(r.shop_details, SHOP_BASE))
+    .catch(() => SHOP_BASE)
+}
+
 export async function getFreeDeliveryOver(): Promise<number> {
   return sdk.client
     .fetch<{ delivery?: { free_over?: number } }>("/store/kc/delivery", { next: { revalidate: 60, tags: ["delivery"] }, cache: "force-cache" })

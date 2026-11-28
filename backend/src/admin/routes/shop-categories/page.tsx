@@ -1,6 +1,6 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
 import { PencilSquare, Plus, Tag, Trash } from "@medusajs/icons"
-import { Badge, Button, Container, IconButton, Input, Label, Switch, Text, toast, usePrompt } from "@medusajs/ui"
+import { Badge, Button, Container, IconButton, Input, Label, Switch, Text, Textarea, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Link } from "react-router-dom"
@@ -11,7 +11,7 @@ import { handleFor } from "../../lib/handle"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
-type Cat = { id: string; name: string; handle: string; rank?: number | null; is_active?: boolean; parent_category_id?: string | null }
+type Cat = { id: string; name: string; handle: string; description?: string | null; rank?: number | null; is_active?: boolean; parent_category_id?: string | null }
 const byRank = (a: Cat, b: Cat) => (a.rank ?? 0) - (b.rank ?? 0)
 
 /**
@@ -26,14 +26,14 @@ const CategoriesPage = () => {
   const [name, setName] = useState("")
   const [adding, setAdding] = useState<string | null>(null) // the category whose "Add sub category" box is open
   const [subName, setSubName] = useState("")
-  const [editing, setEditing] = useState<{ id: string; name: string } | null>(null)
+  const [editing, setEditing] = useState<{ id: string; name: string; description: string } | null>(null)
   const [picking, setPicking] = useState<string | null>(null) // the category whose "Products" panel is open
   const { data: products } = useShopProducts()
   const count = (id: string) => (products ?? []).filter((p) => p.categories?.some((x) => x.id === id)).length
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["kc-shop-categories"],
-    queryFn: () => sdk.admin.productCategory.list({ limit: 200, fields: "id,name,handle,rank,is_active,parent_category_id" } as any) as Promise<{ product_categories: Cat[] }>,
+    queryFn: () => sdk.admin.productCategory.list({ limit: 200, fields: "id,name,handle,description,rank,is_active,parent_category_id" } as any) as Promise<{ product_categories: Cat[] }>,
   })
   const all = data?.product_categories ?? []
   const tops = all.filter((c) => !c.parent_category_id).sort(byRank)
@@ -76,8 +76,12 @@ const CategoriesPage = () => {
     return (
       <div className={`flex flex-wrap items-center gap-3 px-6 py-3 max-md:gap-2 max-md:px-4 ${sub ? "ml-6 border-l border-ui-border-base bg-ui-bg-subtle max-md:ml-3" : ""}`}>
         {isEditing ? (
-          <form className="flex min-w-0 flex-1 flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); const n = clean(editing.name); if (n && !(n.toLowerCase() !== c.name.toLowerCase() && taken(n, c.parent_category_id ?? null))) update.mutate({ id: c.id, body: { name: n } }) }} onKeyDown={(e) => { if (e.key === "Escape") setEditing(null) }}>
-            <Input autoFocus size="small" aria-label={t(`New name for ${c.name}`, `${c.name}-এর নতুন নাম`)} className="w-56 max-md:w-full" value={editing.name} onChange={(e) => setEditing({ id: c.id, name: e.target.value })} />
+          <form className="flex min-w-0 flex-1 flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); const n = clean(editing.name); if (n && !(n.toLowerCase() !== c.name.toLowerCase() && taken(n, c.parent_category_id ?? null))) update.mutate({ id: c.id, body: { name: n, description: editing.description.trim() } }) }} onKeyDown={(e) => { if (e.key === "Escape") setEditing(null) }}>
+            <Input autoFocus size="small" aria-label={t(`New name for ${c.name}`, `${c.name}-এর নতুন নাম`)} className="w-56 max-md:w-full" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
+            <div className="w-full space-y-1">
+              <Label size="small" htmlFor={`desc-${c.id}`}><T en="Description (shown on the shop: this category's page and the menu)" bn="বর্ণনা (দোকানে দেখায়: ক্যাটাগরির পেজে আর মেনুতে)" /></Label>
+              <Textarea id={`desc-${c.id}`} rows={2} maxLength={500} placeholder={t("For example: Vitamins, minerals and daily supplements.", "যেমন: ভিটামিন, মিনারেল আর প্রতিদিনের সাপ্লিমেন্ট।")} value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} />
+            </div>
             <Button size="small" type="submit" disabled={!clean(editing.name)} isLoading={update.isPending}><T en="Save" bn="সেভ" /></Button>
             <Button size="small" type="button" variant="secondary" onClick={() => setEditing(null)}><T en="Cancel" bn="বাতিল" /></Button>
           </form>
@@ -90,7 +94,7 @@ const CategoriesPage = () => {
             {!sub && <Button size="small" variant="secondary" className="max-md:!h-11" onClick={() => { setAdding(adding === c.id ? null : c.id); setSubName("") }}><Plus /><T en="Add sub category" bn="সাব ক্যাটাগরি যোগ" /></Button>}
             <Badge size="2xsmall" color={c.is_active === false ? "grey" : "green"} className={c.is_active === false ? "" : "max-md:hidden"}>{c.is_active === false ? t("Hidden", "লুকানো") : t("On the shop", "দোকানে আছে")}</Badge>
             <Switch checked={c.is_active !== false} disabled={update.isPending} aria-label={t(`Show ${c.name} on the shop`, `${c.name} দোকানে দেখান`)} onCheckedChange={(on) => update.mutate({ id: c.id, body: { is_active: on } })} />
-            <IconButton size="small" variant="transparent" className="max-md:!size-11" aria-label={t(`Rename ${c.name}`, `${c.name}-এর নাম বদলান`)} onClick={() => setEditing({ id: c.id, name: c.name })}><PencilSquare /></IconButton>
+            <IconButton size="small" variant="transparent" className="max-md:!size-11" aria-label={t(`Edit the name and description of ${c.name}`, `${c.name}-এর নাম ও বর্ণনা বদলান`)} onClick={() => setEditing({ id: c.id, name: c.name, description: c.description || "" })}><PencilSquare /></IconButton>
             <IconButton size="small" variant="transparent" className="max-md:!size-11" disabled={kids.length > 0} title={kids.length > 0 ? t("Delete its sub categories first", "আগে এর সাব ক্যাটাগরি মুছুন") : undefined} aria-label={t(`Delete ${c.name}`, `${c.name} মুছুন`)} onClick={() => confirmRemove(c)}><Trash /></IconButton>
           </>
         )}

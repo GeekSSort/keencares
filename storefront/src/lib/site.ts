@@ -5,6 +5,8 @@
 // Literal process.env.NEXT_PUBLIC_* references so Next can inline them in client bundles too.
 const or = (v: string | undefined, d = "") => v || d
 
+import type { ShopInfo } from "./util/shop-details"
+
 export const SITE = {
   name: "KeenCares",
   tagline: "সুস্থতার সঙ্গী",
@@ -51,3 +53,13 @@ export const returnsShort = (lang: "en" | "bn" = "en") =>
 export const hoursLabel = (lang: "en" | "bn" = "en") => (lang === "bn" ? SITE.hoursBn : SITE.hours)
 /** the bare range ("1-2"), for text that brings its own unit, e.g. Bangla */
 export const daysRange = ([a, b]: [number, number]) => (a === b ? `${a}` : `${a}-${b}`)
+
+/** What the shop shows until the owner types something else in the admin (Settings > Store > Shop details; see `getShopDetails()`). */
+export const SHOP_BASE: ShopInfo = {
+  phone: SITE.phone, phoneDisplay: SITE.phoneDisplay, ownPhone: false, altPhone: SITE.altPhone, altPhoneDisplay: SITE.altPhoneDisplay,
+  whatsapp: SITE.whatsapp, email: SITE.email, hours: SITE.hours, hoursBn: SITE.hoursBn, ownHours: false,
+  address: SITE.address, area: "Azimpur, Dhaka", areaBn: "আজিমপুর, ঢাকা", mapUrl: SITE.mapUrl, facebook: SITE.facebook, instagram: SITE.instagram,
+  tagline: "Right product, right care", taglineBn: "সঠিক পণ্য, সঠিক যত্ন",
+  about: "Original supplements, health care, beauty and baby care - imported, checked and delivered across Bangladesh with cash on delivery.",
+  aboutBn: "অরিজিনাল সাপ্লিমেন্ট, হেলথকেয়ার, বিউটি ও বেবি কেয়ার পণ্য - ইমপোর্ট করা, যাচাই করা, সারা দেশে ক্যাশ অন ডেলিভারিতে।",
+}
