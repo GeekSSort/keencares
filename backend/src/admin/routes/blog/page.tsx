@@ -34,7 +34,7 @@ const BlogListPage = () => {
   return (
     <Container className="divide-y p-0">
       <Hero icon={<DocumentText />} title="Blog" hint="Write articles for the shop. Published posts appear at /blog.">
-        <Button size="small" variant="secondary" onClick={() => navigate("/blog/new")}>
+        <Button size="small" variant="secondary" data-kc-fab onClick={() => navigate("/blog/new")}>
           <Plus /> New post
         </Button>
       </Hero>
@@ -74,7 +74,7 @@ const BlogListPage = () => {
         </Empty>
       ) : (
         <>
-          <Table>
+          <Table className="kc-blog">
             <Table.Header>
               <Table.Row>
                 <Table.HeaderCell>Post</Table.HeaderCell>

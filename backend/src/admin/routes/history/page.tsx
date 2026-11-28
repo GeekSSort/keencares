@@ -1,5 +1,5 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { Clock } from "@medusajs/icons"
+import { Adjustments, Clock } from "@medusajs/icons"
 import { Container, Input, Text } from "@medusajs/ui"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useState } from "react"
@@ -23,6 +23,7 @@ const HistoryPage = () => {
   const [f, setF] = useState({ group: "", actor: "", from: "", to: "" })
   const set = (patch: Partial<typeof f>) => { setF({ ...f, ...patch }); setPage(0) }
   const filtered = !!(f.group || f.actor || f.from || f.to)
+  const [filtering, setFiltering] = useState(false) // the four filters, folded away on a phone
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["kc-activity", q, f, page],
     queryFn: () => sdk.client.fetch<{ items: Line[]; count: number; actors: string[] }>("/admin/kc/activity", { query: { q, ...f, offset: page * PAGE, limit: PAGE } }),
@@ -33,7 +34,11 @@ const HistoryPage = () => {
       <Hero icon={<Clock />} title={t("History", "ইতিহাস")} hint={t("Who changed what, and when. This list cannot be edited.", "কে কী বদলেছে, কখন। এই তালিকা বদলানো যায় না।")}>
         <Input autoFocus type="search" className="w-full !bg-white !text-[#10201A] placeholder:!text-[#5b6b64] sm:w-64" placeholder={t("Search a product or a person", "পণ্য বা নাম খুঁজুন")} aria-label={t("Search history", "ইতিহাস খুঁজুন")} value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} />
       </Hero>
-      <div className="flex flex-wrap items-center gap-2 px-6 pb-3">
+      <div className="flex items-center justify-between gap-2 px-4 py-2 md:hidden">
+        <button type="button" aria-expanded={filtering || filtered} onClick={() => setFiltering(!filtering)} disabled={filtered} className="txt-compact-small-plus flex min-h-11 items-center gap-2 rounded-lg border border-ui-border-base bg-ui-bg-base px-3"><Adjustments />{t("Filter", "বাছুন")}</button>
+        {!!data && <Text size="small" className="tabular-nums text-ui-fg-muted">{t(`${data.count} lines`, `${data.count}টি লাইন`)}</Text>}
+      </div>
+      <div className={`flex flex-wrap items-center gap-2 px-6 pb-3 max-md:px-4 ${filtering || filtered ? "" : "max-md:hidden"}`}>
         <Pick label={t("Any kind of change", "সব ধরনের পরিবর্তন")} value={f.group} onChange={(group) => set({ group })} options={[
           { value: "sales", label: t("Sales and cash", "বিক্রি ও ক্যাশ") }, { value: "stock", label: t("Products, stock and prices", "পণ্য, স্টক ও দাম") },
           { value: "buying", label: t("Purchases and expenses", "মাল কেনা ও খরচ") }, { value: "customers", label: t("Customers", "ক্রেতা") }, { value: "settings", label: t("Settings and staff", "সেটিংস ও কর্মী") },
@@ -42,7 +47,7 @@ const HistoryPage = () => {
         <label className="txt-compact-small flex items-center gap-1.5 text-ui-fg-subtle">{t("From", "থেকে")}<Input size="small" type="date" className="w-36" max={f.to || undefined} value={f.from} onChange={(e) => set({ from: e.target.value })} /></label>
         <label className="txt-compact-small flex items-center gap-1.5 text-ui-fg-subtle">{t("to", "পর্যন্ত")}<Input size="small" type="date" className="w-36" min={f.from || undefined} value={f.to} onChange={(e) => set({ to: e.target.value })} /></label>
         <ClearFilters on={filtered} onClear={() => set({ group: "", actor: "", from: "", to: "" })} />
-        {!!data && <Text size="small" className="ml-auto tabular-nums text-ui-fg-muted">{t(`${data.count} lines`, `${data.count}টি লাইন`)}</Text>}
+        {!!data && <Text size="small" className="ml-auto tabular-nums text-ui-fg-muted max-md:hidden">{t(`${data.count} lines`, `${data.count}টি লাইন`)}</Text>}
       </div>
       {isLoading ? <RowsSkeleton rows={8} />
         : isError ? <LoadError what={t("the history", "ইতিহাস")} onRetry={refetch} />

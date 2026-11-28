@@ -10,6 +10,7 @@ import { hasPhonePicture, placeName, sizeOf, type Place } from "../../lib/banner
 import { uploadImage } from "../../lib/blog"
 import { T } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
+import { usePhoneStep } from "../../lib/phone-step"
 
 type Banner = {
   id: string; title: string; image: string; image_mobile: string | null; link: string | null; button_label: string | null
@@ -41,6 +42,7 @@ const BannersPage = () => {
   const qc = useQueryClient()
   const prompt = usePrompt()
   const [form, setForm] = useState<Form | null>(null)
+  usePhoneStep(!!form, form && "id" in form && form.id ? "Edit banner" : "New banner", () => setForm(null))
   const [uploading, setUploading] = useState<"image" | "image_mobile" | null>(null)
   const [more, setMore] = useState(false) // dates, phone picture, every place
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => (f ? { ...f, [k]: v } : f))
@@ -112,7 +114,7 @@ const BannersPage = () => {
   return (
     <Container className="divide-y p-0">
       <Hero icon={<Photo />} title="Banners" hint="Pictures for the shop's home page and the phone app, and coloured words in the menu. Changes show within a minute.">
-        {!form && <Button size="small" variant="secondary" onClick={() => { setMore(false); setForm(EMPTY) }}>Add banner</Button>}
+        {!form && <Button size="small" variant="secondary" data-kc-fab onClick={() => { setMore(false); setForm(EMPTY) }}>Add banner</Button>}
       </Hero>
       {!form && !!banners.length && (
         <div className="grid grid-cols-3 gap-3 px-6 pb-4 max-md:px-4">

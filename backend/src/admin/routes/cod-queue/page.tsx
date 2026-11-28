@@ -1,6 +1,6 @@
 import { T, useT } from "../../lib/lang"
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { ArrowUturnLeft, InformationCircleSolid, Phone, ShoppingBag, TruckFast, XCircle } from "@medusajs/icons"
+import { Adjustments, ArrowPath, ArrowUturnLeft, InformationCircleSolid, Phone, ShoppingBag, TruckFast, XCircle } from "@medusajs/icons"
 import { Badge, Button, Checkbox, Container, Input, Table, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
@@ -53,9 +53,16 @@ const CodQueuePage = () => {
   })
   // Confirm or cancel straight from the list: no need to open each order just to press one button
   const prompt = usePrompt()
+  const [justDone, setJustDone] = useState<Record<string, "confirmed" | "cancelled">>({})
+  const [filtering, setFiltering] = useState(false) // the area and payment filters, folded away on a phone
   const answer = useMutation({
     mutationFn: ({ id, decision }: { id: string; decision: "confirmed" | "cancelled"; display_id: number }) => decide(id, decision),
-    onSuccess: (_r, v) => { toast.success(v.decision === "confirmed" ? tt(`#${v.display_id} confirmed. The customer got an SMS.`, `#${v.display_id} নিশ্চিত হয়েছে। ক্রেতা SMS পেয়েছে।`) : tt(`#${v.display_id} cancelled`, `#${v.display_id} বাতিল হয়েছে`)); qc.invalidateQueries({ queryKey: ["kc-queue"] }); qc.invalidateQueries({ queryKey: ["kc-dashboard"] }) },
+    onSuccess: (_r, v) => {
+      toast.success(v.decision === "confirmed" ? tt(`#${v.display_id} confirmed. The customer got an SMS.`, `#${v.display_id} নিশ্চিত হয়েছে। ক্রেতা SMS পেয়েছে।`) : tt(`#${v.display_id} cancelled`, `#${v.display_id} বাতিল হয়েছে`))
+      // the row says what happened before it leaves the list
+      setJustDone((m) => ({ ...m, [v.id]: v.decision }))
+      setTimeout(() => { qc.invalidateQueries({ queryKey: ["kc-queue"] }); qc.invalidateQueries({ queryKey: ["kc-dashboard"] }) }, 1500)
+    },
     onError: (e: any) => toast.error(tt("Not saved", "সেভ হয়নি"), { description: e?.message }),
   })
   const back = useMutation({
@@ -98,7 +105,7 @@ const CodQueuePage = () => {
   return (
     <Container className="divide-y p-0">
       <Hero icon={<Phone />} title={tt("Order desk", "অর্ডার ডেস্ক")} hint={tt("Confirm Cash-on-Delivery orders and hand them to the courier.", "ক্যাশ অন ডেলিভারির অর্ডার নিশ্চিত করুন, তারপর কুরিয়ারে দিন।")}>
-        <Button size="small" variant="secondary" isLoading={sync.isPending} onClick={() => sync.mutate()}><T en="Check courier updates" bn="কুরিয়ারের খবর দেখুন" /></Button>
+        <Button size="small" variant="secondary" data-kc-dup isLoading={sync.isPending} onClick={() => sync.mutate()}><T en="Check courier updates" bn="কুরিয়ারের খবর দেখুন" /></Button>
       </Hero>
       <div className="px-6 py-4 max-md:px-4 max-md:py-3">
         <div role="tablist" aria-label={tt("Order stage", "অর্ডারের ধাপ")} className="grid grid-cols-5 gap-3 max-lg:grid-cols-3 max-md:grid-cols-2">
@@ -106,7 +113,7 @@ const CodQueuePage = () => {
         </div>
         <Callout tone={LOOK[tab].tone} icon={<InformationCircleSolid />} className="mt-3 max-md:hidden">{tt(current.hint, current.hintBn)}</Callout>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 max-md:px-4 max-md:py-2">
+      <div className={`flex flex-wrap items-center justify-between gap-3 px-6 py-3 max-md:px-4 max-md:py-2 ${picked.length ? "" : "max-md:hidden"}`}>
         <div className={`flex items-center gap-2 max-md:flex-wrap ${picked.length ? "" : "max-md:hidden"}`}>
           {picked.length ? <Badge size="xsmall" color="green">{tt(`${picked.length} selected`, `${picked.length}টি বাছা হয়েছে`)}</Badge> : <Text size="xsmall" className="tabular-nums text-ui-fg-subtle">{tt("Select orders to print", "প্রিন্ট করতে অর্ডার বাছুন")}</Text>}
           <Button size="small" variant="secondary" disabled={!picked.length} onClick={() => openPrint("label", picked)}><T en="Labels" bn="লেবেল" /></Button>
@@ -116,8 +123,10 @@ const CodQueuePage = () => {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 max-md:px-4 max-md:py-2">
-        <div className="w-full max-w-[320px] max-md:max-w-none"><Input size="small" type="search" placeholder={tt("Order number, name, phone or city", "অর্ডার নম্বর, নাম, ফোন বা শহর")} aria-label={tt("Search orders", "অর্ডার খুঁজুন")} value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
-        <div className="kc-filters contents max-md:flex max-md:w-full max-md:gap-2">
+        <div className="w-full max-w-[320px] max-md:w-auto max-md:min-w-0 max-md:max-w-none max-md:flex-1"><Input size="small" type="search" placeholder={tt("Order number, name, phone or city", "অর্ডার নম্বর, নাম, ফোন বা শহর")} aria-label={tt("Search orders", "অর্ডার খুঁজুন")} value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
+        <button type="button" aria-label={tt("Filter by area and payment", "এলাকা ও পেমেন্ট দিয়ে বাছুন")} aria-expanded={filtering} onClick={() => setFiltering(!filtering)} className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border md:hidden ${area || pay ? "border-ui-border-interactive bg-ui-bg-highlight" : "border-ui-border-base bg-ui-bg-base"}`}><Adjustments /></button>
+        <button type="button" aria-label={tt("Check courier updates", "কুরিয়ারের খবর দেখুন")} disabled={sync.isPending} onClick={() => sync.mutate()} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-ui-border-base bg-ui-bg-base disabled:opacity-50 md:hidden"><ArrowPath className={sync.isPending ? "animate-spin" : ""} /></button>
+        <div className={`kc-filters contents max-md:w-full max-md:gap-2 max-md:[&>*]:min-w-0 max-md:[&>*]:flex-1 ${filtering || area || pay ? "max-md:flex" : "max-md:hidden"}`}>
         <Pick label={tt("Anywhere", "সব জায়গা")} value={area} onChange={(v) => { setArea(v); setPage(0); setPicked([]) }} options={[{ value: "inside", label: tt("Inside Dhaka", "ঢাকার ভিতরে") }, { value: "outside", label: tt("Outside Dhaka", "ঢাকার বাইরে") }]} />
         <Pick label={tt("Any payment", "সব পেমেন্ট")} value={pay} onChange={(v) => { setPay(v); setPage(0); setPicked([]) }} options={[{ value: "cod", label: tt("Cash on delivery", "ক্যাশ অন ডেলিভারি") }, { value: "paid", label: tt("Already paid", "আগেই পরিশোধ") }]} />
         <ClearFilters on={!!(area || pay)} onClear={() => { setArea(""); setPay(""); setPage(0) }} />
@@ -132,7 +141,7 @@ const CodQueuePage = () => {
         <Empty title={word || area || pay ? tt("No order matches that search", "এই খোঁজে কোনো অর্ডার পাওয়া যায়নি") : tt("All caught up", "সব কাজ শেষ")} hint={word || area || pay ? tt("Check the number or try part of the name.", "নম্বর ঠিক আছে কি না দেখুন, অথবা নামের কিছু অংশ লিখুন।") : tt(current.empty, current.emptyBn)} />
       ) : (
         <>
-          <div className="overflow-x-auto"><Table className="kc-orders">
+          <div className="overflow-x-auto"><Table className={`kc-orders ${picked.length ? "kc-picking" : ""}`}>
             <Table.Header>
               <Table.Row>
                 <Table.HeaderCell data-label={tt("Select all on this page", "এই পাতার সব বাছুন")}>
@@ -206,10 +215,14 @@ const CodQueuePage = () => {
                   )}
                   {tab === "to_confirm" && (
                     <Table.Cell>
+                      {justDone[r.id] ? (
+                        <div className="flex min-h-11 items-center justify-center"><Badge color={justDone[r.id] === "confirmed" ? "green" : "red"}>{justDone[r.id] === "confirmed" ? tt("Confirmed ✓", "নিশ্চিত হয়েছে ✓") : tt("Cancelled", "বাতিল হয়েছে")}</Badge></div>
+                      ) : (
                       <div className="flex gap-2">
                         <Button size="small" disabled={answer.isPending} onClick={() => answer.mutate({ id: r.id, decision: "confirmed", display_id: r.display_id })}><T en="Confirm" bn="নিশ্চিত" /></Button>
                         <Button size="small" variant="secondary" className="!text-ui-tag-red-text" disabled={answer.isPending} onClick={() => cancel(r)}><T en="Cancel" bn="বাতিল" /></Button>
                       </div>
+                      )}
                     </Table.Cell>
                   )}
                 </Table.Row>
