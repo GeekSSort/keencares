@@ -1,9 +1,10 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { PencilSquare, Plus, Tag, Trash } from "@medusajs/icons"
+import { PencilSquare, Photo, Plus, Tag, Trash } from "@medusajs/icons"
 import { Badge, Button, Container, IconButton, Input, Label, Switch, Text, Textarea, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Link } from "react-router-dom"
+import CategoryPictures from "../../components/category-pictures"
 import CategoryProducts, { useShopProducts } from "../../components/category-products"
 import { Empty, LoadError, RowsSkeleton } from "../../components/kc"
 import { Hero } from "../../components/visual"
@@ -11,13 +12,13 @@ import { handleFor } from "../../lib/handle"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
-type Cat = { id: string; name: string; handle: string; description?: string | null; rank?: number | null; is_active?: boolean; parent_category_id?: string | null }
+type Cat = { id: string; name: string; handle: string; description?: string | null; rank?: number | null; is_active?: boolean; parent_category_id?: string | null; metadata?: Record<string, unknown> | null }
 const byRank = (a: Cat, b: Cat) => (a.rank ?? 0) - (b.rank ?? 0)
 
 /**
  * Categories, the short way: the groups products go in, with sub categories inside. Type a name and press Add; no web address, status,
  * visibility or dragging to rank (Medusa's own Create form asks for all of those). Medusa's screens stay under "More options" for
- * the pictures and the rare case. One level of sub categories only, because that is what the shop shows.
+ * the rare case. A category's pictures are set from its row. One level of sub categories only, because that is what the shop shows.
  */
 const CategoriesPage = () => {
   const qc = useQueryClient()
@@ -28,12 +29,13 @@ const CategoriesPage = () => {
   const [subName, setSubName] = useState("")
   const [editing, setEditing] = useState<{ id: string; name: string; description: string } | null>(null)
   const [picking, setPicking] = useState<string | null>(null) // the category whose "Products" panel is open
+  const [picturing, setPicturing] = useState<string | null>(null) // the category whose pictures are open
   const { data: products } = useShopProducts()
   const count = (id: string) => (products ?? []).filter((p) => p.categories?.some((x) => x.id === id)).length
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["kc-shop-categories"],
-    queryFn: () => sdk.admin.productCategory.list({ limit: 200, fields: "id,name,handle,description,rank,is_active,parent_category_id" } as any) as Promise<{ product_categories: Cat[] }>,
+    queryFn: () => sdk.admin.productCategory.list({ limit: 200, fields: "id,name,handle,description,rank,is_active,parent_category_id,metadata" } as any) as Promise<{ product_categories: Cat[] }>,
   })
   const all = data?.product_categories ?? []
   const tops = all.filter((c) => !c.parent_category_id).sort(byRank)
@@ -91,6 +93,8 @@ const CategoriesPage = () => {
         {!isEditing && (
           <>
             <Button size="small" variant="secondary" className="max-md:!h-11" onClick={() => setPicking(c.id)}>{products ? t(`Products (${count(c.id)})`, `পণ্য (${count(c.id)})`) : t("Products", "পণ্য")}</Button>
+            {/* only a top category has a card and a banner slide on the home page */}
+            {!sub && <Button size="small" variant="secondary" className="max-md:!h-11" aria-expanded={picturing === c.id} onClick={() => setPicturing(picturing === c.id ? null : c.id)}><Photo />{t("Pictures", "ছবি")}</Button>}
             {!sub && <Button size="small" variant="secondary" className="max-md:!h-11" onClick={() => { setAdding(adding === c.id ? null : c.id); setSubName("") }}><Plus /><T en="Add sub category" bn="সাব ক্যাটাগরি যোগ" /></Button>}
             <Badge size="2xsmall" color={c.is_active === false ? "grey" : "green"} className={c.is_active === false ? "" : "max-md:hidden"}>{c.is_active === false ? t("Hidden", "লুকানো") : t("On the shop", "দোকানে আছে")}</Badge>
             <Switch checked={c.is_active !== false} disabled={update.isPending} aria-label={t(`Show ${c.name} on the shop`, `${c.name} দোকানে দেখান`)} onCheckedChange={(on) => update.mutate({ id: c.id, body: { is_active: on } })} />
@@ -129,6 +133,12 @@ const CategoriesPage = () => {
         tops.map((c) => (
           <div key={c.id}>
             <Row c={c} />
+            {/* outside Row: Row is remade on every draw, which would forget a picture just chosen */}
+            {picturing === c.id && (
+              <div className="space-y-3 bg-ui-bg-subtle px-6 py-4 max-md:px-3">
+                <CategoryPictures key={c.id} category={c} onSaved={refresh} />
+              </div>
+            )}
             {kidsOf(c.id).map((k) => <Row key={k.id} c={k} sub />)}
             {adding === c.id && (
               <form className="kc-form ml-6 flex flex-wrap items-end gap-3 border-l border-ui-border-base bg-ui-bg-subtle px-6 py-3 max-md:ml-3 max-md:px-4" onSubmit={(e) => { e.preventDefault(); const n = clean(subName); if (n && !subClash) add.mutate({ n, parent: c.id }) }} onKeyDown={(e) => { if (e.key === "Escape") setAdding(null) }}>
