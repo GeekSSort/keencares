@@ -31,9 +31,9 @@ export function restockReturned(container: MedusaContainer, orderId: string, by:
     const { data: variants } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({ entity: "variant", fields: ["id", "manage_inventory"], filters: { id: ids } })
     const counted = new Set((variants as { id: string; manage_inventory?: boolean }[]).filter((v) => v.manage_inventory).map((v) => v.id))
     const { lines, uncounted } = restockLines(order.items || [], (id) => counted.has(id))
-    if (!lines.length) {
-      throw new MedusaError(MedusaError.Types.NOT_ALLOWED, uncounted.length ? "Nothing to add: the stock of these products is not counted" : "Nothing to add: no stock left the shelf for this parcel")
-    }
+    // nothing left the shelf for it (the shipping was never recorded): there is nothing to give back
+    if (!lines.length && !uncounted.length) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Nothing to add: no stock left the shelf for this parcel")
+    // only uncounted products: nothing to add, but the parcel is back and is marked so (it used to stay waiting for ever)
     const mark = (done: Restocked["lines"]): Restocked => ({ at: new Date().toISOString(), by, lines: done })
     // marked before the stock moves: a failure half way must not let a second press add the first products twice
     await setOrderMeta(container, order, { kc_restocked: mark(lines) })
@@ -60,7 +60,12 @@ export function undoRestock(container: MedusaContainer, orderId: string) {
     const was = order.metadata?.kc_restocked as Restocked | null | undefined
     if (!was) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Nothing was added back for this order")
     await setOrderMeta(container, order, { kc_restocked: null })
-    for (const line of was.lines) await changeStock(container, line.variant_id, -line.quantity, { floorAtZero: true })
-    return { display_id: order.display_id as number, pieces: pieces(was.lines) }
+    // what really came off: pieces sold since cannot be taken back, and saying they were would be wrong
+    let taken = 0
+    for (const line of was.lines) {
+      const { before, after } = await changeStock(container, line.variant_id, -line.quantity, { floorAtZero: true })
+      taken += Math.max(0, (before ?? after) - after)
+    }
+    return { display_id: order.display_id as number, pieces: taken, short: pieces(was.lines) - taken }
   })
 }

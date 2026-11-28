@@ -24,7 +24,7 @@ const StaffSettings = () => {
   const create = useMutation({
     mutationFn: () => sdk.client.fetch<{ staff: Staff; password: string }>("/admin/kc/staff", { method: "POST", body: add }),
     onSuccess: (r) => { setMade({ password: r.password, email: r.staff.email }); setAdd({ name: "", email: "", role: "cashier" }); refresh() },
-    onError: failed(t("Not added", "যোগ হয়নি")),
+    onError: (e: any) => toast.error(t("Not added", "যোগ হয়নি"), { description: /already signs in/.test(e.message) ? t(e.message, "এই ই-মেইল দিয়ে আগেই কেউ লগইন করে (কর্মচারী বা ক্রেতা)। অন্য ই-মেইল দিন।") : e.message }),
   })
   const role = useMutation({
     mutationFn: (v: { id: string; role: Role }) => sdk.client.fetch(`/admin/kc/staff/${v.id}`, { method: "POST", body: { role: v.role } }),

@@ -64,7 +64,7 @@ export type QueueRow = {
 }
 
 // a returned parcel: put its pieces back on the shelf, or take that back
-export type Restock = { display_id: number; pieces: number; uncounted?: string[]; failed?: string[] }
+export type Restock = { display_id: number; pieces: number; uncounted?: string[]; failed?: string[]; short?: number }
 export const restock = (id: string, undo = false) => sdk.client.fetch<Restock>(`/admin/kc/orders/${id}/restock`, { method: undo ? "DELETE" : "POST" })
 export const getOrderKc = (id: string) => sdk.client.fetch<OrderKc>(`/admin/kc/orders/${id}/risk`)
 export const decide = (id: string, decision: "confirmed" | "cancelled", note?: string) =>

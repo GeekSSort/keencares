@@ -99,8 +99,8 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
   const restockM = useMutation({
     mutationFn: (undo: boolean) => restock(order.id, undo),
     onSuccess: (r, undo) => {
-      if (undo) toast.success(`${r.pieces} pieces taken off the shelf again`)
-      else toast.success(`${r.pieces} pieces back on the shelf`, { description: [r.uncounted?.length ? `Not counted, so unchanged: ${r.uncounted.join(", ")}` : "", r.failed?.length ? `Could not add: ${r.failed.join(", ")}. Correct those on Inventory.` : ""].filter(Boolean).join(" ") || undefined })
+      if (undo) toast.success(`${r.pieces} pieces taken off the shelf again`, { description: r.short ? `${r.short} were no longer on the shelf. Check the count on Inventory.` : undefined })
+      else toast.success(r.pieces ? `${r.pieces} pieces back on the shelf` : "Marked as back", { description: [r.uncounted?.length ? `Not counted, so unchanged: ${r.uncounted.join(", ")}` : "", r.failed?.length ? `Could not add: ${r.failed.join(", ")}. Correct those on Inventory.` : ""].filter(Boolean).join(" ") || undefined })
       refresh()
     },
     onError: (e: any) => toast.error("Stock not changed", { description: e?.message }),
@@ -156,7 +156,7 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
             <Badge size="2xsmall" color="red">{d.courier?.courier_status || d.courier?.status}</Badge>
           </div>
           <Text size="small" className="max-w-[65ch]">
-            {d.restocked != null ? `The goods are back on the shelf (${d.restocked} pieces added).` : `When the parcel is really back in the shop, press "Goods are back". Call ${first} if you need to know what happened.`}
+            {d.restocked != null ? (d.restocked ? `The goods are back on the shelf (${d.restocked} pieces added).` : "The goods are marked as back. Their stock is not counted, so no number changed.") : `When the parcel is really back in the shop, press "Goods are back". Call ${first} if you need to know what happened.`}
             {d.paid && !d.cod ? " The customer already paid: refund them separately." : ""}
           </Text>
           <div className="flex flex-wrap gap-2">

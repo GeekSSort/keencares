@@ -12,6 +12,6 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
 /** DELETE: pressed by mistake; takes the same pieces off again. */
 export async function DELETE(req: MedusaRequest, res: MedusaResponse) {
   const out = await undoRestock(req.scope, req.params.id)
-  await record(req, "stock.restock", `Returned parcel KC-${out.display_id}`, `Undone: ${out.pieces} pieces taken off the shelf`)
+  await record(req, "stock.restock", `Returned parcel KC-${out.display_id}`, `Undone: ${out.pieces} pieces taken off the shelf${out.short ? `; ${out.short} were no longer there` : ""}`)
   res.json(out)
 }

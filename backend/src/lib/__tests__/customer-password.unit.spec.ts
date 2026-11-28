@@ -17,6 +17,9 @@ describe("customerMatches", () => {
     expect(customerMatches(c, "karim")).toBe(false)
     expect(customerMatches(c, "   ")).toBe(false)
   })
+  it("searches an e-mail with digits in it as an e-mail, not as a phone number", () => {
+    expect(customerMatches({ ...c, email: "rahim01712345678@example.com" }, "rahim01712345678@example.com")).toBe(true)
+  })
   it("finds by the phone number typed any way, the one given at sign-up included", () => {
     for (const q of ["01711000000", "+8801711000000", "০১৭১১০০০০০০"]) expect(customerMatches(c, q)).toBe(true)
     expect(customerMatches(c, "01711000001")).toBe(false)

@@ -19,11 +19,14 @@ const nameOf = (c: Row) => [c.first_name, c.last_name].filter(Boolean).join(" ")
 /** The number on the account: the verified one, else the one typed at sign-up (never proof of who somebody is). */
 const accountPhone = (c: Row) => normalizeBdPhone(c.phone) || normalizeBdPhone(c.metadata?.kc_phone_unverified as string | undefined)
 
+/** What was typed is a phone number only when it is nothing but one: an e-mail with digits in it is not. */
+export const asPhone = (q: string) => (/^[0-9০-৯+() -]+$/.test(q.trim()) ? normalizeBdPhone(q) : null)
+
 /** Pure: does this account match what the owner typed (part of a name or e-mail, or a phone number)? */
 export function customerMatches(c: Row, q: string): boolean {
   const text = q.trim().toLowerCase()
   if (!text) return false
-  const phone = normalizeBdPhone(text)
+  const phone = asPhone(text)
   if (phone) return accountPhone(c) === phone
   return nameOf(c).toLowerCase().includes(text) || (c.email || "").toLowerCase().includes(text)
 }
@@ -36,7 +39,7 @@ export async function findCustomers(container: MedusaContainer, q: string): Prom
   const all = (await readRows((skip, take) => service.listCustomers({ has_account: true } as any, { skip, take, order: { created_at: "DESC" } }))) as unknown as Row[]
   const found = all.filter((c) => customerMatches(c, q))
   // a number the account does not carry may still be the one on its orders
-  const phone = normalizeBdPhone(q)
+  const phone = asPhone(q)
   if (phone) {
     const orders = await readOrders(container, { fields: ["customer_id", "shipping_address.phone"], filters: { created_at: { $gte: new Date(Date.now() - 365 * 86_400_000) } } })
     const ids = new Set(orders.filter((o) => normalizeBdPhone(o.shipping_address?.phone) === phone).map((o) => o.customer_id))

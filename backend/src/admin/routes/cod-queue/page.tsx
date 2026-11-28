@@ -61,10 +61,10 @@ const CodQueuePage = () => {
   const back = useMutation({
     mutationFn: (v: { id: string; undo: boolean }) => restock(v.id, v.undo),
     onSuccess: (r, v) => {
-      toast.success(v.undo ? tt(`#${r.display_id}: ${r.pieces} pieces taken off again`, `#${r.display_id}: ${r.pieces}টি আবার বাদ গেল`) : tt(`#${r.display_id}: ${r.pieces} pieces back in stock`, `#${r.display_id}: ${r.pieces}টি stock-এ ফিরল`), { description: [r.uncounted?.length ? tt(`Not counted, so unchanged: ${r.uncounted.join(", ")}`, `গোনা হয় না, তাই বদলায়নি: ${r.uncounted.join(", ")}`) : "", r.failed?.length ? tt(`Could not add: ${r.failed.join(", ")}`, `যোগ হয়নি: ${r.failed.join(", ")}`) : ""].filter(Boolean).join(" ") || undefined })
+      toast.success(v.undo ? tt(`#${r.display_id}: ${r.pieces} pieces taken off again`, `#${r.display_id}: ${r.pieces}টি আবার বাদ গেল`) : r.pieces ? tt(`#${r.display_id}: ${r.pieces} pieces back in stock`, `#${r.display_id}: ${r.pieces}টি stock-এ ফিরল`) : tt(`#${r.display_id}: marked as back`, `#${r.display_id}: ফেরত এসেছে বলে লেখা হলো`), { description: [r.short ? tt(`${r.short} were no longer on the shelf. Check Inventory.`, `${r.short}টি আর shelf-এ ছিল না। Inventory দেখে নিন।`) : "", r.uncounted?.length ? tt(`Not counted, so unchanged: ${r.uncounted.join(", ")}`, `গোনা হয় না, তাই বদলায়নি: ${r.uncounted.join(", ")}`) : "", r.failed?.length ? tt(`Could not add: ${r.failed.join(", ")}`, `যোগ হয়নি: ${r.failed.join(", ")}`) : ""].filter(Boolean).join(" ") || undefined })
       qc.invalidateQueries({ queryKey: ["kc-queue"] })
     },
-    onError: (e: any) => toast.error(tt("Stock not changed", "Stock বদলায়নি"), { description: e.message }),
+    onError: (e: any) => toast.error(tt("Stock not changed", "Stock বদলায়নি"), { description: /no stock left/.test(e.message) ? tt(e.message, "এই পার্সেলের জন্য stock থেকে কিছু বাদ যায়নি, তাই যোগ করার কিছু নেই।") : e.message }),
   })
   const goodsBack = async (r: QueueRow) => {
     if (await prompt({ title: tt(`#${r.display_id}: is the parcel back?`, `#${r.display_id}: পার্সেল কি হাতে ফিরেছে?`), description: tt("Its pieces are added to stock. Press No if you already counted them in on Inventory.", "এর পণ্যগুলো stock-এ যোগ হবে। Inventory-তে আগেই গুনে তুলে থাকলে “না” চাপুন।"), confirmText: tt("Yes, add to stock", "হ্যাঁ, stock-এ তুলুন"), cancelText: tt("No", "না") })) back.mutate({ id: r.id, undo: false })

@@ -15,15 +15,18 @@ const CustomerPassword = () => {
   const [text, setText] = useState("")
   const [asked, setAsked] = useState("")
   const [made, setMade] = useState<Made | null>(null)
-  const { data, isFetching, isError } = useQuery({
+  const { data, isFetching, isError, refetch } = useQuery({
     queryKey: ["kc-find-customer", asked],
     queryFn: () => sdk.client.fetch<{ customers: Found[] }>("/admin/kc/customers", { query: { q: asked } }),
     enabled: asked.length >= 3,
+    // an account opened a moment ago must show: nothing is kept from an earlier search
+    staleTime: 0,
+    gcTime: 0,
   })
   const reset = useMutation({
     mutationFn: (id: string) => sdk.client.fetch<Made>(`/admin/kc/customers/${id}/password`, { method: "POST" }),
     onSuccess: setMade,
-    onError: (e: any) => toast.error(t("Password not changed", "পাসওয়ার্ড বদলায়নি"), { description: e.message }),
+    onError: (e: any) => toast.error(t("Password not changed", "পাসওয়ার্ড বদলায়নি"), { description: /staff login/.test(e.message) ? t(e.message, "এই ই-মেইল দিয়ে কর্মচারীও লগইন করেন। কর্মচারীর পেজ থেকে বদলান।") : /no account|no password/.test(e.message) ? t(e.message, "এই অ্যাকাউন্টে বদলানোর মতো পাসওয়ার্ড নেই।") : e.message }),
   })
   const give = async (c: Found) => {
     const who = [c.name, c.email, c.phone].filter(Boolean).join(" · ")
@@ -41,7 +44,7 @@ const CustomerPassword = () => {
   return (
     <Container className="px-6 py-4">
       <div className="max-w-[720px] space-y-4">
-        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); setAsked(text.trim()) }}>
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); const q = text.trim(); if (q === asked) refetch(); else setAsked(q) }}>
           <div className="min-w-0 flex-1 space-y-1">
             <Label htmlFor="cp-q"><T en="Customer's phone number, e-mail or name" bn="ক্রেতার ফোন নম্বর, ই-মেইল বা নাম" /></Label>
             <Input id="cp-q" autoComplete="off" placeholder="01XXXXXXXXX" value={text} onChange={(e) => setText(e.target.value)} />

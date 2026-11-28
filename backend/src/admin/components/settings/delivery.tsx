@@ -1,6 +1,7 @@
 import { Button, Container, Input, Label, Switch, Text, toast } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
+import { digitsOnly } from "../../lib/digits"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
@@ -48,7 +49,7 @@ const DeliveryFees = () => {
   const feeBox = (id: string, label: string, value: string, bad: boolean, set: (v: string) => void) => (
     <div className="space-y-1">
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} type="text" inputMode="numeric" className="tabular-nums" aria-invalid={bad} value={value} onChange={(e) => set(e.target.value.replace(/\D/g, ""))} />
+      <Input id={id} type="text" inputMode="numeric" className="tabular-nums" aria-invalid={bad} value={value} onChange={(e) => set(digitsOnly(e.target.value))} />
     </div>
   )
   return (
@@ -66,7 +67,7 @@ const DeliveryFees = () => {
           {free && (
             <div className="space-y-1 sm:max-w-[248px]">
               <Label htmlFor="dl-over"><T en="Free from this amount (৳)" bn="কত টাকার কেনাকাটায় ফ্রি (৳)" /></Label>
-              <Input id="dl-over" type="text" inputMode="numeric" className="tabular-nums" placeholder="3000" value={over} onChange={(e) => setEdit({ ...edit, over: e.target.value.replace(/\D/g, "") })} />
+              <Input id="dl-over" type="text" inputMode="numeric" className="tabular-nums" placeholder="3000" value={over} onChange={(e) => setEdit({ ...edit, over: digitsOnly(e.target.value) })} />
             </div>
           )}
         </div>

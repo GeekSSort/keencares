@@ -47,7 +47,9 @@ export async function addStaff(container: MedusaContainer, input: { email: strin
 }
 
 /** A new password for somebody else's login. Their open admin sessions are not ended by this: remove the login to do that. */
-export async function setStaffPassword(container: MedusaContainer, userId: string): Promise<{ email: string; password: string }> {
+export async function setStaffPassword(container: MedusaContainer, userId: string, actorId: string): Promise<{ email: string; password: string }> {
+  // a made-up password on your own login, shown once on a screen you might close, can lock the owner out
+  if (userId === actorId) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "Change your own password from your profile, not here")
   const user = await container.resolve(Modules.USER).retrieveUser(userId, { select: ["id", "email"] })
   const password = newPassword(10)
   const auth = container.resolve(Modules.AUTH)
