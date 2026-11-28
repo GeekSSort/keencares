@@ -5,23 +5,39 @@ import { Modules } from "@medusajs/framework/utils"
 /**
  * Staff roles. A user is the owner (sees everything) unless user.metadata.kc_role says otherwise.
  * "cashier" can only work the till: sell, take returns, print receipts and close the day.
- * The owner sets the role on the user's page in Settings > Users.
+ * The owner sets the role on Shop settings > Staff.
  */
 export const ROLES = ["owner", "cashier"] as const
 export type Role = (typeof ROLES)[number]
 
+/** What a login may do. "removed": the user no longer exists (a session can outlive the login the owner removed). */
+export type Access = Role | "removed"
+
 // ponytail: 30 s in-memory cache per process, so a role change takes up to 30 s to bite; fine on one server
-const cache = new Map<string, { role: Role; at: number }>()
-export async function roleOf(container: MedusaContainer, userId: string): Promise<Role> {
+const cache = new Map<string, { role: Access; at: number }>()
+export async function accessOf(container: MedusaContainer, userId: string): Promise<Access> {
   const hit = cache.get(userId)
   if (hit && Date.now() - hit.at < 30_000) return hit.role
-  const user = await container.resolve(Modules.USER).retrieveUser(userId, { select: ["id", "metadata"] }).catch(() => null)
+  let user: { metadata?: Record<string, unknown> | null } | null = null
+  try {
+    user = await container.resolve(Modules.USER).retrieveUser(userId, { select: ["id", "metadata"] })
+  } catch (e: any) {
+    // "not found" is an answer (the login was removed); anything else is not
+    if (e?.type === "not_found") {
+      cache.set(userId, { role: "removed", at: Date.now() })
+      return "removed"
+    }
+  }
   // A lookup that FAILED is not "an owner": it used to become owner and was kept for 30 s, so a database blip handed a cashier the whole admin.
   // Now the guard treats a failed lookup as a cashier (refuses everything outside the till) and does not remember it.
   if (!user) return "cashier"
   const role: Role = user.metadata?.kc_role === "cashier" ? "cashier" : "owner"
   cache.set(userId, { role, at: Date.now() })
   return role
+}
+export async function roleOf(container: MedusaContainer, userId: string): Promise<Role> {
+  const access = await accessOf(container, userId)
+  return access === "removed" ? "cashier" : access
 }
 export const forgetRole = (userId: string) => cache.delete(userId)
 
@@ -54,7 +70,10 @@ export function scrubStoreForCashier<T>(body: T): T {
 export async function cashierGuard(req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
   const auth = (req as any).auth_context
   if (auth?.actor_type !== "user" || !auth.actor_id) return next()
-  if ((await roleOf(req.scope, auth.actor_id)) !== "cashier") return next()
+  const access = await accessOf(req.scope, auth.actor_id)
+  // a removed login still holds its session cookie: without this it kept the till (a missing user counted as a cashier)
+  if (access === "removed") return void res.status(401).json({ type: "unauthorized", message: "This login was removed. Ask the owner." })
+  if (access !== "cashier") return next()
   const path = req.baseUrl + req.path
   // the admin screen needs the store record to load, and it carries the shop's secrets in its metadata (the encrypted courier and Meta keys, the
   // owner's phone): a cashier gets the record without them

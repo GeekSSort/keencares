@@ -3,7 +3,7 @@ import { sdk } from "./sdk"
 
 /**
  * The language of the shop's own admin screens: English or Bangla, one at a time. The owner picks it in
- * Settings > Store ("Language of the shop screens"); it is kept on the store (metadata.kc_lang), so every login
+ * Shop settings ("Language of these screens"); it is kept on the store (metadata.kc_lang), so every login
  * on every computer sees the same. A copy in localStorage makes the right language show at once on the next visit.
  */
 export type Lang = "en" | "bn"

@@ -56,7 +56,11 @@ const SaveMark = ({ pending, saved }: { pending: boolean; saved: boolean }) => (
   </span>
 )
 
-function StockRow({ row, onSaved, onEdit }: { row: Row; onSaved: () => void; onEdit: () => void }) {
+function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSaved: () => void; onEdit: () => void; startOpen?: boolean }) {
+  // a phone shows the count and the selling price; cost, old price, write-off and labels open on a tap
+  const [more, setMore] = useState<boolean | null>(null)
+  // a product selling below its cost opens by itself: the warning is in the cost cell
+  const open = more ?? (startOpen || (row.cost !== null && row.price !== null && row.price < row.cost))
   const t = useT()
   const [value, setValue] = useState(row.stocked === null ? "" : String(row.stocked))
   const [justSaved, setJustSaved] = useState(false)
@@ -160,7 +164,7 @@ function StockRow({ row, onSaved, onEdit }: { row: Row; onSaved: () => void; onE
   }
   const s = STATUS[row.status]
   return (
-    <Table.Row>
+    <Table.Row className={open ? "kc-open" : ""}>
       <Table.Cell>
         <div className="flex min-w-[200px] items-center gap-3 py-2">
           {row.thumbnail ? <img src={row.thumbnail} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-md border border-ui-border-base bg-white object-contain" /> : <div className="h-10 w-10 shrink-0 rounded-md bg-ui-bg-subtle" />}
@@ -173,7 +177,7 @@ function StockRow({ row, onSaved, onEdit }: { row: Row; onSaved: () => void; onE
             {/* expiry month from the pack: red once passed, orange inside 90 days. With none yet, a short link
                 instead of an empty month box (which the browser draws as "--------- ----") */}
             {!expiry && !addingExpiry ? (
-              <button type="button" onClick={() => setAddingExpiry(true)} className="txt-compact-xsmall mt-0.5 text-ui-fg-muted outline-none hover:text-ui-fg-interactive focus-visible:shadow-borders-focus">
+              <button type="button" onClick={() => setAddingExpiry(true)} className="txt-compact-xsmall mt-0.5 text-ui-fg-muted outline-none hover:text-ui-fg-interactive focus-visible:shadow-borders-focus max-md:mr-4 max-md:py-1.5">
                 + <T en="Add expiry" bn="মেয়াদ দিন" />
               </button>
             ) : (
@@ -186,7 +190,7 @@ function StockRow({ row, onSaved, onEdit }: { row: Row; onSaved: () => void; onE
             )}
             {/* the product page still has empty details: a link to the screen where they are filled in */}
             {row.page_done < row.page_total && (
-              <Link to={`/products/${row.product_id}`} className="txt-compact-xsmall mt-0.5 block text-ui-fg-muted outline-none hover:text-ui-fg-interactive focus-visible:shadow-borders-focus" title={t("Fill in the details the product page shows", "পণ্যের পেজে দেখানো তথ্য পূরণ করুন")}>
+              <Link to={`/products/${row.product_id}`} className="txt-compact-xsmall mt-0.5 block text-ui-fg-muted outline-none hover:text-ui-fg-interactive focus-visible:shadow-borders-focus max-md:inline-block max-md:py-1.5" title={t("Fill in the details the product page shows", "পণ্যের পেজে দেখানো তথ্য পূরণ করুন")}>
                 <T en={`Page ${row.page_done}/${row.page_total} · fill in`} bn={`পেজ ${row.page_done}/${row.page_total} · পূরণ করুন`} />
               </Link>
             )}
@@ -235,7 +239,7 @@ function StockRow({ row, onSaved, onEdit }: { row: Row; onSaved: () => void; onE
         {/* shown crossed out on the website next to the selling price; only products that have one */}
         {row.was !== null && row.price !== null && row.was > row.price && (
           // the box sits right under the selling price box, the same width, so the two numbers line up
-          <form noValidate className="mt-1 flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); commitWas(was); down(e, "was") }}>
+          <form noValidate className="kc-was mt-1 flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); commitWas(was); down(e, "was") }}>
             <Input id={`was-${row.variant_id}`} data-col="was" type="number" min={1} step={1} size="small" aria-label={t(`Old price, shown crossed out on the website: ${row.title}`, `আগের দাম, ওয়েবসাইটে কাটা দাগ দিয়ে দেখায়: ${row.title}`)} value={was}
               className="h-7 w-20 text-ui-fg-subtle tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
               onChange={(e) => setWas(e.target.value)} onBlur={() => commitWas(was)} />
@@ -270,7 +274,10 @@ function StockRow({ row, onSaved, onEdit }: { row: Row; onSaved: () => void; onE
           <>
             <Badge size="2xsmall" color={s.color} className="whitespace-nowrap">{t(s.label, s.bn)}</Badge>
             {row.reserved > 0 && <Text size="xsmall" className="mt-0.5 tabular-nums text-ui-fg-muted">{t(`${row.reserved} of these already ordered`, `এর ${row.reserved}টি অর্ডার হয়ে আছে`)}</Text>}
-            <div className="mt-1 flex gap-3 whitespace-nowrap">
+            <button type="button" aria-expanded={open} onClick={() => setMore(!open)} className="kc-row-more txt-compact-small-plus text-ui-fg-interactive md:hidden">
+              {open ? <T en="Less ▴" bn="কম ▴" /> : <T en="Cost, labels ▾" bn="কেনা দাম, লেবেল ▾" />}
+            </button>
+            <div className="kc-acts mt-1 flex gap-3 whitespace-nowrap">
               <button type="button" className={small} disabled={!row.stocked} title={t("Damaged, expired or missing pieces: take them off the shelf and count the loss", "নষ্ট, মেয়াদ শেষ বা হারানো মাল: স্টক থেকে বাদ দিন, লোকসান হিসাবে ধরা হবে")} onClick={() => setMode("off")}><T en="Write off" bn="বাদ দিন" /></button>
               <button type="button" className={small} title={t("Print barcode labels to stick on this product", "এই পণ্যে লাগানোর বারকোড লেবেল প্রিন্ট করুন")} onClick={() => setMode("labels")}><T en="Labels" bn="লেবেল" /></button>
             </div>
@@ -335,7 +342,7 @@ const StockPage = () => {
     <Container className="divide-y p-0">
       <AddProduct open={adding !== null || editing !== null} barcode={adding || ""} editId={editing} checklist onClose={() => { setAdding(null); setEditing(null) }} onAdded={refresh} />
       <Hero icon={<ArchiveBox />} title={t("Inventory", "স্টক")} hint={t("Stock, cost and selling price of every product, on one screen.", "সব পণ্যের স্টক, কেনা দাম ও বিক্রি দাম, এক পর্দায়।")}>
-        <Button size="small" variant="secondary" onClick={() => setAdding("")}><T en="Add product" bn="পণ্য যোগ করুন" /></Button>
+        <Button size="small" variant="secondary" data-kc-fab onClick={() => setAdding("")}><T en="Add product" bn="পণ্য যোগ করুন" /></Button>
       </Hero>
       <div className="px-6 pb-2 max-md:px-4">
         <div role="tablist" aria-label={t("Show", "দেখান")} className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
@@ -348,9 +355,9 @@ const StockPage = () => {
         <div className="w-full sm:w-[320px]"><Input autoFocus={!matchMedia("(pointer: coarse)").matches} size="small" type="search" placeholder={t("Scan a barcode, or type a name", "বারকোড স্ক্যান করুন, অথবা নাম লিখুন")} aria-label={t("Search products", "পণ্য খুঁজুন")} value={q}
           onKeyDown={(e) => { if (e.key === "Enter" && looksScanned) setScanned(q.trim()) }} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
         <ScanButton onCode={(code) => { setQ(code); setPage(0); setScanned(code.trim()) }} />
-        {scanner.supported && !scanner.on && <Button size="small" variant="secondary" onClick={scanner.connect}><T en="Connect scanner" bn="স্ক্যানার যুক্ত করুন" /></Button>}
+        {scanner.supported && !scanner.on && <Button size="small" variant="secondary" className="max-md:hidden" onClick={scanner.connect}><T en="Connect scanner" bn="স্ক্যানার যুক্ত করুন" /></Button>}
         {!!offs.data?.items.length && <Button size="small" variant="secondary" aria-expanded={showOff} onClick={() => setShowOff(!showOff)}><span className="text-ui-tag-red-text"><T en="Written off" bn="বাদ দেওয়া মাল" /> · {taka(offs.data.loss)}</span></Button>}
-        <Link to="/inventory" className="txt-compact-small ml-auto text-ui-fg-subtle outline-none hover:text-ui-fg-base focus-visible:shadow-borders-focus"><T en="Advanced settings" bn="আরও সেটিংস" /></Link>
+        <Link to="/inventory" className="txt-compact-small max-md:hidden ml-auto text-ui-fg-subtle outline-none hover:text-ui-fg-base focus-visible:shadow-borders-focus"><T en="Advanced settings" bn="আরও সেটিংস" /></Link>
       </div>
       {showOff && !!offs.data?.items.length && (
         <div className="border-y border-ui-tag-red-border bg-ui-tag-red-bg px-6 py-3">
@@ -387,7 +394,7 @@ const StockPage = () => {
         <Empty title={q ? t("No product matches that search", "এই নামে কোনো পণ্য পাওয়া যায়নি") : filter === "uncounted" ? t("Every product has a quantity", "সব পণ্য গোনা হয়েছে") : filter === "out" ? t("Nothing is out of stock", "কোনো পণ্যের স্টক শেষ হয়নি") : filter === "low" ? t("Nothing is running low", "কোনো পণ্য কমে যায়নি") : t("No products yet", "এখনো কোনো পণ্য নেই")} />
         )
       ) : (
-        <div className="overflow-x-auto"><Table className="kc-rows">
+        <div className="overflow-x-auto"><Table className="kc-rows kc-stock">
           <Table.Header>
             <Table.Row>
               <Table.HeaderCell><T en="Product" bn="পণ্য" /></Table.HeaderCell>
@@ -397,7 +404,7 @@ const StockPage = () => {
               <Table.HeaderCell className="w-32"><T en="Status" bn="অবস্থা" /></Table.HeaderCell>
             </Table.Row>
           </Table.Header>
-          <Table.Body>{items.map((row) => <StockRow key={row.variant_id} row={row} onSaved={refresh} onEdit={() => setEditing(row.product_id)} />)}</Table.Body>
+          <Table.Body>{items.map((row) => <StockRow key={row.variant_id} row={row} startOpen={missing === "cost"} onSaved={refresh} onEdit={() => setEditing(row.product_id)} />)}</Table.Body>
         </Table></div>
       )}
       <Pager page={page} pageSize={PAGE} count={data?.count ?? 0} onPage={setPage} />

@@ -1,10 +1,9 @@
-import { defineWidgetConfig } from "@medusajs/admin-sdk"
 import { Plus, Trash } from "@medusajs/icons"
 import { Button, Container, Heading, Input, Label, Switch, Text, toast } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
-import { T, useT } from "../lib/lang"
-import { sdk } from "../lib/sdk"
+import { T, useT } from "../../lib/lang"
+import { sdk } from "../../lib/sdk"
 
 type Pair = { en: string; bn: string }
 type Row = { q: Pair; us: Pair; them: Pair }
@@ -40,7 +39,7 @@ const PairFields = ({ id, label, value, onChange, placeholder }: { id: string; l
 const Block = ({ id, title, help, on, setOn, children }: { id: string; title: React.ReactNode; help: React.ReactNode; on: boolean; setOn: (v: boolean) => void; children: React.ReactNode }) => (
   <div className="space-y-3 border-t pt-4 first:border-t-0 first:pt-0">
     <div className="flex items-start gap-3">
-      <Switch id={id} checked={on} onCheckedChange={setOn} />
+      <Switch id={id} className="shrink-0" checked={on} onCheckedChange={setOn} />
       <div className="space-y-0.5">
         <label htmlFor={id} className="txt-compact-medium-plus cursor-pointer">{title}</label>
         <Text size="small" className="text-ui-fg-subtle">{help}</Text>
@@ -51,7 +50,7 @@ const Block = ({ id, title, help, on, setOn, children }: { id: string; title: Re
 )
 
 /**
- * Settings > Store > "Product page": reword the shared blocks every product page carries. Each text has an English and a Bangla box; an empty
+ * Shop settings > "Product page": reword the shared blocks every product page carries. Each text has an English and a Bangla box; an empty
  * box keeps the shop's standard wording, so nothing has to be filled in. The product-specific text (benefits, ingredients, questions...)
  * is on each product's own page, not here.
  */
@@ -144,12 +143,11 @@ const ProductPageSettings = () => {
         </div>
       </Block>
 
-      <div className="flex justify-end border-t pt-4">
+      <div className="flex justify-end border-t pt-4 max-md:sticky max-md:bottom-0 max-md:-mx-6 max-md:bg-ui-bg-base max-md:px-4 max-md:pb-3">
         <Button size="small" type="button" isLoading={save.isPending} onClick={submit}><T en="Save product page" bn="প্রোডাক্ট পেজ সেভ করুন" /></Button>
       </div>
     </Container>
   )
 }
 
-export const config = defineWidgetConfig({ zone: "store.details.after" })
 export default ProductPageSettings

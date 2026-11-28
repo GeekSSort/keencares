@@ -22,21 +22,25 @@ export const IconChip = ({ tone, children, size = 36 }: { tone: Tone; children: 
   <span aria-hidden style={{ width: size, height: size }} className={`flex shrink-0 items-center justify-center rounded-full bg-ui-bg-base shadow-elevation-card-rest ${TONE[tone].icon}`}>{children}</span>
 )
 
-/** The page's banner: brand green with a lime glow, an icon, the title, one readable paragraph and the page's actions. */
+/**
+ * The page's banner: brand green with a lime glow, an icon, the title, one readable paragraph and the page's actions.
+ * On a phone it is not a banner: the app bar names the screen, so only the actions stay, in one slim row (keencares.css, "a phone is not a
+ * small computer"). Mark the page's main action `data-kc-fab` to float it in thumb reach, `data-kc-dup` to drop one the screen repeats.
+ */
 export function Hero({ title, hint, icon, children }: { title: string; hint?: ReactNode; icon: ReactNode; children?: ReactNode }) {
   return (
-    <div className="kc-head relative m-4 overflow-hidden rounded-3xl px-5 py-5 text-white md:m-6 md:px-7 md:py-6" style={{ background: "linear-gradient(120deg, #006e33 0%, #00873F 55%, #2fa04f 100%)" }}>
+    <div className={`kc-head kc-hero ${children ? "" : "kc-hero-bare"} relative m-4 overflow-hidden rounded-3xl px-5 py-5 text-white md:m-6 md:px-7 md:py-6`} style={{ background: "linear-gradient(120deg, #006e33 0%, #00873F 55%, #2fa04f 100%)" }}>
       <span aria-hidden className="pointer-events-none absolute -right-10 -top-16 h-52 w-52 rounded-full" style={{ background: "radial-gradient(circle, rgba(189,235,59,.55), rgba(189,235,59,0) 70%)" }} />
       <span aria-hidden className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full" style={{ background: "radial-gradient(circle, rgba(255,255,255,.16), rgba(255,255,255,0) 70%)" }} />
       <div className="relative flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-4">
+        <div className="kc-hero-intro flex min-w-0 items-center gap-4">
           <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-[#10201A] max-md:hidden" style={{ background: "#BDEB3B" }}>{icon}</span>
           <div className="min-w-0">
             <h1 className="kc-page-title text-2xl font-semibold tracking-tight text-white">{title}</h1>
             {hint && <p className="mt-1 max-w-[62ch] text-pretty text-sm leading-relaxed text-white/85">{hint}</p>}
           </div>
         </div>
-        {children && <div className="flex shrink-0 flex-wrap items-center gap-2">{children}</div>}
+        {children && <div className="kc-hero-actions flex shrink-0 flex-wrap items-center gap-2">{children}</div>}
       </div>
     </div>
   )
@@ -54,7 +58,7 @@ export function StatCard({ tone, icon, label, value, hint, active, onClick, valu
       {hint && <Text size="xsmall" className="mt-1 text-pretty text-ui-fg-subtle max-md:hidden">{hint}</Text>}
     </>
   )
-  const cls = `${className} flex min-w-0 flex-col gap-2 rounded-2xl border p-4 text-left transition-[box-shadow,transform] duration-200 ${TONE[tone].box} ${active ? "ring-2 ring-ui-border-interactive" : ""}`
+  const cls = `kc-stat ${onClick ? "kc-stat-tab" : ""} ${className} flex min-w-0 flex-col gap-2 rounded-2xl border p-4 text-left transition-[box-shadow,transform] duration-200 ${TONE[tone].box} ${active ? "ring-2 ring-ui-border-interactive" : ""}`
   return onClick
     ? <button type="button" role="tab" aria-selected={!!active} onClick={onClick} className={`${cls} outline-none hover:-translate-y-0.5 hover:shadow-elevation-card-hover focus-visible:shadow-borders-focus active:translate-y-0`}>{body}</button>
     : <div className={cls}>{body}</div>

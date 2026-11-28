@@ -1,6 +1,6 @@
-import { getFreeDeliveryOver } from "@lib/data/kc"
+import { getDeliveryRules, getShopDetails } from "@lib/data/kc"
 import { getLang, getT } from "@lib/i18n/server"
-import { daysLabel, hoursLabel, SITE } from "@lib/site"
+import { daysLabel, SITE } from "@lib/site"
 import { cardTone } from "@lib/util/category-theme"
 import { Mascot } from "@modules/common/components/cartoons"
 import { pillClass } from "@modules/common/components/pill"
@@ -13,14 +13,16 @@ const D = SITE.delivery
 
 /** Home page: why shop here, as six soft cards (the same pastel colours as the category cards). One screen on desktop; on a phone a 2 x 3 grid of titles. */
 export default async function WhyKeenCares() {
+  const shop = await getShopDetails()
+  const { insideFee, outsideFee } = await getDeliveryRules()
   const t = await getT()
   const POINTS: { icon: IconName; title: string; text: string }[] = [
     { icon: "shield", title: t("100% original", "100% অরিজিনাল"), text: t("Bought only from authorised importers and distributors. We check the expiry before packing every order.", "শুধু অনুমোদিত আমদানিকারক ও ডিস্ট্রিবিউটরের কাছ থেকে কেনা। প্রতিটি অর্ডার প্যাক করার আগে মেয়াদ দেখে নিই।") },
     { icon: "cash", title: t("Cash on delivery", "ক্যাশ অন ডেলিভারি"), text: t("Pay when it arrives, anywhere in Bangladesh. bKash and cards work too.", "পণ্য হাতে পেয়ে টাকা দিন, সারা দেশে। বিকাশ ও কার্ডেও দেওয়া যায়।") },
-    { icon: "truck", title: t("Quick delivery", "দ্রুত ডেলিভারি"), text: t(`${daysLabel(D.insideDays)} inside Dhaka City (৳${D.insideFee}), ${daysLabel(D.outsideDays)} outside (৳${D.outsideFee}).`, `ঢাকার ভিতরে ${daysLabel(D.insideDays, "bn")} (৳${D.insideFee}), ঢাকার বাইরে ${daysLabel(D.outsideDays, "bn")} (৳${D.outsideFee})।`) },
+    { icon: "truck", title: t("Quick delivery", "দ্রুত ডেলিভারি"), text: t(`${daysLabel(D.insideDays)} inside Dhaka City (৳${insideFee}), ${daysLabel(D.outsideDays)} outside (৳${outsideFee}).`, `ঢাকার ভিতরে ${daysLabel(D.insideDays, "bn")} (৳${insideFee}), ঢাকার বাইরে ${daysLabel(D.outsideDays, "bn")} (৳${outsideFee})।`) },
     { icon: "box", title: t("Check before you pay", "দেখে তারপর টাকা দিন"), text: t("Open the parcel in front of the rider. Wrong or damaged? Refuse it and pay nothing.", "রাইডারের সামনে পার্সেল খুলে দেখুন। ভুল বা নষ্ট পণ্য? ফেরত দিন, কোনো টাকা লাগবে না।") },
     { icon: "return", title: t("Easy returns", "সহজ রিটার্ন"), text: t(`Unused and sealed? Ask within ${SITE.returns.requestDays} days of delivery.`, `পণ্য অব্যবহৃত ও সিল করা থাকলে ডেলিভারির ${SITE.returns.requestDays} দিনের মধ্যে জানান।`) },
-    { icon: "phone", title: t("Real people", "সরাসরি কথা বলুন"), text: t(`Call ${SITE.phoneDisplay}. ${hoursLabel()}.`, `কল করুন ${SITE.phoneDisplay}। ${hoursLabel("bn")}।`) },
+    { icon: "phone", title: t("Real people", "সরাসরি কথা বলুন"), text: t(`Call ${shop.phoneDisplay}. ${shop.hours}.`, `কল করুন ${shop.phoneDisplay}। ${shop.hoursBn}।`) },
   ]
   return (
     <section className="kc-screen py-4 small:py-6">
@@ -50,7 +52,7 @@ export default async function WhyKeenCares() {
 export async function QuickAnswers() {
   const t = await getT()
   const lang = await getLang()
-  const QUESTIONS = faqGroups(lang, await getFreeDeliveryOver()).flatMap((g) => g.items).filter((i) => i.home)
+  const QUESTIONS = faqGroups(lang, await getDeliveryRules()).flatMap((g) => g.items).filter((i) => i.home)
   return (
     <section className="kc-screen py-4 small:py-6">
       <div className="content-wide">

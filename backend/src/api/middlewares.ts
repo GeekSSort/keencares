@@ -6,6 +6,7 @@ import { blockRestricted } from "../lib/restricted"
 import { blockIdentityEdits, unverifiedSignupPhone } from "../lib/customer-guard"
 import { guardCartMetadata } from "../lib/cart-guard"
 import { freshSession } from "../lib/session-guard"
+import { forgiveEmailCase } from "../lib/signin-case"
 import { lockBundleQuantity, removeWholeBundle } from "../lib/bundle-guards"
 import { BannerBody, BannerUpdateBody } from "./admin/kc/banners/validators"
 import { ExpenseBody } from "./admin/kc/expenses/validators"
@@ -20,12 +21,13 @@ import { RulesBody } from "./admin/kc/rules/validators"
 import { DisplayBody } from "./admin/kc/display/validators"
 import { DeliveryBody } from "./admin/kc/delivery/validators"
 import { ProductPageBody } from "./admin/kc/product-page/validators"
+import { ShopDetailsBody } from "./admin/kc/shop-details/validators"
 import { ClientErrorBody } from "./store/kc/client-error/validators"
 import { reportServerErrors } from "../lib/error-alerts"
 import { CourierBody, CourierTestBody } from "./admin/kc/couriers/validators"
 import { MetaBody } from "./admin/kc/meta/validators"
 import { ContactBody, CrmSettingsBody, LastsBody } from "./admin/kc/crm/validators"
-import { StaffRoleBody } from "./admin/kc/staff/validators"
+import { StaffAddBody, StaffRoleBody } from "./admin/kc/staff/validators"
 import { CategoryTaxBody, ProductTaxBody, TaxBody } from "./admin/kc/tax/validators"
 import { QuickProductBody, QuickProductEditBody } from "./admin/kc/products/validators"
 import { ImportStartBody } from "./admin/kc/import/validators"
@@ -69,12 +71,14 @@ export default defineMiddlewares({
     { matcher: "/admin/*", middlewares: [cashierGuard] },
     // changes made on Medusa's own screens go into the History too
     { matcher: "/admin/*", middlewares: [auditNative] },
+    { matcher: "/admin/kc/staff", method: "POST", middlewares: [validateAndTransformBody(StaffAddBody)] },
     { matcher: "/admin/kc/staff/:id", method: "POST", middlewares: [validateAndTransformBody(StaffRoleBody)] },
     { matcher: "/admin/kc/writeoffs", method: "POST", middlewares: [validateAndTransformBody(WriteOffBody)] },
     { matcher: "/admin/kc/rules", method: "POST", middlewares: [validateAndTransformBody(RulesBody)] },
     { matcher: "/admin/kc/display", method: "POST", middlewares: [validateAndTransformBody(DisplayBody)] },
     { matcher: "/admin/kc/delivery", method: "POST", middlewares: [validateAndTransformBody(DeliveryBody)] },
     { matcher: "/admin/kc/product-page", method: "POST", middlewares: [validateAndTransformBody(ProductPageBody)] },
+    { matcher: "/admin/kc/shop-details", method: "POST", middlewares: [validateAndTransformBody(ShopDetailsBody)] },
     { matcher: "/admin/kc/couriers", method: "POST", middlewares: [validateAndTransformBody(CourierBody)] },
     { matcher: "/admin/kc/meta", method: "POST", middlewares: [validateAndTransformBody(MetaBody)] },
     { matcher: "/admin/kc/couriers/check", method: "POST", middlewares: [validateAndTransformBody(CourierTestBody)] },
@@ -141,7 +145,9 @@ export default defineMiddlewares({
     { matcher: "/admin/kc/counter/barcode", method: "POST", middlewares: [validateAndTransformBody(BarcodeBody)] },
     // sign in and sign up with an email and password: a wrong guess costs the attacker an attempt, per shopper IP
     // (the storefront forwards it on non-GET calls); 10 in 10 minutes is far above a person fumbling a password
-    { matcher: "/auth/customer/emailpass", method: "POST", middlewares: [rateLimit(10, 10 * 60_000)] },
+    { matcher: "/auth/customer/emailpass", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), forgiveEmailCase] },
+    // staff too: the e-mail typed with a capital is the same person (lib/signin-case.ts)
+    { matcher: "/auth/user/emailpass", method: "POST", middlewares: [forgiveEmailCase] },
     { matcher: "/auth/customer/emailpass/register", method: "POST", middlewares: [rateLimit(10, 10 * 60_000)] },
     // sign-up: the phone typed there is not verified, so it must not become customer.phone (lib/customer-guard.ts)
     { matcher: "/store/customers", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), unverifiedSignupPhone] },

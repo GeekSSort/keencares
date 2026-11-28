@@ -4,7 +4,7 @@ import { ArrowUpRightMini, Check, Phone, TruckFast } from "@medusajs/icons"
 import { Badge, Button, Container, Input, Skeleton, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
-import { bookCourier, Courier, COURIER_NAMES, courierName, COURIERS, decide, getOrderKc, markDeliveredByHand, openPrint, RISK_COLOR, RISK_LABEL, syncCouriers, taka } from "../lib/kc"
+import { bookCourier, Courier, COURIER_NAMES, courierName, COURIERS, decide, getOrderKc, markDeliveredByHand, openPrint, restock, RISK_COLOR, RISK_LABEL, syncCouriers, taka } from "../lib/kc"
 
 const STEPS = [
   { key: "placed", label: "Placed" },
@@ -96,6 +96,18 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
     },
     onError: (e: any) => toast.error("Could not mark it delivered", { description: e?.message }),
   })
+  const restockM = useMutation({
+    mutationFn: (undo: boolean) => restock(order.id, undo),
+    onSuccess: (r, undo) => {
+      if (undo) toast.success(`${r.pieces} pieces taken off the shelf again`, { description: r.short ? `${r.short} were no longer on the shelf. Check the count on Inventory.` : undefined })
+      else toast.success(r.pieces ? `${r.pieces} pieces back on the shelf` : "Marked as back", { description: [r.uncounted?.length ? `Not counted, so unchanged: ${r.uncounted.join(", ")}` : "", r.failed?.length ? `Could not add: ${r.failed.join(", ")}. Correct those on Inventory.` : ""].filter(Boolean).join(" ") || undefined })
+      refresh()
+    },
+    onError: (e: any) => toast.error("Stock not changed", { description: e?.message }),
+  })
+  const goodsBack = async () => {
+    if (await prompt({ title: "The parcel is back in your hands?", description: "Its pieces are added to the shelf count. Press No if you already counted them in on Inventory.", confirmText: "Yes, add to stock", cancelText: "No" })) restockM.mutate(false)
+  }
   const cancel = async () => {
     if (await prompt({ title: "Cancel this order?", description: "The customer gets an SMS saying it was cancelled.", confirmText: "Cancel order", cancelText: "Keep order" })) decideM.mutate("cancelled")
   }
@@ -143,10 +155,20 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
             <span className="rounded-md bg-ui-bg-base px-3 py-1.5 font-mono text-[14px] font-semibold text-ui-fg-base shadow-borders-base">{d.courier?.tracking_code}</span>
             <Badge size="2xsmall" color="red">{d.courier?.courier_status || d.courier?.status}</Badge>
           </div>
-          <Text size="small" className="max-w-[65ch]">Check the goods are back in the shop, then correct the count on Inventory. Call {first} if you need to know what happened.</Text>
+          <Text size="small" className="max-w-[65ch]">
+            {d.restocked != null ? (d.restocked ? `The goods are back on the shelf (${d.restocked} pieces added).` : "The goods are marked as back. Their stock is not counted, so no number changed.") : `When the parcel is really back in the shop, press "Goods are back". Call ${first} if you need to know what happened.`}
+            {d.paid && !d.cod ? " The customer already paid: refund them separately." : ""}
+          </Text>
           <div className="flex flex-wrap gap-2">
             {tel && <a href={`tel:${tel}`} className={`${linkButton} bg-ui-bg-base text-ui-fg-base shadow-buttons-neutral hover:bg-ui-bg-base-hover`}><Phone /> Call {tel}</a>}
-            <Button size="small" variant="secondary" isLoading={deliverM.isPending} onClick={() => setHandOpen(true)}>Delivered by hand</Button>
+            {d.restocked != null ? (
+              <Button size="small" variant="secondary" isLoading={restockM.isPending} onClick={() => restockM.mutate(true)}>Undo: not back after all</Button>
+            ) : (
+              <>
+                <Button size="small" isLoading={restockM.isPending} onClick={goodsBack}>Goods are back: add to stock</Button>
+                <Button size="small" variant="secondary" isLoading={deliverM.isPending} onClick={() => setHandOpen(true)}>Delivered by hand</Button>
+              </>
+            )}
           </div>
         </div>
       ),

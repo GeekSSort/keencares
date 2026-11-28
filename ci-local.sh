@@ -12,7 +12,11 @@ failed=()
 job() { # job <name> <function>
   [[ -n "${ONLY:-}" && "$ONLY" != "$1" ]] && return
   echo; echo "=== $1 ==="
-  if ( set -e; "$2" ); then echo "--- $1: PASS"; else echo "--- $1: FAIL"; failed+=("$1"); fi
+  # The subshell must stand on its own: inside `if`, `||` or `&&` bash ignores its `set -e`, so a command failing in the middle
+  # of a job was skipped over and the job passed whenever its last command did.
+  ( set -e; "$2" )
+  local rc=$?
+  if [ "$rc" -eq 0 ]; then echo "--- $1: PASS"; else echo "--- $1: FAIL"; failed+=("$1"); fi
 }
 
 # On a pull request, a part the change does not touch is skipped (a storefront-only change needs no backend tests, and the other way round),
@@ -29,7 +33,12 @@ backend() {
   cd backend
   $Y install --immutable
   # src/admin is vite-built ESM: TS1479/TS1470 there are expected (see CLAUDE.md)
-  if npx tsc --noEmit | grep "error TS" | grep -vE "TS1479|TS1470"; then exit 1; fi
+  # Read tsc's output after it has finished: piped straight into grep, its own exit code (with pipefail) kept the `if` false for
+  # every error, so this step could never fail. A tsc that fails without naming an error (not installed, out of memory) fails too.
+  local out rc=0
+  out=$(npx tsc --noEmit) || rc=$?
+  if grep "error TS" <<<"$out" | grep -vE "TS1479|TS1470"; then exit 1; fi
+  if [ "$rc" -ne 0 ] && ! grep -q "error TS" <<<"$out"; then echo "$out"; echo "tsc failed (exit $rc)"; exit 1; fi
   $Y lint
   $Y test:unit
   # the real build the Docker image runs (`medusa build`): it type-checks with its own settings, and a job that passed `tsc --noEmit` above still
@@ -54,21 +63,8 @@ storefront() {
 # month report, run through Medusa's own workflows against mock gateways (e2e/tests/admin). Needs Docker. It uses the
 # dev compose file and database, so it is NOT part of the default run: on a laptop it would use your dev data.
 money() {
-  docker compose -f docker-compose.dev.yml up -d
-  for _ in $(seq 1 30); do docker compose -f docker-compose.dev.yml exec -T postgres pg_isready -U postgres >/dev/null 2>&1 && break; sleep 2; done
-  ( cd backend
-    [ -f .env ] || { cp .env.template .env; sed -i.bak 's/^# REDIS_URL=/REDIS_URL=/' .env; }
-    $Y install --immutable
-    npx medusa db:migrate --execute-safe-links --execute-safe-search
-    log=$($Y setup-store 2>&1 | tee /dev/stderr)
-    echo "$log" | grep -o 'pk_[a-f0-9]*' | tail -1 > /tmp/kc-pk
-    $Y import-sample
-    $Y sync-settings || true
-    bash ../e2e/scripts/create-admin.sh )
-  ( cd storefront
-    [ -f .env.local ] || cp .env.template .env.local
-    sed -i.bak "s|^NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=.*|NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=$(cat /tmp/kc-pk)|" .env.local
-    $Y install --immutable )
+  # its own script so a failed migrate or seed stops there (see the note at its top); .github/workflows/e2e.yml uses it too
+  bash e2e/scripts/fresh-stack.sh || return 1
   bash e2e/run.sh tests/admin
 }
 

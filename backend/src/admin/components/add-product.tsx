@@ -10,6 +10,7 @@ import PhotoStrip from "./photo-strip"
 import { ScanButton } from "./scan-button"
 import { T, useT } from "../lib/lang"
 import { sdk } from "../lib/sdk"
+import { usePhoneStep } from "../lib/phone-step"
 
 const EMPTY = {
   title: "", price: "", cost: "", quantity: "", barcode: "", category_id: "", expiry: "",
@@ -37,6 +38,8 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
   // after a plain "Add product" on a screen that asks for the page details: the product just saved
   const [after, setAfter] = useState<{ id: string; title: string } | null>(null)
   useEffect(() => { if (!open) setAfter(null) }, [open])
+  // Inventory only (the till and Purchases have a step of their own around this panel)
+  usePhoneStep(open && checklist, editId ? t("Edit product", "পণ্য বদলান") : t("Add a product", "নতুন পণ্য যোগ করুন"), onClose)
   // opened from a scan of an unknown pack: the barcode is already filled in, so typing starts at the name
   useEffect(() => { if (open) setF({ ...EMPTY, barcode }) }, [open, barcode, editId])
   const editing = !!editId

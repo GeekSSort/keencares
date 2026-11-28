@@ -1,9 +1,9 @@
 "use client"
 
+import { useShop } from "@modules/common/components/shop-details"
 import { login, signup, updateCustomer } from "@lib/data/customer"
 import { phoneLogin, phoneRegister, phoneReset, requestOtp, verifyOtp } from "@lib/data/otp"
 import { normalizeBdPhone } from "@lib/util/bd-districts"
-import { SITE } from "@lib/site"
 import { T } from "@lib/i18n"
 import { useT } from "@lib/i18n/client"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
@@ -470,13 +470,14 @@ function EmailLogin() {
 
 /** Email sign in with a way back for a forgotten password (there is no SMS or e-mail reset yet, so people ask the shop). */
 function EmailSignIn() {
+  const shop = useShop()
   const t = useT()
   return (
     <div className="grid gap-4">
       <EmailLogin />
       <p className="text-center text-[14px] text-blk-ink/70">
         {t("Forgot your password? Call or WhatsApp us on ", "পাসওয়ার্ড ভুলে গেছেন? কল বা হোয়াটসঅ্যাপ করুন ")}
-        <a href={`tel:${SITE.phone}`} className="font-bold text-blk-leaf underline underline-offset-4">{SITE.phoneDisplay}</a>
+        <a href={`tel:${shop.phone}`} className="font-bold text-blk-leaf underline underline-offset-4">{shop.phoneDisplay}</a>
       </p>
     </div>
   )

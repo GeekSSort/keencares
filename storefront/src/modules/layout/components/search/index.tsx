@@ -1,5 +1,6 @@
 "use client"
 
+import { useShop } from "@modules/common/components/shop-details"
 import { searchProducts, SearchHit } from "@lib/data/search"
 import Image from "next/image"
 import { useParams, useRouter, usePathname } from "next/navigation"
@@ -8,7 +9,6 @@ import { createPortal } from "react-dom"
 import { Icon } from "@modules/common/icons/kc-icons"
 import { useT } from "@lib/i18n/client"
 import { publicPath } from "@lib/util/country-path"
-import { SITE } from "@lib/site"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { pillClass } from "@modules/common/components/pill"
 
@@ -179,6 +179,7 @@ const writeRecent = (list: string[]) => {
 /** Full-screen iOS search screen (phones): field + Cancel, recent & popular, result rows. */
 function SearchScreen({ onClose }: { onClose: () => void }) {
   const t = useT()
+  const shop = useShop()
   const { countryCode } = useParams() as { countryCode: string }
   const router = useRouter()
   const [q, setQ] = useState("")
@@ -395,12 +396,12 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               <LocalizedClientLink href="/store" className={pillClass({ variant: "ink", size: "btn-sm" })}>{t("See all products", "সব পণ্য দেখুন")}</LocalizedClientLink>
               <LocalizedClientLink href="/bundles" className={pillClass({ variant: "white", size: "btn-sm" })}>{t("Bundles", "কম্বো অফার")}</LocalizedClientLink>
-              {SITE.whatsapp ? (
-                <a href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(`Hi KeenCares, do you have: ${searched}?`)}`} target="_blank" rel="noreferrer" className={pillClass({ variant: "white", size: "btn-sm" })}>
+              {shop.whatsapp ? (
+                <a href={`https://wa.me/${shop.whatsapp}?text=${encodeURIComponent(`Hi KeenCares, do you have: ${searched}?`)}`} target="_blank" rel="noreferrer" className={pillClass({ variant: "white", size: "btn-sm" })}>
                   {t("Ask us on WhatsApp", "WhatsApp-এ জিজ্ঞেস করুন")}
                 </a>
               ) : (
-                <a href={`tel:${SITE.phone}`} className={pillClass({ variant: "white", size: "btn-sm" })}>{t("Call us", "কল করুন")}</a>
+                <a href={`tel:${shop.phone}`} className={pillClass({ variant: "white", size: "btn-sm" })}>{t("Call us", "কল করুন")}</a>
               )}
             </div>
           </div>

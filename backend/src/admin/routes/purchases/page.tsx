@@ -11,6 +11,7 @@ import { useScanner } from "../../lib/scanner"
 import { ScanButton } from "../../components/scan-button"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
+import { usePhoneStep } from "../../lib/phone-step"
 
 type Found = { variant_id: string; title: string; variant_title: string | null; thumbnail: string | null; price: number }
 // stocked / costNow: what is on the shelf and what it cost last time (null = not counted / not known yet)
@@ -70,6 +71,7 @@ const PurchasesPage = () => {
   const t = useT()
   const [month, setMonth] = useState(today().slice(0, 7))
   const [open, setOpen] = useState(false) // the "New purchase" screen
+  usePhoneStep(open, t("New purchase", "নতুন কেনা"), () => setOpen(false))
   const [supplier, setSupplier] = useState("")
   const [lines, setLines] = useState<Line[]>([])
   const [q, setQ] = useState("")
@@ -162,7 +164,7 @@ const PurchasesPage = () => {
 
       <Container className="p-0">
         <Hero icon={<ShoppingBag />} title={t("Purchases", "মাল কেনা")} hint={t("Stock you buy from suppliers. Record a delivery and its stock and cost prices fill in by themselves.", "সাপ্লায়ারের কাছ থেকে কেনা মাল। মাল এলে তুলে রাখুন, স্টক আর কেনা দাম নিজে থেকেই বসে যাবে।")}>
-          <Button size="large" variant="secondary" onClick={start}><T en="New purchase" bn="মাল এসেছে" /> <Key>F2</Key></Button>
+          <Button size="large" variant="secondary" data-kc-fab onClick={start}><T en="New purchase" bn="মাল এসেছে" /> <Key>F2</Key></Button>
         </Hero>
         <div className="grid grid-cols-2 gap-3 px-6 pb-5 md:grid-cols-3 max-md:px-4">
           <StatCard className="col-span-2 md:col-span-1" tone="green" icon={<ShoppingBag />} label={t("Bought this month", "এ মাসে কেনা")} value={data ? taka(data.total) : "–"} hint={t("in the month chosen below", "নিচে বাছা মাসে")} />

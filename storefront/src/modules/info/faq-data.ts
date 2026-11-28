@@ -1,5 +1,6 @@
 import { Lang } from "@lib/i18n"
-import { daysLabel, SITE } from "@lib/site"
+import { DELIVERY_BASE, daysLabel, SITE } from "@lib/site"
+import type { DeliveryRules } from "@lib/util/delivery"
 import { IconName } from "@modules/common/icons/kc-icons"
 
 const D = SITE.delivery
@@ -9,7 +10,8 @@ export type QA = { q: string; a: string; link?: { href: string; label: string };
 type Group = { id: string; title: string; icon: IconName; bg: string; items: QA[] }
 
 /** The questions in the shopper's language. `id` is the anchor, the same in both languages. */
-export const faqGroups = (lang: Lang, freeOver: number = D.freeOver): Group[] => {
+export const faqGroups = (lang: Lang, fees: DeliveryRules = DELIVERY_BASE): Group[] => {
+  const { insideFee, outsideFee, freeOver } = fees
   const t = (en: string, bn: string) => (lang === "bn" ? bn : en)
   return [
     {
@@ -36,7 +38,7 @@ export const faqGroups = (lang: Lang, freeOver: number = D.freeOver): Group[] =>
     {
       id: "delivery", title: t("Delivery", "ডেলিভারি"), icon: "truck", bg: "bg-blk-lime",
       items: [
-        { home: true, q: t("How much is delivery?", "ডেলিভারি চার্জ কত?"), a: t(`Inside Dhaka City ৳${D.insideFee}, outside Dhaka ৳${D.outsideFee}.${freeOver ? ` Free on orders over ৳${money(freeOver)}.` : ""}`, `ঢাকা সিটির ভিতরে ৳${D.insideFee}, ঢাকার বাইরে ৳${D.outsideFee}।${freeOver ? ` ৳${money(freeOver)}-এর বেশি অর্ডারে ফ্রি।` : ""}`) },
+        { home: true, q: t("How much is delivery?", "ডেলিভারি চার্জ কত?"), a: t(`Inside Dhaka City ৳${insideFee}, outside Dhaka ৳${outsideFee}.${freeOver ? ` Free on orders over ৳${money(freeOver)}.` : ""}`, `ঢাকা সিটির ভিতরে ৳${insideFee}, ঢাকার বাইরে ৳${outsideFee}।${freeOver ? ` ৳${money(freeOver)}-এর বেশি অর্ডারে ফ্রি।` : ""}`) },
         { home: true, q: t("How long does delivery take?", "ডেলিভারিতে কতদিন লাগে?"), a: t(`Usually ${daysLabel(D.insideDays)} inside Dhaka City and ${daysLabel(D.outsideDays)} outside Dhaka, from when your order is confirmed.`, `অর্ডার কনফার্ম হওয়ার পর সাধারণত ঢাকা সিটির ভিতরে ${daysLabel(D.insideDays, "bn")}, ঢাকার বাইরে ${daysLabel(D.outsideDays, "bn")}।`) },
         { q: t("How do I track my parcel?", "পার্সেল কোথায় আছে কীভাবে জানব?"), a: t("We SMS you the courier and tracking code when it ships. You can also track it with your phone and order number.", "পার্সেল পাঠানোর সময় কুরিয়ারের নাম ও ট্র্যাকিং কোড SMS করি। মোবাইল নম্বর আর অর্ডার নম্বর দিয়েও ট্র্যাক করতে পারেন।"), link: { href: "/track", label: t("Track order", "অর্ডার ট্র্যাক করুন") } },
         { home: true, q: t("Can I check the product before paying?", "টাকা দেওয়ার আগে পণ্য দেখে নিতে পারব?"), a: t("Yes - open the parcel and check it in front of the rider. If it's wrong or damaged, refuse it and you pay nothing.", "হ্যাঁ। রাইডারের সামনে পার্সেল খুলে দেখে নিন। ভুল বা নষ্ট হলে ফেরত দিন, কোনো টাকা লাগবে না।") },
@@ -60,5 +62,3 @@ export const faqGroups = (lang: Lang, freeOver: number = D.freeOver): Group[] =>
     },
   ]
 }
-
-export const FAQ_GROUPS = faqGroups("en")

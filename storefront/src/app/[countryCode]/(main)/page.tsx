@@ -6,7 +6,7 @@ import { listBundles } from "@lib/data/bundles"
 import { getBaseURL } from "@lib/util/env"
 import { SITE } from "@lib/site"
 import { listCategories } from "@lib/data/categories"
-import { getBanners, getPopularIds } from "@lib/data/kc"
+import { getBanners, getPopularIds, getShopDetails } from "@lib/data/kc"
 import { getPills } from "@lib/data/promo-pills"
 import { isShowable } from "@lib/util/showable"
 import { listProducts } from "@lib/data/products"
@@ -157,6 +157,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
   const allChips = topCategories.filter((c) => allItems.some((i) => i.cats.includes(c.handle))).map((c) => ({ handle: c.handle, name: c.name }))
 
   const base = getBaseURL()
+  const shop = await getShopDetails()
   const ld = [
     {
       "@context": "https://schema.org",
@@ -171,10 +172,10 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       currenciesAccepted: "BDT",
       paymentAccepted: "Cash on delivery, bKash, Nagad, card",
       areaServed: { "@type": "Country", name: "Bangladesh" },
-      openingHoursSpecification: [{ "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: SITE.openingHours.opens, closes: SITE.openingHours.closes }],
-      sameAs: [SITE.facebook, SITE.instagram].filter(Boolean),
-      contactPoint: [{ "@type": "ContactPoint", telephone: SITE.phone, email: SITE.email, contactType: "customer service", areaServed: "BD", availableLanguage: ["en", "bn"] }],
-      address: { "@type": "PostalAddress", streetAddress: SITE.address, addressLocality: "Dhaka", addressCountry: "BD" },
+      ...(shop.ownHours ? {} : { openingHoursSpecification: [{ "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: SITE.openingHours.opens, closes: SITE.openingHours.closes }] }),
+      sameAs: [shop.facebook, shop.instagram, shop.youtube, shop.tiktok].filter(Boolean),
+      contactPoint: [{ "@type": "ContactPoint", telephone: shop.phone, email: shop.email, contactType: "customer service", areaServed: "BD", availableLanguage: ["en", "bn"] }],
+      address: { "@type": "PostalAddress", streetAddress: shop.address, addressLocality: "Dhaka", addressCountry: "BD" },
     },
     {
       "@context": "https://schema.org",

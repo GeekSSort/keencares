@@ -1,13 +1,12 @@
-import { defineWidgetConfig } from "@medusajs/admin-sdk"
 import { Container, Heading, Switch, Text, toast } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { T, useT } from "../lib/lang"
-import PicturePicker from "../components/picture-picker"
-import { sdk } from "../lib/sdk"
+import { T, useT } from "../../lib/lang"
+import PicturePicker from "../picture-picker"
+import { sdk } from "../../lib/sdk"
 
 type Display = { discount_pill: boolean; hero_image: string }
 
-/** Settings > Store: whether the round "% Off" sticker is drawn over product pictures (prices, sales and codes are never touched), and the picture of the home page's first slide. */
+/** Shop settings: whether the round "% Off" sticker is drawn over product pictures (prices, sales and codes are never touched), and the picture of the home page's first slide. */
 const DisplaySettings = () => {
   const qc = useQueryClient()
   const t = useT()
@@ -30,7 +29,7 @@ const DisplaySettings = () => {
     <Container className="space-y-3 px-6 py-4">
       <Heading level="h2"><T en="Display" bn="দোকানে যা দেখা যাবে" /></Heading>
       <div className="flex items-start gap-4">
-        <Switch id="d-pill" checked={on} disabled={!data || save.isPending} onCheckedChange={(v) => save.mutate(v)} />
+        <Switch id="d-pill" className="shrink-0" checked={on} disabled={!data || save.isPending} onCheckedChange={(v) => save.mutate(v)} />
         <div className="space-y-1">
           <label htmlFor="d-pill" className="txt-compact-medium cursor-pointer">
             <T en={'Show the "% off" sticker over products'} bn={'প্রোডাক্টের ছবির ওপর "% ছাড়" স্টিকার দেখান'} />
@@ -59,5 +58,4 @@ const DisplaySettings = () => {
   )
 }
 
-export const config = defineWidgetConfig({ zone: "store.details.after" })
 export default DisplaySettings

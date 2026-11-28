@@ -1,13 +1,14 @@
 /**
  * Keeps store settings in line with the environment. Safe to run on every deploy.
  *  - Payment methods on the Bangladesh region: cash on delivery + SSLCommerz / bKash when their keys are set
- *  - Free delivery from the amount the owner set in admin (Settings > Store > Delivery), else FREE_DELIVERY_OVER Taka (0 turns it off)
+ *  - Free delivery from the amount the owner set in admin (Shop settings), else FREE_DELIVERY_OVER Taka (0 turns it off)
+ *  - Delivery charges: the owner's (admin Shop settings), else INSIDE_DHAKA_FEE / OUTSIDE_DHAKA_FEE
  *  - ৳-off discount codes and loyalty vouchers are tax-inclusive (take off exactly what they say)
  */
 import { ExecArgs } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { updateRegionsWorkflow } from "@medusajs/medusa/core-flows"
-import { applyFreeDelivery, effectiveFreeOver, getDelivery } from "../lib/delivery-settings"
+import { applyFreeDelivery, effectiveFreeOver, envFee, getDelivery } from "../lib/delivery-settings"
 
 export default async function syncSettings({ container }: ExecArgs) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
@@ -26,11 +27,12 @@ export default async function syncSettings({ container }: ExecArgs) {
   logger.info(`Payment methods: ${wanted.join(", ")}`)
 
   // ----- free delivery threshold -----
-  // the owner's amount (admin Settings > Store > Delivery) wins; FREE_DELIVERY_OVER is the fallback. The fees come from .env here, as before.
-  const threshold = effectiveFreeOver(await getDelivery(container), process.env.FREE_DELIVERY_OVER)
+  // what the owner set in the admin (Shop settings > Delivery charge) wins; the .env values are the fallback
+  const delivery = await getDelivery(container)
+  const threshold = effectiveFreeOver(delivery, process.env.FREE_DELIVERY_OVER)
   await applyFreeDelivery(container, threshold, {
-    "Inside Dhaka": Number(process.env.INSIDE_DHAKA_FEE || 70),
-    "Outside Dhaka": Number(process.env.OUTSIDE_DHAKA_FEE || 130),
+    "Inside Dhaka": delivery.inside_fee ?? envFee("Inside Dhaka"),
+    "Outside Dhaka": delivery.outside_fee ?? envFee("Outside Dhaka"),
   })
   logger.info(threshold > 0 ? `Free delivery on orders from ৳${threshold}` : "Free delivery threshold off")
 
