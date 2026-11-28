@@ -1,5 +1,5 @@
 import { getShopDetails } from "@lib/data/kc"
-import { getFreeDeliveryOver } from "@lib/data/kc"
+import { getDeliveryRules } from "@lib/data/kc"
 import { getLang, getT } from "@lib/i18n/server"
 import { SITE } from "@lib/site"
 import { Icon } from "@modules/common/icons/kc-icons"
@@ -19,7 +19,7 @@ export default async function FaqPage(props: { params: Promise<{ countryCode: st
   const shop = await getShopDetails()
   const { countryCode } = await props.params
   const t = await getT()
-  const GROUPS = faqGroups(await getLang(), await getFreeDeliveryOver())
+  const GROUPS = faqGroups(await getLang(), await getDeliveryRules())
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",

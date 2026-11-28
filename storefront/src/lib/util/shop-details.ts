@@ -1,15 +1,16 @@
-// The shop's contact details and footer words: what the owner typed in the admin (Settings > Store > Shop details) laid over
+// The shop's contact details and footer words: what the owner typed in the admin (Shop settings) laid over
 // what the storefront already has. An empty box always means "keep what is there". Pure; checked by shop-details.check.mts.
 
 export type ShopInfo = {
   phone: string; phoneDisplay: string; ownPhone: boolean; altPhone: string; altPhoneDisplay: string; whatsapp: string; email: string
   hours: string; hoursBn: string; ownHours: boolean
   address: string; area: string; areaBn: string; mapUrl: string; facebook: string; instagram: string
+  youtube: string; tiktok: string // "" = no button
   tagline: string; taglineBn: string; about: string; aboutBn: string
 }
 export type SavedShopDetails = Partial<Record<
   "phone" | "alt_phone" | "whatsapp" | "email" | "hours_en" | "hours_bn" | "address" | "area_en" | "area_bn" | "map_url"
-  | "facebook" | "instagram" | "tagline_en" | "tagline_bn" | "about_en" | "about_bn", string>>
+  | "facebook" | "instagram" | "youtube" | "tiktok" | "tagline_en" | "tagline_bn" | "about_en" | "about_bn", string>>
 
 /** A number as typed ("+88 016210-20044", "01886298005") as a `tel:` address: no spaces or dashes, with the country code. */
 export const telOf = (typed: string): string => {
@@ -41,6 +42,8 @@ export function mergeShopDetails(saved: SavedShopDetails | null | undefined, bas
     mapUrl: s("map_url") || base.mapUrl,
     facebook: s("facebook") || base.facebook,
     instagram: s("instagram") || base.instagram,
+    youtube: s("youtube") || base.youtube,
+    tiktok: s("tiktok") || base.tiktok,
     tagline, taglineBn, about, aboutBn,
   }
 }

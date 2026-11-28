@@ -1,4 +1,4 @@
-import { getFreeDeliveryOver, getShopDetails } from "@lib/data/kc"
+import { getDeliveryRules, getShopDetails } from "@lib/data/kc"
 import { getLang, getT } from "@lib/i18n/server"
 import { SITE, daysLabel } from "@lib/site"
 import { getProductPrice } from "@lib/util/get-product-price"
@@ -23,7 +23,7 @@ export async function faqFor(product: HttpTypes.StoreProduct): Promise<Faq[]> {
     price: price?.calculated_price,
     mrp: mrp > (price?.calculated_price_number ?? Infinity) ? `৳${mrp.toLocaleString("en-IN")}` : null,
     meta: m,
-    site: { ...SITE, delivery: { ...SITE.delivery, freeOver: await getFreeDeliveryOver() } },
+    site: { ...SITE, delivery: { ...SITE.delivery, ...(await getDeliveryRules()) } },
     days: (r) => daysLabel(r, lang),
     expiry: when && !isNaN(+when) ? when.toLocaleDateString(lang === "bn" ? "bn-BD-u-nu-latn" : "en-GB", { month: "long", year: "numeric" }) : null,
   })

@@ -1,6 +1,6 @@
 import BrandLogo from "@modules/layout/components/theme/brand-logo"
 import { listCategories } from "@lib/data/categories"
-import { getFreeDeliveryOver, getShopDetails } from "@lib/data/kc"
+import { getDeliveryRules, getShopDetails } from "@lib/data/kc"
 import { getT } from "@lib/i18n/server"
 import { SITE } from "@lib/site"
 import { themeFor } from "@lib/util/category-theme"
@@ -11,7 +11,7 @@ import ShopLinks from "./shop-links"
 
 export default async function Footer() {
   const tr = await getT()
-  const freeOver = await getFreeDeliveryOver()
+  const { insideFee, outsideFee, freeOver } = await getDeliveryRules()
   const shop = await getShopDetails()
   const HELP = [
     { href: "/track", label: tr("Track your order", "অর্ডার ট্র্যাক করুন") },
@@ -94,6 +94,17 @@ export default async function Footer() {
             <a href={shop.instagram} target="_blank" rel="noreferrer" aria-label={tr("KeenCares on Instagram", "ইনস্টাগ্রামে KeenCares")} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink/30 transition-colors hover:border-blk-ink hover:bg-blk-ink hover:text-white">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" /></svg>
             </a>
+            {/* shown only when the owner has typed the link */}
+            {shop.youtube && (
+              <a href={shop.youtube} target="_blank" rel="noreferrer" aria-label={tr("KeenCares on YouTube", "ইউটিউবে KeenCares")} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink/30 transition-colors hover:border-blk-ink hover:bg-blk-ink hover:text-white">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="2.5" y="5.5" width="19" height="13" rx="4" /><path d="M10 9.5l5 2.5-5 2.5z" fill="currentColor" /></svg>
+              </a>
+            )}
+            {shop.tiktok && (
+              <a href={shop.tiktok} target="_blank" rel="noreferrer" aria-label={tr("KeenCares on TikTok", "টিকটকে KeenCares")} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink/30 transition-colors hover:border-blk-ink hover:bg-blk-ink hover:text-white">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M14 4v11a4 4 0 1 1-4-4" /><path d="M14 4c.4 2.8 2.4 4.6 5 5" /></svg>
+              </a>
+            )}
           </div>
         </div>
 
@@ -170,8 +181,8 @@ export default async function Footer() {
             <Icon name="truck" size={18} className="shrink-0" /> {tr("Delivery", "ডেলিভারি")}
           </span>
           {[
-            { where: tr("Inside Dhaka", "ঢাকার ভিতরে"), fee: `৳${SITE.delivery.insideFee}`, cls: "bg-white text-blk-ink" },
-            { where: tr("Outside Dhaka", "ঢাকার বাইরে"), fee: `৳${SITE.delivery.outsideFee}`, cls: "bg-white text-blk-ink" },
+            { where: tr("Inside Dhaka", "ঢাকার ভিতরে"), fee: `৳${insideFee}`, cls: "bg-white text-blk-ink" },
+            { where: tr("Outside Dhaka", "ঢাকার বাইরে"), fee: `৳${outsideFee}`, cls: "bg-white text-blk-ink" },
           ].map((d) => (
             <span key={d.where} className={`inline-flex h-10 items-center gap-2 rounded-lg border-2 border-blk-ink px-3 max-small:h-9 text-[14px] font-semibold small:h-9 ${d.cls}`}>
               {d.where} <b className="text-[16px] font-black tabular-nums">{d.fee}</b>

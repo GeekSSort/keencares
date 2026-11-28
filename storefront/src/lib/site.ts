@@ -5,6 +5,7 @@
 // Literal process.env.NEXT_PUBLIC_* references so Next can inline them in client bundles too.
 const or = (v: string | undefined, d = "") => v || d
 
+import type { DeliveryRules } from "./util/delivery"
 import type { ShopInfo } from "./util/shop-details"
 
 export const SITE = {
@@ -31,15 +32,22 @@ export const SITE = {
   tradeLicense: or(process.env.NEXT_PUBLIC_TRADE_LICENSE),
   bin: or(process.env.NEXT_PUBLIC_BIN),
   dbid: or(process.env.NEXT_PUBLIC_DBID),
-  // Delivery promise used by the product page, checkout and the delivery policy
+  // Delivery days used by the product page, checkout and the delivery policy (the charges are `getDeliveryRules()`)
   delivery: {
-    insideFee: Number(or(process.env.NEXT_PUBLIC_INSIDE_DHAKA_FEE, "70")),
-    outsideFee: Number(or(process.env.NEXT_PUBLIC_OUTSIDE_DHAKA_FEE, "130")),
-    freeOver: Number(or(process.env.NEXT_PUBLIC_FREE_DELIVERY_OVER, "0")),
     insideDays: [1, 2] as [number, number],
     outsideDays: [5, 7] as [number, number], // from the current published policy — adjust if couriers are faster
   },
   returns: { requestDays: 5, returnDays: 7, damagedHours: 48, refundBusinessDays: 10, cancelHours: 24 },
+}
+
+/**
+ * Only for when the shop cannot be reached. **Never print these in a page:** the owner changes the charges in the admin, so read them with
+ * `getDeliveryRules()` (lib/data/kc.ts).
+ */
+export const DELIVERY_BASE: DeliveryRules = {
+  insideFee: Number(or(process.env.NEXT_PUBLIC_INSIDE_DHAKA_FEE, "70")),
+  outsideFee: Number(or(process.env.NEXT_PUBLIC_OUTSIDE_DHAKA_FEE, "130")),
+  freeOver: Number(or(process.env.NEXT_PUBLIC_FREE_DELIVERY_OVER, "0")),
 }
 
 export const daysLabel = ([a, b]: [number, number], lang: "en" | "bn" = "en") =>
@@ -54,11 +62,11 @@ export const hoursLabel = (lang: "en" | "bn" = "en") => (lang === "bn" ? SITE.ho
 /** the bare range ("1-2"), for text that brings its own unit, e.g. Bangla */
 export const daysRange = ([a, b]: [number, number]) => (a === b ? `${a}` : `${a}-${b}`)
 
-/** What the shop shows until the owner types something else in the admin (Settings > Store > Shop details; see `getShopDetails()`). */
+/** What the shop shows until the owner types something else in the admin (Shop settings; see `getShopDetails()`). */
 export const SHOP_BASE: ShopInfo = {
   phone: SITE.phone, phoneDisplay: SITE.phoneDisplay, ownPhone: false, altPhone: SITE.altPhone, altPhoneDisplay: SITE.altPhoneDisplay,
   whatsapp: SITE.whatsapp, email: SITE.email, hours: SITE.hours, hoursBn: SITE.hoursBn, ownHours: false,
-  address: SITE.address, area: "Azimpur, Dhaka", areaBn: "আজিমপুর, ঢাকা", mapUrl: SITE.mapUrl, facebook: SITE.facebook, instagram: SITE.instagram,
+  address: SITE.address, area: "Azimpur, Dhaka", areaBn: "আজিমপুর, ঢাকা", mapUrl: SITE.mapUrl, facebook: SITE.facebook, instagram: SITE.instagram, youtube: "", tiktok: "",
   tagline: "Right product, right care", taglineBn: "সঠিক পণ্য, সঠিক যত্ন",
   about: "Original supplements, health care, beauty and baby care - imported, checked and delivered across Bangladesh with cash on delivery.",
   aboutBn: "অরিজিনাল সাপ্লিমেন্ট, হেলথকেয়ার, বিউটি ও বেবি কেয়ার পণ্য - ইমপোর্ট করা, যাচাই করা, সারা দেশে ক্যাশ অন ডেলিভারিতে।",

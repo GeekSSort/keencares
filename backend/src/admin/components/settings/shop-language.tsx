@@ -1,11 +1,10 @@
-import { defineWidgetConfig } from "@medusajs/admin-sdk"
 import { Container, Heading, Text, toast } from "@medusajs/ui"
 import { useState } from "react"
-import { Lang, saveLang, useLang } from "../lib/lang"
+import { Lang, saveLang, useLang } from "../../lib/lang"
 
 const LANGS: { key: Lang; label: string }[] = [{ key: "en", label: "English" }, { key: "bn", label: "বাংলা" }]
 
-/** Settings > Store: the one language the shop's own screens (till, order desk, purchases...) are shown in. */
+/** Shop settings: the one language the shop's own screens (till, order desk, purchases...) are shown in. */
 const ShopLanguage = () => {
   const lang = useLang()
   const [saving, setSaving] = useState(false)
@@ -32,5 +31,4 @@ const ShopLanguage = () => {
   )
 }
 
-export const config = defineWidgetConfig({ zone: "store.details.after" })
 export default ShopLanguage

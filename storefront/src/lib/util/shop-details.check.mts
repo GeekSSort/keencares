@@ -5,7 +5,7 @@ import { mergeShopDetails, telOf, waOf, type ShopInfo } from "./shop-details.ts"
 const base: ShopInfo = {
   phone: "+8801621020044", phoneDisplay: "+88 016210-20044", ownPhone: false, altPhone: "", altPhoneDisplay: "", whatsapp: "", email: "a@b.com",
   hours: "9 to 9", hoursBn: "৯টা-৯টা", ownHours: false, address: "Old road", area: "Azimpur, Dhaka", areaBn: "আজিমপুর, ঢাকা", mapUrl: "https://m.example",
-  facebook: "https://f.example", instagram: "https://i.example", tagline: "Right product", taglineBn: "সঠিক পণ্য", about: "About", aboutBn: "পরিচিতি",
+  facebook: "https://f.example", instagram: "https://i.example", youtube: "", tiktok: "", tagline: "Right product", taglineBn: "সঠিক পণ্য", about: "About", aboutBn: "পরিচিতি",
 }
 
 assert.equal(telOf("+88 016210-20044"), "+8801621020044")
@@ -28,4 +28,7 @@ assert.equal(own.ownHours, true)
 assert.equal(own.taglineBn, "নতুন লাইন")
 assert.equal(own.tagline, "Right product")
 assert.equal(own.email, "a@b.com")
+// no link, no button; a typed one shows
+assert.equal(own.youtube, "")
+assert.equal(mergeShopDetails({ youtube: "https://youtube.com/@k", tiktok: "https://tiktok.com/@k" }, base).tiktok, "https://tiktok.com/@k")
 console.log("shop details: ok")

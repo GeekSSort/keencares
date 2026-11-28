@@ -1,13 +1,12 @@
-import { defineWidgetConfig } from "@medusajs/admin-sdk"
 import { Button, Container, Heading, Input, Label, Text, toast } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
-import { T, useT } from "../lib/lang"
-import { sdk } from "../lib/sdk"
+import { T, useT } from "../../lib/lang"
+import { sdk } from "../../lib/sdk"
 
 type Rules = { cashier_discount_max: number | null; owner_phone: string }
 
-/** Settings > Store: how much a cashier may take off a sale, and the number that gets the end-of-day SMS. */
+/** Shop settings: how much a cashier may take off a sale, and the number that gets the end-of-day SMS. */
 const ShopRules = () => {
   const qc = useQueryClient()
   const t = useT()
@@ -43,5 +42,4 @@ const ShopRules = () => {
   )
 }
 
-export const config = defineWidgetConfig({ zone: "store.details.after" })
 export default ShopRules

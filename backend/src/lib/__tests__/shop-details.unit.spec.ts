@@ -18,8 +18,16 @@ describe("shop details", () => {
     expect(normalizeShopDetails(input)).toMatchObject(input)
   })
   it("refuses what would break a link", () => {
-    const input = { phone: "call us", email: "contact", facebook: "javascript:alert(1)", instagram: "www.instagram.com/x", map_url: "https://a b.com" }
-    expect(shopDetailProblems(input).sort()).toEqual(["email", "facebook", "instagram", "map_url", "phone"])
-    expect(normalizeShopDetails(input)).toMatchObject({ phone: "", email: "", facebook: "", instagram: "", map_url: "" })
+    const input = { phone: "call us", email: "contact", facebook: "javascript:alert(1)", instagram: "keencares", youtube: "ftp://x.com/a", map_url: "https://a b.com" }
+    expect(shopDetailProblems(input).sort()).toEqual(["email", "facebook", "instagram", "map_url", "phone", "youtube"])
+    expect(normalizeShopDetails(input)).toMatchObject({ phone: "", email: "", facebook: "", instagram: "", youtube: "", map_url: "" })
+  })
+  it("adds https to a link pasted without it", () => {
+    const input = { facebook: "facebook.com/keencares", instagram: "www.instagram.com/keencares/", youtube: "http://youtube.com/@keencares", tiktok: "https://www.tiktok.com/@keencares" }
+    expect(shopDetailProblems(input)).toEqual([])
+    expect(normalizeShopDetails(input)).toMatchObject({
+      facebook: "https://facebook.com/keencares", instagram: "https://www.instagram.com/keencares/",
+      youtube: "https://youtube.com/@keencares", tiktok: "https://www.tiktok.com/@keencares",
+    })
   })
 })
