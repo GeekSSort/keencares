@@ -86,8 +86,9 @@ export default async function Footer() {
           <p className="mt-3 max-w-sm text-[16px] max-small:hidden small:mx-0 small:mt-2 small:max-w-[427px] small:text-[16px] font-medium leading-[26px]">
             {tr(shop.about, shop.aboutBn)}
           </p>
-          <div className="flex items-center gap-2 small:mt-3">
-            <span className="mr-1 text-[14px] font-bold uppercase tracking-wide small:hidden">{tr("Follow us", "অনুসরণ করুন")}</span>
+          <div className="flex flex-wrap items-center gap-2 small:mt-3">
+            {/* on the smallest phones the words take their own line, so the four buttons stay in one row */}
+            <span className="mr-1 whitespace-nowrap text-[14px] font-bold uppercase tracking-wide max-[379px]:basis-full small:hidden">{tr("Follow us", "অনুসরণ করুন")}</span>
             <a href={shop.facebook} target="_blank" rel="noreferrer" aria-label={tr("KeenCares on Facebook", "ফেসবুকে KeenCares")} className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink/30 transition-colors hover:border-blk-ink hover:bg-blk-ink hover:text-white">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M14 8h3V4h-3c-2.8 0-4 1.8-4 4.5V11H7v4h3v9h4v-9h3l1-4h-4V8.5c0-.3.2-.5.5-.5z" /></svg>
             </a>

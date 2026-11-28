@@ -22,6 +22,11 @@ describe("shop details", () => {
     expect(shopDetailProblems(input).sort()).toEqual(["email", "facebook", "instagram", "map_url", "phone", "youtube"])
     expect(normalizeShopDetails(input)).toMatchObject({ phone: "", email: "", facebook: "", instagram: "", youtube: "", map_url: "" })
   })
+  it("takes what a phone keyboard types: Bangla digits, a capital Https", () => {
+    const input = { phone: "০১৭১১-০০০০০০", whatsapp: "+৮৮০১৭১১০০০০০০", facebook: "Https://facebook.com/keencares", instagram: "HTTP://WWW.INSTAGRAM.COM/keencares", youtube: "youtube.com?x=1" }
+    expect(shopDetailProblems(input)).toEqual([])
+    expect(normalizeShopDetails(input)).toMatchObject({ phone: "01711-000000", whatsapp: "+8801711000000", facebook: "https://facebook.com/keencares", instagram: "https://WWW.INSTAGRAM.COM/keencares", youtube: "https://youtube.com?x=1" })
+  })
   it("adds https to a link pasted without it", () => {
     const input = { facebook: "facebook.com/keencares", instagram: "www.instagram.com/keencares/", youtube: "http://youtube.com/@keencares", tiktok: "https://www.tiktok.com/@keencares" }
     expect(shopDetailProblems(input)).toEqual([])

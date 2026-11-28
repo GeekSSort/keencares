@@ -33,6 +33,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
     source: o.metadata?.kc_source || null,
     payment: o.metadata?.kc_payment || "cod",
     courier: o.metadata?.kc_courier || null,
+    // a returned parcel whose pieces are already back on the shelf
+    restocked: !!o.metadata?.kc_restocked,
   }))
   const on = (stages: Stage[]) => rows.filter((r) => stages.includes(r.stage))
   res.json({

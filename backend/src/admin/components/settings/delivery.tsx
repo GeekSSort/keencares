@@ -1,6 +1,8 @@
-import { Button, Container, Input, Label, Switch, Text, toast } from "@medusajs/ui"
+import { Button, Container, Input, Label, Switch, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
+import { useEffect } from "react"
+import { digitsOnly } from "../../lib/digits"
+import { useDraft } from "../../lib/drafts"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
@@ -14,9 +16,10 @@ const whole = (s: string, max: number) => (/^\d+$/.test(s) && Number(s) <= max ?
 const DeliveryFees = () => {
   const qc = useQueryClient()
   const t = useT()
+  const prompt = usePrompt()
   const { data, isError } = useDelivery()
   // only what the owner changed; everything else shows what the checkout charges now
-  const [edit, setEdit] = useState<{ inside?: string; outside?: string; free?: boolean; over?: string }>({})
+  const [edit, setEdit] = useDraft<{ inside: string; outside: string; free: boolean; over: string }>("delivery")
   const live = data?.delivery
   const inside = edit.inside ?? String(live?.inside_fee ?? "")
   const outside = edit.outside ?? String(live?.outside_fee ?? "")
@@ -31,6 +34,8 @@ const DeliveryFees = () => {
     if (nOver !== live.free_over) change.free_over = nOver!
   }
   const dirty = Object.keys(change).length > 0
+  const typed = Object.keys(edit).length > 0
+  useEffect(() => { if (live && ok && typed && !dirty) setEdit({}) }, [!!live, ok, typed, dirty])
 
   const save = useMutation({
     mutationFn: () => sdk.client.fetch<{ delivery: Delivery; shop_url: string }>("/admin/kc/delivery", { method: "POST", body: change }),
@@ -42,18 +47,31 @@ const DeliveryFees = () => {
     onError: (e: any) => { toast.error(t("Not saved", "সেভ হয়নি"), { description: e.message }); qc.invalidateQueries({ queryKey: ["kc-delivery"] }) },
   })
 
+  // "80" typed after "70" is 7080: asked once before it reaches the checkout
+  const odd = ok && ((nIn! > 500 && change.inside_fee !== undefined) || (nOut! > 500 && change.outside_fee !== undefined) || (nOver! > 0 && nOver! < 500 && change.free_over !== undefined))
+  const submit = async () => {
+    if (!dirty || save.isPending) return
+    if (odd && !(await prompt({
+      title: t("Is this amount right?", "সংখ্যাটা কি ঠিক?"),
+      description: `${t("Inside Dhaka", "ঢাকার ভিতরে")} ${money(nIn!)}, ${t("outside Dhaka", "ঢাকার বাইরে")} ${money(nOut!)}. ${nOver! > 0 ? t(`Free delivery from ${money(nOver!)}.`, `${money(nOver!)} থেকে ডেলিভারি ফ্রি।`) : t("No free delivery.", "ফ্রি ডেলিভারি নেই।")}`,
+      confirmText: t("Yes, save it", "হ্যাঁ, সেভ করুন"),
+      cancelText: t("No, let me fix it", "না, ঠিক করি"),
+    }))) return
+    save.mutate()
+  }
+
   if (isError) return <Container className="px-6 py-4"><Text size="small" className="text-ui-fg-subtle"><T en="Could not load the delivery charge. Reload the page." bn="ডেলিভারি চার্জ লোড হয়নি। পেজটা আবার খুলুন।" /></Text></Container>
   if (!live) return <Container className="px-6 py-4"><Text size="small" className="text-ui-fg-subtle"><T en="Loading…" bn="লোড হচ্ছে…" /></Text></Container>
 
   const feeBox = (id: string, label: string, value: string, bad: boolean, set: (v: string) => void) => (
     <div className="space-y-1">
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} type="text" inputMode="numeric" className="tabular-nums" aria-invalid={bad} value={value} onChange={(e) => set(e.target.value.replace(/\D/g, ""))} />
+      <Input id={id} type="text" inputMode="numeric" className="tabular-nums" aria-invalid={bad} value={value} onFocus={(e) => e.target.select()} onChange={(e) => set(digitsOnly(e.target.value))} />
     </div>
   )
   return (
     <Container className="px-6 py-4">
-      <form className="max-w-[520px] space-y-5" onSubmit={(e) => { e.preventDefault(); if (dirty) save.mutate() }}>
+      <form className="max-w-[520px] space-y-5" onSubmit={(e) => { e.preventDefault(); submit() }}>
         <div className="grid gap-4 sm:grid-cols-2">
           {feeBox("dl-in", t("Inside Dhaka (৳)", "ঢাকার ভিতরে (৳)"), inside, nIn === null, (v) => setEdit({ ...edit, inside: v }))}
           {feeBox("dl-out", t("Outside Dhaka (৳)", "ঢাকার বাইরে (৳)"), outside, nOut === null, (v) => setEdit({ ...edit, outside: v }))}
@@ -66,7 +84,7 @@ const DeliveryFees = () => {
           {free && (
             <div className="space-y-1 sm:max-w-[248px]">
               <Label htmlFor="dl-over"><T en="Free from this amount (৳)" bn="কত টাকার কেনাকাটায় ফ্রি (৳)" /></Label>
-              <Input id="dl-over" type="text" inputMode="numeric" className="tabular-nums" placeholder="3000" value={over} onChange={(e) => setEdit({ ...edit, over: e.target.value.replace(/\D/g, "") })} />
+              <Input id="dl-over" type="text" inputMode="numeric" className="tabular-nums" placeholder="3000" value={over} onFocus={(e) => e.target.select()} onChange={(e) => setEdit({ ...edit, over: digitsOnly(e.target.value) })} />
             </div>
           )}
         </div>

@@ -26,10 +26,13 @@ const LINKS = (Object.keys(RULES) as ShopDetailKey[]).filter((k) => RULES[k] ===
 
 const KEYS = Object.keys(SHOP_DETAIL_FIELDS) as ShopDetailKey[]
 const clean = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "")
-/** A link is often pasted as "facebook.com/page" or "http://…": make it https. Anything with another scheme is left to be refused. */
-const webAddress = (v: string) => (/^http:\/\//i.test(v) ? v.replace(/^http/i, "https") : /^[^\s:/]+\.[a-z]{2,}(\/\S*)?$/i.test(v) ? `https://${v}` : v)
+/** A link is often pasted as "facebook.com/page", "http://…" or "Https://…" (a phone keyboard's capital): make it https. Anything with another scheme is left to be refused. */
+const webAddress = (v: string) => (/^https?:\/\//i.test(v) ? v.replace(/^https?:\/\//i, "https://") : /^[^\s:/?#]+\.[a-z]{2,}([/?#]\S*)?$/i.test(v) ? `https://${v}` : v)
+/** Digits typed on a Bangla keyboard are the same number. */
+const asciiDigits = (v: string) => v.replace(/[০-৯]/g, (c) => String("০১২৩৪৫৬৭৮৯".indexOf(c)))
 const value = (k: ShopDetailKey, v: unknown) => {
   const text = clean(v, SHOP_DETAIL_FIELDS[k])
+  if (RULES[k] === PHONE) return asciiDigits(text)
   return LINKS.includes(k) ? webAddress(text).slice(0, SHOP_DETAIL_FIELDS[k]) : text
 }
 

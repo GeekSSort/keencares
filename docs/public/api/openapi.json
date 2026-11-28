@@ -5150,13 +5150,13 @@
     }
    }
   },
-  "/admin/kc/delivery": {
+  "/admin/kc/staff": {
    "get": {
     "tags": [
      "Admin app: settings and content (owner)"
     ],
-    "summary": "Delivery charges inside and outside Dhaka, the free-delivery amount (0 = none) and the sho",
-    "description": "Delivery charges inside and outside Dhaka, the free-delivery amount (0 = none) and the shop's address; POST any of `{ inside_fee, outside_fee, free_over }` saves it and updates the shipping prices at once.",
+    "summary": "Who can sign in to the admin (`staff`, and `me`)",
+    "description": "Who can sign in to the admin (`staff`, and `me`); POST `{ name, email, role }` adds a login (role `cashier` by default) and returns its password once. Owner only.",
     "security": [
      {
       "adminToken": []
@@ -5208,6 +5208,161 @@
       }
      }
     ]
+   }
+  },
+  "/admin/kc/staff/{id}/password": {
+   "post": {
+    "tags": [
+     "Admin app: settings and content (owner)"
+    ],
+    "summary": "A new password for a staff login, returned once.",
+    "description": "A new password for a staff login, returned once.",
+    "security": [
+     {
+      "adminToken": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "401": {
+      "description": "Not signed in"
+     },
+     "403": {
+      "description": "Owner only"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/admin/kc/customers": {
+   "get": {
+    "tags": [
+     "Admin app: settings and content (owner)"
+    ],
+    "summary": "Customer accounts matching `?q=` (name, e-mail or phone, 3 characters or more)",
+    "description": "Customer accounts matching `?q=` (name, e-mail or phone, 3 characters or more). Owner only.",
+    "security": [
+     {
+      "adminToken": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "401": {
+      "description": "Not signed in"
+     },
+     "403": {
+      "description": "Owner only"
+     }
+    }
+   }
+  },
+  "/admin/kc/customers/{id}/password": {
+   "post": {
+    "tags": [
+     "Admin app: settings and content (owner)"
+    ],
+    "summary": "A new password for a customer who forgot theirs, returned once",
+    "description": "A new password for a customer who forgot theirs, returned once; their old logins stop working.",
+    "security": [
+     {
+      "adminToken": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "401": {
+      "description": "Not signed in"
+     },
+     "403": {
+      "description": "Owner only"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/admin/kc/orders/{id}/restock": {
+   "post": {
+    "tags": [
+     "Admin app: settings and content (owner)"
+    ],
+    "summary": "A returned parcel is back: add its counted pieces to stock (once)",
+    "description": "A returned parcel is back: add its counted pieces to stock (once). DELETE takes them off again.",
+    "security": [
+     {
+      "adminToken": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "401": {
+      "description": "Not signed in"
+     },
+     "403": {
+      "description": "Owner only"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/admin/kc/delivery": {
+   "get": {
+    "tags": [
+     "Admin app: settings and content (owner)"
+    ],
+    "summary": "Delivery charges inside and outside Dhaka, the free-delivery amount (0 = none) and the sho",
+    "description": "Delivery charges inside and outside Dhaka, the free-delivery amount (0 = none) and the shop's address; POST any of `{ inside_fee, outside_fee, free_over }` saves it and updates the shipping prices at once.",
+    "security": [
+     {
+      "adminToken": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "401": {
+      "description": "Not signed in"
+     },
+     "403": {
+      "description": "Owner only"
+     }
+    }
    }
   },
   "/admin/kc/activity": {

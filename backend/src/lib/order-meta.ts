@@ -22,6 +22,9 @@ export type DuePayment = { at: string; amount: number; by: "cash" | "bkash" | "c
 /** One return taken at the till; `by` is how the money went back ("due" only lowers what the customer owes). */
 export type CounterReturn = { at: string; amount: number; by: "cash" | "bkash" | "card" | "due"; staff: string | null; note: string | null; items: { id: string; quantity: number }[] }
 
+/** The pieces of a returned parcel that were added back to the shelf; Undo takes exactly these off again. */
+export type Restocked = { at: string; by: string | null; lines: { variant_id: string; quantity: number; title: string }[] }
+
 export type OrderMeta = {
   // where the order stands with the customer and the shop
   kc_confirmation?: "pending" | "confirmed" | "cancelled"
@@ -52,6 +55,8 @@ export type OrderMeta = {
   // reminders already sent (an ISO time)
   kc_refill_sms?: string
   kc_abandoned_sms?: string
+  /** a returned parcel's pieces, put back on the shelf by staff (lib/restock.ts) */
+  kc_restocked?: Restocked | null
 }
 
 /** An order's (or cart's) metadata with the shop's keys typed. Reading only: write with setOrderMeta(). */
@@ -59,7 +64,7 @@ export const metaOf = (o: { metadata?: Record<string, any> | null } | null | und
 
 /** Every kc_ name the repo uses, by what it is stored on. Anything else in the source is a typo or a key to add here. */
 export const KNOWN_KC_NAMES = {
-  order: ["kc_confirmation", "kc_confirmed_by", "kc_confirmed_at", "kc_payment", "kc_courier", "kc_note", "kc_staff_note", "kc_phone", "kc_sms_ok", "kc_source", "kc_attr", "kc_channel", "kc_counter_payment", "kc_counter_parts", "kc_counter_trx", "kc_sale_key", "kc_counter_discount", "kc_staff", "kc_due_paid", "kc_returns", "kc_offline", "kc_refill_sms", "kc_abandoned_sms", "kc_paid_unplaced"],
+  order: ["kc_confirmation", "kc_confirmed_by", "kc_confirmed_at", "kc_payment", "kc_courier", "kc_note", "kc_staff_note", "kc_phone", "kc_sms_ok", "kc_source", "kc_attr", "kc_channel", "kc_counter_payment", "kc_counter_parts", "kc_counter_trx", "kc_sale_key", "kc_counter_discount", "kc_staff", "kc_due_paid", "kc_returns", "kc_offline", "kc_refill_sms", "kc_abandoned_sms", "kc_paid_unplaced", "kc_restocked"],
   product: ["kc_origin", "kc_importer", "kc_net_qty", "kc_mrp", "kc_batch", "kc_expiry", "kc_expiry_at", "kc_refill_days", "kc_highlights", "kc_how_to_use", "kc_ingredients", "kc_warnings", "kc_who", "kc_faq", "kc_videos", "kc_restricted"],
   category: ["kc_image", "kc_hero_image"],
   variant_or_line: ["kc_cost", "kc_bundle_group", "kc_bundle_id", "kc_bundle_title", "kc_sale"],

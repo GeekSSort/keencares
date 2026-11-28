@@ -37,7 +37,7 @@ describe("cashierGuard", () => {
   it("refuses a cashier everything else, new pages included, with a 403", async () => {
     const leaked: string[] = []
     for (const [m, u] of [
-      ["GET", "/admin/kc/dashboard"], ["GET", "/admin/kc/ads"], ["POST", "/admin/kc/meta"], ["GET", "/admin/kc/crm"], ["GET", "/admin/kc/report"],
+      ["GET", "/admin/kc/dashboard"], ["GET", "/admin/kc/staff"], ["POST", "/admin/kc/staff"], ["DELETE", "/admin/kc/staff/u2"], ["POST", "/admin/kc/staff/u2/password"], ["GET", "/admin/kc/customers"], ["POST", "/admin/kc/customers/c1/password"], ["GET", "/admin/kc/ads"], ["POST", "/admin/kc/meta"], ["GET", "/admin/kc/crm"], ["GET", "/admin/kc/report"],
       ["POST", "/admin/kc/counter/stock"], ["GET", "/admin/orders"], ["POST", "/admin/kc/orders/o1/confirmation"], ["DELETE", "/admin/products/p1"],
     ]) {
       const r = await run("cashier", m, u)
@@ -76,5 +76,14 @@ describe("cashierGuard when the role lookup fails", () => {
     const ok: any = { ...failing("blip_user"), scope: { resolve: () => ({ retrieveUser: async () => ({ metadata: {} }) }) } }
     await cashierGuard(ok, { status: () => ({ json: () => undefined }) } as any, () => { passed2 = true })
     expect(passed2).toBe(true)
+  })
+
+  it("refuses a login that was removed, the till included", async () => {
+    forgetRole("gone_user")
+    const gone: any = { ...failing("gone_user"), path: "/kc/counter/sales", scope: { resolve: () => ({ retrieveUser: async () => { throw Object.assign(new Error("User with id: gone_user was not found"), { type: "not_found" }) } }) } }
+    let status = 0, passed = false
+    await cashierGuard(gone, { status: (s: number) => { status = s; return { json: () => undefined } } } as any, () => { passed = true })
+    expect(passed).toBe(false)
+    expect(status).toBe(401)
   })
 })

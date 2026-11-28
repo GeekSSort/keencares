@@ -1,57 +1,9 @@
 import { defineWidgetConfig } from "@medusajs/admin-sdk"
 import type { AdminProductCategory, DetailWidgetProps } from "@medusajs/framework/types"
-import { Container, Heading, Text, toast } from "@medusajs/ui"
-import { useState } from "react"
-import PicturePicker from "../components/picture-picker"
-import { T, useT } from "../lib/lang"
-import { sdk } from "../lib/sdk"
+import CategoryPictures from "../components/category-pictures"
 
-/**
- * Product category page: two pictures kept on the category's metadata.
- *   `kc_image`       the card under "Shop by category" on the home page (no picture: the card shows the category's product photos)
- *   `kc_hero_image`  this category's slide in the big home page banner (no picture: the slide draws its products on a circle itself)
- */
-const CategoryImage = ({ data }: DetailWidgetProps<AdminProductCategory>) => {
-  const t = useT()
-  const read = (key: string) => (typeof data.metadata?.[key] === "string" ? (data.metadata[key] as string) : "")
-  const [urls, setUrls] = useState({ kc_image: read("kc_image"), kc_hero_image: read("kc_hero_image") })
-
-  // Medusa merges `metadata` and deletes a key that is sent as an empty string
-  const save = (key: "kc_image" | "kc_hero_image") => async (next: string) => {
-    await sdk.admin.productCategory.update(data.id, { metadata: { [key]: next } })
-    setUrls((u) => ({ ...u, [key]: next }))
-    toast.success(next ? t("Picture saved", "ছবি সেভ হয়েছে") : t("Picture removed", "ছবি সরানো হয়েছে"))
-  }
-
-  return (
-    <>
-      <Container className="space-y-4 px-6 py-4">
-        <div>
-          <Heading level="h2"><T en="Picture on the home page" bn="হোম পেজে দেখানো ছবি" /></Heading>
-          <Text size="small" className="text-ui-fg-subtle">
-            <T
-              en="Shown on this category's card under “Shop by category”. A transparent PNG about 380 x 340 px works best. Without one, the card shows the category's product photos."
-              bn="“ক্যাটাগরি দেখে কিনুন” অংশে এই ক্যাটাগরির কার্ডে দেখানো হবে। প্রায় 380 x 340 px-এর স্বচ্ছ PNG সবচেয়ে ভালো। ছবি না দিলে কার্ডে পণ্যের ছবি দেখাবে।"
-            />
-          </Text>
-        </div>
-        <PicturePicker url={urls.kc_image} onSave={save("kc_image")} />
-      </Container>
-      <Container className="space-y-4 px-6 py-4">
-        <div>
-          <Heading level="h2"><T en="Picture in the big banner" bn="বড় ব্যানারে দেখানো ছবি" /></Heading>
-          <Text size="small" className="text-ui-fg-subtle">
-            <T
-              en="This category's slide at the top of the home page. Make one finished picture with the products on a round circle, about 1040 x 1008 px, as a transparent PNG or WebP so it fits the slide's colour. Without one, the slide shows the category's own product photos on a circle."
-              bn="হোম পেজের একদম ওপরের বড় ব্যানারে এই ক্যাটাগরির স্লাইডে দেখানো হবে। গোল বৃত্তের ওপর পণ্যগুলো সাজানো একটাই তৈরি ছবি দিন, প্রায় 1040 x 1008 px, স্বচ্ছ PNG বা WebP, যাতে স্লাইডের রঙের সাথে মেলে। ছবি না দিলে স্লাইডে ক্যাটাগরির নিজের পণ্যের ছবি বৃত্তের ওপর দেখাবে।"
-            />
-          </Text>
-        </div>
-        <PicturePicker url={urls.kc_hero_image} onSave={save("kc_hero_image")} wide />
-      </Container>
-    </>
-  )
-}
+/** Medusa's own category page: the same two pictures as the Categories page offers. */
+const CategoryImage = ({ data }: DetailWidgetProps<AdminProductCategory>) => <CategoryPictures category={data} />
 
 export const config = defineWidgetConfig({ zone: "product_category.details.after" })
 export default CategoryImage

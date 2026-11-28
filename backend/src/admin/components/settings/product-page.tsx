@@ -143,7 +143,7 @@ const ProductPageSettings = () => {
         </div>
       </Block>
 
-      <div className="flex justify-end border-t pt-4">
+      <div className="flex justify-end border-t pt-4 max-md:sticky max-md:bottom-0 max-md:-mx-6 max-md:bg-ui-bg-base max-md:px-4 max-md:pb-3">
         <Button size="small" type="button" isLoading={save.isPending} onClick={submit}><T en="Save product page" bn="প্রোডাক্ট পেজ সেভ করুন" /></Button>
       </div>
     </Container>
