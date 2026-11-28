@@ -1,4 +1,5 @@
-import { Container, Heading, Text, toast } from "@medusajs/ui"
+import { CheckMini } from "@medusajs/icons"
+import { Button, Container, Heading, Text, toast } from "@medusajs/ui"
 import { useState } from "react"
 import { Lang, saveLang, useLang } from "../../lib/lang"
 
@@ -21,10 +22,12 @@ const ShopLanguage = () => {
         <Heading level="h2">{lang === "bn" ? "অ্যাডমিনের ভাষা" : "Language of the shop screens"}</Heading>
         <Text size="small" className="mt-0.5 max-w-[65ch] text-ui-fg-subtle">{lang === "bn" ? "কাউন্টার, অর্ডার ডেস্ক, ক্রয়, খরচ আর ড্যাশবোর্ড সব লগইনে এই ভাষায় দেখাবে।" : "The till, order desk, purchases, expenses and dashboard are shown in this one language for every login."}</Text>
       </div>
-      <div role="radiogroup" aria-label="Language" className="inline-flex gap-1 rounded-lg bg-ui-bg-subtle p-1">
+      {/* the chosen one is a solid button with a tick: two pale boxes did not say which was on */}
+      <div role="radiogroup" aria-label="Language" className="flex flex-wrap gap-2">
         {LANGS.map((l) => (
-          <button key={l.key} type="button" role="radio" aria-checked={lang === l.key} disabled={saving} onClick={() => choose(l.key)}
-            className={`txt-compact-small-plus min-h-11 rounded-md px-5 py-1.5 outline-none transition-colors focus-visible:shadow-borders-focus ${lang === l.key ? "bg-ui-bg-base text-ui-fg-base shadow-elevation-card-rest" : "text-ui-fg-subtle hover:text-ui-fg-base"}`}>{l.label}</button>
+          <Button key={l.key} type="button" role="radio" aria-checked={lang === l.key} disabled={saving} onClick={() => choose(l.key)} variant={lang === l.key ? "primary" : "secondary"} className="min-h-11 px-5">
+            {lang === l.key && <CheckMini />}{l.label}
+          </Button>
         ))}
       </div>
     </Container>
