@@ -6,6 +6,7 @@ import { blockRestricted } from "../lib/restricted"
 import { blockIdentityEdits, unverifiedSignupPhone } from "../lib/customer-guard"
 import { guardCartMetadata } from "../lib/cart-guard"
 import { freshSession } from "../lib/session-guard"
+import { forgiveEmailCase } from "../lib/signin-case"
 import { lockBundleQuantity, removeWholeBundle } from "../lib/bundle-guards"
 import { BannerBody, BannerUpdateBody } from "./admin/kc/banners/validators"
 import { ExpenseBody } from "./admin/kc/expenses/validators"
@@ -144,7 +145,9 @@ export default defineMiddlewares({
     { matcher: "/admin/kc/counter/barcode", method: "POST", middlewares: [validateAndTransformBody(BarcodeBody)] },
     // sign in and sign up with an email and password: a wrong guess costs the attacker an attempt, per shopper IP
     // (the storefront forwards it on non-GET calls); 10 in 10 minutes is far above a person fumbling a password
-    { matcher: "/auth/customer/emailpass", method: "POST", middlewares: [rateLimit(10, 10 * 60_000)] },
+    { matcher: "/auth/customer/emailpass", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), forgiveEmailCase] },
+    // staff too: the e-mail typed with a capital is the same person (lib/signin-case.ts)
+    { matcher: "/auth/user/emailpass", method: "POST", middlewares: [forgiveEmailCase] },
     { matcher: "/auth/customer/emailpass/register", method: "POST", middlewares: [rateLimit(10, 10 * 60_000)] },
     // sign-up: the phone typed there is not verified, so it must not become customer.phone (lib/customer-guard.ts)
     { matcher: "/store/customers", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), unverifiedSignupPhone] },

@@ -127,7 +127,9 @@ const ShopSettings = () => {
           <IconChip tone={x.tone}>{x.icon}</IconChip>
           <span className="min-w-0 flex-1">
             <span className="txt-compact-medium-plus block text-ui-fg-base">{x.title}</span>
-            {unsaved(x.key)
+            {unsaved(`password:${x.key}`)
+              ? <span className="txt-compact-small-plus block truncate text-ui-tag-orange-text">{t("A new password is still open: tap to see it", "নতুন পাসওয়ার্ড খোলা আছে: চাপলে দেখবেন")}</span>
+              : unsaved(x.key)
               ? <span className="txt-compact-small-plus block truncate text-ui-tag-orange-text">{t("Typed but not saved yet", "লেখা হয়েছে, সেভ হয়নি")}</span>
               : <span className="txt-small block truncate text-ui-fg-subtle">{x.now}</span>}
           </span>

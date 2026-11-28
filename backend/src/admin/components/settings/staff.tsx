@@ -1,6 +1,7 @@
 import { Badge, Button, Container, Input, Label, Select, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
+import { useDraft } from "../../lib/drafts"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 import NewPassword from "./new-password"
@@ -16,7 +17,10 @@ const StaffSettings = () => {
   const prompt = usePrompt()
   const { data, isError } = useStaff()
   const [add, setAdd] = useState<{ name: string; email: string; role: Role }>({ name: "", email: "", role: "cashier" })
-  const [made, setMade] = useState<{ password: string; email: string } | null>(null)
+  // kept until "Done": the phone's Back used to throw the only sight of the password away
+  const [shown, setShown] = useDraft<{ password: string; email: string }>("password:staff")
+  const made = shown.password ? { password: shown.password, email: shown.email || "" } : null
+  const setMade = (next: { password: string; email: string } | null) => setShown(next ?? {})
   const refresh = () => qc.invalidateQueries({ queryKey: ["kc-staff"] })
   const roleName = (r: Role) => (r === "owner" ? t("Owner: everything", "মালিক: সবকিছু") : t("Cashier: counter only", "ক্যাশিয়ার: শুধু কাউন্টার"))
   const failed = (title: string) => (e: any) => toast.error(title, { description: e.message })
@@ -33,7 +37,7 @@ const StaffSettings = () => {
   })
   const password = useMutation({
     mutationFn: (id: string) => sdk.client.fetch<{ email: string; password: string }>(`/admin/kc/staff/${id}/password`, { method: "POST" }),
-    onSuccess: setMade,
+    onSuccess: (r) => setMade(r),
     onError: failed(t("Password not changed", "পাসওয়ার্ড বদলায়নি")),
   })
   const remove = useMutation({
@@ -79,7 +83,7 @@ const StaffSettings = () => {
         </ul>
       </Container>
       <Container className="px-6 py-4">
-        <form className="max-w-[720px] space-y-3" onSubmit={(e) => { e.preventDefault(); if (add.name.trim() && add.email.includes("@")) create.mutate() }}>
+        <form className="max-w-[720px] space-y-3" onSubmit={(e) => { e.preventDefault(); if (add.name.trim() && add.email.includes("@") && !create.isPending) create.mutate() }}>
           <Text size="small" weight="plus"><T en="Add a person" bn="নতুন কাউকে যোগ করুন" /></Text>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1"><Label htmlFor="st-name"><T en="Name" bn="নাম" /></Label><Input id="st-name" autoComplete="off" value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} /></div>

@@ -78,7 +78,7 @@ const ShopDetails = ({ group }: { group: DetailGroup }) => {
 
   return (
     <Container className="px-6 py-4">
-      <form className="max-w-[720px] space-y-4" onSubmit={(e) => { e.preventDefault(); if (dirty) save.mutate(changed) }}>
+      <form className="max-w-[720px] space-y-4" onSubmit={(e) => { e.preventDefault(); if (dirty && !save.isPending) save.mutate(changed) }}>
         <Text size="small" className="text-ui-fg-subtle">{t(note[0], note[1])}</Text>
         <div className="grid gap-4 sm:grid-cols-2">
           {boxes.map(([key, en, bn, example, long]) => {

@@ -1,6 +1,7 @@
 import { Button, Container, Input, Label, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useState } from "react"
+import { useDraft } from "../../lib/drafts"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 import NewPassword from "./new-password"
@@ -14,7 +15,10 @@ const CustomerPassword = () => {
   const prompt = usePrompt()
   const [text, setText] = useState("")
   const [asked, setAsked] = useState("")
-  const [made, setMade] = useState<Made | null>(null)
+  // kept until "Done": the old password is already dead, and the phone's Back used to throw the only sight of the new one away
+  const [shown, setShown] = useDraft<Made>("password:customer")
+  const made = shown.password ? (shown as Made) : null
+  const setMade = (next: Made | null) => setShown(next ?? {})
   const { data, isFetching, isError, refetch } = useQuery({
     queryKey: ["kc-find-customer", asked],
     queryFn: () => sdk.client.fetch<{ customers: Found[] }>("/admin/kc/customers", { query: { q: asked } }),
@@ -25,7 +29,7 @@ const CustomerPassword = () => {
   })
   const reset = useMutation({
     mutationFn: (id: string) => sdk.client.fetch<Made>(`/admin/kc/customers/${id}/password`, { method: "POST" }),
-    onSuccess: setMade,
+    onSuccess: (r) => setMade(r),
     onError: (e: any) => toast.error(t("Password not changed", "পাসওয়ার্ড বদলায়নি"), { description: /staff login/.test(e.message) ? t(e.message, "এই ই-মেইল দিয়ে কর্মচারীও লগইন করেন। কর্মচারীর পেজ থেকে বদলান।") : /no account|no password/.test(e.message) ? t(e.message, "এই অ্যাকাউন্টে বদলানোর মতো পাসওয়ার্ড নেই।") : e.message }),
   })
   const give = async (c: Found) => {
