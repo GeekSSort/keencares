@@ -18,9 +18,14 @@ export default function CategoryPictures({ category, onSaved }: { category: Cate
   const read = (key: Key) => (typeof category.metadata?.[key] === "string" ? (category.metadata[key] as string) : "")
   const [urls, setUrls] = useState({ kc_image: read("kc_image"), kc_hero_image: read("kc_hero_image") })
 
-  // Medusa merges `metadata` and deletes a key that is sent as an empty string
+  // Medusa REPLACES a category's `metadata` with what is sent (a product's it merges): sending one picture alone removed the other.
+  // So what is there is read first and sent back with the one change.
   const save = (key: Key) => async (next: string) => {
-    await sdk.admin.productCategory.update(category.id, { metadata: { [key]: next } })
+    const { product_category } = await sdk.admin.productCategory.retrieve(category.id, { fields: "id,metadata" })
+    const metadata: Record<string, unknown> = { ...(product_category.metadata || {}) }
+    if (next) metadata[key] = next
+    else delete metadata[key]
+    await sdk.admin.productCategory.update(category.id, { metadata })
     setUrls((u) => ({ ...u, [key]: next }))
     toast.success(next ? t("Picture saved", "ছবি সেভ হয়েছে") : t("Picture removed", "ছবি সরানো হয়েছে"), { description: t("The shop shows it within a minute.", "দোকানে এক মিনিটের মধ্যে দেখা যাবে।") })
     onSaved?.()
