@@ -1,5 +1,5 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { ArrowLeft, ArrowUpRightOnBox, BuildingStorefront, ChevronRight, Clock, CogSixTooth, Key as KeyIcon, DocumentText, GlobeEurope, MapPin, Phone, Photo, ReceiptPercent, Share, ShieldCheck, Tag, TruckFast, Window } from "@medusajs/icons"
+import { ArrowLeft, ArrowUpRightOnBox, BuildingStorefront, ChevronRight, Clock, CogSixTooth, Key as KeyIcon, DocumentText, GlobeEurope, MapPin, Phone, Photo, ReceiptPercent, Share, ShieldCheck, Tag, TruckFast, Users, Window } from "@medusajs/icons"
 import { Button, Container, Heading, Text } from "@medusajs/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useRef } from "react"
@@ -13,11 +13,12 @@ import ProductPageSettings from "../../components/settings/product-page"
 import ShopDetails, { useShopDetails, type DetailGroup } from "../../components/settings/shop-details"
 import ShopLanguage from "../../components/settings/shop-language"
 import ShopRules from "../../components/settings/shop-rules"
+import StaffSettings, { useStaff } from "../../components/settings/staff"
 import { Hero, IconChip, type Tone } from "../../components/visual"
 import { useLang, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
-type Key = "customer" | "delivery" | "contact" | "hours" | "location" | "social" | "words" | "window" | "product" | "rules" | "language"
+type Key = "staff" | "customer" | "delivery" | "contact" | "hours" | "location" | "social" | "words" | "window" | "product" | "rules" | "language"
 type Row = { key: Key; icon: ReactNode; tone: Tone; title: string; now: string; see?: string; body: ReactNode }
 
 /**
@@ -32,6 +33,7 @@ const ShopSettings = () => {
   const [params, setParams] = useSearchParams()
   const delivery = useDelivery()
   const details = useShopDetails()
+  const staff = useStaff()
   const display = useQuery({ queryKey: ["kc-display"], queryFn: () => sdk.client.fetch<{ display: { discount_pill: boolean } }>("/admin/kc/display") })
   const rules = useQuery({ queryKey: ["kc-rules"], queryFn: () => sdk.client.fetch<{ rules: { cashier_discount_max: number | null; owner_phone: string } }>("/admin/kc/rules") })
   const top = useRef<HTMLDivElement>(null)
@@ -65,6 +67,8 @@ const ShopSettings = () => {
     { key: "language", icon: <GlobeEurope />, tone: "purple", title: t("Language of these screens", "অ্যাডমিনের ভাষা"), body: <ShopLanguage />, now: lang === "bn" ? "বাংলা" : "English" },
   ]
   const people: Row[] = [
+    { key: "staff", icon: <Users />, tone: "blue", title: t("Staff and cashiers", "কর্মচারী ও ক্যাশিয়ার"), body: <StaffSettings />,
+      now: staff.data ? t(`${staff.data.staff.length} can sign in, ${staff.data.staff.filter((x) => x.role === "cashier").length} cashier`, `${staff.data.staff.length} জন লগইন করতে পারে, ক্যাশিয়ার ${staff.data.staff.filter((x) => x.role === "cashier").length} জন`) : "…" },
     { key: "customer", icon: <KeyIcon />, tone: "red", title: t("A customer forgot their password", "ক্রেতা পাসওয়ার্ড ভুলে গেছেন"), body: <CustomerPassword />, now: t("Find the account, give a new password", "অ্যাকাউন্ট খুঁজে নতুন পাসওয়ার্ড দিন") },
   ]
   const pages: [string, ReactNode, string][] = [

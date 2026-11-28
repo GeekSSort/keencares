@@ -26,7 +26,7 @@ import { reportServerErrors } from "../lib/error-alerts"
 import { CourierBody, CourierTestBody } from "./admin/kc/couriers/validators"
 import { MetaBody } from "./admin/kc/meta/validators"
 import { ContactBody, CrmSettingsBody, LastsBody } from "./admin/kc/crm/validators"
-import { StaffRoleBody } from "./admin/kc/staff/validators"
+import { StaffAddBody, StaffRoleBody } from "./admin/kc/staff/validators"
 import { CategoryTaxBody, ProductTaxBody, TaxBody } from "./admin/kc/tax/validators"
 import { QuickProductBody, QuickProductEditBody } from "./admin/kc/products/validators"
 import { ImportStartBody } from "./admin/kc/import/validators"
@@ -70,6 +70,7 @@ export default defineMiddlewares({
     { matcher: "/admin/*", middlewares: [cashierGuard] },
     // changes made on Medusa's own screens go into the History too
     { matcher: "/admin/*", middlewares: [auditNative] },
+    { matcher: "/admin/kc/staff", method: "POST", middlewares: [validateAndTransformBody(StaffAddBody)] },
     { matcher: "/admin/kc/staff/:id", method: "POST", middlewares: [validateAndTransformBody(StaffRoleBody)] },
     { matcher: "/admin/kc/writeoffs", method: "POST", middlewares: [validateAndTransformBody(WriteOffBody)] },
     { matcher: "/admin/kc/rules", method: "POST", middlewares: [validateAndTransformBody(RulesBody)] },
