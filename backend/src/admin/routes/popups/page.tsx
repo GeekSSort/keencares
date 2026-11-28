@@ -9,6 +9,7 @@ import { Callout, Hero, IconChip, StatCard, Steps } from "../../components/visua
 import { uploadImage } from "../../lib/blog"
 import { T } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
+import { usePhoneStep } from "../../lib/phone-step"
 
 const TRIGGERS = { delay: "After a wait on the page", exit_intent: "When the visitor is about to leave", after_order: "On the thank-you page after an order" } as const
 const PAGES = { all: "Every page", home: "Home page", product: "Product pages", category: "Category and shop pages", blog: "Blog" } as const
@@ -100,6 +101,7 @@ const PopupsPage = () => {
   const qc = useQueryClient()
   const prompt = usePrompt()
   const [form, setForm] = useState<Form | null>(null)
+  usePhoneStep(!!form, form && "id" in form && form.id ? "Edit popup" : "New popup", () => setForm(null))
   const [uploading, setUploading] = useState(false)
   const [more, setMore] = useState(false) // button, picture, pages, dates: all have sensible answers already
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => (f ? { ...f, [k]: v } : f))
@@ -156,7 +158,7 @@ const PopupsPage = () => {
   return (
     <Container className="divide-y p-0">
       <Hero icon={<Sparkles />} title="Popups" hint="A small offer that pops up for shoppers. They see one per visit at most, and never while paying.">
-        {!form && <Button size="small" variant="secondary" onClick={() => { setMore(false); setForm(EMPTY) }}>Add popup</Button>}
+        {!form && <Button size="small" variant="secondary" data-kc-fab onClick={() => { setMore(false); setForm(EMPTY) }}>Add popup</Button>}
       </Hero>
       {!form && !!popups.length && (
         <div className="grid grid-cols-3 gap-3 px-6 pb-4 max-md:px-4">

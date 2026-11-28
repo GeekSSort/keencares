@@ -66,7 +66,7 @@ const ReviewsPage = () => {
       </div>
       <div className="flex flex-wrap items-center gap-3 px-6 py-3">
         <Pick label="Any rating" value={rating} onChange={(v) => { setRating(v); setPage(0) }} options={[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: `${n} star${n === 1 ? "" : "s"}` }))} />
-        <div className="ml-auto w-full max-w-[240px]"><Input size="small" type="search" placeholder="Search name or text" aria-label="Search reviews" value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
+        <div className="ml-auto w-full max-w-[240px] max-md:min-w-0 max-md:max-w-none max-md:flex-1"><Input size="small" type="search" placeholder="Search name or text" aria-label="Search reviews" value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} /></div>
       </div>
 
       {isError && <LoadError what="reviews" onRetry={() => refetch()} />}
@@ -77,7 +77,7 @@ const ReviewsPage = () => {
       )}
 
       {reviews.map((r) => (
-        <div key={r.id} className="flex gap-4 px-6 py-4">
+        <div key={r.id} className="flex gap-4 px-6 py-4 max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-2 max-md:px-4 max-md:py-3">
           {r.product?.thumbnail ? <img src={r.product.thumbnail} alt="" className="h-12 w-12 shrink-0 rounded-md border border-ui-border-base bg-white object-contain" /> : <div className="h-12 w-12 shrink-0 rounded-md bg-ui-bg-subtle" />}
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -106,7 +106,7 @@ const ReviewsPage = () => {
               </div>
             )}
           </div>
-          <div className="flex shrink-0 flex-col gap-2">
+          <div className="flex shrink-0 flex-col gap-2 max-md:w-full max-md:flex-row max-md:[&>button]:flex-1">
             {r.status !== "published" && <Button size="small" onClick={() => update.mutate({ id: r.id, status: "published" })}>Approve</Button>}
             {r.status !== "hidden" && <Button size="small" variant="secondary" onClick={() => update.mutate({ id: r.id, status: "hidden" })}>Hide</Button>}
             <Button size="small" variant="transparent" onClick={() => { setReplying(r.id); setReply(r.reply || "") }}>{r.reply ? "Edit reply" : "Reply"}</Button>

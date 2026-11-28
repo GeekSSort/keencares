@@ -482,3 +482,81 @@ html.dark.kc-shell #medusa main .kc-rows td[data-label]::before, html.dark.kc-sh
 html.kc-pd-simple [data-kc-adv] { display: none; }
 /* the product options page is not used: every product has one "Pack" option */
 aside nav div:has(> a[href$="/product-options"]) { display: none; }
+
+/* ---------------- a phone is not a small computer ----------------
+   Every shop page opened on a tall green banner and big number cards, so the work (the first order, the first product) began below the
+   fold. On a phone: the banner is only its buttons, the page's main action floats in thumb reach, and the number cards are one short row. */
+@media (max-width: 767px) {
+  html.kc-shell #medusa main .kc-hero { margin: 0; padding: 8px 12px; border-radius: 0; overflow: visible; background-image: none !important; background-color: transparent !important; color: inherit; }
+  html.kc-shell #medusa main .kc-hero > span, html.kc-shell #medusa main .kc-hero .kc-hero-intro, html.kc-shell #medusa main .kc-hero.kc-hero-bare { display: none; }
+  html.kc-shell #medusa main .kc-hero:not(:has(.kc-hero-actions > :not([data-kc-fab]):not([data-kc-dup]))) { padding: 0; border: 0; min-height: 0; }
+  html.kc-shell #medusa main .kc-hero-actions { width: 100%; justify-content: space-between; }
+  html.kc-shell #medusa main .kc-hero-actions > div:has(input), html.kc-shell #medusa main .kc-hero-actions > input { flex: 1 1 100%; width: 100%; }
+  html.kc-shell #medusa main .kc-hero-actions a { color: #00873f !important; text-shadow: none !important; }
+  html.dark.kc-shell #medusa main .kc-hero-actions a { color: #7fd6a1 !important; }
+  html.kc-shell #medusa main .kc-hero-actions [data-kc-dup] { display: none; }
+
+  /* the main action: one pill above the tab bar, the same place on every page */
+  html.kc-shell:not(.kc-cashier) #medusa main [data-kc-fab] { position: fixed; z-index: 30; right: 14px; bottom: calc(74px + env(safe-area-inset-bottom)); display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 52px; padding: 0 22px; border: 0; border-radius: 999px; background: #00873f; color: #fff; font-size: 15px; font-weight: 600; box-shadow: 0 10px 24px -8px rgba(4, 40, 22, .55); }
+  html.kc-shell.kc-typing #medusa main [data-kc-fab], html.kc-shell.kc-flow #medusa main [data-kc-fab] { display: none; }
+  /* never on top of an open panel or question: it would sit over the panel's own boxes and look like its Save button */
+  html.kc-shell body:has([role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]) #medusa main [data-kc-fab] { display: none; }
+  html.kc-shell #medusa main:has([data-kc-fab]) { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+
+  /* number cards: one short row. As tabs, all of them on the screen; the value over its name */
+  html.kc-shell #medusa main :has(> .kc-stat) { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)) !important; gap: 6px !important; padding-block: 6px !important; margin: 0; overflow: visible; }
+  html.kc-shell #medusa main :has(> .kc-stat-tab) { grid-template-columns: none !important; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr) !important; gap: 4px !important; padding-inline: 8px !important; }
+  html.kc-shell #medusa main .kc-stat { grid-column: auto !important; min-width: 0 !important; min-height: 52px; gap: 1px; padding: 6px 1px; border-radius: 12px; align-items: center; text-align: center; transform: none; }
+  html.kc-shell #medusa main .kc-stat > div:first-child { order: 2; justify-content: center; }
+  html.kc-shell #medusa main .kc-stat > div:first-child > span { display: none; }
+  html.kc-shell #medusa main .kc-stat > div:first-child p { font-size: 10px; line-height: 1.2; letter-spacing: -.01em; text-transform: none; overflow-wrap: break-word; }
+  html.kc-shell #medusa main .kc-stat > span { order: 1; margin: 0; font-size: clamp(14px, 4.6vw, 18px) !important; line-height: 1.15; overflow-wrap: break-word; }
+
+  /* the Order desk: a card about half as tall, so three fit instead of one */
+  html.kc-shell #medusa main .kc-orders tbody tr { padding: 10px 12px; gap: 2px 8px; }
+  html.kc-shell #medusa main .kc-orders .kc-cust > div { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  html.kc-shell #medusa main .kc-orders .kc-cust > span + span { display: none; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(2) div.py-2 { padding-block: 2px; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(7) { display: none; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(4) { grid-row: 3; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(8) { grid-column: 2 / -1; grid-row: 4; text-align: left; font-size: 12px; }
+  html.kc-shell #medusa main .kc-orders td:nth-child(4) a { min-height: 36px; }
+
+  /* ...and "select all" only once something is ticked (it is for printing) */
+  html.kc-shell #medusa main .kc-orders:not(.kc-picking) thead { display: none; }
+  html.kc-shell #medusa main div:has(> div > input[type="search"]) ~ button[aria-expanded] { flex: none; }
+
+  /* Inventory: the count and the selling price; a tap opens cost price, old price, write-off and labels */
+  html.kc-shell #medusa main .kc-stock tr { padding: 10px 12px; gap: 6px 10px; }
+  html.kc-shell #medusa main .kc-stock td:nth-child(1) > div { padding-block: 0; min-width: 0; }
+  html.kc-shell #medusa main .kc-stock td:nth-child(2) { grid-column: 1; grid-row: 2; }
+  html.kc-shell #medusa main .kc-stock td:nth-child(4) { grid-column: 2; grid-row: 2; padding: 0; }
+  html.kc-shell #medusa main .kc-stock td:nth-child(3) { grid-column: 1 / -1; grid-row: 3; }
+  html.kc-shell #medusa main .kc-stock td:last-child { grid-column: 1 / -1; grid-row: 4; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+  html.kc-shell #medusa main .kc-stock td:last-child > p { order: 3; width: 100%; }
+  html.kc-shell #medusa main .kc-stock td:last-child > form { width: 100%; }
+  html.kc-shell #medusa main .kc-stock .kc-row-more { min-height: 40px; margin-left: auto; padding: 0 2px; }
+  html.kc-shell #medusa main .kc-stock .kc-acts { order: 4; width: 100%; margin: 0; gap: 24px; }
+  html.kc-shell #medusa main .kc-stock tr:not(.kc-open) td:nth-child(3), html.kc-shell #medusa main .kc-stock tr:not(.kc-open) .kc-was, html.kc-shell #medusa main .kc-stock tr:not(.kc-open) .kc-acts { display: none; }
+  html.kc-shell #medusa main .kc-stock td:nth-child(2) form { width: 100%; }
+  html.kc-shell #medusa main .kc-stock td:nth-child(2) form button { flex: none; min-width: 40px; }
+  html.kc-shell #medusa main .kc-stock td:nth-child(2) form > :not(button) { flex: 1 1 0; width: 0; min-width: 0; }
+  html.kc-shell #medusa main .kc-stock td:nth-child(2) form input { width: 100% !important; min-width: 0; padding-inline: 2px; }
+
+  /* four number cards: two and two, not three and a lonely one */
+  html.kc-shell #medusa main :has(> .kc-stat:nth-child(4):last-child):not(:has(> .kc-stat-tab)) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+
+  /* Blog: a small cover beside the title, not a poster that fills the screen */
+  html.kc-shell #medusa main .kc-blog tbody tr { padding: 10px 12px; gap: 4px 10px; }
+  /* "Published" and the date say what they are without a heading above each */
+  html.kc-shell #medusa main .kc-blog td[data-label]::before { display: none; }
+  html.kc-shell #medusa main .kc-blog td:nth-child(4) { text-align: right; align-self: center; font-size: 12px; }
+  html.kc-shell #medusa main .kc-blog td:first-child > a { display: flex !important; align-items: center; gap: 10px; padding: 0; }
+  html.kc-shell #medusa main .kc-blog td:first-child > a > div:first-child { flex: none; width: 64px; height: 48px; }
+  html.kc-shell #medusa main .kc-blog td:first-child > a > div:last-child { min-width: 0; }
+  html.kc-shell #medusa main .kc-blog td:first-child > a > div:last-child > p:first-child { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  html.kc-shell #medusa main .kc-blog td:first-child > a > div:last-child > p + p, html.kc-shell #medusa main .kc-blog td:nth-child(3), html.kc-shell #medusa main .kc-blog td:nth-child(5) { display: none; }
+}
+
+/* an open panel or question owns the screen: the tab bar was painted over the panel's own bottom buttons ("Add product" was behind it) */
+html.kc-shell body:has([role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"]) #kc-tabbar { display: none; }

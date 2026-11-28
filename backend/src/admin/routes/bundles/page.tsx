@@ -14,7 +14,7 @@ const BundlesPage = () => {
   return (
     <Container className="divide-y p-0">
       <Hero icon={<SquaresPlus />} title="Bundles" hint="Sell products together at a lower price. Bundles show on each product's page and at /bundles.">
-        <Button size="small" variant="secondary" onClick={() => navigate("/bundles/new")}><Plus /> New bundle</Button>
+        <Button size="small" variant="secondary" data-kc-fab onClick={() => navigate("/bundles/new")}><Plus /> New bundle</Button>
       </Hero>
       {!!bundles.length && (
         <div className="grid grid-cols-2 gap-3 px-6 pb-4 max-md:px-4 md:grid-cols-4">
