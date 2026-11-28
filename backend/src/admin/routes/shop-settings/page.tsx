@@ -1,11 +1,12 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { ArrowLeft, ArrowUpRightOnBox, BuildingStorefront, ChevronRight, Clock, CogSixTooth, DocumentText, GlobeEurope, MapPin, Phone, Photo, ReceiptPercent, Share, ShieldCheck, Tag, TruckFast, Window } from "@medusajs/icons"
+import { ArrowLeft, ArrowUpRightOnBox, BuildingStorefront, ChevronRight, Clock, CogSixTooth, Key as KeyIcon, DocumentText, GlobeEurope, MapPin, Phone, Photo, ReceiptPercent, Share, ShieldCheck, Tag, TruckFast, Window } from "@medusajs/icons"
 import { Button, Container, Heading, Text } from "@medusajs/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useRef } from "react"
 import type { ReactNode } from "react"
 import { Link, useLocation, useSearchParams } from "react-router-dom"
 import { usePhone } from "../../components/kc"
+import CustomerPassword from "../../components/settings/customer-password"
 import DeliveryFees, { money, useDelivery } from "../../components/settings/delivery"
 import DisplaySettings from "../../components/settings/display"
 import ProductPageSettings from "../../components/settings/product-page"
@@ -16,7 +17,7 @@ import { Hero, IconChip, type Tone } from "../../components/visual"
 import { useLang, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
-type Key = "delivery" | "contact" | "hours" | "location" | "social" | "words" | "window" | "product" | "rules" | "language"
+type Key = "customer" | "delivery" | "contact" | "hours" | "location" | "social" | "words" | "window" | "product" | "rules" | "language"
 type Row = { key: Key; icon: ReactNode; tone: Tone; title: string; now: string; see?: string; body: ReactNode }
 
 /**
@@ -63,6 +64,9 @@ const ShopSettings = () => {
       now: r ? `${r.cashier_discount_max === null ? t("No discount limit", "ছাড়ের সীমা নেই") : t(`Cashier up to ${r.cashier_discount_max}%`, `ক্যাশিয়ার সর্বোচ্চ ${r.cashier_discount_max}%`)} · ${r.owner_phone || t("no SMS number", "SMS নম্বর নেই")}` : "…" },
     { key: "language", icon: <GlobeEurope />, tone: "purple", title: t("Language of these screens", "অ্যাডমিনের ভাষা"), body: <ShopLanguage />, now: lang === "bn" ? "বাংলা" : "English" },
   ]
+  const people: Row[] = [
+    { key: "customer", icon: <KeyIcon />, tone: "red", title: t("A customer forgot their password", "ক্রেতা পাসওয়ার্ড ভুলে গেছেন"), body: <CustomerPassword />, now: t("Find the account, give a new password", "অ্যাকাউন্ট খুঁজে নতুন পাসওয়ার্ড দিন") },
+  ]
   const pages: [string, ReactNode, string][] = [
     ["/couriers", <TruckFast key="i" />, t("Courier settings", "কুরিয়ার সেটিংস")],
     ["/tax", <ReceiptPercent key="i" />, t("Tax", "ট্যাক্স")],
@@ -72,7 +76,7 @@ const ShopSettings = () => {
     ["/discounts", <BuildingStorefront key="i" />, t("Discount codes", "ডিসকাউন্ট কোড")],
   ]
 
-  const open = [...main, ...more].find((x) => x.key === params.get("s"))
+  const open = [...main, ...people, ...more].find((x) => x.key === params.get("s"))
   const openKey = open?.key
   const fromList = !!(location.state as { fromList?: boolean } | null)?.fromList
   // back to the list: the browser's Back when the list is behind us, so history does not pile up
@@ -130,6 +134,8 @@ const ShopSettings = () => {
       <Container className="p-0 pb-4">
         <Hero title={t("Shop settings", "দোকানের সেটিং")} icon={<CogSixTooth />} hint={t("Everything about the shop you may want to change. Tap one, change it, press Save.", "দোকানের যা যা বদলাতে হতে পারে, সব এখানে। একটায় চাপুন, বদলান, সেভ চাপুন।")} />
         {list(main)}
+        <Text size="small" weight="plus" className="px-4 pb-2 pt-4 text-ui-fg-subtle md:px-6">{t("Customers and staff", "ক্রেতা ও কর্মচারী")}</Text>
+        {list(people)}
         <Text size="small" weight="plus" className="px-4 pb-2 pt-4 text-ui-fg-subtle md:px-6">{t("Shop window and rules", "দোকান সাজানো ও নিয়ম")}</Text>
         {list(more)}
         <Text size="small" weight="plus" className="px-4 pb-2 pt-4 text-ui-fg-subtle md:px-6">{t("Settings on their own pages", "আলাদা পেজের সেটিং")}</Text>

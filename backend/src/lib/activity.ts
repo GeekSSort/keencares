@@ -51,7 +51,7 @@ export const HISTORY_GROUPS: Record<string, string[]> = {
   sales: ["sale.", "due.", "closing."],
   stock: ["stock.", "cost.", "price.", "expiry.", "product.", "autosale."],
   buying: ["purchase.", "supplier.", "expense."],
-  customers: ["crm.", "loyalty."],
+  customers: ["crm.", "loyalty.", "customer."],
   settings: ["rules.", "staff.", "tax.", "medusa.", "display.", "delivery."],
 }
 
