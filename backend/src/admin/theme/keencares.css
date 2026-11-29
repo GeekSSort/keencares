@@ -480,8 +480,9 @@ html.dark.kc-shell #medusa main .kc-rows td[data-label]::before, html.dark.kc-sh
 
 /* product page in simple view (widgets/product-simple-view.tsx): the cards this shop does not use are hidden until "Show everything" */
 html.kc-pd-simple [data-kc-adv] { display: none; }
-/* the product options page is not used: every product has one "Pack" option */
-aside nav div:has(> a[href$="/product-options"]) { display: none; }
+/* Under Products only Collections is used: the options page is not (every product has one "Pack" option) and Categories has the shop's own page.
+   Hide the whole row, not the link in it: an emptied row keeps its height and leaves a blank gap in the menu. */
+aside nav li:has(a[href$="/app/product-options"]), aside nav li:has(a[href$="/app/categories"]) { display: none; }
 
 /* ---------------- a phone is not a small computer ----------------
    Every shop page opened on a tall green banner and big number cards, so the work (the first order, the first product) began below the

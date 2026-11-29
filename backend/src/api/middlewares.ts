@@ -68,6 +68,8 @@ export default defineMiddlewares({
     { matcher: "/store/carts/:id", method: "POST", middlewares: [guardCartMetadata] },
     { matcher: "/store/carts/:id/line-items/:line_id", method: "POST", middlewares: [guardCartMetadata] },
     // staff roles: a cashier login is refused everything outside the till
+    // private files (the admin's exports): a signed-in staff login; the route itself lets only the owner through
+    { matcher: "/static/:key", middlewares: [authenticate("user", ["session", "bearer"])] },
     { matcher: "/admin/*", middlewares: [cashierGuard] },
     // changes made on Medusa's own screens go into the History too
     { matcher: "/admin/*", middlewares: [auditNative] },

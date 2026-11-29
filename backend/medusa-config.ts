@@ -1,5 +1,6 @@
 import { loadEnv, defineConfig } from "@medusajs/framework/utils"
 import { flag, realBaseUrl } from "./src/lib/flags"
+import { PRIVATE_UPLOAD_DIR } from "./src/lib/private-files"
 
 loadEnv(process.env.NODE_ENV || "development", process.cwd())
 
@@ -155,6 +156,13 @@ module.exports = defineConfig({
       resolve: "@medusajs/medusa/notification",
       options: {
         providers: [
+          // The admin's own bell: Medusa's exports report back here. Naming providers replaces Medusa's default list, so without
+          // this line every Export button in the admin fails and says nothing.
+          {
+            resolve: "@medusajs/medusa/notification-local",
+            id: "local",
+            options: { name: "Local Notification Provider", channels: ["feed"] },
+          },
           // SMS gateway: "bulksmsbd" (default) or "alpha" (Alpha SMS, sms.net.bd). Logs only until SMS_API_KEY is set.
           {
             resolve: "./src/modules/sms",
@@ -196,6 +204,8 @@ module.exports = defineConfig({
             id: "local",
             options: {
               upload_dir: "static",
+              // exports hold customers' details: kept out of the public folder, handed out by src/api/static/[key]
+              private_upload_dir: PRIVATE_UPLOAD_DIR,
               backend_url: `${BACKEND_URL}/static`,
             },
           },
