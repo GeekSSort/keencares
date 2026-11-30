@@ -1,6 +1,6 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Modules } from "@medusajs/framework/utils"
-import { BKASH_PROVIDER, bkashClient, cartForPayment, failRedirect, orderForCart, placeOrder, successRedirect, withCartLock } from "../../../../lib/checkout"
+import { BKASH_PROVIDER, bkashClient, cartForPayment, failRedirect, orderForCart, placeOrder, requireCartId, successRedirect, withCartLock } from "../../../../lib/checkout"
 import { flagPaidUnplaced } from "../../../../lib/paid-unplaced"
 import { sameAmount } from "../../../../lib/payment-amount"
 import { TG, tellOwner } from "../../../../lib/telegram"
@@ -14,6 +14,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   // what bKash has charged once we executed, so a later failure can be reported with the figure
   let charged: { ref: string; amount: number } | null = null
   try {
+    requireCartId(q.cart_id)
     // bKash takes the money only when we execute, so every check that stops a second charge comes before it
     const to = await withCartLock(q.cart_id, async () => {
       // the bag already became an order (another tab, a reload, a second click): do not take the money again

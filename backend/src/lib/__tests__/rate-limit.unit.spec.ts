@@ -1,4 +1,4 @@
-import { budget, clientIp, rateLimit } from "../rate-limit"
+import { budget, clientIp, failedTryLimit, rateLimit } from "../rate-limit"
 
 const STOREFRONT = "::ffff:172.18.0.5" // a container on the Docker network
 const OUTSIDER = "203.0.113.9" // a public address connecting directly
@@ -62,5 +62,47 @@ describe("budget", () => {
     expect(allow("01711111111")).toBe(true)
     expect(allow("01711111111")).toBe(false)
     expect(allow("01722222222")).toBe(true)
+  })
+})
+
+describe("failedTryLimit: wrong sign-ins are limited, right ones are not counted", () => {
+  /** One sign-in through the limiter; `answer` is what the route would reply. Returns the status the caller sees. */
+  function attempt(limiter: ReturnType<typeof failedTryLimit>, answer: number, address = OUTSIDER) {
+    let status = answer
+    let done: () => void = () => undefined
+    let passed = false
+    const req: any = { path: "/auth/user/emailpass", socket: { remoteAddress: address }, headers: {} }
+    const res: any = { statusCode: answer, status: (s: number) => ((status = s), { json: () => undefined }), once: (_: string, f: () => void) => (done = f) }
+    limiter(req, res, () => (passed = true))
+    if (passed) done()
+    return status
+  }
+
+  it("stops an address after max wrong tries, and then refuses the right password too", () => {
+    const limiter = failedTryLimit(3, 60_000)
+    expect([1, 2, 3].map(() => attempt(limiter, 401))).toEqual([401, 401, 401])
+    expect(attempt(limiter, 401)).toBe(429)
+    expect(attempt(limiter, 200)).toBe(429)
+    expect(attempt(limiter, 401, "203.0.113.10")).toBe(401)
+  })
+
+  it("never counts a sign-in that worked", () => {
+    const limiter = failedTryLimit(2, 60_000)
+    expect([1, 2, 3, 4, 5].map(() => attempt(limiter, 200))).toEqual([200, 200, 200, 200, 200])
+    expect(attempt(limiter, 401)).toBe(401)
+    expect(attempt(limiter, 200)).toBe(200)
+    expect(attempt(limiter, 401)).toBe(401)
+    expect(attempt(limiter, 401)).toBe(429)
+  })
+
+  it("counts a burst before any answer is known", () => {
+    const limiter = failedTryLimit(2, 60_000)
+    const seen: number[] = []
+    for (let i = 0; i < 4; i++) {
+      let status = 200
+      limiter({ path: "/auth/user/emailpass", socket: { remoteAddress: OUTSIDER }, headers: {} } as any, { status: (s: number) => ((status = s), { json: () => undefined }), once: () => undefined } as any, () => undefined)
+      seen.push(status)
+    }
+    expect(seen).toEqual([200, 200, 429, 429])
   })
 })

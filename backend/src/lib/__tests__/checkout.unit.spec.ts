@@ -1,4 +1,4 @@
-import { failRedirect, successRedirect, withCartLock } from "../checkout"
+import { failRedirect, requireCartId, successRedirect, withCartLock } from "../checkout"
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -36,5 +36,15 @@ describe("redirects after paying", () => {
     const url = failRedirect("Card declined & retry")
     expect(url).toMatch(/\/checkout\?step=payment&payment_error=/)
     expect(url).toContain("payment_error=Card%20declined%20%26%20retry")
+  })
+})
+
+describe("requireCartId: a gateway address or body must name one cart", () => {
+  it("accepts a cart id", () => {
+    expect(requireCartId("cart_01JABCDEF0123456789XYZ")).toBe("cart_01JABCDEF0123456789XYZ")
+  })
+  // a lookup with none of these would match whatever row comes first, or run a filter the caller wrote
+  it.each([undefined, null, "", "x", "order_01J", "cart_", "cart_a ", ["cart_a", "cart_b"], { $ne: "x" }, 42])("refuses %p", (bad) => {
+    expect(() => requireCartId(bad)).toThrow("Cart id is required")
   })
 })

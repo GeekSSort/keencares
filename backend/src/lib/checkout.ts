@@ -32,8 +32,18 @@ export function bkashClient(container: MedusaContainer) {
   return bkash
 }
 
+/**
+ * A cart id taken from an address or a request body, or a refusal. It must be one plain string: a lookup with no id matches whatever
+ * row comes first, and a query string can send a list or a filter where an id is expected.
+ */
+export function requireCartId(id: unknown): string {
+  if (typeof id !== "string" || !/^cart_[A-Za-z0-9_]+$/.test(id)) throw new MedusaError(MedusaError.Types.INVALID_DATA, "Cart id is required")
+  return id
+}
+
 /** Cart with what a payment gateway needs, plus its pending session for `providerId`. */
 export async function cartForPayment(container: MedusaContainer, cartId: string, providerId: string) {
+  requireCartId(cartId)
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
     entity: "cart",
@@ -56,6 +66,7 @@ export async function cartForPayment(container: MedusaContainer, cartId: string,
 
 /** The order a cart became, or null while it is still a cart. */
 export async function orderForCart(container: MedusaContainer, cartId: string): Promise<string | null> {
+  requireCartId(cartId)
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({ entity: "cart", fields: ["completed_at", "order.id"], filters: { id: cartId } })
   return ((data[0] as any)?.order?.id as string) || null
@@ -80,6 +91,7 @@ export async function withCartLock<T>(cartId: string, run: () => Promise<T>): Pr
 
 /** Place the order for a paid cart. Returns the order id (also when it was already placed). */
 export async function placeOrder(container: MedusaContainer, cartId: string): Promise<string> {
+  requireCartId(cartId)
   try {
     const { result } = await completeCartWorkflow(container).run({ input: { id: cartId } })
     return result.id

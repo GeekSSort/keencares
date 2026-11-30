@@ -2,12 +2,13 @@ import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { Modules } from "@medusajs/framework/utils"
 import { backendUrl } from "../../../../lib/urls"
 import { normalizeBdPhone } from "../../../../lib/phone"
-import { BKASH_PROVIDER, bkashClient, cartForPayment, placeOrder, successRedirect, withCartLock } from "../../../../lib/checkout"
+import { BKASH_PROVIDER, bkashClient, cartForPayment, requireCartId, placeOrder, successRedirect, withCartLock } from "../../../../lib/checkout"
 
 // POST /store/payments/bkash { cart_id } -> { url } (the bKash approval page, or the order when it is already paid)
 export async function POST(req: MedusaRequest<{ cart_id: string }>, res: MedusaResponse) {
-  const url = await withCartLock(req.body.cart_id, async () => {
-    const { cart, session } = await cartForPayment(req.scope, req.body.cart_id, BKASH_PROVIDER)
+  const cartId = requireCartId(req.body?.cart_id)
+  const url = await withCartLock(cartId, async () => {
+    const { cart, session } = await cartForPayment(req.scope, cartId, BKASH_PROVIDER)
     const payment = req.scope.resolve(Modules.PAYMENT)
     // an earlier bKash payment for this bag that went through (the customer came back before the order was
     // placed): finish the order with it instead of asking for the money a second time
