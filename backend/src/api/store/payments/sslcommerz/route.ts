@@ -1,11 +1,11 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { backendUrl } from "../../../../lib/urls"
 import { normalizeBdPhone } from "../../../../lib/phone"
-import { cartForPayment, placeOrder, sslClient, SSL_PROVIDER, successRedirect, withCartLock } from "../../../../lib/checkout"
+import { cartForPayment, requireCartId, placeOrder, sslClient, SSL_PROVIDER, successRedirect, withCartLock } from "../../../../lib/checkout"
 
 // POST /store/payments/sslcommerz { cart_id } -> { url } (the SSLCommerz payment page, or the order when already paid)
 export async function POST(req: MedusaRequest<{ cart_id: string }>, res: MedusaResponse) {
-  const { cart, session } = await cartForPayment(req.scope, req.body.cart_id, SSL_PROVIDER)
+  const { cart, session } = await cartForPayment(req.scope, requireCartId(req.body?.cart_id), SSL_PROVIDER)
   // already paid on an earlier page (back button, "Pay" pressed again): finish the order with that payment
   // instead of opening a second page that would take the money twice
   if ((await sslClient(req.scope).paidAttempts(String(session.data?.tran_id || ""))).length) {

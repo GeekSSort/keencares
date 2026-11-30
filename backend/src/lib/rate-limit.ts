@@ -52,6 +52,34 @@ export function rateLimit(max: number, windowMs: number) {
 }
 
 /**
+ * A limit on tries that fail, per IP + route, for a sign-in: `max` wrong ones in the window and the address waits, whatever it sends next.
+ * A try is counted as it arrives and given back when it succeeds, so a burst sent all at once cannot slip past, while a shop whose staff
+ * share one address can sign in as often as it likes with the right password.
+ */
+export function failedTryLimit(max: number, windowMs: number) {
+  const tries = new Map<string, number[]>()
+  return (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
+    const key = `${clientIp(req)}:${req.path.toLowerCase().replace(/\/+$/, "")}`
+    const now = Date.now()
+    const list = (tries.get(key) || []).filter((t) => now - t < windowMs)
+    if (list.length >= max) {
+      res.status(429).json({ message: "Too many attempts. Please wait a few minutes." })
+      return
+    }
+    list.push(now)
+    tries.set(key, list)
+    res.once("finish", () => {
+      if (res.statusCode >= 400) return
+      const kept = tries.get(key)
+      const at = kept ? kept.indexOf(now) : -1
+      if (kept && at >= 0) kept.splice(at, 1)
+    })
+    if (tries.size > 5000) for (const [k, v] of tries) if (!v.some((t) => now - t < windowMs)) tries.delete(k)
+    next()
+  }
+}
+
+/**
  * A cap per key (a phone number, say) rather than per IP: `allow(key)` is true while the key has used fewer than `max` in the
  * window, and counts the use. For things one caller could aim at someone else, such as an SMS sent to any number typed in a form.
  */

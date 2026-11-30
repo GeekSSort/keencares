@@ -22,6 +22,11 @@ test.describe("Admin frame @upgrade", () => {
     for (const hidden of ["/inventory", "/price-lists", "/promotions", "/categories"]) expect(menu, `${hidden} should be hidden`).not.toContain(hidden)
   })
 
+  test("the menu under Products has no blank rows", async ({ adminShell }) => {
+    await adminShell.open("/products", "Products")
+    expect(await adminShell.emptyMenuRows()).toBe(0)
+  })
+
   for (const [path, heading] of [
     ["/counter", "Counter sale"], ["/stock", "Inventory"], ["/purchases", "Purchases"], ["/expenses", "Expenses"],
     ["/tax", "Tax"], ["/history", "History"], ["/cod-queue", "Order desk"], ["/discounts", "Discount codes"], ["/reminders", "Reminders"], ["/loyalty", "Loyalty"],
