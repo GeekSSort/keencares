@@ -1,7 +1,7 @@
 import { authenticate, defineMiddlewares, validateAndTransformBody } from "@medusajs/framework/http"
 import { requireOrderAccess } from "../lib/order-access"
 import multer from "multer"
-import { rateLimit, windowCap } from "../lib/rate-limit"
+import { rateLimit, windowCap, failedTryLimit } from "../lib/rate-limit"
 import { blockRestricted } from "../lib/restricted"
 import { blockIdentityEdits, unverifiedSignupPhone } from "../lib/customer-guard"
 import { guardCartMetadata } from "../lib/cart-guard"
@@ -148,8 +148,8 @@ export default defineMiddlewares({
     // sign in and sign up with an email and password: a wrong guess costs the attacker an attempt, per shopper IP
     // (the storefront forwards it on non-GET calls); 10 in 10 minutes is far above a person fumbling a password
     { matcher: "/auth/customer/emailpass", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), forgiveEmailCase] },
-    // staff too: the e-mail typed with a capital is the same person (lib/signin-case.ts)
-    { matcher: "/auth/user/emailpass", method: "POST", middlewares: [forgiveEmailCase] },
+    // staff too: the e-mail typed with a capital is the same person (lib/signin-case.ts), and wrong passwords are limited (right ones are not counted)
+    { matcher: "/auth/user/emailpass", method: "POST", middlewares: [failedTryLimit(10, 10 * 60_000), forgiveEmailCase] },
     { matcher: "/auth/customer/emailpass/register", method: "POST", middlewares: [rateLimit(10, 10 * 60_000)] },
     // sign-up: the phone typed there is not verified, so it must not become customer.phone (lib/customer-guard.ts)
     { matcher: "/store/customers", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), unverifiedSignupPhone] },

@@ -110,3 +110,41 @@ test.describe("Paying twice for one bag", () => {
     await expect.poll(() => readFileSync(log, "utf8").split("\n").filter((l) => l.includes("Paid twice") && l.includes(cartId)).length, { timeout: 30_000 }).toBe(1)
   })
 })
+
+test.describe("A gateway address acts only on the bag it names", () => {
+  test.beforeEach(requireMocks)
+
+  const completedAt = async (request: APIRequestContext, cartId: string) =>
+    (await ok(await request.get(`${ENV.backend}/store/carts/${cartId}`, { headers: store, params: { fields: "id,completed_at" } }))).cart.completed_at ?? null
+
+  test("the SSLCommerz return does not finish a bag that is paying another way", async ({ request }) => {
+    const cartId = await bagFor(request, "pp_system_default")
+    const back = await request.get(`${ENV.backend}/payments/sslcommerz/return`, { params: { cart_id: cartId, result: "success" }, maxRedirects: 0 })
+    expect(await nextStop(back)).toMatch(/payment_error=/)
+    expect(await completedAt(request, cartId), "no order was placed for the bag").toBeNull()
+  })
+
+  for (const [name, query] of [
+    ["no cart id", ""],
+    ["an empty cart id", "&cart_id="],
+    ["two cart ids", "&cart_id=cart_a&cart_id=cart_b"],
+    ["a filter instead of an id", "&cart_id%5B%24ne%5D=x"],
+  ] as const) {
+    test(`a return with ${name} is refused`, async ({ request }) => {
+      for (const path of ["sslcommerz/return?result=success", "bkash/return?status=success&paymentID=x"]) {
+        const back = await request.get(`${ENV.backend}/payments/${path}${query}`, { maxRedirects: 0 })
+        expect(await nextStop(back), path).toMatch(/payment_error=/)
+      }
+    })
+  }
+
+  test("starting a payment needs a real cart id", async ({ request }) => {
+    for (const gateway of ["bkash", "sslcommerz"]) {
+      for (const data of [{}, { cart_id: "" }, { cart_id: { $ne: "x" } }, { cart_id: ["cart_a", "cart_b"] }]) {
+        const r = await request.post(`${ENV.backend}/store/payments/${gateway}`, { headers: store, data })
+        expect(r.status(), `${gateway} ${JSON.stringify(data)}`).toBe(400)
+        expect((await r.json()).message).toBe("Cart id is required")
+      }
+    }
+  })
+})
