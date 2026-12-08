@@ -9,6 +9,7 @@ import { taka } from "../lib/kc"
 import PhotoStrip from "./photo-strip"
 import { ScanButton } from "./scan-button"
 import { T, useT } from "../lib/lang"
+import { handleFor } from "../lib/handle"
 import { sdk } from "../lib/sdk"
 import { usePhoneStep } from "../lib/phone-step"
 
@@ -128,7 +129,7 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
   const offerNew = !!typed && !exactBrand
   const pickBrand = (id: string) => { setF((x) => ({ ...x, collection_id: id })); setBrandText(null); setBrandOpen(false) }
   const addBrand = useMutation({
-    mutationFn: async (title: string) => (await sdk.admin.productCollection.create({ title })).collection.id,
+    mutationFn: async (title: string) => (await sdk.admin.productCollection.create({ title, handle: handleFor(title, `brand-${Date.now().toString(36)}`) })).collection.id,
     onSuccess: async (id) => { await brands.refetch(); pickBrand(id); toast.success(t("Brand added", "ব্র্যান্ড যোগ হয়েছে")) },
     onError: (e: any) => toast.error(t("Brand not added", "ব্র্যান্ড যোগ হয়নি"), { description: e.message }),
   })
