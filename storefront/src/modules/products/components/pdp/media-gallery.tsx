@@ -66,6 +66,7 @@ export default function MediaGallery({
           ref={track}
           className="flex aspect-square w-full max-small:max-h-[min(100vw,60dvh)] snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] small:rounded-[32px] [&::-webkit-scrollbar]:hidden"
           style={{ background: tint }}
+          data-product-photo
           role="region"
           tabIndex={0}
           aria-roledescription="carousel"
@@ -158,6 +159,7 @@ export default function MediaGallery({
                 aria-current={i === active}
                 className={`relative aspect-square w-full overflow-hidden rounded-2xl border-2 transition-colors ${i === active ? "border-blk-ink" : "border-transparent hover:border-blk-ink/40"}`}
                 style={{ background: tint }}
+                data-product-photo
               >
                 {it.type === "image" ? (
                   <Image src={it.url} alt="" fill sizes="80px" className="object-contain p-2 mix-blend-multiply" />
