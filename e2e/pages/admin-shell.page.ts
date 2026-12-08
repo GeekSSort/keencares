@@ -57,7 +57,8 @@ export class AdminShellPage {
 
   /** Sub-menu rows (under Products) that take up room but show no link: the blank gap a hidden link leaves behind. */
   async emptyMenuRows(): Promise<number> {
-    await expect(this.page.locator("aside nav a[href$='/app/collections']")).toBeVisible({ timeout: 45_000 })
+    // the Products sub-menu has loaded once Medusa's Collections link is in the page (hidden on purpose: the shop's Brands page replaces it)
+    await expect(this.page.locator("aside nav a[href$='/app/collections']")).toBeAttached({ timeout: 45_000 })
     return this.page.locator("aside nav li").evaluateAll(
       (rows) => rows.filter((li) => li.getBoundingClientRect().height > 0 && ![...li.querySelectorAll("a")].some((a) => a.getBoundingClientRect().height > 0)).length
     )
