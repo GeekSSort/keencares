@@ -11,3 +11,4 @@ export const LazyPwa = dynamic(() => import("@modules/layout/components/app-shel
 export const LazyPullToRefresh = dynamic(() => import("@modules/layout/components/app-shell/pull-to-refresh"), { ssr: false })
 export const LazyPromoPopup = dynamic(() => import("@modules/layout/components/promo-popup"), { ssr: false })
 export const LazyWebMcp = dynamic(() => import("@modules/layout/components/webmcp"), { ssr: false })
+export const LazyPhotoGuard = dynamic(() => import("@modules/layout/components/photo-guard"), { ssr: false })

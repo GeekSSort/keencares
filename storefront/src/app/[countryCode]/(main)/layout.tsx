@@ -6,7 +6,7 @@ import { retrieveCustomer } from "@lib/data/customer"
 import { getPopups } from "@lib/data/kc"
 import { itemCount } from "@lib/util/cart-groups"
 import { getBaseURL } from "@lib/util/env"
-import { LazyPromoPopup, LazyPullToRefresh } from "@modules/layout/components/lazy"
+import { LazyPhotoGuard, LazyPromoPopup, LazyPullToRefresh } from "@modules/layout/components/lazy"
 import TabBar from "@modules/layout/components/app-shell/tab-bar"
 import Attribution from "@modules/layout/components/attribution"
 import FormValidity from "@modules/common/components/form-validity"
@@ -68,6 +68,7 @@ export default function PageLayout(props: { children: React.ReactNode }) {
         <TabBarWithBag />
       </Suspense>
       <LazyPullToRefresh />
+      <LazyPhotoGuard />
       <Suspense fallback={null}>
         <Popups />
       </Suspense>
