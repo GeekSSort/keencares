@@ -22,7 +22,7 @@
     { en: "Today", bn: "আজকের কাজ", items: [
       ["/app/shop-settings", "Shop settings", "দোকানের সেটিং"], ["/app/orders", "All orders", "সব অর্ডার"], ["/app/support", "Support", "সাপোর্ট"], ["/app/reminders", "Reminders", "রিমাইন্ডার"] ] },
     { en: "Stock and products", bn: "স্টক ও পণ্য", items: [
-      ["/app/purchases", "Purchases", "ক্রয়"], ["/app/products", "Products", "পণ্য"], ["/app/shop-categories", "Categories", "ক্যাটাগরি"], ["/app/import", "Import products", "পণ্য ইমপোর্ট"], ["/app/bundles", "Bundles", "বান্ডেল"] ] },
+      ["/app/purchases", "Purchases", "ক্রয়"], ["/app/products", "Products", "পণ্য"], ["/app/shop-categories", "Categories", "ক্যাটাগরি"], ["/app/brands", "Brands", "ব্র্যান্ড"], ["/app/import", "Import products", "পণ্য ইমপোর্ট"], ["/app/bundles", "Bundles", "বান্ডেল"] ] },
     { en: "Money", bn: "টাকাপয়সা", items: [
       ["/app/expenses", "Expenses", "খরচ"], ["/app/tax", "Tax", "ট্যাক্স"], ["/app/history", "History", "ইতিহাস"] ] },
     { en: "Customers and marketing", bn: "ক্রেতা ও মার্কেটিং", items: [
@@ -42,6 +42,7 @@
     history: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
     products: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4"/>',
     'shop-categories': '<path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8.5" cy="8.5" r="1.3"/>',
+    brands: '<path d="M4 10l8-6 8 6v10H4z"/><path d="M9 20v-6h6v6"/>',
     import: '<path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/>',
     purchases: '<path d="M4 5h2l2 10h9l2-7H7"/><circle cx="10" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
     bundles: '<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M4 13h16M12 9v11"/><path d="M12 9c-2-4-6-3-5 0M12 9c2-4 6-3 5 0"/>',
