@@ -108,10 +108,13 @@ aside nav .gap-y-1 > div:has(> div > a[href$="/stock"]) { order: 20; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/purchases"]) { order: 21; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/app/products"]) { order: 22; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/shop-categories"]) { order: 23; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/import"]) { order: 24; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/bundles"]) { order: 25; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/brands"]) { order: 24; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/import"]) { order: 25; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/bundles"]) { order: 26; }
 /* the short Categories page stands in for Medusa's Categories screens (still reachable from it as "More options" and at /app/categories) */
 aside nav a[href$="/app/categories"] { display: none; }
+/* the same for brands: the short Brands page stands in for Medusa's Collections (still at /app/collections, "More options" there) */
+aside nav a[href$="/app/collections"] { display: none; }
 /* Medusa's own Inventory page is replaced in the menu by the simpler Stock page; it is still there at /inventory (Stock > Advanced) */
 aside nav .gap-y-1 > div:has(> div > a[href$="/app/inventory"]) { display: none; }
 /* selling and old prices are set on the Inventory page; Medusa's Price Lists screen stays reachable at /app/price-lists */
@@ -123,15 +126,16 @@ aside nav .gap-y-1 > div:has(> div > a[href$="/history"]) { order: 32; }
 /* 4. Customers and marketing: who buys, and what brings them */
 aside nav .gap-y-1 > div:has(> div > a[href$="/customers"]) { order: 40; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/ads"]) { order: 41; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/loyalty"]) { order: 42; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/order-map"]) { order: 42; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/loyalty"]) { order: 43; }
 /* the short Discount codes page stands in for Medusa's Promotions screens (still reachable from it as "More options") */
 aside nav .gap-y-1 > div:has(> div > a[href$="/promotions"]) { display: none; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/discounts"]) { order: 43; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/reviews"]) { order: 44; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/banners"]) { order: 45; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/popups"]) { order: 46; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/blog"]) { order: 47; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/emails"]) { order: 48; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/discounts"]) { order: 44; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/reviews"]) { order: 45; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/banners"]) { order: 46; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/popups"]) { order: 47; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/blog"]) { order: 48; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/emails"]) { order: 49; }
 /* 5. Setup: touched rarely */
 aside nav .gap-y-1 > div:has(> div > a[href$="/couriers"]) { order: 50; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/dashboard"])::before,
@@ -487,7 +491,7 @@ html.dark.kc-shell #medusa main .kc-rows td[data-label]::before, html.dark.kc-sh
 html.kc-pd-simple [data-kc-adv] { display: none; }
 /* Under Products only Collections is used: the options page is not (every product has one "Pack" option) and Categories has the shop's own page.
    Hide the whole row, not the link in it: an emptied row keeps its height and leaves a blank gap in the menu. */
-aside nav li:has(a[href$="/app/product-options"]), aside nav li:has(a[href$="/app/categories"]) { display: none; }
+aside nav li:has(a[href$="/app/product-options"]), aside nav li:has(a[href$="/app/categories"]), aside nav li:has(a[href$="/app/collections"]) { display: none; }
 
 /* ---------------- a phone is not a small computer ----------------
    Every shop page opened on a tall green banner and big number cards, so the work (the first order, the first product) began below the

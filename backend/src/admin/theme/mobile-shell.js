@@ -22,11 +22,11 @@
     { en: "Today", bn: "আজকের কাজ", items: [
       ["/app/shop-settings", "Shop settings", "দোকানের সেটিং"], ["/app/orders", "All orders", "সব অর্ডার"], ["/app/support", "Support", "সাপোর্ট"], ["/app/reminders", "Reminders", "রিমাইন্ডার"] ] },
     { en: "Stock and products", bn: "স্টক ও পণ্য", items: [
-      ["/app/purchases", "Purchases", "ক্রয়"], ["/app/products", "Products", "পণ্য"], ["/app/shop-categories", "Categories", "ক্যাটাগরি"], ["/app/import", "Import products", "পণ্য ইমপোর্ট"], ["/app/bundles", "Bundles", "বান্ডেল"] ] },
+      ["/app/purchases", "Purchases", "ক্রয়"], ["/app/products", "Products", "পণ্য"], ["/app/shop-categories", "Categories", "ক্যাটাগরি"], ["/app/brands", "Brands", "ব্র্যান্ড"], ["/app/import", "Import products", "পণ্য ইমপোর্ট"], ["/app/bundles", "Bundles", "বান্ডেল"] ] },
     { en: "Money", bn: "টাকাপয়সা", items: [
       ["/app/expenses", "Expenses", "খরচ"], ["/app/tax", "Tax", "ট্যাক্স"], ["/app/history", "History", "ইতিহাস"] ] },
     { en: "Customers and marketing", bn: "ক্রেতা ও মার্কেটিং", items: [
-      ["/app/customers", "Customers", "ক্রেতা"], ["/app/ads", "Ads", "বিজ্ঞাপন"], ["/app/loyalty", "Loyalty", "লয়ালটি"], ["/app/discounts", "Discount codes", "ডিসকাউন্ট কোড"],
+      ["/app/customers", "Customers", "ক্রেতা"], ["/app/ads", "Ads", "বিজ্ঞাপন"], ["/app/order-map", "Order map", "অর্ডার ম্যাপ"], ["/app/loyalty", "Loyalty", "লয়ালটি"], ["/app/discounts", "Discount codes", "ডিসকাউন্ট কোড"],
       ["/app/reviews", "Reviews", "রিভিউ"], ["/app/banners", "Banners", "ব্যানার"], ["/app/popups", "Popups", "পপআপ"], ["/app/blog", "Blog", "ব্লগ"], ["/app/emails", "E-mails", "ই-মেইল"] ] },
     { en: "Setup", bn: "সেটআপ", items: [["/app/couriers", "Courier settings", "কুরিয়ার সেটিংস"], ["/app/settings", "Settings", "সেটিংস"]] },
   ];
@@ -42,12 +42,14 @@
     history: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
     products: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4"/>',
     'shop-categories': '<path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8.5" cy="8.5" r="1.3"/>',
+    brands: '<path d="M4 10l8-6 8 6v10H4z"/><path d="M9 20v-6h6v6"/>',
     import: '<path d="M12 4v11"/><path d="M8 11l4 4 4-4"/><path d="M5 19h14"/>',
     purchases: '<path d="M4 5h2l2 10h9l2-7H7"/><circle cx="10" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
     bundles: '<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M4 13h16M12 9v11"/><path d="M12 9c-2-4-6-3-5 0M12 9c2-4 6-3 5 0"/>',
     reviews: '<path d="M12 4l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/>',
     customers: '<circle cx="9" cy="9" r="3"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5"/><path d="M16 6a3 3 0 010 6M18 14c2 .5 3 2 3 5"/>',
     ads: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
+    'order-map': '<path d="M12 21s-6-5.5-6-11a6 6 0 0112 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>',
     loyalty: '<path d="M12 20s-7-4.5-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.5-7 10-7 10z"/>',
     discounts: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8" r="1.2"/>',
     banners: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 4"/>',

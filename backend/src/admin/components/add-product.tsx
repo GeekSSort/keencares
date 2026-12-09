@@ -9,6 +9,7 @@ import { taka } from "../lib/kc"
 import PhotoStrip from "./photo-strip"
 import { ScanButton } from "./scan-button"
 import { T, useT } from "../lib/lang"
+import { handleFor } from "../lib/handle"
 import { sdk } from "../lib/sdk"
 import { usePhoneStep } from "../lib/phone-step"
 
@@ -114,7 +115,29 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
       setF((x) => ({ ...x, images: [...x.images, ...urls].slice(0, 6) }))
     } catch (e: any) { toast.error(t("Photo not uploaded", "ছবি আপলোড হয়নি"), { description: e.message }) } finally { setUploading(false) }
   }
-  const brands = useQuery({ queryKey: ["kc-brands"], queryFn: () => sdk.admin.productCollection.list({ limit: 100 } as any), enabled: open })
+  const brands = useQuery({ queryKey: ["kc-brands"], queryFn: () => sdk.admin.productCollection.list({ limit: 1000, order: "title" } as any), enabled: open })
+  // the brand box: type to search; when no brand has that exact name, "Add as a new brand" is offered and made right here
+  const brandList = (brands.data?.collections || []) as { id: string; title: string }[]
+  const [brandText, setBrandText] = useState<string | null>(null) // null = not typing: the box shows the chosen brand
+  const [brandOpen, setBrandOpen] = useState(false)
+  useEffect(() => { if (!open) { setBrandText(null); setBrandOpen(false) } }, [open])
+  const chosenBrand = brandList.find((b) => b.id === f.collection_id)?.title || ""
+  const typed = (brandText ?? "").trim()
+  const low = typed.toLowerCase()
+  const brandMatches = brandList.filter((b) => !low || b.title.toLowerCase().includes(low)).slice(0, 8)
+  const exactBrand = low ? brandList.find((b) => b.title.trim().toLowerCase() === low) : undefined
+  const offerNew = !!typed && !exactBrand
+  const pickBrand = (id: string) => { setF((x) => ({ ...x, collection_id: id })); setBrandText(null); setBrandOpen(false) }
+  const addBrand = useMutation({
+    mutationFn: async (title: string) => (await sdk.admin.productCollection.create({ title, handle: handleFor(title, `brand-${Date.now().toString(36)}`) })).collection.id,
+    onSuccess: async (id) => { await brands.refetch(); pickBrand(id); toast.success(t("Brand added", "ব্র্যান্ড যোগ হয়েছে")) },
+    onError: (e: any) => toast.error(t("Brand not added", "ব্র্যান্ড যোগ হয়নি"), { description: e.message }),
+  })
+  const brandEnter = () => {
+    if (exactBrand) pickBrand(exactBrand.id)
+    else if (brandMatches.length === 1 && !offerNew) pickBrand(brandMatches[0].id)
+    else if (offerNew && !addBrand.isPending) addBrand.mutate(typed)
+  }
   return (
     <Drawer open={open} onOpenChange={(o) => { if (!o) onClose() }}>
       <Drawer.Content>
@@ -143,10 +166,30 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
             </div>
             <div className="flex-1 space-y-1">
                 <Label htmlFor="ap-brand" size="small"><T en="Brand (optional)" bn="ব্র্যান্ড (চাইলে)" /></Label>
-                <Select value={f.collection_id} onValueChange={(collection_id) => setF({ ...f, collection_id })}>
-                  <Select.Trigger id="ap-brand"><Select.Value placeholder={t("Choose", "বেছে নিন")} /></Select.Trigger>
-                  <Select.Content>{((brands.data?.collections || []) as any[]).map((c) => <Select.Item key={c.id} value={c.id}>{c.title}</Select.Item>)}</Select.Content>
-                </Select>
+                <div className="relative">
+                  <Input id="ap-brand" role="combobox" aria-expanded={brandOpen} aria-controls="ap-brand-list" autoComplete="off" maxLength={100}
+                    placeholder={t("Type to search", "লিখে খুঁজুন")} value={brandText ?? chosenBrand} disabled={addBrand.isPending}
+                    onFocus={() => setBrandOpen(true)}
+                    onChange={(e) => { setBrandText(e.target.value); setBrandOpen(true); if (!e.target.value) setF((x) => ({ ...x, collection_id: "" })) }}
+                    onBlur={() => setTimeout(() => { setBrandOpen(false); setBrandText(null) }, 150)}
+                    onKeyDown={(e) => { if (e.key === "Enter" && brandOpen && typed) { e.preventDefault(); e.stopPropagation(); brandEnter() } }} />
+                  {brandOpen && (brandMatches.length > 0 || offerNew) && (
+                    <ul id="ap-brand-list" role="listbox" className="absolute left-0 right-0 top-full z-50 mt-1 max-h-60 overflow-y-auto rounded-md border border-ui-border-base bg-ui-bg-base p-1 shadow-elevation-flyout">
+                      {brandMatches.map((b) => (
+                        <li key={b.id} role="option" aria-selected={b.id === f.collection_id}>
+                          <button type="button" className="w-full rounded px-2 py-1.5 text-left txt-compact-small hover:bg-ui-bg-base-hover" onMouseDown={(e) => e.preventDefault()} onClick={() => pickBrand(b.id)}>{b.title}</button>
+                        </li>
+                      ))}
+                      {offerNew && (
+                        <li role="option" aria-selected={false}>
+                          <button type="button" className="w-full rounded px-2 py-1.5 text-left txt-compact-small-plus text-ui-fg-interactive hover:bg-ui-bg-base-hover" onMouseDown={(e) => e.preventDefault()} onClick={() => addBrand.mutate(typed)}>
+                            {t(`+ Add "${typed}" as a new brand`, `+ "${typed}" নতুন ব্র্যান্ড হিসেবে যোগ করুন`)}
+                          </button>
+                        </li>
+                      )}
+                    </ul>
+                  )}
+                </div>
               </div>
           </div>
           {!editing && (<>
