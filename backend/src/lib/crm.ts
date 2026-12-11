@@ -10,6 +10,7 @@ import { kc } from "./kc-service"
 import { sendSms } from "./sms"
 import { readOrders } from "./order-feed"
 import { pageAll } from "./courier-sync"
+import { websiteShows } from "./website"
 
 /**
  * Admin > Reminders: who is about to run out of what, getting in touch with them, and whether they came back.
@@ -47,7 +48,7 @@ export async function saveCrm(container: MedusaContainer, kc_crm: CrmSettings) {
   return kc_crm
 }
 
-type Product = { id: string; title: string; handle: string; thumbnail: string | null; status: string; metadata: Record<string, any> | null }
+type Product = { id: string; title: string; handle: string; thumbnail: string | null; status: string; metadata: Record<string, any> | null; sales_channels?: { id: string }[] | null }
 
 /**
  * Every contact row, newest first. It used to read only the newest 10,000: past that the oldest "stop" rows fell out, so customers who had asked
@@ -62,21 +63,23 @@ export async function readContacts(container: MedusaContainer) {
 
 async function load(container: MedusaContainer) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const [{ data: products }, orders, contacts, settings] = await Promise.all([
-    query.graph({ entity: "product", fields: ["id", "title", "handle", "thumbnail", "status", "metadata"], pagination: { take: 5000 } }),
+  const [{ data: products }, orders, contacts, settings, shows] = await Promise.all([
+    query.graph({ entity: "product", fields: ["id", "title", "handle", "thumbnail", "status", "metadata", "sales_channels.id"], pagination: { take: 5000 } }),
     // ponytail: reads every order into memory on each page load (it used to stop at the newest 10,000); a summary table when that gets slow
     readOrders(container, {
       fields: ["id", "display_id", "created_at", "status", "total", "metadata", "shipping_address.first_name", "shipping_address.last_name", "shipping_address.phone", "items.product_id", "items.quantity"],
     }),
     readContacts(container),
     getCrm(container),
+    websiteShows(container),
   ])
   const byId = new Map((products as Product[]).map((p) => [p.id, p]))
   const lasts = new Map((products as Product[]).filter((p) => Number(p.metadata?.kc_refill_days) > 0).map((p) => [p.id, Number(p.metadata!.kc_refill_days)]))
-  return { byId, lasts, orders: orders as any[], contacts: contacts as any[], settings }
+  return { byId, lasts, orders: orders as any[], contacts: contacts as any[], settings, shows }
 }
 
-const productUrl = (handle: string) => `${storefrontUrl()}/${countryPath()}/products/${handle}`
+// a product hidden from the website has no page to open, so its reminder links to the shop instead
+const productUrl = (p: Product, shown: boolean) => `${storefrontUrl()}/${countryPath()}${shown ? `/products/${p.handle}` : ""}`
 
 /** Refill lines with everything the page shows: the product, whether a text may be sent, and the last time we got in touch. */
 function lines(d: Awaited<ReturnType<typeof load>>) {
@@ -90,7 +93,7 @@ function lines(d: Awaited<ReturnType<typeof load>>) {
     return {
       ...r, title: p.title, thumbnail: p.thumbnail, contacted, stopped: is_stopped,
       can_sms: !is_stopped && (r.sms_ok || (r.counter && d.settings.counter_sms)),
-      message: SMS.refill(p.title, productUrl(p.handle)),
+      message: SMS.refill(p.title, productUrl(p, d.shows(p))),
     }
   })
 }

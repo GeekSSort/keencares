@@ -5,6 +5,7 @@ import { SMS } from "../lib/sms-texts"
 import { kc } from "../lib/kc-service"
 import { sendSms } from "../lib/sms"
 import { readRows } from "../lib/read-all"
+import { websiteShows } from "../lib/website"
 
 /** Every 30 minutes: text customers whose "notify me" product is back in stock. */
 export default async function backInStock(container: MedusaContainer) {
@@ -17,16 +18,18 @@ export default async function backInStock(container: MedusaContainer) {
   const ids = [...new Set(alerts.map((a: any) => a.product_id))]
   const { data: products } = await query.graph({
     entity: "product",
-    fields: ["id", "title", "handle", "status", "variants.id", "variants.manage_inventory", "variants.allow_backorder", "variants.inventory_items.inventory.location_levels.available_quantity"],
+    fields: ["id", "title", "handle", "status", "sales_channels.id", "variants.id", "variants.manage_inventory", "variants.allow_backorder", "variants.inventory_items.inventory.location_levels.available_quantity"],
     filters: { id: ids },
   })
+  const shows = await websiteShows(container)
   const available = (v: any) =>
     !v.manage_inventory || v.allow_backorder ||
     (v.inventory_items || []).some((ii: any) => (ii.inventory?.location_levels || []).some((l: any) => Number(l.available_quantity) > 0))
 
   for (const a of alerts as any[]) {
     const p: any = products.find((x: any) => x.id === a.product_id)
-    if (!p || p.status !== "published") continue
+    // hidden from the website: the alert waits, the link in the text would not open
+    if (!p || p.status !== "published" || !shows(p)) continue
     const variants = a.variant_id ? p.variants.filter((v: any) => v.id === a.variant_id) : p.variants
     if (!variants.some(available)) continue
     const url = `${storefrontUrl()}/${countryPath()}/products/${p.handle}`

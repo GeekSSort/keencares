@@ -3,6 +3,7 @@ import { requireOrderAccess } from "../lib/order-access"
 import multer from "multer"
 import { rateLimit, windowCap, failedTryLimit } from "../lib/rate-limit"
 import { blockRestricted } from "../lib/restricted"
+import { blockHidden } from "../lib/website"
 import { blockIdentityEdits, unverifiedSignupPhone } from "../lib/customer-guard"
 import { guardCartMetadata } from "../lib/cart-guard"
 import { freshSession } from "../lib/session-guard"
@@ -29,7 +30,7 @@ import { MetaBody } from "./admin/kc/meta/validators"
 import { ContactBody, CrmSettingsBody, LastsBody } from "./admin/kc/crm/validators"
 import { StaffAddBody, StaffRoleBody } from "./admin/kc/staff/validators"
 import { CategoryTaxBody, ProductTaxBody, TaxBody } from "./admin/kc/tax/validators"
-import { QuickProductBody, QuickProductEditBody } from "./admin/kc/products/validators"
+import { QuickProductBody, QuickProductEditBody, WebsiteBody } from "./admin/kc/products/validators"
 import { ImportStartBody } from "./admin/kc/import/validators"
 import { WriteOffBody } from "./admin/kc/writeoffs/validators"
 import { SaleBody, SaleUpdateBody } from "./admin/kc/sales/validators"
@@ -97,6 +98,7 @@ export default defineMiddlewares({
     { matcher: "/admin/kc/import/start", method: "POST", middlewares: [validateAndTransformBody(ImportStartBody)] },
     { matcher: "/admin/kc/products", method: "POST", middlewares: [validateAndTransformBody(QuickProductBody)] },
     { matcher: "/admin/kc/products/:id", method: "POST", middlewares: [validateAndTransformBody(QuickProductEditBody)] },
+    { matcher: "/admin/kc/products/:id/website", method: "POST", middlewares: [validateAndTransformBody(WebsiteBody)] },
     { matcher: "/admin/kc/purchases/:id", method: "POST", middlewares: [validateAndTransformBody(PurchaseEditBody)] },
     { matcher: "/admin/kc/counter/sales/:id", method: "POST", middlewares: [validateAndTransformBody(CounterPaymentEditBody)] },
     { matcher: "/admin/kc/counter/closing/:id", method: "POST", middlewares: [validateAndTransformBody(CashClosingEditBody)] },
@@ -119,8 +121,8 @@ export default defineMiddlewares({
     { matcher: "/store/stock-alerts", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), validateAndTransformBody(StockAlertBody)] },
     // analytics: the storefront posts visitor events (public, capped against flooding); the live stream for the admin map is /admin/kc/analytics-stream
     { matcher: "/store/analytics", method: "POST", middlewares: [rateLimit(120, 60_000)] },
-    { matcher: "/store/carts/:id/line-items", method: "POST", middlewares: [blockRestricted, guardCartMetadata] },
-    { matcher: "/store/carts", method: "POST", middlewares: [blockRestricted, guardCartMetadata] },
+    { matcher: "/store/carts/:id/line-items", method: "POST", middlewares: [blockRestricted, blockHidden, guardCartMetadata] },
+    { matcher: "/store/carts", method: "POST", middlewares: [blockRestricted, blockHidden, guardCartMetadata] },
     { matcher: "/store/carts/:id/line-items/:line_id", method: "POST", middlewares: [lockBundleQuantity] },
     { matcher: "/store/carts/:id/line-items/:line_id", method: "DELETE", middlewares: [removeWholeBundle] },
     { matcher: "/store/bundles/:id/add", method: "POST", middlewares: [rateLimit(30, 60_000)] },

@@ -11,17 +11,19 @@ import { pricedVariants } from "./counter-catalogue"
 import { LOW_STOCK, StockStatus, costOf } from "./counter-rules"
 import { pageDetails } from "./page-checklist"
 import { withKeyLock } from "./key-lock"
+import { websiteShows } from "./website"
 
-export async function listStock(container: MedusaContainer, opts: { q?: string; status?: string; category?: string; missing?: string; offset?: number; limit?: number }) {
+export async function listStock(container: MedusaContainer, opts: { q?: string; status?: string; category?: string; missing?: string; website?: string; offset?: number; limit?: number }) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   // ponytail: loads every variant and filters in memory, because status depends on stock levels; every variant, not the first 5,000
   const { data } = await graphAll(query, {
     entity: "variant",
     fields: [
-      "id", "title", "sku", "barcode", "manage_inventory", "allow_backorder", "metadata", "product.metadata", "product.description", "product.id", "product.title", "product.thumbnail", "product.status", "product.categories.id",
+      "id", "title", "sku", "barcode", "manage_inventory", "allow_backorder", "metadata", "product.metadata", "product.description", "product.id", "product.title", "product.thumbnail", "product.status", "product.categories.id", "product.sales_channels.id",
       "inventory_items.inventory.location_levels.stocked_quantity", "inventory_items.inventory.location_levels.reserved_quantity",
     ],
   })
+  const shows = await websiteShows(container)
   const rows = (data as any[]).filter((v) => v.product?.status === "published").map((v) => {
     const levels = ((v.inventory_items || []) as any[]).flatMap((ii) => ii.inventory?.location_levels || [])
     const stocked = levels.reduce((s: number, l: any) => s + Number(l.stocked_quantity || 0), 0)
@@ -33,6 +35,8 @@ export async function listStock(container: MedusaContainer, opts: { q?: string; 
       variant_id: v.id as string, product_id: v.product.id as string, title: v.product.title as string,
       variant_title: ["Default variant", "Default", v.product.title].includes(v.title) ? null : (v.title as string),
       sku: v.sku as string | null, barcode: v.barcode as string | null, thumbnail: (v.product.thumbnail || null) as string | null,
+      // false = hidden from the website; Inventory and the till still have it (see lib/website.ts)
+      on_website: shows(v.product),
       status, stocked: tracked ? stocked : null, reserved: tracked ? reserved : 0, available: tracked ? available : null,
       cost: costOf(v),
       expiry: validExpiry(v.product?.metadata?.kc_expiry) ? (v.product.metadata.kc_expiry as string) : null,
@@ -45,7 +49,7 @@ export async function listStock(container: MedusaContainer, opts: { q?: string; 
 
   const word = (opts.q || "").trim().toLowerCase()
   const lacks = { cost: (r: (typeof rows)[number]) => r.cost === null, barcode: (r: (typeof rows)[number]) => !r.barcode, expiry: (r: (typeof rows)[number]) => !r.expiry, page: (r: (typeof rows)[number]) => r.page_done < r.page_total }[opts.missing || ""]
-  const found = rows.filter((r) => (!word || [r.title, r.sku, r.barcode].some((t) => t?.toLowerCase().includes(word))) && (!opts.category || r.categories.includes(opts.category)) && (!lacks || lacks(r)))
+  const found = rows.filter((r) => (!word || [r.title, r.sku, r.barcode].some((t) => t?.toLowerCase().includes(word))) && (!opts.category || r.categories.includes(opts.category)) && (!lacks || lacks(r)) && (opts.website === "hidden" ? !r.on_website : opts.website !== "shown" || r.on_website))
   const counts = { all: found.length, in: 0, low: 0, out: 0, uncounted: 0 }
   for (const r of found) counts[r.status]++
   const shown = ["in", "low", "out", "uncounted"].includes(opts.status || "") ? found.filter((r) => r.status === opts.status) : found
