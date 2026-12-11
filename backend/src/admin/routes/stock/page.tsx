@@ -1,6 +1,6 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
 import { ArchiveBox, Check, ExclamationCircle, LightBulb, Minus, PencilSquare, Plus, XCircle } from "@medusajs/icons"
-import { Badge, Button, Container, Input, Table, Text, toast, usePrompt } from "@medusajs/ui"
+import { Badge, Button, Container, Input, Switch, Table, Text, toast, usePrompt } from "@medusajs/ui"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
@@ -16,7 +16,7 @@ import { sdk } from "../../lib/sdk"
 type Status = "in" | "low" | "out" | "uncounted"
 type Row = {
   variant_id: string; product_id: string; title: string; variant_title: string | null; sku: string | null; barcode: string | null
-  thumbnail: string | null; page_done: number; page_total: number; status: Status; stocked: number | null; reserved: number; available: number | null; cost: number | null; price: number | null; was: number | null; expiry: string | null
+  thumbnail: string | null; page_done: number; page_total: number; status: Status; stocked: number | null; reserved: number; available: number | null; cost: number | null; price: number | null; was: number | null; expiry: string | null; on_website: boolean
   // the expiry dates still on the shelf, soonest first (dated deliveries, oldest sold first)
   batches: { expiry: string; quantity: number }[]
 }
@@ -162,6 +162,15 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
     const next = all[all.indexOf(e.currentTarget.querySelector<HTMLInputElement>(`input[data-col="${kind}"]`)!) + 1]
     if (next) { next.focus(); next.select() }
   }
+  // shown on the website or not; the product stays here and at the counter either way
+  const showOnWebsite = useMutation({
+    mutationFn: (visible: boolean) => sdk.client.fetch(`/admin/kc/products/${row.product_id}/website`, { method: "POST", body: { visible } }),
+    onSuccess: (_, visible) => {
+      toast.success(visible ? t("Shown on the website", "ওয়েবসাইটে দেখাচ্ছে") : t("Hidden from the website", "ওয়েবসাইট থেকে লুকানো হয়েছে"), { description: `${row.title} · ${visible ? t("The shop updates in a few minutes", "কয়েক মিনিটে দোকানে দেখা যাবে") : t("You can still sell it at the counter", "কাউন্টারে এখনও বিক্রি করা যাবে")}` })
+      onSaved()
+    },
+    onError: (e: any) => toast.error(t("Not changed", "বদলানো যায়নি"), { description: e.message }),
+  })
   const s = STATUS[row.status]
   return (
     <Table.Row className={open ? "kc-open" : ""}>
@@ -174,6 +183,11 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
               <span className="txt-compact-small-plus line-clamp-2 text-ui-fg-base group-hover:text-ui-fg-interactive">{row.title}{row.variant_title ? ` · ${row.variant_title}` : ""}</span>
               <PencilSquare className="mt-0.5 shrink-0 text-ui-fg-muted group-hover:text-ui-fg-interactive" />
             </button>
+            {/* hidden from the website: the product stays here and at the counter */}
+            <label className={`txt-compact-xsmall my-0.5 flex items-center gap-2 max-md:py-2 ${row.on_website ? "text-ui-fg-muted" : "text-ui-tag-red-text"}`}>
+              <Switch size="small" checked={row.on_website} disabled={showOnWebsite.isPending} aria-label={t(`Show on the website: ${row.title}`, `ওয়েবসাইটে দেখান: ${row.title}`)} onCheckedChange={(v) => showOnWebsite.mutate(v)} />
+              {row.on_website ? <T en="On website" bn="ওয়েবসাইটে আছে" /> : <T en="Hidden from website" bn="ওয়েবসাইটে লুকানো" />}
+            </label>
             {/* expiry month from the pack: red once passed, orange inside 90 days. With none yet, a short link
                 instead of an empty month box (which the browser draws as "--------- ----") */}
             {!expiry && !addingExpiry ? (
@@ -309,12 +323,13 @@ const StockPage = () => {
   const scanner = useScanner((code) => { setQ(code); setPage(0); setScanned(code.trim()) })
   const [category, setCategory] = useState("")
   const [missing, setMissing] = useState("")
+  const [website, setWebsite] = useState("")
   const categories = useQuery({ queryKey: ["kc-categories"], queryFn: () => sdk.client.fetch<{ product_categories: { id: string; name: string }[] }>("/admin/product-categories", { query: { limit: 200, fields: "id,name", order: "name" } }), staleTime: 300_000 })
   const prompt = usePrompt()
   const looksScanned = /^[0-9A-Za-z-]{6,}$/.test(q.trim()) && /\d{4,}/.test(q)
   const { data, isLoading, isError, isFetching, isPlaceholderData, refetch } = useQuery({
-    queryKey: ["kc-stock", filter, q, category, missing, page],
-    queryFn: () => sdk.client.fetch<Data>("/admin/kc/stock", { query: { status: filter === "all" ? undefined : filter, q: q || undefined, category: category || undefined, missing: missing || undefined, offset: page * PAGE, limit: PAGE } }),
+    queryKey: ["kc-stock", filter, q, category, missing, website, page],
+    queryFn: () => sdk.client.fetch<Data>("/admin/kc/stock", { query: { status: filter === "all" ? undefined : filter, q: q || undefined, category: category || undefined, missing: missing || undefined, website: website || undefined, offset: page * PAGE, limit: PAGE } }),
     placeholderData: keepPreviousData,
   })
   const refresh = () => { qc.invalidateQueries({ queryKey: ["kc-stock"] }); qc.invalidateQueries({ queryKey: ["kc-counter-items"] }); qc.invalidateQueries({ queryKey: ["kc-dashboard"] }) }
@@ -378,7 +393,8 @@ const StockPage = () => {
       <div className="kc-filters flex flex-wrap items-center gap-3 px-6 py-3">
         <Pick label={t("Any category", "সব ক্যাটাগরি")} value={category} onChange={(v) => { setCategory(v); setPage(0) }} options={(categories.data?.product_categories || []).map((c) => ({ value: c.id, label: c.name }))} />
         <Pick label={t("Missing something?", "কিছু বাদ আছে?")} value={missing} onChange={(v) => { setMissing(v); setPage(0) }} options={[{ value: "cost", label: t("No cost price", "কেনা দাম নেই") }, { value: "barcode", label: t("No barcode", "বারকোড নেই") }, { value: "expiry", label: t("No expiry date", "মেয়াদ দেওয়া নেই") }, { value: "page", label: t("Page details missing", "পেজের তথ্য বাকি") }]} />
-        <ClearFilters on={!!(category || missing)} onClear={() => { setCategory(""); setMissing(""); setPage(0) }} />
+        <Pick label={t("Shown and hidden", "দেখানো ও লুকানো")} value={website} onChange={(v) => { setWebsite(v); setPage(0) }} options={[{ value: "hidden", label: t("Hidden from website", "ওয়েবসাইটে লুকানো") }, { value: "shown", label: t("On the website", "ওয়েবসাইটে আছে") }]} />
+        <ClearFilters on={!!(category || missing || website)} onClear={() => { setCategory(""); setMissing(""); setWebsite(""); setPage(0) }} />
       </div>
 
       {isError ? (

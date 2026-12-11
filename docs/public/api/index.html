@@ -342,7 +342,7 @@ ol li,ul li{margin:4px 0}@media(max-width:820px){.wrap{grid-template-columns:1fr
 
 <details><summary>Example request</summary><pre>curl -X GET &#x27;http://13.140.141.131:4040/admin/kc/counter/loyalty&#x27; \
   -H &#x27;Authorization: Bearer &lt;token&gt;&#x27;</pre></details></article></section><section id="Admin app: stock and products"><h2>Admin app: stock and products</h2><article class="ep" id="GET/admin/kc/stock"><header><span class="m GET">GET</span><code class="path">/admin/kc/stock</code><span class="auth tok">Staff login</span></header>
-<p class="sum">Every product with its status and shelf count</p><table><thead><tr><th>Parameter</th><th>In</th><th>Required</th><th>Notes</th></tr></thead><tbody><tr><td><code>q</code></td><td>query</td><td></td><td></td></tr><tr><td><code>status</code></td><td>query</td><td></td><td>in, low, out, uncounted</td></tr><tr><td><code>category</code></td><td>query</td><td></td><td>category id</td></tr><tr><td><code>missing</code></td><td>query</td><td></td><td>cost, barcode or expiry</td></tr><tr><td><code>offset</code></td><td>query</td><td></td><td></td></tr><tr><td><code>limit</code></td><td>query</td><td></td><td></td></tr></tbody></table>
+<p class="sum">Every product with its status and shelf count</p><table><thead><tr><th>Parameter</th><th>In</th><th>Required</th><th>Notes</th></tr></thead><tbody><tr><td><code>q</code></td><td>query</td><td></td><td></td></tr><tr><td><code>status</code></td><td>query</td><td></td><td>in, low, out, uncounted</td></tr><tr><td><code>category</code></td><td>query</td><td></td><td>category id</td></tr><tr><td><code>missing</code></td><td>query</td><td></td><td>cost, barcode or expiry</td></tr><tr><td><code>website</code></td><td>query</td><td></td><td>hidden or shown</td></tr><tr><td><code>offset</code></td><td>query</td><td></td><td></td></tr><tr><td><code>limit</code></td><td>query</td><td></td><td></td></tr></tbody></table>
 <p class="note">Owner only (a cashier login gets 403).</p>
 <details><summary>Example request</summary><pre>curl -X GET &#x27;http://13.140.141.131:4040/admin/kc/stock&#x27; \
   -H &#x27;Authorization: Bearer &lt;token&gt;&#x27;</pre></details></article><article class="ep" id="POST/admin/kc/counter/stock"><header><span class="m POST">POST</span><code class="path">/admin/kc/counter/stock</code><span class="auth tok">Staff login</span></header>
@@ -391,7 +391,13 @@ ol li,ul li{margin:4px 0}@media(max-width:820px){.wrap{grid-template-columns:1fr
 <details><summary>Example request</summary><pre>curl -X POST &#x27;http://13.140.141.131:4040/admin/kc/products/{id}&#x27; \
   -H &#x27;Authorization: Bearer &lt;token&gt;&#x27; \
   -H &#x27;Content-Type: application/json&#x27; \
-  -d &#x27;{&quot;title&quot;: &quot;...&quot;}&#x27;</pre></details></article><article class="ep" id="GET/admin/kc/writeoffs"><header><span class="m GET">GET</span><code class="path">/admin/kc/writeoffs</code><span class="auth tok">Staff login</span></header>
+  -d &#x27;{&quot;title&quot;: &quot;...&quot;}&#x27;</pre></details></article><article class="ep" id="POST/admin/kc/products/{id}/website"><header><span class="m POST">POST</span><code class="path">/admin/kc/products/{id}/website</code><span class="auth tok">Staff login</span></header>
+<p class="sum">Hide a product from the website, or show it again (Inventory and the till keep it either way)</p><table><thead><tr><th>Parameter</th><th>In</th><th>Required</th><th>Notes</th></tr></thead><tbody><tr><td><code>id</code></td><td>path</td><td>yes</td><td>product id</td></tr></tbody></table><table><thead><tr><th>Body field</th><th>Type</th><th>Required</th><th>Notes</th></tr></thead><tbody><tr><td><code>visible</code></td><td>boolean</td><td>yes</td><td>false hides it</td></tr></tbody></table>
+<p class="ret"><b>Returns</b> <code>{ &quot;on_website&quot;: false }</code></p><p class="note">Owner only (a cashier login gets 403).</p>
+<details><summary>Example request</summary><pre>curl -X POST &#x27;http://13.140.141.131:4040/admin/kc/products/{id}/website&#x27; \
+  -H &#x27;Authorization: Bearer &lt;token&gt;&#x27; \
+  -H &#x27;Content-Type: application/json&#x27; \
+  -d &#x27;{&quot;visible&quot;: &quot;...&quot;}&#x27;</pre></details></article><article class="ep" id="GET/admin/kc/writeoffs"><header><span class="m GET">GET</span><code class="path">/admin/kc/writeoffs</code><span class="auth tok">Staff login</span></header>
 <p class="sum">Stock written off in the last 30 days and what it cost</p>
 
 <details><summary>Example request</summary><pre>curl -X GET &#x27;http://13.140.141.131:4040/admin/kc/writeoffs&#x27; \
