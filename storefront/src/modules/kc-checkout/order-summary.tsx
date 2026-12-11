@@ -17,11 +17,12 @@ import { useState } from "react"
 export default function OrderSummary({ cart }: { cart: HttpTypes.StoreCart }) {
   const [open, setOpen] = useState(false)
   const t = useT()
-  const body = (
+  // `promo`: the code box. Only the computer column has it; on phones it is in the checkout form (checkout-form.tsx).
+  const body = (promo: boolean) => (
     <>
       <FreeDeliveryBar subtotal={shelfSubtotal(cart)} currency={cart.currency_code} />
       <div className="mt-2 max-h-[46vh] overflow-y-auto pr-1"><CartLines cart={cart} compact /></div>
-      <div className="mt-4"><PromoCode cart={cart} /></div>
+      {promo && <div className="mt-4"><PromoCode cart={cart} /></div>}
       <div className="mt-4"><Totals cart={cart} /></div>
     </>
   )
@@ -40,13 +41,13 @@ export default function OrderSummary({ cart }: { cart: HttpTypes.StoreCart }) {
         </button>
         <div className={`grid transition-all duration-300 ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`} aria-hidden={!open}>
           <div className="overflow-hidden">
-            <div className="border-t border-blk-ink/10 px-4 pb-4 pt-3" inert={!open}>{body}</div>
+            <div className="border-t border-blk-ink/10 px-4 pb-4 pt-3" inert={!open}>{body(false)}</div>
           </div>
         </div>
       </div>
       <aside className="hidden self-start rounded-[22px] border border-blk-ink/15 bg-white p-6 shadow-[0_1px_2px_rgba(14,40,26,0.06),0_8px_24px_rgba(14,40,26,0.07)] small:sticky small:top-24 small:block">
         <p className="kc-shout mb-3 text-[36px]">{t("Your order", "আপনার অর্ডার")}</p>
-        {body}
+        {body(true)}
       </aside>
     </>
   )

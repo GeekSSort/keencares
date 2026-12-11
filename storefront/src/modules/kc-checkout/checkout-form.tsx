@@ -11,6 +11,7 @@ import type { T } from "@lib/i18n"
 import { useLang, useT } from "@lib/i18n/client"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import PromoCode from "@modules/kc-cart/promo-code"
 import { Icon, type IconName } from "@modules/common/icons/kc-icons"
 import Sheet from "@modules/mobile/sheet"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
@@ -401,6 +402,12 @@ export default function CheckoutForm({
         )}
       </Section>
 
+      {/* phones: the code box is in the form itself; on computers it is in the order summary beside the form */}
+      <div className="rounded-2xl bg-white p-4 small:hidden" data-testid="checkout-promo">
+        <h2 className="mb-3 text-[16px] font-bold">{t("Promo code", "প্রোমো কোড")}</h2>
+        <PromoCode cart={cart} embedded />
+      </div>
+
       <label className="flex items-start gap-3 px-1 text-[14px] leading-snug text-blk-ink/80 small:px-0 small:leading-normal small:text-blk-ink">
         <input type="checkbox" checked={f.sms_ok} onChange={set("sms_ok")} className="mt-0.5 h-5 w-5 accent-[#00873F]" />
         <span>{t("Text me offers and a reminder if I leave items in my bag.", "অফার আর ব্যাগে পণ্য রয়ে গেলে মনে করিয়ে দিতে আমাকে SMS দিন।")} <span className="text-blk-ink/70">{t("(Order updates are always sent.)", "(অর্ডারের খবর সবসময় পাঠানো হয়।)")}</span></span>
@@ -458,7 +465,7 @@ export default function CheckoutForm({
         </p>
       </div>
 
-      <Sheet open={districtOpen} onClose={() => { setDistrictOpen(false); setDistrictQuery("") }} title={t("District", "জেলা")}>
+      <Sheet open={districtOpen} onClose={() => { setDistrictOpen(false); setDistrictQuery("") }} title={t("District", "জেলা")} typing>
         <DistrictList query={districtQuery} setQuery={setDistrictQuery} value={f.district} onPick={pickDistrict} />
       </Sheet>
     </form>
@@ -495,7 +502,7 @@ function DistrictList({ query, setQuery, value, onPick }: { query: string; setQu
   }
   return (
     <div data-district-sheet>
-      <div className="sticky top-0 z-10 -mx-4 bg-white px-4 pb-3">
+      <div className="sticky top-0 z-10 -mx-4 bg-white px-4 pb-3 pt-1">
         <label className="flex h-11 items-center gap-2 rounded-xl bg-blk-paper px-3 text-blk-ink/70 focus-within:ring-2 focus-within:ring-blk-ink">
           <Icon name="search" size={18} className="shrink-0" />
           <input
