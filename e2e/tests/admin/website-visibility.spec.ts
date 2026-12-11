@@ -76,7 +76,8 @@ test.describe("Hide from website", () => {
   test("the counter still sells it", async ({ request }) => {
     const items = await ok(await request.get(`/admin/kc/counter/items?q=${encodeURIComponent(title)}`))
     expect(JSON.stringify(items)).toContain(variant)
-    await ok(await request.post("/admin/kc/counter/sales", { data: { items: [{ variant_id: variant, quantity: 2 }], payment: "cash" } }))
+    // by card on purpose: other specs run alongside and count the cash in the drawer to the taka
+    await ok(await request.post("/admin/kc/counter/sales", { data: { items: [{ variant_id: variant, quantity: 2 }], payment: "card" } }))
     expect((await inStock(request))[0].stocked).toBe(18)
   })
 
