@@ -1,3 +1,4 @@
+import { websiteShows } from "./website"
 import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, QueryContext } from "@medusajs/framework/utils"
 import { kc } from "./kc-service"
@@ -43,13 +44,14 @@ export async function priceBundles(container: MedusaContainer, bundles: any[], r
     fields: [
       "id", "title", "manage_inventory", "allow_backorder",
       "inventory_items.required_quantity", "inventory_items.inventory.location_levels.available_quantity",
-      "product.id", "product.title", "product.handle", "product.thumbnail", "product.status",
+      "product.id", "product.title", "product.handle", "product.thumbnail", "product.status", "product.sales_channels.id",
       "calculated_price.*",
     ],
     filters: { id: variantIds },
     context: { calculated_price: QueryContext({ region_id: region.id, currency_code: region.currency_code }) },
   })
   const byId = Object.fromEntries((variants as any[]).map((v) => [v.id, v]))
+  const shows = await websiteShows(container)
 
   const out: PricedBundle[] = []
   for (const b of bundles) {
@@ -57,7 +59,7 @@ export async function priceBundles(container: MedusaContainer, bundles: any[], r
     const lines = items
       .map((i) => {
         const v = byId[i.variant_id]
-        if (!v || v.product?.status !== "published") return null
+        if (!v || v.product?.status !== "published" || !shows(v.product)) return null
         const unit = Number(v.calculated_price?.calculated_amount ?? 0)
         const qty = Math.max(1, Number(i.quantity) || 1)
         const available = Math.min(
@@ -77,7 +79,7 @@ export async function priceBundles(container: MedusaContainer, bundles: any[], r
         } as PricedLine
       })
       .filter((l): l is PricedLine => !!l)
-    if (lines.length < 2 || lines.length !== items.length) continue // a product was removed/unpublished
+    if (lines.length < 2 || lines.length !== items.length) continue // a product was removed, unpublished or hidden from the website
     const original = lines.reduce((s, l) => s + l.unit_price * l.quantity, 0)
     if (!original) continue
     const factor =

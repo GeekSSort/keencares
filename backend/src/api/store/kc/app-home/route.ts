@@ -1,6 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { liveBanners } from "../../../../lib/banners"
+import { websiteShows } from "../../../../lib/website"
 
 const safe = async <T>(run: () => Promise<T>, empty: T): Promise<T> => run().catch(() => empty)
 
@@ -18,8 +19,10 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
       const top = (data as any[]).filter((c) => !c.parent_category_id).sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
       return Promise.all(top.map(async (c) => {
         const image = await safe(async () => {
-          const { data: ps } = await query.graph({ entity: "product", fields: ["id", "thumbnail"], filters: { status: "published", categories: { id: c.id } } as any, pagination: { take: 1 } })
-          return (ps as any[])[0]?.thumbnail ?? null
+          const { data: ps } = await query.graph({ entity: "product", fields: ["id", "thumbnail", "sales_channels.id"], filters: { status: "published", categories: { id: c.id } } as any, pagination: { take: 20 } })
+          // not the photo of a product hidden from the website
+          const shows = await websiteShows(req.scope)
+          return (ps as any[]).find(shows)?.thumbnail ?? null
         }, null)
         return { id: c.id, name: c.name, handle: c.handle, description: c.description ?? null, image }
       }))

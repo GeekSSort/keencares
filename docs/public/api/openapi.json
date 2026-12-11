@@ -2927,6 +2927,15 @@
       "description": "`cost`, `barcode` or `expiry`"
      },
      {
+      "name": "website",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "`hidden` or `shown`"
+     },
+     {
       "name": "offset",
       "in": "query",
       "required": false,
@@ -3407,6 +3416,64 @@
         },
         "required": [
          "title"
+        ]
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "adminToken": []
+     }
+    ]
+   }
+  },
+  "/admin/kc/products/{id}/website": {
+   "post": {
+    "tags": [
+     "Admin app: stock and products"
+    ],
+    "summary": "Hide a product from the website, or show it again (Inventory and the till keep it either way)",
+    "description": "Owner only (a cashier login gets 403).\n\n**Returns:** `{ \"on_website\": false }`",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Missing or invalid input. Body: { message }"
+     },
+     "401": {
+      "description": "Not signed in"
+     },
+     "403": {
+      "description": "This login may not use this route (a cashier outside the till)"
+     }
+    },
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "product id"
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "visible": {
+          "type": "string",
+          "description": "false hides it"
+         }
+        },
+        "required": [
+         "visible"
         ]
        }
       }
