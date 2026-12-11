@@ -45,6 +45,45 @@ export class CheckoutPage extends BasePage {
     return this.page.getByTestId("submit-order-button").locator("visible=true")
   }
 
+  /** The promo code box in view: in the form on a phone, in the order summary on a computer. */
+  get promoInput() {
+    return this.page.getByTestId("discount-input").locator("visible=true")
+  }
+  get promoBlockInForm() {
+    return this.page.getByTestId("checkout-promo")
+  }
+  get summaryPromoButton() {
+    return this.visible(this.page.getByTestId("add-discount-button"))
+  }
+  /** The phone's "Show order summary" row. */
+  get summaryToggle() {
+    return this.visible(this.page.getByRole("button", { name: /order summary/ }))
+  }
+  /** The remove button of an applied code. */
+  appliedCode(code: string) {
+    return this.visible(this.page.getByRole("button", { name: `Remove code ${code}` }))
+  }
+
+  get promoSaved() {
+    return this.visible(this.page.getByTestId("promo-saved"))
+  }
+
+  get districtSearch() {
+    return this.page.getByRole("dialog").getByLabel("Search districts")
+  }
+  /** Phones: where the district sheet ends on the screen. */
+  async districtSheetBottom(): Promise<number> {
+    const box = (await this.page.getByRole("dialog").boundingBox())!
+    return Math.round(box.y + box.height)
+  }
+  /** A test browser has no on-screen keyboard: say that only the top `visible` pixels can be seen, as a phone does when one opens. */
+  async showKeyboard(visible: number) {
+    await this.page.evaluate((height) => {
+      Object.defineProperty(window.visualViewport!, "height", { configurable: true, get: () => height })
+      window.visualViewport!.dispatchEvent(new Event("resize"))
+    }, visible)
+  }
+
   get deliveryChargeText() {
     return this.visible(this.page.getByTestId("delivery-option-price"))
   }

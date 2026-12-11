@@ -6,6 +6,7 @@ import { useState } from "react"
 import { Link } from "react-router-dom"
 import { Empty, LoadError, Pick, Pills, RowsSkeleton, usePhone } from "../../components/kc"
 import { Hero, SectionTitle } from "../../components/visual"
+import { looksLikePercent } from "../../lib/discount-check"
 import { taka } from "../../lib/kc"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
@@ -70,6 +71,12 @@ const DiscountsPage = () => {
     onSuccess: () => { toast.success(t("Code changed", "কোড বদলানো হয়েছে"), { description: t("New orders use the new amount. Orders already placed keep theirs.", "নতুন অর্ডারে নতুন ছাড় বসবে। আগের অর্ডারের ছাড় যেমন ছিল তেমনই থাকবে।") }); setEditing(null); refresh() },
     onError: (e: any) => toast.error(t("Not saved", "সেভ হয়নি"), { description: e.message }),
   })
+  // a small "৳ off" is usually a percentage picked wrongly: ask before it goes live (lib/discount-check.ts)
+  const takaMeant = async (k: "percentage" | "fixed", v: number) => !looksLikePercent(k, v) || prompt({
+    title: t(`Take off only ${taka(v)}?`, `মাত্র ${taka(v)} ছাড় দেবেন?`),
+    description: t(`This code takes ${taka(v)} off the whole bag, not ${v}%. For ${v}% off, go back and choose "% off".`, `এই কোডে পুরো ব্যাগ থেকে ${taka(v)} কমবে, ${v}% না। ${v}% ছাড় চাইলে ফিরে গিয়ে "% ছাড়" বাছুন।`),
+    confirmText: t(`Yes, ${taka(v)} off`, `হ্যাঁ, ${taka(v)} ছাড়`), cancelText: t("Go back", "ফিরে যান"),
+  })
   const confirmRemove = async (p: Promo) => {
     if (await prompt({ title: t(`Delete the code ${p.code}?`, `${p.code} কোড মুছবেন?`), description: t("Customers can no longer use it. Orders already placed keep their discount.", "ক্রেতারা আর এটা ব্যবহার করতে পারবে না। আগের অর্ডারের ছাড় থাকবে।"), confirmText: t("Delete", "মুছুন"), cancelText: t("Keep", "রাখুন") })) remove.mutate(p.id)
   }
@@ -82,7 +89,7 @@ const DiscountsPage = () => {
         <Button size="small" variant="secondary" className="md:hidden" onClick={() => setShowForm(!showForm)}>{showForm ? t("Close", "বন্ধ") : t("New code", "নতুন কোড")}</Button>
         <Link to="/promotions" className="txt-compact-small-plus text-white underline underline-offset-4 outline-none [text-shadow:0_1px_3px_rgba(0,0,0,.45)] hover:text-white focus-visible:shadow-borders-focus"><T en="More options" bn="আরও অপশন" /></Link>
       </Hero>
-      <form className={`kc-form mx-6 my-4 flex flex-wrap items-end gap-3 rounded-2xl border border-ui-tag-green-border bg-ui-tag-green-bg px-5 py-4 max-md:mx-4 max-md:px-4 ${phone && !showForm ? "hidden" : ""}`} onSubmit={(e) => { e.preventDefault(); if (!problem) add.mutate() }}>
+      <form className={`kc-form mx-6 my-4 flex flex-wrap items-end gap-3 rounded-2xl border border-ui-tag-green-border bg-ui-tag-green-bg px-5 py-4 max-md:mx-4 max-md:px-4 ${phone && !showForm ? "hidden" : ""}`} onSubmit={async (e) => { e.preventDefault(); if (!problem && (await takaMeant(kind, n))) add.mutate() }}>
         <div className="space-y-1"><Label htmlFor="d-code" size="small"><T en="Code" bn="কোড" /></Label><Input id="d-code" autoComplete="off" maxLength={30} placeholder="EID10" className="w-44 uppercase" value={code} onChange={(e) => setCode(e.target.value)} /></div>
         <div className="space-y-1">
           <Label size="small"><T en="Takes off" bn="ছাড়" /></Label>
@@ -111,7 +118,7 @@ const DiscountsPage = () => {
           <div key={p.id} className="flex items-center gap-4 px-6 py-3 max-md:grid max-md:grid-cols-[minmax(0,1fr)_auto_auto] max-md:gap-x-3 max-md:gap-y-1 max-md:px-4 max-md:py-3.5">
             <span className="w-44 max-md:col-start-1 max-md:row-start-1 max-md:w-auto"><span className="txt-compact-medium-plus inline-block max-w-full truncate rounded-lg bg-ui-bg-highlight px-2.5 py-1 font-mono text-ui-fg-interactive max-md:text-[18px]">{p.code}</span></span>
             {editing?.id === p.id ? (
-              <form className="kc-form flex flex-1 flex-wrap items-center gap-2 max-md:col-span-3 max-md:row-start-2" onSubmit={(e) => { e.preventDefault(); if (editOk) edit.mutate() }} onKeyDown={(e) => { if (e.key === "Escape") setEditing(null) }}>
+              <form className="kc-form flex flex-1 flex-wrap items-center gap-2 max-md:col-span-3 max-md:row-start-2" onSubmit={async (e) => { e.preventDefault(); if (editOk && (await takaMeant(editing.kind, editN))) edit.mutate() }} onKeyDown={(e) => { if (e.key === "Escape") setEditing(null) }}>
                 <Input autoFocus type="number" min={1} step={1} size="small" aria-label={t(`How much ${p.code} takes off`, `${p.code}-এ কত ছাড়`)} className="w-24 tabular-nums" value={editing.value} onChange={(e) => setEditing({ ...editing, value: e.target.value })} />
                 <div role="radiogroup" aria-label={t("Percent or taka", "শতাংশ না টাকা")} className="inline-flex gap-1 rounded-lg bg-ui-bg-subtle p-1">
                   {KINDS.map((k) => <button key={k.key} type="button" role="radio" aria-checked={editing.kind === k.key} onClick={() => setEditing({ ...editing, kind: k.key })}
