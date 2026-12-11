@@ -28,7 +28,7 @@ export function PhonePromoRow({ cart }: { cart: HttpTypes.StoreCart }) {
           onClick={() => setOpen(true)}
         />
       </ListGroup>
-      <Sheet open={open} onClose={() => setOpen(false)} title={t("Promo code", "প্রোমো কোড")}>
+      <Sheet open={open} onClose={() => setOpen(false)} title={t("Promo code", "প্রোমো কোড")} typing>
         <p className="mb-3 text-[16px] text-blk-ink/70">{t("Enter a code from an SMS, a post or a friend. It's applied to this bag straight away.", "SMS, পোস্ট বা বন্ধুর কাছ থেকে পাওয়া কোডটি লিখুন। সঙ্গে সঙ্গে এই ব্যাগে ছাড় বসে যাবে।")}</p>
         <PromoCode cart={cart} startOpen />
       </Sheet>

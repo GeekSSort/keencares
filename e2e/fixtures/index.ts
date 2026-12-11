@@ -17,6 +17,7 @@ import { ContactPage } from "../pages/contact.page"
 import { NotFoundPage } from "../pages/not-found.page"
 import { AdminLoginPage, AdminOrderDeskPage, AdminOrderPage } from "../pages/admin-order.page"
 import { AdminShellPage } from "../pages/admin-shell.page"
+import { AdminDiscountsPage } from "../pages/admin-discounts.page"
 import { AdminPhonePage } from "../pages/admin-phone.page"
 
 export type PlacedOrder = { id: string; displayId: number; customer: Customer; product: Buyable; confirmUrl: string | null; token: string | null }
@@ -39,6 +40,7 @@ type Fixtures = {
   adminOrder: AdminOrderPage
   adminOrderDesk: AdminOrderDeskPage
   adminShell: AdminShellPage
+  adminDiscounts: AdminDiscountsPage
   adminPhone: AdminPhonePage
   // services
   mocks: Mocks
@@ -71,6 +73,7 @@ export const test = base.extend<Fixtures>({
   adminOrder: async ({ page }, use) => use(new AdminOrderPage(page)),
   adminOrderDesk: async ({ page }, use) => use(new AdminOrderDeskPage(page)),
   adminShell: async ({ page }, use) => use(new AdminShellPage(page)),
+  adminDiscounts: async ({ page }, use) => use(new AdminDiscountsPage(page)),
   adminPhone: async ({ page }, use) => use(new AdminPhonePage(page)),
 
   mocks: async ({ request }, use) => use(new Mocks(request)),
