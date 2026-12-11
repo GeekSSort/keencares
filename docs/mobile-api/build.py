@@ -165,7 +165,7 @@ adm("POST", "/admin/kc/counter/closing", G + "till (counter sale)", "Close the d
 adm("GET", "/admin/kc/counter/loyalty", G + "till (counter sale)", "A customer's points, for the till's customer card", params=[("phone", Q, True, "")])
 
 adm("GET", "/admin/kc/stock", G + "stock and products", "Every product with its status and shelf count",
-    params=[("q", Q, False, ""), ("status", Q, False, "`in`, `low`, `out`, `uncounted`"), ("category", Q, False, "category id"), ("missing", Q, False, "`cost`, `barcode` or `expiry`"), ("offset", Q, False, ""), ("limit", Q, False, "")], notes=OWNER)
+    params=[("q", Q, False, ""), ("status", Q, False, "`in`, `low`, `out`, `uncounted`"), ("category", Q, False, "category id"), ("missing", Q, False, "`cost`, `barcode` or `expiry`"), ("website", Q, False, "`hidden` or `shown`"), ("offset", Q, False, ""), ("limit", Q, False, "")], notes=OWNER)
 adm("POST", "/admin/kc/counter/stock", G + "stock and products", "Set the shelf count of one product (turns stock tracking on)",
     body=[("variant_id", "string", True, ""), ("quantity", "integer", True, "0 to 100000")])
 adm("POST", "/admin/kc/counter/price", G + "stock and products", "Change the selling price, or the old crossed-out price (one per call)",
@@ -183,6 +183,8 @@ adm("GET", "/admin/kc/products/{id}", G + "stock and products", "What the Edit p
 adm("POST", "/admin/kc/products/{id}", G + "stock and products", "Edit a product's name, photos, category, brand, barcode, old price and text",
     params=[("id", P, True, "")], body=[("title", "string", True, ""), ("category_id", "string", False, ""), ("collection_id", "string", False, ""), ("barcode", "string", False, ""), ("images", "string[]", False, "the whole list; the first is the main photo"), ("mrp", "integer", False, ""), ("description", "string", False, ""), ("details", "object", False, "same fields as when adding")],
     notes="Prices, quantity and expiry are changed with the endpoints above, not here.")
+adm("POST", "/admin/kc/products/{id}/website", G + "stock and products", "Hide a product from the website, or show it again (Inventory and the till keep it either way)",
+    params=[("id", P, True, "product id")], body=[("visible", "boolean", True, "false hides it")], returns='{ "on_website": false }', notes=OWNER)
 adm("GET", "/admin/kc/writeoffs", G + "stock and products", "Stock written off in the last 30 days and what it cost")
 adm("POST", "/admin/kc/writeoffs", G + "stock and products", "Take damaged, expired or lost pieces off the shelf (the loss comes off profit)",
     body=[("variant_id", "string", True, ""), ("quantity", "integer", True, ""), ("reason", "string", True, "`damaged`, `expired`, `lost`, `own_use`, `other`"), ("note", "string", False, "")])

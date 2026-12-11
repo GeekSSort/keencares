@@ -41,3 +41,6 @@ export const QuickProductEditBody = z.object({
   }).nullish(),
 })
 export type QuickProductEditBodyType = z.infer<typeof QuickProductEditBody>
+
+export const WebsiteBody = z.object({ visible: z.boolean() })
+export type WebsiteBodyType = z.infer<typeof WebsiteBody>
