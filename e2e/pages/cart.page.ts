@@ -43,6 +43,14 @@ export class CartPage extends BasePage {
     await this.visible(this.page.getByTestId("discount-apply-button")).click()
   }
 
+  /** Phones: the "Promo code" row opens a sheet with the box. */
+  async applyPromoCodeOnPhone(code: string) {
+    await this.visible(this.page.getByRole("button", { name: /^Promo code/ })).click()
+    const sheet = this.page.getByRole("dialog")
+    await sheet.getByTestId("discount-input").fill(code)
+    await sheet.getByTestId("discount-apply-button").click()
+  }
+
   get promoError() {
     return this.page.getByRole("alert").filter({ hasText: "That code isn't valid" })
   }
