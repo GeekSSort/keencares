@@ -3,6 +3,7 @@
 import { sdk } from "@lib/config"
 import { getT } from "@lib/i18n/server"
 import { divisionOf, normalizeBdPhone } from "@lib/util/bd-districts"
+import { hasOnlyDelivery } from "@lib/util/delivery"
 import { revalidateTag } from "next/cache"
 import { cookies as nextCookies } from "next/headers"
 import { getAuthHeaders, getCacheTag, getCartId, removeCartId, setOrderAccess } from "./cookies"
@@ -95,8 +96,15 @@ export async function placeKcOrder(input: CheckoutInput): Promise<CheckoutResult
       {},
       headers
     )
-    await sdk.store.cart.addShippingMethod(cartId, { option_id: input.shipping_option_id }, {}, headers)
-    const { cart } = await sdk.store.cart.retrieve(cartId, { fields: "id,total,*payment_collection,*payment_collection.payment_sessions" }, headers)
+    // The delivery method was already put on the bag when the district was chosen (`chooseDelivery`); adding it again cost a second
+    // Medusa workflow (about 380 ms of the roughly 1,200 ms behind this button). Read the bag first and add it only when it is not
+    // there (the shopper pressed Place order before that call landed, or the address change removed it).
+    const fields = "id,total,*shipping_methods,*payment_collection,*payment_collection.payment_sessions"
+    let { cart } = await sdk.store.cart.retrieve(cartId, { fields }, headers)
+    if (!hasOnlyDelivery(cart.shipping_methods, input.shipping_option_id)) {
+      await sdk.store.cart.addShippingMethod(cartId, { option_id: input.shipping_option_id }, {}, headers)
+      ;({ cart } = await sdk.store.cart.retrieve(cartId, { fields }, headers))
+    }
     await sdk.store.payment.initiatePaymentSession(cart, { provider_id: input.provider_id }, {}, headers)
   } catch (e: any) {
     await refresh()

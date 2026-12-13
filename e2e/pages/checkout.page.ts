@@ -68,6 +68,19 @@ export class CheckoutPage extends BasePage {
     return this.visible(this.page.getByTestId("promo-saved"))
   }
 
+  /** Phones: the small "+ delivery" under the bar's total, shown until a district is chosen. */
+  get plusDelivery() {
+    return this.page.getByTestId("checkout-bar-plus-delivery")
+  }
+  /** Phones: the line under "Show order summary" that names what is in the bag. */
+  get summaryWhat() {
+    return this.visible(this.page.getByTestId("summary-what"))
+  }
+  /** The id of the box that has the cursor now. */
+  async focusedId(): Promise<string> {
+    return this.page.evaluate(() => document.activeElement?.id || "")
+  }
+
   get districtSearch() {
     return this.page.getByRole("dialog").getByLabel("Search districts")
   }
