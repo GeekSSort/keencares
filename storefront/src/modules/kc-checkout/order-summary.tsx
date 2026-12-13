@@ -17,6 +17,9 @@ import { useState } from "react"
 export default function OrderSummary({ cart }: { cart: HttpTypes.StoreCart }) {
   const [open, setOpen] = useState(false)
   const t = useT()
+  const lines = cart.items || []
+  const firstName = lines[0]?.product_title || lines[0]?.title || ""
+  const others = lines.length - 1
   // `promo`: the code box. Only the computer column has it; on phones it is in the checkout form (checkout-form.tsx).
   const body = (promo: boolean) => (
     <>
@@ -34,7 +37,10 @@ export default function OrderSummary({ cart }: { cart: HttpTypes.StoreCart }) {
           <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[8px] bg-blk-lime text-blk-ink"><Icon name="bag" size={18} /></span>
           <span className="min-w-0 flex-1 text-[16px]">
             {open ? t("Hide order summary", "অর্ডারের হিসাব লুকান") : t("Show order summary", "অর্ডারের হিসাব দেখুন")}
-            <span className="block text-[14px] text-blk-ink/70">{t(`${itemCount(cart)} ${itemCount(cart) === 1 ? "item" : "items"}`, `${itemCount(cart)}টি পণ্য`)}</span>
+            {/* the first product's name, so the shopper sees what they are buying without opening the list */}
+            <span className="block truncate text-[14px] text-blk-ink/70" data-testid="summary-what">
+              {firstName ? `${firstName}${others > 0 ? t(` + ${others} more`, ` + আরও ${others}টি`) : ""}` : t(`${itemCount(cart)} ${itemCount(cart) === 1 ? "item" : "items"}`, `${itemCount(cart)}টি পণ্য`)}
+            </span>
           </span>
           <span className="shrink-0 text-[16px] font-bold tabular-nums">{convertToLocale({ amount: Number(cart.total), currency_code: cart.currency_code })}</span>
           <Icon name="down" size={18} className={`shrink-0 text-blk-ink/70 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
