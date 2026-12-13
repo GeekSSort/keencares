@@ -7,6 +7,7 @@ import { convertToLocale } from "@lib/util/money"
 import { SITE } from "@lib/site"
 import { arrival } from "@lib/util/arrival"
 import { shelfSubtotal } from "@lib/util/tax"
+import { estimatedTotal } from "@lib/util/delivery"
 import type { T } from "@lib/i18n"
 import { useLang, useT } from "@lib/i18n/client"
 import { HttpTypes } from "@medusajs/types"
@@ -27,6 +28,8 @@ const payMethods = (t: T): Record<string, { title: string; short: string; sub: s
   pp_sslcommerz_sslcommerz: { title: t("Card, Nagad, Rocket & more", "কার্ড, নগদ, রকেট ও অন্যান্য"), short: t("Card", "কার্ড"), sub: t("Visa, Mastercard, Amex, Nagad, Rocket, net banking (SSLCommerz).", "ভিসা, মাস্টারকার্ড, অ্যামেক্স, নগদ, রকেট, নেট ব্যাংকিং (SSLCommerz)।"), icon: "card", colour: "bg-blk-paper", cta: t("Pay securely", "নিরাপদে পেমেন্ট") },
 })
 const SAVED = "kc_checkout"
+/** the boxes in the order a shopper fills them; Enter walks along this list (see `onEnter`) */
+const FIELD_ORDER = ["co-phone", "co-name", "co-email", "co-district", "co-area", "co-address"]
 /** the notes riders hear most; one tap adds the sentence to the rider note */
 const NOTE_CHIPS = (t: T) => [t("Call before coming", "আসার আগে ফোন দিন"), t("Leave with the guard", "গার্ডের কাছে রেখে যান"), t("Deliver after 5 pm", "বিকেল ৫টার পরে দিন")]
 
@@ -129,6 +132,16 @@ export default function CheckoutForm({
     }
   }, [option])
 
+  // the total moves the moment a district is chosen: the server needs about a second to put the delivery option on the bag, so until it
+  // has, the chosen option's charge is added here (`estimatedTotal` gives null when it cannot be sure, then the server's total shows)
+  const shownTotal = estimatedTotal({
+    total: Number(cart.total),
+    taxTotal: Number((cart as any).tax_total || 0),
+    methods: cart.shipping_methods as any,
+    optionId: option?.id || null,
+    amount: option ? Number((option as any).amount ?? 0) : null,
+  }) ?? Number(cart.total)
+
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const v = e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value
     setF((x) => ({ ...x, [k]: v }))
@@ -155,6 +168,37 @@ export default function CheckoutForm({
     // focus the visible control (phones use a sheet row for the district)
     if (first) [`co-${first}-m`, `co-${first}`].map((id) => document.getElementById(id)).find((el) => el && el.offsetParent !== null)?.focus()
     return !first
+  }
+
+  /**
+   * The phone keyboard's "Next" key is an Enter press, and Enter in a text box sends the whole form, so "Next" used to try to place the order
+   * and fill the page with errors. Enter now moves to the next box (the district box opens its list); the last box just closes the keyboard.
+   * Order sends only from the button. Boxes the shopper cannot see (a closed email box, the other district control) are skipped.
+   */
+  const onEnter = (e: React.KeyboardEvent<HTMLFormElement>) => {
+    const el = e.target
+    if (e.key !== "Enter" || e.nativeEvent.isComposing || !(el instanceof HTMLInputElement) || !FIELD_ORDER.includes(el.id)) return
+    e.preventDefault()
+    const shown = (id: string) => {
+      const n = document.getElementById(id)
+      return n && n.offsetParent !== null ? n : null
+    }
+    for (const id of FIELD_ORDER.slice(FIELD_ORDER.indexOf(el.id) + 1)) {
+      if (id === "co-district") {
+        if (f.district) continue
+        const box = shown("co-district-m") || shown("co-district")
+        if (box instanceof HTMLButtonElement) box.click()
+        else box?.focus()
+        if (box) return
+        continue
+      }
+      const next = shown(id)
+      if (next) {
+        next.focus()
+        return
+      }
+    }
+    el.blur()
   }
 
   const submit = (e: React.FormEvent) => {
@@ -213,7 +257,7 @@ export default function CheckoutForm({
   const saved = Math.max(0, (cart.items || []).reduce((n, i: any) => n + Number(i.compare_at_unit_price || i.unit_price) * Number(i.quantity), 0) - shelfSubtotal(cart)) + Number(cart.discount_total || 0)
   const money = (n: number) => convertToLocale({ amount: n, currency_code: cart.currency_code })
   const input = (err?: string) =>
-    `mt-1.5 h-[50px] w-full rounded-xl border-2 bg-white px-4 text-[16px] outline-none transition-all focus:border-blk-green focus:shadow-[0_0_0_3px_rgba(0,135,63,0.18)] small:mt-0 small:h-[52px] small:rounded-xl small:border small:focus:shadow-[0_0_0_4px_rgba(0,135,63,0.2)] ${err ? "!border-red-600 motion-safe:animate-kc-wiggle" : "border-blk-ink small:border-blk-ink/25"}`
+    `mt-1 h-12 w-full rounded-xl border-2 bg-white px-4 text-[16px] outline-none transition-all focus:border-blk-green focus:shadow-[0_0_0_3px_rgba(0,135,63,0.18)] small:mt-0 small:h-[52px] small:rounded-xl small:border small:focus:shadow-[0_0_0_4px_rgba(0,135,63,0.2)] ${err ? "!border-red-600 motion-safe:animate-kc-wiggle" : "border-blk-ink small:border-blk-ink/25"}`
   const label = "text-[14px] font-semibold text-blk-ink/70 small:text-[14px] small:font-bold small:text-blk-ink"
   const err = (k: string) => (errors[k] ? <p id={`co-${k}-err`} className="mt-1 text-[14px] font-semibold text-red-700">{errors[k]}</p> : null)
   /** ties a field to its error message for screen readers */
@@ -226,7 +270,7 @@ export default function CheckoutForm({
   const agree = t(<>By placing your order you agree to our {terms} and {returns}.</>, <>অর্ডার করলে আপনি আমাদের {terms} ও {returns} মেনে নিচ্ছেন।</>)
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-4 small:gap-6" aria-busy={pending}>
+    <form onSubmit={submit} onKeyDown={onEnter} noValidate className="grid gap-3 small:gap-6" aria-busy={pending}>
       {formError && (
         <div ref={alertRef} role="alert" className="flex scroll-mt-[72px] items-start gap-3 rounded-2xl border-2 border-red-700 small:rounded-3xl bg-red-50 p-4 text-[16px] font-semibold text-red-800 motion-safe:animate-kc-fade-up">
           <Icon name="alert" size={20} className="mt-0.5 shrink-0" />
@@ -235,9 +279,15 @@ export default function CheckoutForm({
         </div>
       )}
 
+      {/* phones: the code box sits right under the product row at the top (the summary is drawn just above this form); on computers it is in the order summary beside the form */}
+      <div className="rounded-2xl bg-white p-3.5 small:hidden" data-testid="checkout-promo">
+        <h2 className="mb-2 text-[16px] font-bold">{t("Promo code", "প্রোমো কোড")}</h2>
+        <PromoCode cart={cart} embedded />
+      </div>
+
       <Section n={1} title={t("Your details", "আপনার তথ্য")} phoneTitle={t("Contact", "যোগাযোগ")}>
         {/* the mobile number is the shopper's identity here (order updates, the delivery call), so it is asked first */}
-        <div className="grid gap-4 small:grid-cols-2">
+        <div className="grid gap-3 small:grid-cols-2 small:gap-4">
           <div>
             <label htmlFor="co-phone" className={label}>{t("Mobile number", "মোবাইল নম্বর")}</label>
             <input id="co-phone" type="tel" inputMode="tel" autoComplete="tel" enterKeyHint="next" placeholder="01XXXXXXXXX" value={f.phone} onChange={set("phone")} {...aria("phone")} className={input(errors.phone)} data-testid="shipping-phone-input" />
@@ -269,13 +319,13 @@ export default function CheckoutForm({
       </Section>
 
       <Section n={2} title={t("Delivery address", "ডেলিভারির ঠিকানা")} phoneTitle={t("Delivery", "ডেলিভারি")}>
-        <div className="grid gap-4 small:grid-cols-2">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-3 small:gap-4">
           <div>
             {/* phones: a row that opens a searchable sheet */}
             <div className="small:hidden">
               <span id="co-district-m-label" className={label}>{t("District", "জেলা")}</span>
               <button type="button" id="co-district-m" aria-labelledby="co-district-m-label co-district-m-value" {...aria("district")} onClick={() => setDistrictOpen(true)} aria-haspopup="dialog" className={`${input(errors.district)} flex items-center justify-between gap-2 text-left active:bg-blk-paper`}>
-                <span id="co-district-m-value" className={`min-w-0 truncate ${f.district ? "" : "text-blk-ink/70"}`}>{f.district ? placeLabel(f.district, lang) : t("Choose district", "জেলা বেছে নিন")}</span>
+                <span id="co-district-m-value" className={`min-w-0 truncate ${f.district ? "" : "text-blk-ink/70"}`}>{f.district ? placeLabel(f.district, lang) : t("Select", "বাছুন")}</span>
                 <Icon name="forward" size={18} className="shrink-0 text-blk-ink/70" />
               </button>
             </div>
@@ -295,13 +345,13 @@ export default function CheckoutForm({
           </div>
           <div>
             <label htmlFor="co-area" className={label}>{t("Area / Thana", "এলাকা / থানা")}</label>
-            <input id="co-area" autoComplete="address-level3" enterKeyHint="next" placeholder={isInsideDhaka(f.district) ? t("e.g. Dhanmondi, Mirpur 10", "যেমন ধানমন্ডি, মিরপুর 10") : t("e.g. Sadar, Upazila", "যেমন সদর, উপজেলা")} value={f.area} onChange={set("area")} className={input()} />
+            <input id="co-area" autoComplete="address-level3" enterKeyHint="next" placeholder={isInsideDhaka(f.district) ? t("e.g. Dhanmondi", "যেমন ধানমন্ডি") : t("e.g. Sadar", "যেমন সদর")} value={f.area} onChange={set("area")} className={input()} />
           </div>
 
           {/* both delivery choices with their charge and arrival date, so the cost is no surprise: the district lights the one that applies */}
-          <div className="small:col-span-2">
+          <div className="col-span-2">
             <p className={`${label} mb-1.5`}>{t("Delivery charge and time", "ডেলিভারি চার্জ ও সময়")}</p>
-            <div className="grid gap-2.5 small:grid-cols-2" aria-live="polite">
+            <div className="grid grid-cols-2 gap-2 small:gap-2.5" aria-live="polite">
               {([["inside", zones.inside, true], ["outside", zones.outside, false]] as const).map(([key, opt, inside]) => {
                 if (!opt) return null
                 const on = !!f.district && isInsideDhaka(f.district) === inside
@@ -309,11 +359,11 @@ export default function CheckoutForm({
                 const amount = Number((opt as any).amount ?? 0)
                 const days = inside ? SITE.delivery.insideDays : SITE.delivery.outsideDays
                 return (
-                  <div key={key} data-zone={key} data-on={on} className={`flex items-center gap-3 rounded-xl border-2 p-3 transition-all duration-300 small:rounded-2xl small:border small:p-4 ${on ? "border-blk-green bg-blk-sage small:shadow-[0_0_0_1px_rgb(0,135,63)]" : "border-blk-ink/15 bg-white"} ${dim ? "opacity-55" : ""}`}>
-                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${on ? "bg-blk-green text-white" : "bg-blk-paper text-blk-ink/70"}`} aria-hidden><Icon name={on ? "check" : "truck"} size={18} /></span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[16px] font-semibold">{inside ? t("Inside Dhaka", "ঢাকার ভিতরে") : t("Outside Dhaka", "ঢাকার বাইরে")}</span>
-                      <span className="block text-[14px] leading-snug text-blk-ink/70" suppressHydrationWarning>{t(`Arrives ${arrival("en-GB", ...days)}`, `পৌঁছাবে ${arrival("bn-BD-u-nu-latn", ...days)}`)}</span>
+                  <div key={key} data-zone={key} data-on={on} className={`grid grid-cols-1 content-start gap-y-0.5 rounded-xl border-2 p-3 transition-all duration-300 small:flex small:gap-3 small:rounded-2xl small:border small:p-4 ${on ? "border-blk-green bg-blk-sage small:shadow-[0_0_0_1px_rgb(0,135,63)]" : "border-blk-ink/15 bg-white"} ${dim ? "opacity-55" : ""}`}>
+                    <span className={`hidden h-9 w-9 shrink-0 items-center justify-center rounded-full small:flex ${on ? "bg-blk-green text-white" : "bg-blk-paper text-blk-ink/70"}`} aria-hidden><Icon name={on ? "check" : "truck"} size={18} /></span>
+                    <span className="contents small:block small:min-w-0 small:flex-1">
+                      <span className="block min-w-0 text-[16px] font-semibold leading-snug">{inside ? t("Inside Dhaka", "ঢাকার ভিতরে") : t("Outside Dhaka", "ঢাকার বাইরে")}</span>
+                      <span className="order-last block text-[14px] leading-snug text-blk-ink/70 small:order-none" suppressHydrationWarning>{t(`Arrives ${arrival("en-GB", ...days)}`, `পৌঁছাবে ${arrival("bn-BD-u-nu-latn", ...days)}`)}</span>
                     </span>
                     <span className="shrink-0 text-[16px] font-bold tabular-nums" data-testid={on ? "delivery-option-price" : undefined}>
                       {amount === 0 ? <span className="rounded-full bg-blk-green px-3 py-1 text-[14px] text-white">{t("Free", "ফ্রি")}</span> : money(amount)}
@@ -322,29 +372,29 @@ export default function CheckoutForm({
                 )
               })}
             </div>
-            {!f.district && <p className="mt-2 text-[14px] text-blk-ink/70">{t("The right one is picked for you once you choose a district.", "জেলা বাছলে সঠিকটি নিজে থেকে বেছে নেওয়া হবে।")}</p>}
+            {!f.district && <p className="mt-2 text-[14px] text-blk-ink/70">{t("Picked for you once you choose a district.", "জেলা বাছলে সঠিকটি বেছে নেওয়া হবে।")}</p>}
           </div>
 
-          <div className="small:col-span-2">
+          <div className="col-span-2">
             <label htmlFor="co-address" className={label}>{t("Full address", "পুরো ঠিকানা")}</label>
             <textarea id="co-address" rows={2} autoComplete="street-address" enterKeyHint="next" placeholder={t("House, road, block, floor, nearby landmark", "বাসা, রোড, ব্লক, ফ্লোর, কাছের পরিচিত জায়গা")} value={f.address} onChange={set("address")} {...aria("address")} className={`${input(errors.address)} h-auto min-h-[88px] py-3 small:min-h-0`} data-testid="shipping-address-input" />
             {err("address")}
           </div>
 
           {/* the usual notes riders hear: one tap writes the sentence into the rider note */}
-          <div className="small:col-span-2">
+          <div className="col-span-2">
             <p className={label}>{t("Note for the rider", "রাইডারের জন্য নোট")} <span className="font-normal text-blk-ink/70">{t("(optional)", "(না দিলেও চলবে)")}</span></p>
-            <div className="mt-2 flex flex-wrap gap-2">
+            <div className="-mx-3.5 mt-2 flex gap-2 overflow-x-auto px-3.5 [scrollbar-width:none] small:mx-0 small:flex-wrap small:overflow-visible small:px-0 [&::-webkit-scrollbar]:hidden">
               {NOTE_CHIPS(t).map((c) => {
                 const on = f.note.includes(c)
                 return (
-                  <button key={c} type="button" aria-pressed={on} onClick={() => { setNoteOpen(true); toggleNote(c) }} className={`min-h-[44px] rounded-full border px-4 text-[14px] font-semibold transition-colors active:opacity-70 small:min-h-[40px] ${on ? "border-blk-green bg-blk-sage text-blk-ink" : "border-blk-ink/20 bg-white text-blk-ink/80 small:hover:border-blk-ink/50"}`}>
+                  <button key={c} type="button" aria-pressed={on} onClick={() => { setNoteOpen(true); toggleNote(c) }} className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full border px-4 text-[14px] font-semibold transition-colors active:opacity-70 small:min-h-[40px] ${on ? "border-blk-green bg-blk-sage text-blk-ink" : "border-blk-ink/20 bg-white text-blk-ink/80 small:hover:border-blk-ink/50"}`}>
                     {c}
                   </button>
                 )
               })}
               {!noteOpen && (
-                <button type="button" onClick={() => setNoteOpen(true)} className="inline-flex min-h-[44px] items-center gap-1 rounded-full px-3 text-[14px] font-semibold text-blk-leaf active:opacity-60 small:min-h-[40px]"><Icon name="plus" size={16} className="shrink-0" />{t("Write your own", "নিজে লিখুন")}</button>
+                <button type="button" onClick={() => setNoteOpen(true)} className="inline-flex min-h-[44px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 text-[14px] font-semibold text-blk-leaf active:opacity-60 small:min-h-[40px]"><Icon name="plus" size={16} className="shrink-0" />{t("Write your own", "নিজে লিখুন")}</button>
               )}
             </div>
             {noteOpen && (
@@ -378,7 +428,7 @@ export default function CheckoutForm({
       </Section>
 
       <Section n={3} title={t("Payment", "পেমেন্ট")}>
-        <div className="-mx-4 grid divide-y divide-blk-ink/10 small:mx-0 small:gap-3 small:divide-y-0" role="radiogroup" aria-label={t("Payment method", "পেমেন্টের উপায়")}>
+        <div className="-mx-3.5 grid divide-y divide-blk-ink/10 small:mx-0 small:gap-3 small:divide-y-0" role="radiogroup" aria-label={t("Payment method", "পেমেন্টের উপায়")}>
           {known.map((id) => {
             const p = PAY[id]
             const on = provider === id
@@ -401,12 +451,6 @@ export default function CheckoutForm({
           <p className="mt-3 flex items-start gap-2 text-[14px] font-semibold text-blk-ink/70 small:items-center motion-safe:animate-kc-fade-up"><Icon name="lock" size={16} className="shrink-0" />{t(`You'll finish paying on the secure ${PAY[provider]?.short} page, then come straight back here.`, `${PAY[provider]?.short} এর নিরাপদ পেজে পেমেন্ট শেষ করে আবার এখানেই ফিরে আসবেন।`)}</p>
         )}
       </Section>
-
-      {/* phones: the code box is in the form itself; on computers it is in the order summary beside the form */}
-      <div className="rounded-2xl bg-white p-4 small:hidden" data-testid="checkout-promo">
-        <h2 className="mb-3 text-[16px] font-bold">{t("Promo code", "প্রোমো কোড")}</h2>
-        <PromoCode cart={cart} embedded />
-      </div>
 
       <label className="flex items-start gap-3 px-1 text-[14px] leading-snug text-blk-ink/80 small:px-0 small:leading-normal small:text-blk-ink">
         <input type="checkbox" checked={f.sms_ok} onChange={set("sms_ok")} className="mt-0.5 h-5 w-5 accent-[#00873F]" />
@@ -435,7 +479,9 @@ export default function CheckoutForm({
       <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-4 border-t border-blk-ink/10 bg-white/85 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur-xl backdrop-saturate-150 small:static small:z-10 small:block small:border-0 small:bg-transparent small:p-0 small:backdrop-blur-none">
         <div className="shrink-0 small:hidden">
           <p className="text-[14px] leading-tight text-blk-ink/70">{t("Total", "মোট")}</p>
-          <p key={Number(cart.total)} className="text-[20px] font-extrabold leading-tight tabular-nums motion-safe:animate-kc-pop" data-testid="checkout-bar-total">{money(Number(cart.total))}</p>
+          <p key={shownTotal} className="text-[20px] font-extrabold leading-tight tabular-nums motion-safe:animate-kc-pop" data-testid="checkout-bar-total">{money(shownTotal)}</p>
+          {/* until a district is chosen the total has no delivery charge in it: say so, so it does not jump later */}
+          {!f.district && !cart.shipping_methods?.length && <p className="text-[12px] font-semibold leading-tight text-blk-ink/70" data-testid="checkout-bar-plus-delivery">{t("+ delivery", "+ ডেলিভারি")}</p>}
           {saved > 0 && <p className="text-[12px] font-semibold leading-tight text-blk-leaf" data-testid="checkout-bar-saved">{t(`Saved ${money(saved)}`, `সাশ্রয় ${money(saved)}`)}</p>}
         </div>
         <button
@@ -456,7 +502,7 @@ export default function CheckoutForm({
                 <span className="truncate">{cta}</span>
                 {ctaSub && <span className="truncate text-[12px] font-medium small:text-[20px] small:font-black"><span className="hidden small:inline">· </span>{ctaSub}</span>}
               </span>
-              <span key={Number(cart.total)} className="hidden motion-safe:animate-kc-pop small:inline"><span className="mr-3">·</span>{money(Number(cart.total))}</span>
+              <span key={shownTotal} className="hidden motion-safe:animate-kc-pop small:inline"><span className="mr-3">·</span>{money(shownTotal)}</span>
             </>
           )}
         </button>
@@ -545,8 +591,8 @@ function DistrictList({ query, setQuery, value, onPick }: { query: string; setQu
 
 function Section({ n, title, phoneTitle, children }: { n: number; title: string; phoneTitle?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-2xl bg-white p-4 motion-safe:animate-kc-fade-up small:rounded-[22px] small:border small:border-blk-ink/15 small:p-7 small:shadow-[0_1px_2px_rgba(14,40,26,0.06),0_8px_24px_rgba(14,40,26,0.07)]" style={{ animationDelay: `${n * 80}ms` }}>
-      <h2 className="mb-3 flex items-center gap-3 text-[16px] font-bold small:mb-4 small:text-[24px] small:font-black">
+    <section className="rounded-2xl bg-white p-3.5 motion-safe:animate-kc-fade-up small:rounded-[22px] small:border small:border-blk-ink/15 small:p-7 small:shadow-[0_1px_2px_rgba(14,40,26,0.06),0_8px_24px_rgba(14,40,26,0.07)]" style={{ animationDelay: `${n * 80}ms` }}>
+      <h2 className="mb-2 flex items-center gap-3 text-[16px] font-bold small:mb-4 small:text-[24px] small:font-black">
         <span className="hidden h-9 w-9 items-center justify-center rounded-full bg-blk-lime text-[16px] text-blk-ink small:flex">{n}</span>
         <span className="small:hidden">{phoneTitle || title}</span>
         <span className="hidden small:inline">{title}</span>
