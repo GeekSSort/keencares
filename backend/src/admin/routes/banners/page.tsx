@@ -1,5 +1,5 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { InformationCircleSolid, Photo, Trash } from "@medusajs/icons"
+import { ArrowUpTray, InformationCircleSolid, Photo, Trash } from "@medusajs/icons"
 import { Badge, Button, Container, Input, Label, Switch, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
@@ -9,6 +9,7 @@ import { BannerSpotPicker } from "../../components/banner-spot-picker"
 import { HeroSlides, StepNo } from "../../components/hero-slides"
 import { hasPhonePicture, placeName, sizeOf, type Place } from "../../lib/banner-places"
 import { uploadImage } from "../../lib/blog"
+import { imageFiles, useFileDrop } from "../../lib/file-drop"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 import { usePhoneStep } from "../../lib/phone-step"
@@ -74,7 +75,7 @@ const BannersPage = () => {
   })
 
   const upload = async (field: "image" | "image_mobile", file?: File) => {
-    if (!file) return
+    if (!file) return toast.error(tt("That is not a picture. Use a JPG, PNG or WebP file.", "এটি ছবি নয়। JPG, PNG বা WebP ফাইল দিন।"))
     setUploading(field)
     try {
       set(field, await uploadImage(file))
@@ -95,11 +96,7 @@ const BannersPage = () => {
           <Button size="small" variant="secondary" className="absolute right-2 top-2" aria-label="Remove image" onClick={() => set(field, field === "image" ? "" : null)}><Trash /></Button>
         </div>
       ) : (
-        <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-ui-border-strong px-3 py-6 text-center transition-colors duration-200 focus-within:shadow-borders-focus hover:bg-ui-bg-subtle">
-          <Text size="small" weight="plus">{uploading === field ? "Uploading…" : "Choose an image"}</Text>
-          <Text size="xsmall" className="text-ui-fg-muted">{hint}</Text>
-          <input type="file" accept="image/*" className="sr-only" onChange={(e) => upload(field, e.target.files?.[0])} />
-        </label>
+        <PictureDrop busy={uploading === field} hint={hint} onFile={(f) => upload(field, f)} />
       )}
     </div>
   )
@@ -280,6 +277,20 @@ const BannersPage = () => {
         </section>
       )}
     </Container>
+  )
+}
+
+/** "Choose an image": tap to pick a file, or drop one on it from the computer */
+function PictureDrop({ busy, hint, onFile }: { busy: boolean; hint: string; onFile: (f?: File) => void }) {
+  const tt = useT()
+  const drop = useFileDrop((files) => onFile(files[0]), { disabled: busy })
+  return (
+    <label {...drop.props} className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed px-3 py-8 text-center transition-colors duration-200 focus-within:shadow-borders-focus ${drop.over ? "border-[#00873F] bg-[#00873F]/10" : "border-ui-border-strong hover:bg-ui-bg-subtle"}`}>
+      <ArrowUpTray className={drop.over ? "text-[#00873F]" : "text-ui-fg-muted"} />
+      <Text size="small" weight="plus">{busy ? tt("Uploading…", "আপলোড হচ্ছে…") : drop.over ? tt("Let go to use this picture", "ছেড়ে দিন, এই ছবি বসবে") : tt("Drop a picture here, or tap to choose", "ছবি এখানে টেনে আনুন, বা ট্যাপ করে বাছুন")}</Text>
+      <Text size="xsmall" className="text-ui-fg-muted">{hint}</Text>
+      <input type="file" accept="image/*" className="sr-only" onChange={(e) => { onFile(imageFiles(e.target.files)[0]); e.target.value = "" }} />
+    </label>
   )
 }
 
