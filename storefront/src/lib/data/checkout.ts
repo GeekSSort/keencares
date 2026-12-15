@@ -9,7 +9,7 @@ import { cookies as nextCookies } from "next/headers"
 import { getAuthHeaders, getCacheTag, getCartId, removeCartId, setOrderAccess } from "./cookies"
 
 /** Which ad brought this visitor: the `kc_attr` cookie written by modules/layout/components/attribution, kept to short plain strings. */
-async function savedAttribution() {
+export async function savedAttribution() {
   try {
     const raw = (await nextCookies()).get("kc_attr")?.value
     if (!raw) return undefined

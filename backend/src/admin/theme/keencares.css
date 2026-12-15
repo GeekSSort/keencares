@@ -126,6 +126,8 @@ aside nav .gap-y-1 > div:has(> div > a[href$="/history"]) { order: 32; }
 /* 4. Customers and marketing: who buys, and what brings them */
 aside nav .gap-y-1 > div:has(> div > a[href$="/customers"]) { order: 40; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/ads"]) { order: 41; }
+/* Ad pages shares 41 with Ads, so the two sit together (same order: the menu's own order decides, Ad pages first) */
+aside nav .gap-y-1 > div:has(> div > a[href$="/ad-pages"]) { order: 41; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/order-map"]) { order: 42; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/loyalty"]) { order: 43; }
 /* the short Discount codes page stands in for Medusa's Promotions screens (still reachable from it as "More options") */
