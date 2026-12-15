@@ -6,6 +6,7 @@ import { useState } from "react"
 import { LoadError, RowsSkeleton } from "../../components/kc"
 import { Callout, Hero, Steps } from "../../components/visual"
 import { BannerSpotPicker } from "../../components/banner-spot-picker"
+import { BannerLayout } from "../../components/banner-layout"
 import { HeroSlides, StepNo } from "../../components/hero-slides"
 import { hasPhonePicture, placeName, sizeOf, type Place } from "../../lib/banner-places"
 import { uploadImage } from "../../lib/blog"
@@ -68,6 +69,11 @@ const BannersPage = () => {
     onSuccess: () => done("Saved"),
     onError: (e: any) => toast.error(e.message),
   })
+  const relocate = useMutation({
+    mutationFn: ({ id, placement }: { id: string; placement: Place }) => sdk.client.fetch(`/admin/kc/banners/${id}`, { method: "POST", body: { placement } }),
+    onSuccess: (_r, v) => done(tt(`Moved to “${placeName(v.placement)}”. The shop shows it there within a minute.`, `“${placeName(v.placement, "bn")}” এ সরানো হয়েছে। এক মিনিটের মধ্যে দোকানে দেখাবে।`)),
+    onError: (e: any) => toast.error(e.message),
+  })
   const remove = useMutation({
     mutationFn: (id: string) => sdk.client.fetch(`/admin/kc/banners/${id}`, { method: "DELETE" }),
     onSuccess: () => done("Banner deleted"),
@@ -118,6 +124,12 @@ const BannersPage = () => {
     setMore(!!(b.starts_at || b.ends_at || b.image_mobile))
     setForm({ ...b, link: b.link ?? "", starts_at: toLocal(b.starts_at), ends_at: toLocal(b.ends_at) })
     window.scrollTo({ top: 0 })
+  }
+  const addAt = (placement: Place, file?: File) => {
+    setMore(false)
+    setForm({ ...EMPTY, placement })
+    window.scrollTo({ top: 0 })
+    if (file) upload("image", file)
   }
   // the slider's pictures have their own card above; everything else is listed here, what shows first
   const others = banners.filter((b) => b.placement !== "hero")
@@ -248,13 +260,19 @@ const BannersPage = () => {
             <StepNo n={2} />
             <div className="min-w-0 flex-1">
               <Text weight="plus">{tt("Other pictures on the shop", "দোকানের অন্য ছবি")}</Text>
-              <Text size="small" className="mt-0.5 text-ui-fg-subtle">{tt("A poster between the home page sections, a picture in the phone app, or a coloured word in the menu.", "হোম পেজের অংশগুলোর মাঝে পোস্টার, ফোন অ্যাপের ছবি, বা মেনুতে রঙিন শব্দ।")}</Text>
+              <Text size="small" className="mt-0.5 text-ui-fg-subtle">{tt("Posters between the home page sections, the phone app and words in the menu. Drag a banner on the page to move it, drop a picture on a place to add one there.", "হোম পেজের অংশগুলোর মাঝে পোস্টার, ফোন অ্যাপ ও মেনুর শব্দ। সরাতে ব্যানার টেনে নিন, নতুন যোগ করতে কোনো জায়গায় ছবি টেনে আনুন।")}</Text>
             </div>
             <Button size="small" onClick={() => open()}>{tt("Add a banner", "ব্যানার যোগ করুন")}</Button>
           </div>
 
           {isError && <LoadError what="banners" onRetry={() => refetch()} />}
           {isLoading && <RowsSkeleton rows={3} />}
+          <div className="grid items-start gap-5 lg:grid-cols-[380px_minmax(0,1fr)]">
+          {!isLoading && !isError && (
+            <BannerLayout banners={showing} onOpen={(b) => open(b as Banner)} onAddAt={addAt}
+              onMove={(b, to) => relocate.mutate({ id: b.id, placement: to })} />
+          )}
+          <div className="min-w-0 space-y-3">
           {!isLoading && !isError && !showing.length && (
             <button type="button" onClick={() => open()} className={`flex w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-ui-border-strong px-4 py-8 text-center hover:bg-ui-bg-subtle ${tap}`}>
               <Photo className="text-ui-fg-muted" />
@@ -274,6 +292,8 @@ const BannersPage = () => {
               <div className="space-y-2 px-3 pb-3">{resting.map(row)}</div>
             </details>
           )}
+          </div>
+          </div>
         </section>
       )}
     </Container>
