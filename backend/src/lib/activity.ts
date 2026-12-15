@@ -49,7 +49,7 @@ export const tk = (n: number | null | undefined) => (n == null ? "nothing" : "à§
 /** What the History page's "what" filter offers, and the kinds of line each one covers (by the start of `kind`). */
 export const HISTORY_GROUPS: Record<string, string[]> = {
   sales: ["sale.", "due.", "closing."],
-  stock: ["stock.", "cost.", "price.", "expiry.", "product.", "autosale."],
+  stock: ["stock.", "cost.", "price.", "expiry.", "product.", "autosale.", "offer."],
   buying: ["purchase.", "supplier.", "expense."],
   customers: ["crm.", "loyalty.", "customer."],
   settings: ["rules.", "staff.", "tax.", "medusa.", "display.", "delivery."],
