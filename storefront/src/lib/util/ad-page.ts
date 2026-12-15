@@ -5,6 +5,8 @@
  */
 export type AdPack = { qty: number; price: number | null; label: string | null }
 export type PackPart = { qty: number; each: number }
+/** The most pieces one order may hold (a copy of the server's AD_MAX_QTY; the backend's ad-pages spec checks they match). */
+export const AD_MAX_QTY = 20
 /** The owner's own parts of a page (cleaned by the backend, lib/ad-pages.ts): pictures carry their size so the page keeps their space. */
 export type AdPic = { src: string; w: number; h: number }
 export type AdBlock = { title: string; text: string; image: AdPic | null }

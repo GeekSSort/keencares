@@ -1,10 +1,25 @@
-import { adHandle, cleanBlocks, cleanGallery, cleanPacks, cleanPic, cleanTestimonials, cleanPoints, cleanSections, freeAdHandle, leadIsQuiet, packDeal, pageResults, publicAdPage, recentSameOrder } from "../ad-pages"
+import { AD_MAX_QTY, adHandle, cleanBlocks, cleanGallery, cleanPacks, cleanPic, cleanTestimonials, cleanPoints, cleanSections, freeAdHandle, leadIsQuiet, orderPack, packDeal, pageResults, publicAdPage, recentSameOrder } from "../ad-pages"
 
 // the ad page shows its pack prices with a copy of packDeal (storefront/src/lib/util/ad-page.ts); loaded with require, like shelf-drift
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const webDeal = require("../../../../storefront/src/lib/util/ad-page").packDeal as typeof packDeal
+const webMaxQty = require("../../../../storefront/src/lib/util/ad-page").AD_MAX_QTY as number
 
 describe("ad pages", () => {
+  it("an order is one of the packs, or any count up to the cap at the normal price", () => {
+    const packs = cleanPacks([{ qty: 1 }, { qty: 2, price: 1750, label: "Best value" }, { qty: 3 }])
+    expect(orderPack(packs, 2)).toEqual({ qty: 2, price: 1750, label: "Best value" })
+    expect(orderPack(packs, "2")).toEqual({ qty: 2, price: 1750, label: "Best value" })
+    expect(orderPack(packs, 5)).toEqual({ qty: 5, price: null, label: null })
+    expect(orderPack(packs, AD_MAX_QTY)).toEqual({ qty: AD_MAX_QTY, price: null, label: null })
+    for (const bad of [0, -1, 2.5, AD_MAX_QTY + 1, "abc", null, undefined]) expect(orderPack(packs, bad)).toBeNull()
+    // a count that is not a pack never gets a pack's deal price
+    expect(packDeal(orderPack(packs, 4)!, 930)).toBeNull()
+    // the page offers the same top count the server accepts
+    expect(webMaxQty).toBe(AD_MAX_QTY)
+  })
+
+
   it("gives a Bangla headline the product's address", () => {
     expect(adHandle("বাচ্চার নরম ত্বকের জন্য লোশন", "kodomo-baby-lotion-180ml")).toBe("kodomo-baby-lotion-180ml")
     expect(adHandle("বাচ্চার লোশন")).toBe("page")
