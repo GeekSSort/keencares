@@ -57,10 +57,11 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
   // the "country": a 404, not an error page (a region that could not be loaded for a real country code is still an error, below)
   if (!/^[a-z]{2}$/i.test(countryCode)) notFound()
   const lap = stopwatch("home")
-  const region = await timed("home region", getRegion(countryCode))
+  // read alongside everything else (it was the last read in line, after all the product lists); awaited where the page needs it
+  const shopDetails = timed("home shop details", getShopDetails())
+  const [region, t] = await Promise.all([timed("home region", getRegion(countryCode)), getT()])
   // not a blank page with HTTP 200 (which Cloudflare may keep for minutes): without a region nothing can be shown, so this is an error page
   if (!region) throw new Error("The shop's region could not be loaded")
-  const t = await getT()
 
   // One list failing leaves its shelf empty and the rest of the page standing; but if the two broad lists both fail the page would be an empty
   // shop that looks real, so that case is thrown after the lists are in (below).
@@ -157,7 +158,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
   const allChips = topCategories.filter((c) => allItems.some((i) => i.cats.includes(c.handle))).map((c) => ({ handle: c.handle, name: c.name }))
 
   const base = getBaseURL()
-  const shop = await getShopDetails()
+  const shop = await shopDetails
   const ld = [
     {
       "@context": "https://schema.org",

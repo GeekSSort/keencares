@@ -16,6 +16,10 @@ import { useEffect, useState } from "react"
  * A tapped tab lights up at once (`pending`), before its page has come: the next page takes 0.7 to 0.8 s to arrive on a phone (measured
  * on the live shop, 16 Dec 2026), and until then the old tab stayed lit and nothing on screen said the tap had worked. It follows the
  * address again as soon as that changes (or after 10 s, if the page never came). `aria-current` still says the page really open.
+ *
+ * Home and Categories, the two tabs people tap to browse, are prefetched in full 2.5 s after a page opens (`warm`): the browser keeps them
+ * for 5 minutes, so tapping them needs no trip to the server, for one extra request per visitor per 5 minutes. The Bag and Account show
+ * a person's own data, so they keep the normal prefetch on touch.
  */
 export default function TabBar({ bagCount: serverCount }: { bagCount: number; categories?: unknown }) {
   const bagCount = useBagCount(serverCount)
@@ -23,6 +27,11 @@ export default function TabBar({ bagCount: serverCount }: { bagCount: number; ca
   const tr = useT()
   const { countryCode } = useParams() as { countryCode: string }
   const [pending, setPending] = useState<string | null>(null)
+  const [warm, setWarm] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setWarm(true), 2500)
+    return () => clearTimeout(t)
+  }, [])
   useEffect(() => {
     setPending(null)
   }, [pathname])
@@ -79,6 +88,8 @@ export default function TabBar({ bagCount: serverCount }: { bagCount: number; ca
                     if (!t.active) setPending(t.key)
                   }}
                   transitionTypes={["nav-tab"]}
+                  // undefined = the link's own choice (light prefetch on touch); true = the whole page, kept 5 minutes
+                  prefetch={(t.key === "home" || t.key === "cats") && warm && !t.active ? true : undefined}
                   className="block h-full active:scale-95 motion-safe:transition-transform"
                   aria-current={t.active ? "page" : undefined}
                   {...(t.key === "bag" ? { "data-cart-target": true } : {})} // a picture added to the bag flies here (lib/util/fly-to-cart.ts)
