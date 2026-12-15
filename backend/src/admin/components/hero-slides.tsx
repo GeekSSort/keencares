@@ -68,18 +68,21 @@ export function HeroSlides() {
   const goes = (link: string | null) => (!link ? "" : link === "/store" || link.startsWith("/categories/") ? link : "__other")
 
   return (
-    <section className="space-y-3 px-6 pb-5 pt-1 max-md:px-4">
-      <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Text weight="plus">{t("Home page big slider", "হোম পেজের বড় স্লাইডার")}</Text>
-          <Badge size="2xsmall" color={slides.some((s) => s.active) ? "green" : "grey"}>{slides.some((s) => s.active) ? t("Your pictures are showing", "আপনার ছবি দেখাচ্ছে") : t("Showing the shop's own slides", "দোকানের নিজের স্লাইড দেখাচ্ছে")}</Badge>
+    <section className="space-y-4 px-6 pb-6 pt-5 max-md:px-4">
+      <div className="flex items-start gap-3">
+        <StepNo n={1} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <Text weight="plus">{t("The big slider at the top of the home page", "হোম পেজের ওপরের বড় স্লাইডার")}</Text>
+            <Badge size="2xsmall" color={slides.some((s) => s.active) ? "green" : "grey"}>{slides.some((s) => s.active) ? t("Your pictures are showing", "আপনার ছবি দেখাচ্ছে") : t("Showing the shop's own slides", "দোকানের নিজের স্লাইড দেখাচ্ছে")}</Badge>
+          </div>
+          <Text size="small" className="mt-0.5 text-ui-fg-subtle">
+            {t(
+              `The first thing shoppers see. Add up to ${MAX} ready-made posters (about 1600 × 600, with your words already on them); they take turns.`,
+              `ক্রেতারা প্রথমেই এটা দেখেন। সর্বোচ্চ ${MAX}টি তৈরি পোস্টার দিন (প্রায় ১৬০০ × ৬০০, লেখা ছবির ভেতরেই); পালা করে দেখাবে।`
+            )}
+          </Text>
         </div>
-        <Text size="small" className="mt-1 text-ui-fg-subtle">
-          {t(
-            `Add up to ${MAX} finished pictures. They fill the whole slider at the top of the home page and take turns. Put your words and button inside the picture (best size 1600 × 600).`,
-            `সর্বোচ্চ ${MAX}টি তৈরি ছবি দিন। ছবিগুলো হোম পেজের ওপরের পুরো স্লাইডার জুড়ে পালা করে দেখাবে। লেখা ও বোতাম ছবির ভেতরেই দিন (সেরা মাপ ১৬০০ × ৬০০)।`
-          )}
-        </Text>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -151,3 +154,8 @@ export function HeroSlides() {
     </section>
   )
 }
+
+/** the big round number before each part of the Banners page */
+export const StepNo = ({ n }: { n: number }) => (
+  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#00873F] text-[14px] font-semibold text-white">{n}</span>
+)

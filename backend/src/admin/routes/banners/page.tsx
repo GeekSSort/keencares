@@ -1,15 +1,15 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { CheckCircle, Clock, InformationCircleSolid, Photo, Trash, XCircle } from "@medusajs/icons"
+import { InformationCircleSolid, Photo, Trash } from "@medusajs/icons"
 import { Badge, Button, Container, Input, Label, Switch, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { Empty, LoadError, RowsSkeleton } from "../../components/kc"
-import { Callout, Hero, StatCard, Steps } from "../../components/visual"
+import { LoadError, RowsSkeleton } from "../../components/kc"
+import { Callout, Hero, Steps } from "../../components/visual"
 import { BannerSpotPicker } from "../../components/banner-spot-picker"
-import { HeroSlides } from "../../components/hero-slides"
+import { HeroSlides, StepNo } from "../../components/hero-slides"
 import { hasPhonePicture, placeName, sizeOf, type Place } from "../../lib/banner-places"
 import { uploadImage } from "../../lib/blog"
-import { T } from "../../lib/lang"
+import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 import { usePhoneStep } from "../../lib/phone-step"
 
@@ -41,6 +41,7 @@ const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-GB"
 
 const BannersPage = () => {
   const qc = useQueryClient()
+  const tt = useT()
   const prompt = usePrompt()
   const [form, setForm] = useState<Form | null>(null)
   usePhoneStep(!!form, form && "id" in form && form.id ? "Edit banner" : "New banner", () => setForm(null))
@@ -112,19 +113,57 @@ const BannersPage = () => {
   const slide = form?.placement === "slide"
   const missing = !form ? "" : !pill && !form.image ? "Choose the picture first" : !form.title.trim() ? (pill ? "Type the pill's word" : "Say what the picture shows") : pill && goes === "none" ? "Choose where the pill goes" : goes === "other" && link.trim().length < 2 ? "Type where a tap goes" : badDates ? "Check the dates" : ""
 
+  const open = (b?: Banner) => {
+    if (!b) { setMore(false); setForm(EMPTY); return }
+    setMore(!!(b.starts_at || b.ends_at || b.image_mobile))
+    setForm({ ...b, link: b.link ?? "", starts_at: toLocal(b.starts_at), ends_at: toLocal(b.ends_at) })
+    window.scrollTo({ top: 0 })
+  }
+  // the slider's pictures have their own card above; everything else is listed here, what shows first
+  const others = banners.filter((b) => b.placement !== "hero")
+  const showing = others.filter((b) => ["Live", "Scheduled"].includes(state(b).label))
+  const resting = others.filter((b) => !["Live", "Scheduled"].includes(state(b).label))
+
+  const row = (b: Banner) => {
+    const s = state(b)
+    return (
+      <div key={b.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-ui-border-base p-3">
+        <button type="button" onClick={() => open(b)} className={`shrink-0 rounded-md ${tap}`} aria-label={`${tt("Change", "বদলান")} ${b.title}`}>
+          {b.image
+            ? <img src={b.image} alt="" className="h-16 w-32 rounded-md border border-ui-border-base bg-ui-bg-subtle object-contain max-md:h-14 max-md:w-28" />
+            : <span className="inline-flex h-8 items-center rounded-full border border-ui-border-base bg-[#BDEB3B] px-4 text-[13px] font-medium text-[#10201A]">{b.title}</span>}
+        </button>
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <Text size="small" weight="plus" className="truncate">{b.title}</Text>
+          <Text size="xsmall" className="text-ui-fg-subtle">{placeName(b.placement)}</Text>
+          <Badge size="2xsmall" color={s.color}>{say(b)}</Badge>
+        </div>
+        <div className="flex shrink-0 items-center gap-2 max-md:w-full max-md:justify-between">
+          <div className="flex items-center gap-2">
+            <Switch checked={b.active} onCheckedChange={() => toggle.mutate(b)} aria-label={`${b.title}: ${tt("showing", "দেখাচ্ছে")}`} />
+            <Text size="small" className="text-ui-fg-subtle">{b.active ? tt("On", "চালু") : tt("Off", "বন্ধ")}</Text>
+          </div>
+          <div className="flex items-center gap-1">
+            <Button size="small" variant="secondary" onClick={() => open(b)}>{tt("Change", "বদলান")}</Button>
+            <Button size="small" variant="transparent" className="h-8 w-8 p-0" aria-label={`${tt("Delete", "মুছুন")} ${b.title}`} onClick={async () => {
+              if (await prompt({ title: tt("Delete this banner?", "এই ব্যানার মুছবেন?"), description: tt(`"${b.title}" will be removed from the shop.`, `"${b.title}" দোকান থেকে সরে যাবে।`), confirmText: tt("Delete", "মুছুন") })) remove.mutate(b.id)
+            }}><Trash /></Button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+  /** what the shop does with it, in plain words */
+  const say = (b: Banner) => {
+    const s = state(b).label
+    return s === "Live" ? (b.ends_at ? tt(`Showing until ${when(b.ends_at)}`, `${when(b.ends_at)} পর্যন্ত দেখাবে`) : tt("Showing now", "এখন দেখাচ্ছে"))
+      : s === "Scheduled" ? tt(`Starts ${when(b.starts_at)}`, `${when(b.starts_at)} থেকে দেখাবে`)
+      : s === "Ended" ? tt("Its dates are over", "সময় শেষ") : tt("Switched off", "বন্ধ করা")
+  }
+
   return (
     <Container className="divide-y p-0">
-      <Hero icon={<Photo />} title="Banners" hint="Pictures for the shop's home page and the phone app, and coloured words in the menu. Changes show within a minute.">
-        {!form && <Button size="small" variant="secondary" data-kc-fab onClick={() => { setMore(false); setForm(EMPTY) }}>Add banner</Button>}
-      </Hero>
-      {!form && <HeroSlides />}
-      {!form && !!banners.length && (
-        <div className="grid grid-cols-3 gap-3 px-6 pb-4 max-md:px-4">
-          <StatCard tone="green" icon={<CheckCircle />} label="Live" value={banners.filter((b) => state(b).label === "Live").length} hint="showing in the shop now" />
-          <StatCard tone="orange" icon={<Clock />} label="Scheduled" value={banners.filter((b) => state(b).label === "Scheduled").length} hint="start on their own" />
-          <StatCard tone="grey" icon={<XCircle />} label="Off or ended" value={banners.filter((b) => ["Off", "Ended"].includes(state(b).label)).length} hint="not showing" />
-        </div>
-      )}
+      <Hero icon={<Photo />} title={tt("Banners", "ব্যানার")} hint={tt("Pictures on your shop. Add a picture, choose where a tap goes, done. Changes show in about a minute.", "আপনার দোকানের ছবি। ছবি দিন, ট্যাপ করলে কোথায় যাবে বেছে নিন, ব্যাস। এক মিনিটের মধ্যে দেখাবে।")} />
 
       {form && (
         <div className="space-y-7 px-6 py-6">
@@ -205,41 +244,43 @@ const BannersPage = () => {
         </div>
       )}
 
-      {isError && <LoadError what="banners" onRetry={() => refetch()} />}
-      {isLoading && <RowsSkeleton rows={3} />}
-      {!isLoading && !isError && !banners.length && !form && (
-        <Empty title="No banners yet" hint="Add one for your next offer. It can go live and come down on a schedule.">
-          <Button size="small" variant="secondary" onClick={() => { setMore(false); setForm(EMPTY) }}>Add a banner</Button>
-        </Empty>
-      )}
 
-      {banners.map((b) => {
-        const s = state(b)
-        return (
-          <div key={b.id} className="flex flex-wrap items-center gap-4 px-6 py-4">
-            {b.image
-              ? <img src={b.image} alt="" className="h-14 max-w-48 shrink-0 rounded-md border border-ui-border-base object-cover" />
-              : <span className="inline-flex h-8 shrink-0 items-center rounded-full border border-ui-border-base bg-[#BDEB3B] px-4 text-[13px] font-medium text-[#10201A]">{b.title}</span>}
-            <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <Text size="small" weight="plus">{b.title}</Text>
-                <Badge size="2xsmall" color={s.color}>{s.label}</Badge>
-              </div>
-              <Text size="xsmall" className="tabular-nums text-ui-fg-muted">
-                {placeName(b.placement)} · {when(b.starts_at) ? `from ${when(b.starts_at)}` : "from now"} · {when(b.ends_at) ? `until ${when(b.ends_at)}` : "no end date"}
-              </Text>
-              {b.link && <Text size="xsmall" className="truncate text-ui-fg-subtle max-md:whitespace-normal max-md:break-all">→ {b.link}</Text>}
+      {!form && <HeroSlides />}
+
+      {!form && (
+        <section className="space-y-3 px-6 pb-6 pt-5 max-md:px-4">
+          <div className="flex flex-wrap items-start gap-3">
+            <StepNo n={2} />
+            <div className="min-w-0 flex-1">
+              <Text weight="plus">{tt("Other pictures on the shop", "দোকানের অন্য ছবি")}</Text>
+              <Text size="small" className="mt-0.5 text-ui-fg-subtle">{tt("A poster between the home page sections, a picture in the phone app, or a coloured word in the menu.", "হোম পেজের অংশগুলোর মাঝে পোস্টার, ফোন অ্যাপের ছবি, বা মেনুতে রঙিন শব্দ।")}</Text>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <Switch checked={b.active} onCheckedChange={() => toggle.mutate(b)} aria-label={`${b.title}: switched on`} />
-              <Button size="small" variant="secondary" onClick={() => { setMore(!!(b.starts_at || b.ends_at || b.image_mobile)); setForm({ ...b, link: b.link ?? "", starts_at: toLocal(b.starts_at), ends_at: toLocal(b.ends_at) }); window.scrollTo({ top: 0 }) }}>Edit</Button>
-              <Button size="small" variant="transparent" className="h-8 w-8 p-0" aria-label={`Delete ${b.title}`} onClick={async () => {
-                if (await prompt({ title: "Delete this banner?", description: `"${b.title}" will be removed from the shop.`, confirmText: "Delete" })) remove.mutate(b.id)
-              }}><Trash /></Button>
-            </div>
+            <Button size="small" onClick={() => open()}>{tt("Add a banner", "ব্যানার যোগ করুন")}</Button>
           </div>
-        )
-      })}
+
+          {isError && <LoadError what="banners" onRetry={() => refetch()} />}
+          {isLoading && <RowsSkeleton rows={3} />}
+          {!isLoading && !isError && !showing.length && (
+            <button type="button" onClick={() => open()} className={`flex w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-ui-border-strong px-4 py-8 text-center hover:bg-ui-bg-subtle ${tap}`}>
+              <Photo className="text-ui-fg-muted" />
+              <Text size="small" weight="plus">{tt("Nothing showing here yet", "এখানে এখনো কিছু দেখাচ্ছে না")}</Text>
+              <Text size="xsmall" className="text-ui-fg-muted">{tt("Tap to add a banner. You choose where it shows on the next screen.", "ব্যানার যোগ করতে ট্যাপ করুন। কোথায় দেখাবে পরের পাতায় বেছে নেবেন।")}</Text>
+            </button>
+          )}
+          {!!showing.length && <div className="space-y-2">{showing.map(row)}</div>}
+
+          {!!resting.length && (
+            <details className="group rounded-xl bg-ui-bg-subtle">
+              <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-[13px] font-medium text-ui-fg-subtle outline-none focus-visible:shadow-borders-focus [&::-webkit-details-marker]:hidden">
+                <span className="transition-transform group-open:rotate-90">›</span>
+                {tt(`Switched off or finished (${resting.length})`, `বন্ধ বা শেষ (${resting.length})`)}
+                <span className="font-normal text-ui-fg-muted max-md:hidden">{tt("· not on the shop; switch one on to show it again", "· দোকানে নেই; আবার দেখাতে চালু করুন")}</span>
+              </summary>
+              <div className="space-y-2 px-3 pb-3">{resting.map(row)}</div>
+            </details>
+          )}
+        </section>
+      )}
     </Container>
   )
 }
