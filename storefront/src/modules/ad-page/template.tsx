@@ -99,7 +99,7 @@ export default async function AdPageTemplate({ page, product }: { page: AdPage; 
               {first.was && <s className="text-[20px] text-[#0E281A]/50">{taka(first.was)}</s>}
               {first.save > 0 && <span className="rounded-full bg-[#E0FA58] px-3 py-1 text-[14px] font-bold">{t(`Save ${taka(first.save)}`, `${taka(first.save)} সাশ্রয়`)}</span>}
             </div>
-            {first.qty > 1 && <p className="mt-1 text-[14px] text-[#0E281A]/70">{t(`${first.qty} pieces`, `${first.qty} পিস`)}</p>}
+            {first.qty > 1 && <p className="mt-1 text-[14px] text-[#0E281A]/70">{t(`${first.qty} pieces`, `${bnDigits(String(first.qty))} পিস`)}</p>}
             <ul className="mt-4 grid grid-cols-2 gap-2 text-[14px] font-medium">
               {[["shield", t("100% original", "১০০% অরিজিনাল")], ["cash", t("Cash on delivery", "ক্যাশ অন ডেলিভারি")], ["truck", t(`Dhaka ${days(SITE.delivery.insideDays)}`, `ঢাকায় ${days(SITE.delivery.insideDays)}`)], ["return", t("Easy returns", "সহজ রিটার্ন")]].map(([icon, label]) => (
                 <li key={icon} className="flex items-center gap-2 rounded-xl bg-white px-3 py-2.5 ring-1 ring-[#0E281A]/10"><Icon name={icon as any} size={18} className="shrink-0 text-[#00873F]" />{label}</li>
