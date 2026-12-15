@@ -2,6 +2,7 @@
 
 import { bnDigits } from "@lib/util/ad-page"
 import { Icon } from "@modules/common/icons/kc-icons"
+import PhotoMark from "@modules/common/components/photo-mark"
 import Image from "next/image"
 import { useRef, useState } from "react"
 
@@ -14,7 +15,7 @@ import { useRef, useState } from "react"
  * digits on a Bangla page, and on a computer there was no way at all to reach the second photo. `optimise` is decided on the server
  * (`canOptimise` reads a server setting), like the home banner's pictures.
  */
-export default function AdPhotos({ photos, title, lang }: { photos: { src: string; optimise: boolean }[]; title: string; lang: "en" | "bn" }) {
+export default function AdPhotos({ photos, title, lang, mark = false }: { photos: { src: string; optimise: boolean }[]; title: string; lang: "en" | "bn"; mark?: boolean }) {
   const row = useRef<HTMLDivElement>(null)
   const [at, setAt] = useState(0)
   const t = (en: string, bn: string) => (lang === "bn" ? bn : en)
@@ -55,6 +56,7 @@ export default function AdPhotos({ photos, title, lang }: { photos: { src: strin
             </div>
           ))}
         </div>
+        {mark && <PhotoMark size="stage" />}
         {many && (
           <>
             <span className="pointer-events-none absolute right-3 top-3 rounded-full bg-[#0E281A]/70 px-2.5 py-1 text-[13px] font-semibold text-white" data-testid="ad-photo-count">

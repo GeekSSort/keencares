@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation"
 
+import { getDisplay } from "@lib/data/kc"
 import { listCollections } from "@lib/data/collections"
 import { listEveryProduct } from "@lib/data/products"
 import { getT } from "@lib/i18n/server"
@@ -34,7 +35,7 @@ export default async function CategoryTemplate({
   countryCode: string
 }) {
   if (!category || !countryCode) notFound()
-  const t = await getT()
+  const [t, display] = await Promise.all([getT(), getDisplay()])
   const theme = themeFor(category.handle)
 
   const parents = [] as HttpTypes.StoreProductCategory[]
@@ -100,6 +101,7 @@ export default async function CategoryTemplate({
         initialSort={SORTS[sortBy ?? ""] ?? "new"}
         theme={themeStyle(categoryCatalogTheme(category.handle))}
         testId="category-container"
+        mark={display.photo_mark}
         text={{
           title: category.name,
           crumbHref: "/store",

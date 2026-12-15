@@ -51,6 +51,7 @@ export default function Catalog({
   theme,
   backdrop,
   testId,
+  mark = false,
 }: {
   items: CatalogItem[]
   kinds?: Kind[]
@@ -61,6 +62,8 @@ export default function Catalog({
   theme: CSSProperties
   backdrop?: ReactNode
   testId?: string
+  /** the KeenCares logo in a corner of each card's photo (admin Shop settings; `getDisplay().photo_mark` on the server page) */
+  mark?: boolean
 }) {
   const t = useT()
   const start: CatalogFilter = initialTypes.length || initialBrands.length ? { ...NO_FILTER, types: initialTypes, brands: initialBrands } : NO_FILTER
@@ -200,7 +203,7 @@ export default function Catalog({
                 {list.length ? list.map((i) => <li key={i.id}><CatalogRow item={i} /></li>) : empty}
               </ul>
               <ul className="grid grid-cols-3 gap-1.5 small:hidden">
-                {list.slice(0, shown).map((i, k) => <li key={i.id}><CatalogCard item={i} eager={k < 6} /></li>)}
+                {list.slice(0, shown).map((i, k) => <li key={i.id}><CatalogCard item={i} eager={k < 6} mark={mark} /></li>)}
               </ul>
             </>
           ) : (
@@ -208,7 +211,7 @@ export default function Catalog({
               {list.length
                 ? list.map((i, k) => (
                     <li key={i.id} className={k < shown ? "" : "max-small:hidden"}>
-                      <CatalogCard item={i} eager={k < 6} />
+                      <CatalogCard item={i} eager={k < 6} mark={mark} />
                     </li>
                   ))
                 : empty}

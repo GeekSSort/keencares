@@ -35,7 +35,7 @@ const ShopSettings = () => {
   const delivery = useDelivery()
   const details = useShopDetails()
   const staff = useStaff()
-  const display = useQuery({ queryKey: ["kc-display"], queryFn: () => sdk.client.fetch<{ display: { discount_pill: boolean } }>("/admin/kc/display") })
+  const display = useQuery({ queryKey: ["kc-display"], queryFn: () => sdk.client.fetch<{ display: { discount_pill: boolean; photo_mark?: boolean } }>("/admin/kc/display") })
   const rules = useQuery({ queryKey: ["kc-rules"], queryFn: () => sdk.client.fetch<{ rules: { cashier_discount_max: number | null; owner_phone: string } }>("/admin/kc/rules") })
   const top = useRef<HTMLDivElement>(null)
   const unsaved = useUnsaved()
@@ -61,8 +61,10 @@ const ShopSettings = () => {
     { key: "words", icon: <DocumentText />, tone: "grey", title: t("Words at the bottom of the shop", "দোকানের নিচের লেখা"), see: "/", body: group("words"), now: typed(lang === "bn" ? "tagline_bn" : "tagline_en") },
   ]
   const more: Row[] = [
-    { key: "window", icon: <Photo />, tone: "blue", title: t("Banner picture and % sticker", "ব্যানারের ছবি ও % স্টিকার"), see: "/", body: <DisplaySettings />,
-      now: display.data ? (display.data.display.discount_pill ? t('"% off" sticker is on', '"% ছাড়" স্টিকার চালু') : t('"% off" sticker is off', '"% ছাড়" স্টিকার বন্ধ')) : "…" },
+    { key: "window", icon: <Photo />, tone: "blue", title: t("Banner picture, logo on photos, % sticker", "ব্যানারের ছবি, ছবিতে লোগো, % স্টিকার"), see: "/", body: <DisplaySettings />,
+      now: display.data
+        ? `${display.data.display.photo_mark !== false ? t("Logo on photos", "ছবিতে লোগো") : t("No logo on photos", "ছবিতে লোগো নেই")} · ${display.data.display.discount_pill ? t('"% off" sticker on', '"% ছাড়" স্টিকার চালু') : t('"% off" sticker off', '"% ছাড়" স্টিকার বন্ধ')}`
+        : "…" },
     { key: "product", icon: <Window />, tone: "green", title: t("Words on every product page", "প্রতিটি প্রোডাক্ট পেজের লেখা"), see: "/store", body: <ProductPageSettings />, now: t("Promise line, comparison, help block, packs", "প্রতিশ্রুতি, তুলনা, সাহায্য, প্যাক") },
     { key: "rules", icon: <ShieldCheck />, tone: "orange", title: t("Cashier discount and daily SMS", "ক্যাশিয়ারের ছাড় ও রোজকার SMS"), body: <ShopRules />,
       now: r ? `${r.cashier_discount_max === null ? t("No discount limit", "ছাড়ের সীমা নেই") : t(`Cashier up to ${r.cashier_discount_max}%`, `ক্যাশিয়ার সর্বোচ্চ ${r.cashier_discount_max}%`)} · ${r.owner_phone || t("no SMS number", "SMS নম্বর নেই")}` : "…" },
