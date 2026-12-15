@@ -48,6 +48,20 @@ export function freeAdHandle(wanted: string, taken: string[]): string {
  * The packs a shopper chooses from: 1 to 10 pieces each, at most 4, one per size, smallest first. A pack price is the whole pack in whole
  * taka; empty, zero or not a number means the normal price. With nothing usable the page sells one piece at the normal price.
  */
+/** The most pieces one ad page order may hold: the packs the owner typed, or any count up to this at the normal price. */
+export const AD_MAX_QTY = 20
+
+/**
+ * What an order of `qty` pieces is: the owner's pack of that size (its own price), else, for a whole number from 1 to AD_MAX_QTY, that
+ * many at the normal price (a shopper who wants more than the biggest pack). Anything else is null and the order is refused.
+ */
+export function orderPack(packs: AdPack[], qty: unknown): AdPack | null {
+  const n = Number(qty)
+  const pack = packs.find((p) => p.qty === n)
+  if (pack) return pack
+  return Number.isInteger(n) && n >= 1 && n <= AD_MAX_QTY ? { qty: n, price: null, label: null } : null
+}
+
 export function cleanPacks(raw: unknown): AdPack[] {
   const out = new Map<number, AdPack>()
   for (const p of Array.isArray(raw) ? raw : []) {
