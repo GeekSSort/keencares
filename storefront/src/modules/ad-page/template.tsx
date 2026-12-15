@@ -156,7 +156,7 @@ export default async function AdPageTemplate({ page, product }: { page: AdPage; 
             {inStock ? (
               <AdOrderForm
                 handle={page.handle} lang={lang} title={product.title} thumbnail={product.thumbnail} productId={product.id}
-                packs={packs.map(({ qty, label, total, was, save }) => ({ qty, label, total, was, save }))}
+                packs={packs.map(({ qty, label, total, was, save }) => ({ qty, label, total, was, save }))} unit={regular} original={original}
                 rules={rules} shopPhone={shop.phone} shopPhoneDisplay={shop.phoneDisplay}
               />
             ) : <p className="mt-4 rounded-2xl bg-red-100 p-4 text-[15px] font-semibold">{t("Sold out just now. Call us and we will tell you when it is back.", "এই মুহূর্তে স্টকে নেই। ফোন করুন, ফিরে এলে জানিয়ে দেব।")}</p>}
