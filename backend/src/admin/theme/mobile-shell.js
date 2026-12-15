@@ -26,8 +26,8 @@
     { en: "Money", bn: "টাকাপয়সা", items: [
       ["/app/expenses", "Expenses", "খরচ"], ["/app/tax", "Tax", "ট্যাক্স"], ["/app/history", "History", "ইতিহাস"] ] },
     { en: "Customers and marketing", bn: "ক্রেতা ও মার্কেটিং", items: [
-      ["/app/customers", "Customers", "ক্রেতা"], ["/app/ads", "Ads", "বিজ্ঞাপন"], ["/app/order-map", "Order map", "অর্ডার ম্যাপ"], ["/app/loyalty", "Loyalty", "লয়ালটি"], ["/app/discounts", "Discount codes", "ডিসকাউন্ট কোড"],
-      ["/app/reviews", "Reviews", "রিভিউ"], ["/app/banners", "Banners", "ব্যানার"], ["/app/popups", "Popups", "পপআপ"], ["/app/blog", "Blog", "ব্লগ"], ["/app/emails", "E-mails", "ই-মেইল"] ] },
+      ["/app/customers", "Customers", "ক্রেতা"], ["/app/ads", "Ads", "বিজ্ঞাপন"], ["/app/ad-pages", "Ad pages", "অ্যাড পেজ"], ["/app/order-map", "Order map", "অর্ডার ম্যাপ"], ["/app/loyalty", "Loyalty", "লয়ালটি"], ["/app/discounts", "Discount codes", "ডিসকাউন্ট কোড"],
+      ["/app/reviews", "Reviews", "রিভিউ"], ["/app/banners", "Banners", "ব্যানার"], ["/app/offers", "Offer pages", "অফার পেজ"], ["/app/popups", "Popups", "পপআপ"], ["/app/blog", "Blog", "ব্লগ"], ["/app/emails", "E-mails", "ই-মেইল"] ] },
     { en: "Setup", bn: "সেটআপ", items: [["/app/couriers", "Courier settings", "কুরিয়ার সেটিংস"], ["/app/settings", "Settings", "সেটিংস"]] },
   ];
   // one small icon per More page (stroke icons, drawn in the sheet's colours)
@@ -49,10 +49,12 @@
     reviews: '<path d="M12 4l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/>',
     customers: '<circle cx="9" cy="9" r="3"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5"/><path d="M16 6a3 3 0 010 6M18 14c2 .5 3 2 3 5"/>',
     ads: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
+    'ad-pages': '<path d="M4 14l12-6v12L4 14z"/><path d="M4 14v3a2 2 0 002 2h1"/><path d="M16 10a3 3 0 010 6"/>',
     'order-map': '<path d="M12 21s-6-5.5-6-11a6 6 0 0112 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>',
     loyalty: '<path d="M12 20s-7-4.5-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.5-7 10-7 10z"/>',
     discounts: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8" r="1.2"/>',
     banners: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 4"/>',
+    offers: '<path d="M20 12l-8 8-9-9V3h8z"/><path d="M9 15l6-6"/><circle cx="9.5" cy="9.5" r=".8"/><circle cx="14.5" cy="14.5" r=".8"/>',
     popups: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 9h16"/>',
     blog: '<path d="M6 4h9l4 4v12H6z"/><path d="M9 12h7M9 16h7"/>',
     emails: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 8l9 6 9-6"/>',

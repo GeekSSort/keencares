@@ -25,7 +25,8 @@ export type CatalogItem = {
   types: string[]
 }
 
-export type CatalogSort = "new" | "price_asc" | "price_desc"
+/** "picked" keeps the order the page was given (an offer page: the order the owner ticked the products in) */
+export type CatalogSort = "picked" | "new" | "price_asc" | "price_desc"
 
 export type CatalogFilter = {
   types: string[]
@@ -48,6 +49,7 @@ export const matches = (i: CatalogItem, f: CatalogFilter) =>
 
 export function sortItems(items: CatalogItem[], sort: CatalogSort): CatalogItem[] {
   const by: Record<CatalogSort, (a: CatalogItem, z: CatalogItem) => number> = {
+    picked: () => 0, // Array.prototype.sort is stable, so the given order stays
     new: (a, z) => z.created - a.created,
     price_asc: (a, z) => a.priceNumber - z.priceNumber,
     price_desc: (a, z) => z.priceNumber - a.priceNumber,
