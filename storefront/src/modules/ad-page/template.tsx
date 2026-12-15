@@ -7,9 +7,9 @@ import { canOptimise } from "@lib/util/banner-image"
 import { productFaq } from "@lib/util/product-faq"
 import { HttpTypes } from "@medusajs/types"
 import { Icon } from "@modules/common/icons/kc-icons"
-import Image from "next/image"
 import { Gallery, InfoBlocks, Testimonials } from "./extras"
 import AdOrderForm from "./order-form"
+import AdPhotos from "./photos"
 import { AdTracker, StickyOrderBar, VideoPlayer } from "./parts"
 
 const INK = "text-[#0E281A]"
@@ -84,14 +84,7 @@ export default async function AdPageTemplate({ page, product }: { page: AdPage; 
             )}
           </div>
           <div className="small:order-1 small:row-span-2">
-            <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto rounded-[24px] [scrollbar-width:none]" aria-label={t("Photos", "ছবি")}>
-              {photos.map((src, i) => (
-                <div key={src} className="relative aspect-square w-full shrink-0 snap-center overflow-hidden rounded-[24px] bg-[#DCEFF8]">
-                  <Image src={src} alt={i === 0 ? product.title : ""} fill sizes="(min-width: 1024px) 500px, 100vw" className="object-contain p-[4%]" priority={i === 0} unoptimized={!canOptimise(src)} />
-                </div>
-              ))}
-            </div>
-            {photos.length > 1 && <p className="mt-2 text-center text-[13px] text-[#0E281A]/60">{t(`Swipe for more photos (${photos.length})`, `আরও ছবি দেখতে সরান (${photos.length})`)}</p>}
+            <AdPhotos photos={photos.map((src) => ({ src, optimise: canOptimise(src) }))} title={product.title} lang={lang} />
           </div>
           <div className="small:order-3">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
