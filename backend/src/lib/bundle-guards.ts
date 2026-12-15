@@ -12,7 +12,8 @@ async function cartItems(req: MedusaRequest) {
 export async function lockBundleQuantity(req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
   try {
     const item = (await cartItems(req)).find((i) => i.id === req.params.line_id)
-    if (item?.metadata?.kc_bundle_group && Number((req.body as any)?.quantity) !== 0) {
+    // a pack bought on an ad page (lib/ad-pages.ts) is priced as a pack, the same way
+    if ((item?.metadata?.kc_bundle_group || item?.metadata?.kc_ad_pack) && Number((req.body as any)?.quantity) !== 0) {
       res.status(400).json({ type: "not_allowed", message: "Bundle items can't be changed one by one. Remove the bundle and add it again." })
       return
     }

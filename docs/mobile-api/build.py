@@ -76,6 +76,19 @@ ep("POST", "/store/bundles/{id}/add", "Bundles", "public", "Add every item of a 
    params=[("id", P, True, "bundle id")], body=[("cart_id", "string", True, "")], returns='{ "ok": true, "group": "<bundle group id>", "bundle_total": 1450 }',
    notes="Re-read the cart after this. Bundle lines cannot have their quantity changed, and removing one removes the whole bundle. Rate limit: 30 per minute.")
 
+ep("GET", "/store/kc/ad-pages/{handle}", "Ad pages", "public", "An ad page (one product, for a Facebook ad): headline, points, packs and sections",
+   params=[("handle", P, True, "the page's address, as in /lp/{handle}")],
+   returns='{ "ad_page": { "id", "title", "handle", "subline", "product_id", "variant_id", "image", "video_url", "points": [], "packs": [ { "qty": 2, "price": 1690, "label": "Best value" } ], "sections": [], "gallery": [ { "src", "w", "h" } ], "blocks": [ { "title", "text", "image": { "src", "w", "h" } } ], "testimonials": [ { "image", "name", "place", "text" } ], "lang": "bn", "active": true } }',
+   notes="404 when there is no such page; a page switched off answers `{ title, handle, active: false }` only. A pack with `price: null` sells at the normal price (a running sale applies). Read the product itself with Medusa's product endpoints.")
+ep("POST", "/store/kc/ad-pages/{handle}/add", "Ad pages", "public", "Put the chosen pack into a new, empty cart at the page's price",
+   params=[("handle", P, True, "")], body=[("cart_id", "string", True, "a cart made for this order, with its shipping address (phone) set"), ("qty", "number", True, "one of the page's pack sizes"), ("again", "boolean", False, "`true` to order even when this number ordered the product in the last 24 hours")],
+   returns="200 `{ ok: true }`; 409 `{ type: \"duplicate\", display_id }` when the same number already ordered this product today",
+   notes="The cart must be empty and not completed; a pack at a deal price gets a line whose quantity cannot be changed. Then add delivery, start the `pp_system_default` payment and complete the cart as usual. Rate limit: 20 per 10 minutes.")
+ep("POST", "/store/kc/ad-pages/{handle}/lead", "Ad pages", "public", "Keep what a shopper has typed on the order form, so staff can call if no order follows",
+   params=[("handle", P, True, "")], body=[("phone", "string", True, "a Bangladeshi mobile number"), ("name", "string", False, ""), ("district", "string", False, ""), ("address", "string", False, ""), ("qty", "number", False, "")],
+   returns="204, nothing", notes="One row per page and number; sending again updates it. The form must say the number is kept. Rate limit: 40 per 10 minutes and 150 a day per IP.")
+ep("POST", "/store/kc/ad-pages/{handle}/visit", "Ad pages", "public", "Count one visit to an ad page", params=[("handle", P, True, "")], returns="204, nothing", notes="Send once per visit (the website sends it once per browser session). Rate limit: 30 per 10 minutes.")
+
 # ---- Reviews -----------------------------------------------------------------------------------------------------------
 ep("GET", "/store/reviews", "Reviews", "public", "Published reviews of a product with the rating summary",
    params=[("product_id", Q, True, ""), ("rating", Q, False, "1-5"), ("with_photos", Q, False, "`true` for reviews with photos only"), ("sort", Q, False, "`recent` (default), `helpful`, `high`, `low`"), ("limit", Q, False, "default 10, max 50"), ("offset", Q, False, "")],

@@ -10,6 +10,7 @@ import { freshSession } from "../lib/session-guard"
 import { forgiveEmailCase } from "../lib/signin-case"
 import { lockBundleQuantity, removeWholeBundle } from "../lib/bundle-guards"
 import { BannerBody, BannerUpdateBody } from "./admin/kc/banners/validators"
+import { AdLeadBody, AdPageBody, AdPageUpdateBody } from "./admin/kc/ad-pages/validators"
 import { OfferBody, OfferUpdateBody } from "./admin/kc/offers/validators"
 import { ExpenseBody } from "./admin/kc/expenses/validators"
 import { PopupBody, PopupUpdateBody } from "./admin/kc/popups/validators"
@@ -112,6 +113,16 @@ export default defineMiddlewares({
 
     // the public catalogue lists may be kept for a short while (phone, browser, CDN); see lib/cache-headers.ts
     ...["/store/products", "/store/product-categories", "/store/banners", "/store/kc/offers", "/store/kc/offers/:handle", "/store/kc/app-home", "/store/product-tags", "/store/regions"].map((matcher) => ({ matcher, method: "GET" as const, middlewares: [publicCache] })),
+
+    // Ad pages (lib/ad-pages.ts): the page itself may be kept briefly; ordering, the typed-number capture and the visit count are open to
+    // anyone, so each is capped per address (the capture also per day: it keeps what it is sent)
+    { matcher: "/store/kc/ad-pages/:handle", method: "GET", middlewares: [publicCache] },
+    { matcher: "/store/kc/ad-pages/:handle/add", method: "POST", middlewares: [rateLimit(20, 10 * 60_000)] },
+    { matcher: "/store/kc/ad-pages/:handle/lead", method: "POST", middlewares: [rateLimit(40, 10 * 60_000), windowCap(150, 24 * 3600_000)] },
+    { matcher: "/store/kc/ad-pages/:handle/visit", method: "POST", middlewares: [rateLimit(30, 10 * 60_000)] },
+    { matcher: "/admin/kc/ad-pages", method: "POST", middlewares: [validateAndTransformBody(AdPageBody)] },
+    { matcher: "/admin/kc/ad-pages/:id", method: "POST", middlewares: [validateAndTransformBody(AdPageUpdateBody)] },
+    { matcher: "/admin/kc/ad-leads/:id", method: "POST", middlewares: [validateAndTransformBody(AdLeadBody)] },
 
     // Reviews: photo upload, posting, helpful votes (rate-limited per IP)
     // the second cap is per day: this route is open to anyone and keeps every file it is sent
