@@ -830,6 +830,50 @@
     ]
    }
   },
+  "/store/kc/offers": {
+   "get": {
+    "tags": [
+     "Shop content"
+    ],
+    "summary": "The offer pages that are live now (made in the admin's Offer pages), newest first",
+    "description": "`in_menu` means the owner wants the title shown as a word in the shop menu. Open one with `/store/kc/offers/{handle}`.\n\n**Returns:** `{ \"offers\": [ { \"title\", \"handle\", \"in_menu\" } ] }`",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Missing or invalid input. Body: { message }"
+     }
+    },
+    "security": [
+     {
+      "publishableKey": []
+     }
+    ]
+   }
+  },
+  "/store/kc/offers/{handle}": {
+   "get": {
+    "tags": [
+     "Shop content"
+    ],
+    "summary": "One offer page: its title, a line under it, a wide picture, the chosen product ids in the owner's order, an optional category whose products also belong, and whether it is on now",
+    "description": "`state` is live, scheduled, ended or off. Only a live page lists its products; any other state answers with the title, handle and state alone, so an old link can say the offer is over. 404 when no page has this address. Read the products with `/store/products?id[]=...` and, when `category_id` is set, that category's products too.\n\n**Returns:** `{ \"offer\": { \"title\", \"handle\", \"state\", \"intro\", \"image\", \"product_ids\", \"category_id\", \"in_menu\", \"ends_at\" } }`",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Missing or invalid input. Body: { message }"
+     }
+    },
+    "security": [
+     {
+      "publishableKey": []
+     }
+    ]
+   }
+  },
   "/store/kc/display": {
    "get": {
     "tags": [
@@ -1129,6 +1173,194 @@
       }
      }
     },
+    "security": [
+     {
+      "publishableKey": []
+     }
+    ]
+   }
+  },
+  "/store/kc/ad-pages/{handle}": {
+   "get": {
+    "tags": [
+     "Ad pages"
+    ],
+    "summary": "An ad page (one product, for a Facebook ad): headline, points, packs and sections",
+    "description": "404 when there is no such page; a page switched off answers `{ title, handle, active: false }` only. A pack with `price: null` sells at the normal price (a running sale applies). Read the product itself with Medusa's product endpoints.\n\n**Returns:** `{ \"ad_page\": { \"id\", \"title\", \"handle\", \"subline\", \"product_id\", \"variant_id\", \"image\", \"video_url\", \"points\": [], \"packs\": [ { \"qty\": 2, \"price\": 1690, \"label\": \"Best value\" } ], \"sections\": [], \"gallery\": [ { \"src\", \"w\", \"h\" } ], \"blocks\": [ { \"title\", \"text\", \"image\": { \"src\", \"w\", \"h\" } } ], \"testimonials\": [ { \"image\", \"name\", \"place\", \"text\" } ], \"lang\": \"bn\", \"active\": true } }`",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Missing or invalid input. Body: { message }"
+     }
+    },
+    "parameters": [
+     {
+      "name": "handle",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      },
+      "description": "the page's address, as in /lp/{handle}"
+     }
+    ],
+    "security": [
+     {
+      "publishableKey": []
+     }
+    ]
+   }
+  },
+  "/store/kc/ad-pages/{handle}/add": {
+   "post": {
+    "tags": [
+     "Ad pages"
+    ],
+    "summary": "Put the chosen pack into a new, empty cart at the page's price",
+    "description": "The cart must be empty and not completed; a pack at a deal price gets a line whose quantity cannot be changed. Then add delivery, start the `pp_system_default` payment and complete the cart as usual. Rate limit: 20 per 10 minutes.\n\n**Returns:** `200 `{ ok: true }`; 409 `{ type: \"duplicate\", display_id }` when the same number already ordered this product today`",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Missing or invalid input. Body: { message }"
+     }
+    },
+    "parameters": [
+     {
+      "name": "handle",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "cart_id": {
+          "type": "string",
+          "description": "a cart made for this order, with its shipping address (phone) set"
+         },
+         "qty": {
+          "type": "string",
+          "description": "one of the page's pack sizes"
+         },
+         "again": {
+          "type": "string",
+          "description": "`true` to order even when this number ordered the product in the last 24 hours"
+         }
+        },
+        "required": [
+         "cart_id",
+         "qty"
+        ]
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "publishableKey": []
+     }
+    ]
+   }
+  },
+  "/store/kc/ad-pages/{handle}/lead": {
+   "post": {
+    "tags": [
+     "Ad pages"
+    ],
+    "summary": "Keep what a shopper has typed on the order form, so staff can call if no order follows",
+    "description": "One row per page and number; sending again updates it. The form must say the number is kept. Rate limit: 40 per 10 minutes and 150 a day per IP.\n\n**Returns:** `204, nothing`",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Missing or invalid input. Body: { message }"
+     }
+    },
+    "parameters": [
+     {
+      "name": "handle",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "phone": {
+          "type": "string",
+          "description": "a Bangladeshi mobile number"
+         },
+         "name": {
+          "type": "string"
+         },
+         "district": {
+          "type": "string"
+         },
+         "address": {
+          "type": "string"
+         },
+         "qty": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "phone"
+        ]
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "publishableKey": []
+     }
+    ]
+   }
+  },
+  "/store/kc/ad-pages/{handle}/visit": {
+   "post": {
+    "tags": [
+     "Ad pages"
+    ],
+    "summary": "Count one visit to an ad page",
+    "description": "Send once per visit (the website sends it once per browser session). Rate limit: 30 per 10 minutes.\n\n**Returns:** `204, nothing`",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Missing or invalid input. Body: { message }"
+     }
+    },
+    "parameters": [
+     {
+      "name": "handle",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
     "security": [
      {
       "publishableKey": []
