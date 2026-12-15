@@ -39,11 +39,12 @@ async function allProducts(): Promise<Product[]> {
 
 async function build(): Promise<{ list: MetadataRoute.Sitemap; complete: boolean }> {
   const base = getBaseURL() + publicPath(cc, "").replace(/^\/$/, "")
-  const [products, cats, blog, brands] = await Promise.all([
+  const [products, cats, blog, brands, offers] = await Promise.all([
     allProducts(),
     get<{ product_categories: { handle: string; updated_at?: string }[] }>("/store/product-categories", { limit: 100, fields: "handle,updated_at" }),
     get<{ posts: { slug: string; updated_at?: string; published_at?: string }[] }>("/store/blog-posts", { limit: 200 }),
     get<{ collections: { handle: string }[] }>("/store/collections", { limit: 200, fields: "handle" }),
+    get<{ offers: { handle: string }[] }>("/store/kc/offers", {}), // the offer pages that are live now (admin Offer pages)
   ])
   const info = ["about", "contact", "faq", "delivery", "returns", "terms", "privacy", "blog", "bundles", "store", "categories"]
   const list: MetadataRoute.Sitemap = [
@@ -52,6 +53,7 @@ async function build(): Promise<{ list: MetadataRoute.Sitemap; complete: boolean
     ...info.map((p) => ({ url: `${base}/${p}` })),
     ...(cats?.product_categories ?? []).map((c) => ({ url: `${base}/categories/${c.handle}`, lastModified: c.updated_at })),
     ...(brands?.collections ?? []).map((c) => ({ url: `${base}/collections/${c.handle}` })),
+    ...(offers?.offers ?? []).map((o) => ({ url: `${base}/offers/${o.handle}` })),
     ...products.filter((p) => !UTILITY_PRODUCT_HANDLES.includes(p.handle)).map((p) => ({ url: `${base}/products/${p.handle}`, lastModified: p.updated_at })),
     ...(blog?.posts ?? []).map((p) => ({ url: `${base}/blog/${sitemapSlug(p.slug)}`, lastModified: p.updated_at || p.published_at })),
   ]

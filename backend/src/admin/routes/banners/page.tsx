@@ -1,14 +1,17 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { CheckCircle, Clock, InformationCircleSolid, Photo, Trash, XCircle } from "@medusajs/icons"
+import { ArrowUpTray, InformationCircleSolid, Photo, Trash } from "@medusajs/icons"
 import { Badge, Button, Container, Input, Label, Switch, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
-import { Empty, LoadError, RowsSkeleton } from "../../components/kc"
-import { Callout, Hero, StatCard, Steps } from "../../components/visual"
+import { LoadError, RowsSkeleton } from "../../components/kc"
+import { Callout, Hero, Steps } from "../../components/visual"
 import { BannerSpotPicker } from "../../components/banner-spot-picker"
+import { BannerLayout } from "../../components/banner-layout"
+import { HeroSlides, StepNo } from "../../components/hero-slides"
 import { hasPhonePicture, placeName, sizeOf, type Place } from "../../lib/banner-places"
 import { uploadImage } from "../../lib/blog"
-import { T } from "../../lib/lang"
+import { imageFiles, useFileDrop } from "../../lib/file-drop"
+import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 import { usePhoneStep } from "../../lib/phone-step"
 
@@ -21,7 +24,6 @@ type Form = Omit<Banner, "id" | "starts_at" | "ends_at"> & { id?: string; starts
 // where a banner can go, in plain words, and the picture size each place wants: admin/lib/banner-places.ts (the same list as the API validator)
 const sizeHint = (p: Place) => { const { w, h } = sizeOf(p); return `${w === h ? "A square" : "A wide"} picture works best: make it about ${w} wide and ${h} tall.` }
 const tap = "outline-none transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
-const choice = (on: boolean) => `rounded-xl px-4 py-3 text-left ${tap} ${on ? "bg-ui-bg-highlight shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`
 const EMPTY: Form = { title: "", image: "", image_mobile: null, link: "", button_label: "", placement: "after_hero", active: true, starts_at: "", ends_at: "", rank: 0 }
 
 // <input type="datetime-local"> works in local time; the API stores UTC
@@ -36,10 +38,13 @@ function state(b: Banner): { label: string; color: "green" | "orange" | "grey" |
   if (b.ends_at && new Date(b.ends_at).getTime() < now) return { label: "Ended", color: "red" }
   return { label: "Live", color: "green" }
 }
+/** "eid-offer_final 2.jpg" -> "Eid offer final 2" */
+const nameFromFile = (n: string) => { const w = n.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60); return w ? w[0].toUpperCase() + w.slice(1) : "Banner" }
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : null)
 
 const BannersPage = () => {
   const qc = useQueryClient()
+  const tt = useT()
   const prompt = usePrompt()
   const [form, setForm] = useState<Form | null>(null)
   usePhoneStep(!!form, form && "id" in form && form.id ? "Edit banner" : "New banner", () => setForm(null))
@@ -64,6 +69,11 @@ const BannersPage = () => {
     onSuccess: () => done("Saved"),
     onError: (e: any) => toast.error(e.message),
   })
+  const relocate = useMutation({
+    mutationFn: ({ id, placement }: { id: string; placement: Place }) => sdk.client.fetch(`/admin/kc/banners/${id}`, { method: "POST", body: { placement } }),
+    onSuccess: (_r, v) => done(tt(`Moved to “${placeName(v.placement)}”. The shop shows it there within a minute.`, `“${placeName(v.placement, "bn")}” এ সরানো হয়েছে। এক মিনিটের মধ্যে দোকানে দেখাবে।`)),
+    onError: (e: any) => toast.error(e.message),
+  })
   const remove = useMutation({
     mutationFn: (id: string) => sdk.client.fetch(`/admin/kc/banners/${id}`, { method: "DELETE" }),
     onSuccess: () => done("Banner deleted"),
@@ -71,10 +81,12 @@ const BannersPage = () => {
   })
 
   const upload = async (field: "image" | "image_mobile", file?: File) => {
-    if (!file) return
+    if (!file) return toast.error(tt("That is not a picture. Use a JPG, PNG or WebP file.", "এটি ছবি নয়। JPG, PNG বা WebP ফাইল দিন।"))
     setUploading(field)
     try {
       set(field, await uploadImage(file))
+      // a name is needed only to find the banner in the list: take it from the file name unless one is typed
+      if (field === "image") setForm((f) => (f && !f.title.trim() ? { ...f, title: nameFromFile(file.name) } : f))
     } catch (e: any) {
       toast.error("Upload failed", { description: e?.message })
     } finally {
@@ -90,11 +102,7 @@ const BannersPage = () => {
           <Button size="small" variant="secondary" className="absolute right-2 top-2" aria-label="Remove image" onClick={() => set(field, field === "image" ? "" : null)}><Trash /></Button>
         </div>
       ) : (
-        <label className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-ui-border-strong px-3 py-6 text-center transition-colors duration-200 focus-within:shadow-borders-focus hover:bg-ui-bg-subtle">
-          <Text size="small" weight="plus">{uploading === field ? "Uploading…" : "Choose an image"}</Text>
-          <Text size="xsmall" className="text-ui-fg-muted">{hint}</Text>
-          <input type="file" accept="image/*" className="sr-only" onChange={(e) => upload(field, e.target.files?.[0])} />
-        </label>
+        <PictureDrop busy={uploading === field} hint={hint} onFile={(f) => upload(field, f)} />
       )}
     </div>
   )
@@ -103,31 +111,76 @@ const BannersPage = () => {
   const categories = useQuery({ queryKey: ["kc-banner-cats"], queryFn: () => sdk.admin.productCategory.list({ limit: 100, fields: "id,name,handle,parent_category_id" } as any), enabled: !!form })
   const cats = ((categories.data?.product_categories || []) as any[]).filter((c) => !c.parent_category_id).map((c) => ({ name: c.name as string, handle: c.handle as string }))
   const link = form?.link || ""
-  const goes = !link ? "none" : link === "/store" ? "store" : link.startsWith("/categories/") ? "category" : "other"
+  const goes = !link ? "none" : link === "/store" || link.startsWith("/categories/") ? "listed" : "other"
   const banners = data?.banners ?? []
   const badDates = !!form?.starts_at && !!form?.ends_at && new Date(form.ends_at) <= new Date(form.starts_at)
   // the one thing still missing, said in plain words beside the Save button
   const pill = form?.placement === "pill"
   const slide = form?.placement === "slide"
-  const missing = !form ? "" : !pill && !form.image ? "Choose the picture first" : !form.title.trim() ? (pill ? "Type the pill's word" : "Say what the picture shows") : pill && goes === "none" ? "Choose where the pill goes" : goes === "other" && link.trim().length < 2 ? "Type where a tap goes" : badDates ? "Check the dates" : ""
+  const missing = !form ? "" : !pill && !form.image ? "Choose the picture first" : !form.title.trim() ? (pill ? "Type the word" : "Give it a name") : pill && goes === "none" ? "Choose where the word goes" : goes === "other" && link.trim().length < 2 ? "Type where a tap goes" : badDates ? "Check the dates" : ""
+
+  const open = (b?: Banner) => {
+    if (!b) { setMore(false); setForm(EMPTY); return }
+    setMore(!!(b.starts_at || b.ends_at || b.image_mobile))
+    setForm({ ...b, link: b.link ?? "", starts_at: toLocal(b.starts_at), ends_at: toLocal(b.ends_at) })
+    window.scrollTo({ top: 0 })
+  }
+  const addAt = (placement: Place, file?: File) => {
+    setMore(false)
+    setForm({ ...EMPTY, placement })
+    window.scrollTo({ top: 0 })
+    if (file) upload("image", file)
+  }
+  // the slider's pictures have their own card above; everything else is listed here, what shows first
+  const others = banners.filter((b) => b.placement !== "hero")
+  const showing = others.filter((b) => ["Live", "Scheduled"].includes(state(b).label))
+  const resting = others.filter((b) => !["Live", "Scheduled"].includes(state(b).label))
+
+  const row = (b: Banner) => {
+    const s = state(b)
+    return (
+      <div key={b.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-ui-border-base p-3">
+        <button type="button" onClick={() => open(b)} className={`shrink-0 rounded-md ${tap}`} aria-label={`${tt("Change", "বদলান")} ${b.title}`}>
+          {b.image
+            ? <img src={b.image} alt="" className="h-16 w-32 rounded-md border border-ui-border-base bg-ui-bg-subtle object-contain max-md:h-14 max-md:w-28" />
+            : <span className="inline-flex h-8 items-center rounded-full border border-ui-border-base bg-[#BDEB3B] px-4 text-[13px] font-medium text-[#10201A]">{b.title}</span>}
+        </button>
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <Text size="small" weight="plus" className="truncate">{b.title}</Text>
+          <Text size="xsmall" className="text-ui-fg-subtle">{placeName(b.placement)}</Text>
+          <Badge size="2xsmall" color={s.color}>{say(b)}</Badge>
+        </div>
+        <div className="flex shrink-0 items-center gap-2 max-md:w-full max-md:justify-between">
+          <div className="flex items-center gap-2">
+            <Switch checked={b.active} onCheckedChange={() => toggle.mutate(b)} aria-label={`${b.title}: ${tt("showing", "দেখাচ্ছে")}`} />
+            <Text size="small" className="text-ui-fg-subtle">{b.active ? tt("On", "চালু") : tt("Off", "বন্ধ")}</Text>
+          </div>
+          <div className="flex items-center gap-1">
+            <Button size="small" variant="secondary" onClick={() => open(b)}>{tt("Change", "বদলান")}</Button>
+            <Button size="small" variant="transparent" className="h-8 w-8 p-0" aria-label={`${tt("Delete", "মুছুন")} ${b.title}`} onClick={async () => {
+              if (await prompt({ title: tt("Delete this banner?", "এই ব্যানার মুছবেন?"), description: tt(`"${b.title}" will be removed from the shop.`, `"${b.title}" দোকান থেকে সরে যাবে।`), confirmText: tt("Delete", "মুছুন") })) remove.mutate(b.id)
+            }}><Trash /></Button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+  /** what the shop does with it, in plain words */
+  const say = (b: Banner) => {
+    const s = state(b).label
+    return s === "Live" ? (b.ends_at ? tt(`Showing until ${when(b.ends_at)}`, `${when(b.ends_at)} পর্যন্ত দেখাবে`) : tt("Showing now", "এখন দেখাচ্ছে"))
+      : s === "Scheduled" ? tt(`Starts ${when(b.starts_at)}`, `${when(b.starts_at)} থেকে দেখাবে`)
+      : s === "Ended" ? tt("Its dates are over", "সময় শেষ") : tt("Switched off", "বন্ধ করা")
+  }
 
   return (
     <Container className="divide-y p-0">
-      <Hero icon={<Photo />} title="Banners" hint="Pictures for the shop's home page and the phone app, and coloured words in the menu. Changes show within a minute.">
-        {!form && <Button size="small" variant="secondary" data-kc-fab onClick={() => { setMore(false); setForm(EMPTY) }}>Add banner</Button>}
-      </Hero>
-      {!form && !!banners.length && (
-        <div className="grid grid-cols-3 gap-3 px-6 pb-4 max-md:px-4">
-          <StatCard tone="green" icon={<CheckCircle />} label="Live" value={banners.filter((b) => state(b).label === "Live").length} hint="showing in the shop now" />
-          <StatCard tone="orange" icon={<Clock />} label="Scheduled" value={banners.filter((b) => state(b).label === "Scheduled").length} hint="start on their own" />
-          <StatCard tone="grey" icon={<XCircle />} label="Off or ended" value={banners.filter((b) => ["Off", "Ended"].includes(state(b).label)).length} hint="not showing" />
-        </div>
-      )}
+      <Hero icon={<Photo />} title={tt("Banners", "ব্যানার")} hint={tt("Pictures on your shop. Add a picture, choose where a tap goes, done. Changes show in about a minute.", "আপনার দোকানের ছবি। ছবি দিন, ট্যাপ করলে কোথায় যাবে বেছে নিন, ব্যাস। এক মিনিটের মধ্যে দেখাবে।")} />
 
       {form && (
         <div className="space-y-7 px-6 py-6">
           <Steps items={[
-            { title: <T en="Where does it show?" bn="কোথায় দেখাবে?" />, body: <BannerSpotPicker value={form.placement} onChange={(p) => set("placement", p)} /> },
+            { title: <T en="Where does it show?" bn="কোথায় দেখাবে?" />, body: <BannerSpotPicker value={form.placement} onChange={(p) => set("placement", p)} image={form.image} title={form.title} /> },
             pill
               ? { title: <T en="What does the pill say?" bn="পিলে কী লেখা থাকবে?" />, body: (
                 <div className="max-w-[360px] space-y-1.5">
@@ -140,9 +193,9 @@ const BannersPage = () => {
             <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
               {picker("image", "", sizeHint(form.placement))}
               <div className="space-y-1.5">
-                <Label htmlFor="b-title">{slide ? "Headline" : "What does it say?"}</Label>
+                <Label htmlFor="b-title">{slide ? tt("Headline", "শিরোনাম") : tt("Name (only you see it)", "নাম (শুধু আপনি দেখবেন)")}</Label>
                 <Input id="b-title" value={form.title} onChange={(e) => set("title", e.target.value)} placeholder={slide ? "Eid sale: up to 20% off" : "Eid sale: 20% off supplements"} />
-                <Text size="xsmall" className="text-ui-fg-muted">{slide ? "The big words on the slide. Keep it short: a few words." : "A short name for the picture, so you can find it in the list."}</Text>
+                <Text size="xsmall" className="text-ui-fg-muted">{slide ? tt("The big words on the slide. Keep it short: a few words.", "স্লাইডের বড় লেখা। ছোট রাখুন।") : tt("Filled in from the picture's file name. Change it if you like.", "ছবির ফাইলের নাম থেকে বসানো হয়েছে। চাইলে বদলান।")}</Text>
                 {slide && (
                   <div className="space-y-1.5 pt-2">
                     <Label htmlFor="b-button">Button words (optional)</Label>
@@ -156,19 +209,14 @@ const BannersPage = () => {
             ) },
             { title: slide ? <T en="Where does the button take the shopper?" bn="বোতামে ক্লিক করলে কোথায় যাবে?" /> : <T en="Where does a tap take the shopper?" bn="ট্যাপ করলে কোথায় যাবে?" />, body: (
               <div className="space-y-3">
-            <div role="radiogroup" aria-label="Where a tap goes" className="grid gap-2 sm:grid-cols-4">
-              {([["none", "Nowhere", "Just a picture"], ["store", "All products", "The shop page"], ["category", "A category", "Pick one below"], ["other", "Something else", "A product or web page"]] as const).map(([key, title, hint]) => (
-                <button key={key} type="button" role="radio" aria-checked={goes === key} className={choice(goes === key)}
-                  onClick={() => set("link", key === "none" ? "" : key === "store" ? "/store" : key === "category" ? `/categories/${cats[0]?.handle || ""}` : "/products/")}>
-                  <span className="txt-compact-medium-plus block text-ui-fg-base">{title}</span><span className="txt-compact-small text-ui-fg-subtle">{hint}</span>
-                </button>
-              ))}
-            </div>
-            {goes === "category" && (
-              <div className="flex flex-wrap gap-2">
-                {cats.map((c) => <button key={c.handle} type="button" aria-pressed={form.link === `/categories/${c.handle}`} onClick={() => set("link", `/categories/${c.handle}`)} className={`txt-compact-small-plus h-9 rounded-full px-4 ${tap} ${form.link === `/categories/${c.handle}` ? "bg-[#10201A] text-white" : "bg-ui-bg-subtle text-ui-fg-base hover:bg-ui-bg-subtle-hover"}`}>{c.name}</button>)}
-              </div>
-            )}
+            <select aria-label={tt("Where a tap goes", "ট্যাপ করলে কোথায় যাবে")} className="h-10 w-full max-w-[420px] rounded-lg border border-ui-border-base bg-ui-bg-field px-3 text-[14px] outline-none focus-visible:shadow-borders-focus"
+              value={goes === "other" ? "__other" : form.link || ""}
+              onChange={(e) => set("link", e.target.value === "__other" ? "/products/" : e.target.value)}>
+              <option value="">{tt("Nothing (just a picture)", "কিছু না (শুধু ছবি)")}</option>
+              <option value="/store">{tt("All products", "সব পণ্য")}</option>
+              {cats.map((c) => <option key={c.handle} value={`/categories/${c.handle}`}>{c.name}</option>)}
+              <option value="__other">{tt("A product or another page…", "একটি পণ্য বা অন্য পেজ…")}</option>
+            </select>
             {goes === "other" && (
               <div className="max-w-[520px] space-y-1.5">
                 <Input id="b-link" aria-label="Link" value={form.link ?? ""} onChange={(e) => set("link", e.target.value)} placeholder="/products/vitamin-c-1000" />
@@ -203,42 +251,66 @@ const BannersPage = () => {
         </div>
       )}
 
-      {isError && <LoadError what="banners" onRetry={() => refetch()} />}
-      {isLoading && <RowsSkeleton rows={3} />}
-      {!isLoading && !isError && !banners.length && !form && (
-        <Empty title="No banners yet" hint="Add one for your next offer. It can go live and come down on a schedule.">
-          <Button size="small" variant="secondary" onClick={() => { setMore(false); setForm(EMPTY) }}>Add a banner</Button>
-        </Empty>
-      )}
 
-      {banners.map((b) => {
-        const s = state(b)
-        return (
-          <div key={b.id} className="flex flex-wrap items-center gap-4 px-6 py-4">
-            {b.image
-              ? <img src={b.image} alt="" className="h-14 max-w-48 shrink-0 rounded-md border border-ui-border-base object-cover" />
-              : <span className="inline-flex h-8 shrink-0 items-center rounded-full border border-ui-border-base bg-[#BDEB3B] px-4 text-[13px] font-medium text-[#10201A]">{b.title}</span>}
-            <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <Text size="small" weight="plus">{b.title}</Text>
-                <Badge size="2xsmall" color={s.color}>{s.label}</Badge>
-              </div>
-              <Text size="xsmall" className="tabular-nums text-ui-fg-muted">
-                {placeName(b.placement)} · {when(b.starts_at) ? `from ${when(b.starts_at)}` : "from now"} · {when(b.ends_at) ? `until ${when(b.ends_at)}` : "no end date"}
-              </Text>
-              {b.link && <Text size="xsmall" className="truncate text-ui-fg-subtle max-md:whitespace-normal max-md:break-all">→ {b.link}</Text>}
+      {!form && <HeroSlides />}
+
+      {!form && (
+        <section className="space-y-3 px-6 pb-6 pt-5 max-md:px-4">
+          <div className="flex flex-wrap items-start gap-3">
+            <StepNo n={2} />
+            <div className="min-w-0 flex-1">
+              <Text weight="plus">{tt("Other pictures on the shop", "দোকানের অন্য ছবি")}</Text>
+              <Text size="small" className="mt-0.5 text-ui-fg-subtle">{tt("Posters between the home page sections, the phone app and words in the menu. Drag a banner on the page to move it, drop a picture on a place to add one there.", "হোম পেজের অংশগুলোর মাঝে পোস্টার, ফোন অ্যাপ ও মেনুর শব্দ। সরাতে ব্যানার টেনে নিন, নতুন যোগ করতে কোনো জায়গায় ছবি টেনে আনুন।")}</Text>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <Switch checked={b.active} onCheckedChange={() => toggle.mutate(b)} aria-label={`${b.title}: switched on`} />
-              <Button size="small" variant="secondary" onClick={() => { setMore(!!(b.starts_at || b.ends_at || b.image_mobile)); setForm({ ...b, link: b.link ?? "", starts_at: toLocal(b.starts_at), ends_at: toLocal(b.ends_at) }); window.scrollTo({ top: 0 }) }}>Edit</Button>
-              <Button size="small" variant="transparent" className="h-8 w-8 p-0" aria-label={`Delete ${b.title}`} onClick={async () => {
-                if (await prompt({ title: "Delete this banner?", description: `"${b.title}" will be removed from the shop.`, confirmText: "Delete" })) remove.mutate(b.id)
-              }}><Trash /></Button>
-            </div>
+            <Button size="small" onClick={() => open()}>{tt("Add a banner", "ব্যানার যোগ করুন")}</Button>
           </div>
-        )
-      })}
+
+          {isError && <LoadError what="banners" onRetry={() => refetch()} />}
+          {isLoading && <RowsSkeleton rows={3} />}
+          <div className="grid items-start gap-5 lg:grid-cols-[380px_minmax(0,1fr)]">
+          {!isLoading && !isError && (
+            <BannerLayout banners={showing} onOpen={(b) => open(b as Banner)} onAddAt={addAt}
+              onMove={(b, to) => relocate.mutate({ id: b.id, placement: to })} />
+          )}
+          <div className="min-w-0 space-y-3">
+          {!isLoading && !isError && !showing.length && (
+            <button type="button" onClick={() => open()} className={`flex w-full flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-ui-border-strong px-4 py-8 text-center hover:bg-ui-bg-subtle ${tap}`}>
+              <Photo className="text-ui-fg-muted" />
+              <Text size="small" weight="plus">{tt("Nothing showing here yet", "এখানে এখনো কিছু দেখাচ্ছে না")}</Text>
+              <Text size="xsmall" className="text-ui-fg-muted">{tt("Tap to add a banner. You choose where it shows on the next screen.", "ব্যানার যোগ করতে ট্যাপ করুন। কোথায় দেখাবে পরের পাতায় বেছে নেবেন।")}</Text>
+            </button>
+          )}
+          {!!showing.length && <div className="space-y-2">{showing.map(row)}</div>}
+
+          {!!resting.length && (
+            <details className="group rounded-xl bg-ui-bg-subtle">
+              <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-[13px] font-medium text-ui-fg-subtle outline-none focus-visible:shadow-borders-focus [&::-webkit-details-marker]:hidden">
+                <span className="transition-transform group-open:rotate-90">›</span>
+                {tt(`Switched off or finished (${resting.length})`, `বন্ধ বা শেষ (${resting.length})`)}
+                <span className="font-normal text-ui-fg-muted max-md:hidden">{tt("· not on the shop; switch one on to show it again", "· দোকানে নেই; আবার দেখাতে চালু করুন")}</span>
+              </summary>
+              <div className="space-y-2 px-3 pb-3">{resting.map(row)}</div>
+            </details>
+          )}
+          </div>
+          </div>
+        </section>
+      )}
     </Container>
+  )
+}
+
+/** "Choose an image": tap to pick a file, or drop one on it from the computer */
+function PictureDrop({ busy, hint, onFile }: { busy: boolean; hint: string; onFile: (f?: File) => void }) {
+  const tt = useT()
+  const drop = useFileDrop((files) => onFile(files[0]), { disabled: busy })
+  return (
+    <label {...drop.props} className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed px-3 py-8 text-center transition-colors duration-200 focus-within:shadow-borders-focus ${drop.over ? "border-[#00873F] bg-[#00873F]/10" : "border-ui-border-strong hover:bg-ui-bg-subtle"}`}>
+      <ArrowUpTray className={drop.over ? "text-[#00873F]" : "text-ui-fg-muted"} />
+      <Text size="small" weight="plus">{busy ? tt("Uploading…", "আপলোড হচ্ছে…") : drop.over ? tt("Let go to use this picture", "ছেড়ে দিন, এই ছবি বসবে") : tt("Drop a picture here, or tap to choose", "ছবি এখানে টেনে আনুন, বা ট্যাপ করে বাছুন")}</Text>
+      <Text size="xsmall" className="text-ui-fg-muted">{hint}</Text>
+      <input type="file" accept="image/*" className="sr-only" onChange={(e) => { onFile(imageFiles(e.target.files)[0]); e.target.value = "" }} />
+    </label>
   )
 }
 

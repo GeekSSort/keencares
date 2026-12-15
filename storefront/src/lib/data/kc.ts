@@ -213,3 +213,28 @@ export async function getPopups() {
     .then((r) => r.popups)
     .catch(() => [] as PromoPopupData[])
 }
+
+/** An offer page (admin Offer pages). `state` is live, scheduled, ended or off; only a live page carries its products. */
+export type OfferPage = {
+  title: string; handle: string; state: "live" | "scheduled" | "ended" | "off"
+  intro?: string | null; image?: string | null; product_ids?: string[]; category_id?: string | null; in_menu?: boolean; ends_at?: string | null
+}
+
+/** The offer pages that are live now (for the menu words). Cached a minute, like banners; an empty list when the shop cannot be reached. */
+export async function getOffers() {
+  return sdk.client
+    .fetch<{ offers: { title: string; handle: string; in_menu: boolean }[] }>("/store/kc/offers", { next: { revalidate: 60, tags: ["offers"] }, cache: "force-cache" })
+    .then((r) => r.offers)
+    .catch(() => [] as { title: string; handle: string; in_menu: boolean }[])
+}
+
+/** One offer page by its address, or null when no page has it. A failure other than "not found" throws (an error page, never cached). */
+export async function getOffer(handle: string): Promise<OfferPage | null> {
+  try {
+    const r = await sdk.client.fetch<{ offer: OfferPage }>(`/store/kc/offers/${encodeURIComponent(handle)}`, { next: { revalidate: 60, tags: ["offers"] }, cache: "force-cache" })
+    return r.offer
+  } catch (e: any) {
+    if (e?.status === 404 || /not found|No offer page/i.test(String(e?.message))) return null
+    throw e
+  }
+}

@@ -10,7 +10,8 @@ import { Icon } from "@modules/common/icons/kc-icons"
 import QuickAdd from "@modules/products/components/quick-add"
 import Image from "next/image"
 import { ReactNode, useEffect, useRef, useState } from "react"
-import type { BundleTileData, CatSlide, CustomSlide, DealTileData, HeroPicture, HeroProduct } from "./types"
+import PosterSlider from "./poster-slider"
+import type { BundleTileData, CatSlide, CustomSlide, DealTileData, HeroPicture, HeroProduct, PosterSlide } from "./types"
 
 const bleed = "-mx-4 px-4 xsmall:-mx-6 xsmall:px-6 scroll-px-4 xsmall:scroll-px-6"
 const GAP = 12
@@ -82,6 +83,7 @@ export default function MobileHero({
   featured,
   featuredPicture = null,
   customSlides = [],
+  posters = [],
   deal,
   bundle,
   categories,
@@ -95,6 +97,8 @@ export default function MobileHero({
   featuredPicture?: HeroPicture | null
   /** the owner's own slides, shown right after the brand slide */
   customSlides?: CustomSlide[]
+  /** the owner's own pictures for the whole slider: when there are any, they replace the shop's slides */
+  posters?: PosterSlide[]
   deal: DealTileData | null
   bundle: BundleTileData | null
   categories: HeroCategory[]
@@ -227,25 +231,31 @@ export default function MobileHero({
   // tiles, then the page's product rails, so something to buy is on the first screen.
   return (
     <div className="small:hidden pb-1 pt-3">
-      <section aria-label={t("Featured", "বাছাই করা")} aria-roledescription="carousel" className="content-container">
-        <ul
-          ref={track}
-          onScroll={onScroll}
-          onTouchStart={() => (paused.current = true)}
-          className={`${bleed} flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory pr-4`}
-        >
-          {slides.map((s) => (
-            <li key={s.key} className="w-[calc(100%-20px)] shrink-0 snap-center">{s.node}</li>
-          ))}
-        </ul>
-        {slides.length > 1 && (
-          <div className="mt-2.5 flex justify-center gap-1" aria-hidden>
-            {slides.map((s, n) => (
-              <span key={s.key} className={`block h-1.5 rounded-full transition-all duration-300 ${n === idx ? "w-5 bg-blk-deep dark:bg-blk-ink" : "w-1.5 bg-blk-ink/25"}`} />
+      {posters.length ? (
+        <section className="content-container">
+          <PosterSlider slides={posters} />
+        </section>
+      ) : (
+        <section aria-label={t("Featured", "বাছাই করা")} aria-roledescription="carousel" className="content-container">
+          <ul
+            ref={track}
+            onScroll={onScroll}
+            onTouchStart={() => (paused.current = true)}
+            className={`${bleed} flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory pr-4`}
+          >
+            {slides.map((s) => (
+              <li key={s.key} className="w-[calc(100%-20px)] shrink-0 snap-center">{s.node}</li>
             ))}
-          </div>
-        )}
-      </section>
+          </ul>
+          {slides.length > 1 && (
+            <div className="mt-2.5 flex justify-center gap-1" aria-hidden>
+              {slides.map((s, n) => (
+                <span key={s.key} className={`block h-1.5 rounded-full transition-all duration-300 ${n === idx ? "w-5 bg-blk-deep dark:bg-blk-ink" : "w-1.5 bg-blk-ink/25"}`} />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {categories.length > 0 && (
         <nav aria-label={t("Shop by category", "ক্যাটাগরি দেখে কিনুন")} className="content-container mt-4">

@@ -36,3 +36,6 @@ export type CatSlide = {
   /** the finished picture the owner uploaded for this slide (category page > "Picture in the big banner"); none = draw the products ourselves */
   picture?: HeroPicture | null
 }
+
+/** One picture of the whole big slider (Admin > Banners > Big slider): the server prepares its resized addresses. A phone uses `phoneSrc` when the slide has one. */
+export type PosterSlide = { id: string; title: string; src: string; srcSet?: string; phoneSrc?: string; phoneSrcSet?: string; link: string | null }
