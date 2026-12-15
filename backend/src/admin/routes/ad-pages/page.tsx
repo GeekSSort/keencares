@@ -21,7 +21,10 @@ type AdPage = {
 }
 
 /** the shop's own address (set from STOREFRONT_URL by medusa-config.ts); empty on a laptop without it */
-const shopUrl = () => String((window as any).__KC_SHOP_URL__ || "").replace(/\/$/, "")
+// The shop's address. The server sends it with the list (`shop_url`, read when the server runs); the address baked into the
+// admin page (`__KC_SHOP_URL__`) is empty on the live stacks, because the admin is built before STOREFRONT_URL is known,
+// so a link made from it alone pointed at the API address and "Copy link" copied only the path.
+const shopUrl = (fromServer?: string) => String(fromServer || (window as any).__KC_SHOP_URL__ || "").replace(/\/$/, "")
 const money = (n: number) => `৳${Math.round(n).toLocaleString("en-IN")}`
 
 /**
@@ -39,7 +42,7 @@ const AdPagesPage = () => {
   const close = () => setForm(null)
   usePhoneStep(!!form, form?.id ? t("Change the ad page", "অ্যাড পেজ বদলান") : t("New ad page", "নতুন অ্যাড পেজ"), close)
 
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["kc-ad-pages"], queryFn: () => sdk.client.fetch<{ ad_pages: AdPage[] }>("/admin/kc/ad-pages") })
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["kc-ad-pages"], queryFn: () => sdk.client.fetch<{ ad_pages: AdPage[]; shop_url?: string }>("/admin/kc/ad-pages") })
   const pages = data?.ad_pages ?? []
   const unfinished = pages.reduce((s, p) => s + p.unfinished, 0)
   const { data: products } = useShopProducts()
@@ -120,7 +123,7 @@ const AdPagesPage = () => {
                 </Empty>
               )}
               {pages.map((p) => {
-                const link = `${shopUrl()}/lp/${p.handle}`
+                const link = `${shopUrl(data?.shop_url)}/lp/${p.handle}`
                 const pic = p.image || thumb(p.product_id)
                 const rate = p.visits ? Math.round((p.orders / p.visits) * 1000) / 10 : 0
                 return (

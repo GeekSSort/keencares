@@ -1,13 +1,14 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { record } from "../../../../lib/activity"
 import { kc } from "../../../../lib/kc-service"
+import { storefrontUrl } from "../../../../lib/urls"
 import { cleanIds, freeHandle, offerHandle } from "../../../../lib/offers"
 import { offerFields, OfferBodyType } from "./validators"
 
 // GET /admin/kc/offers — every offer page, newest first
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const offers = await kc(req.scope).listOfferPages({}, { order: { created_at: "DESC" }, take: 500 })
-  res.json({ offers })
+  res.json({ offers, shop_url: storefrontUrl() })
 }
 
 // POST /admin/kc/offers — a new page; its address is made from the title and never clashes with another page's
