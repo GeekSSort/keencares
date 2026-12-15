@@ -135,11 +135,12 @@ aside nav .gap-y-1 > div:has(> div > a[href$="/promotions"]) { display: none; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/discounts"]) { order: 44; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/reviews"]) { order: 45; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/banners"]) { order: 46; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/popups"]) { order: 47; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/blog"]) { order: 48; }
-aside nav .gap-y-1 > div:has(> div > a[href$="/emails"]) { order: 49; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/offers"]) { order: 47; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/popups"]) { order: 48; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/blog"]) { order: 49; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/emails"]) { order: 50; }
 /* 5. Setup: touched rarely */
-aside nav .gap-y-1 > div:has(> div > a[href$="/couriers"]) { order: 50; }
+aside nav .gap-y-1 > div:has(> div > a[href$="/couriers"]) { order: 51; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/dashboard"])::before,
 aside nav .gap-y-1 > div:has(> div > a[href$="/stock"])::before,
 aside nav .gap-y-1 > div:has(> div > a[href$="/expenses"])::before,

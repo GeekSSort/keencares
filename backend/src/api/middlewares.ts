@@ -11,6 +11,7 @@ import { forgiveEmailCase } from "../lib/signin-case"
 import { lockBundleQuantity, removeWholeBundle } from "../lib/bundle-guards"
 import { BannerBody, BannerUpdateBody } from "./admin/kc/banners/validators"
 import { AdLeadBody, AdPageBody, AdPageUpdateBody } from "./admin/kc/ad-pages/validators"
+import { OfferBody, OfferUpdateBody } from "./admin/kc/offers/validators"
 import { ExpenseBody } from "./admin/kc/expenses/validators"
 import { PopupBody, PopupUpdateBody } from "./admin/kc/popups/validators"
 import { BundleBody } from "./admin/kc/bundles/validators"
@@ -111,7 +112,7 @@ export default defineMiddlewares({
     { matcher: "/admin/blog-posts/:id", method: "POST", middlewares: [validateAndTransformBody(PostUpdateBody)] },
 
     // the public catalogue lists may be kept for a short while (phone, browser, CDN); see lib/cache-headers.ts
-    ...["/store/products", "/store/product-categories", "/store/banners", "/store/kc/app-home", "/store/product-tags", "/store/regions"].map((matcher) => ({ matcher, method: "GET" as const, middlewares: [publicCache] })),
+    ...["/store/products", "/store/product-categories", "/store/banners", "/store/kc/offers", "/store/kc/offers/:handle", "/store/kc/app-home", "/store/product-tags", "/store/regions"].map((matcher) => ({ matcher, method: "GET" as const, middlewares: [publicCache] })),
 
     // Ad pages (lib/ad-pages.ts): the page itself may be kept briefly; ordering, the typed-number capture and the visit count are open to
     // anyone, so each is capped per address (the capture also per day: it keeps what it is sent)
@@ -147,6 +148,8 @@ export default defineMiddlewares({
     { matcher: "/admin/kc/expenses/:id", method: "POST", middlewares: [validateAndTransformBody(ExpenseBody)] },
     { matcher: "/admin/kc/banners", method: "POST", middlewares: [validateAndTransformBody(BannerBody)] },
     { matcher: "/admin/kc/banners/:id", method: "POST", middlewares: [validateAndTransformBody(BannerUpdateBody)] },
+    { matcher: "/admin/kc/offers", method: "POST", middlewares: [validateAndTransformBody(OfferBody)] },
+    { matcher: "/admin/kc/offers/:id", method: "POST", middlewares: [validateAndTransformBody(OfferUpdateBody)] },
     { matcher: "/admin/kc/sales", method: "POST", middlewares: [validateAndTransformBody(SaleBody)] },
     { matcher: "/admin/kc/sales/:id", method: "POST", middlewares: [validateAndTransformBody(SaleUpdateBody)] },
     { matcher: "/admin/kc/popups", method: "POST", middlewares: [validateAndTransformBody(PopupBody)] },
