@@ -1,4 +1,5 @@
 import { Text } from "@medusajs/ui"
+import { useState } from "react"
 import { useLang, useT } from "../lib/lang"
 import { OFF_HOME, OTHER_PLACES, PAGE_MAP, SPOTS, drawnAs, hasPhonePicture, sizeOf, type Place } from "../lib/banner-places"
 
@@ -31,7 +32,55 @@ function Shape({ place }: { place: keyof typeof SPOTS }) {
   }
 }
 
+/** The few places almost every banner goes to, offered first as plain choices; the drawing of every place is one tap away. */
+const QUICK: (keyof typeof SPOTS)[] = ["after_hero", "app", "pill"]
+const QUICK_WORDS: Record<string, { en: string; bn: string; hintEn: string; hintBn: string }> = {
+  after_hero: { en: "Home page, under the big slider", bn: "হোম পেজে, বড় স্লাইডারের নিচে", hintEn: "A wide poster. The most seen place after the slider.", hintBn: "চওড়া পোস্টার। স্লাইডারের পরে সবচেয়ে বেশি দেখা জায়গা।" },
+  app: { en: "The phone app", bn: "ফোন অ্যাপে", hintEn: "The slider at the top of the KeenCares phone app.", hintBn: "কিনকেয়ার্স ফোন অ্যাপের ওপরের স্লাইডার।" },
+  pill: { en: "A word in the menu", bn: "মেনুতে একটি শব্দ", hintEn: "A coloured word like “Winter”. No picture needed.", hintBn: "“Winter” এর মতো রঙিন শব্দ। ছবি লাগবে না।" },
+}
+
+/**
+ * "Where does it show?" made easy: three big plain choices, and "Another place on the home page" which opens the drawing of every place.
+ * A banner already at another place opens with the drawing.
+ */
 export function BannerSpotPicker({ value, onChange }: { value: Place; onChange: (p: Place) => void }) {
+  const t = useT()
+  const quick = QUICK.includes(drawnAs(value) as any)
+  const [all, setAll] = useState(!quick)
+  const card = (on: boolean) => `flex w-full items-start gap-3 rounded-xl px-4 py-3 text-left outline-none transition-[background-color,box-shadow,transform] duration-150 focus-visible:shadow-borders-focus active:scale-[0.99] ${on ? "bg-ui-bg-highlight shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`
+  const dot = (on: boolean) => <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-[#00873F]" : "border-ui-border-strong"}`}>{on && <span className="h-2.5 w-2.5 rounded-full bg-[#00873F]" />}</span>
+  if (!all) {
+    return (
+      <div className="grid gap-2 md:grid-cols-2" role="radiogroup" aria-label={t("Where it shows", "কোথায় দেখাবে")}>
+        {QUICK.map((p) => {
+          const w = QUICK_WORDS[p]
+          const on = drawnAs(value) === p
+          return (
+            <button key={p} type="button" role="radio" aria-checked={on} onClick={() => onChange(p)} className={card(on)}>
+              {dot(on)}
+              <span className="min-w-0">
+                <span className="txt-compact-medium-plus block text-ui-fg-base">{t(w.en, w.bn)}</span>
+                <span className="txt-compact-small block text-ui-fg-subtle">{t(w.hintEn, w.hintBn)}</span>
+              </span>
+            </button>
+          )
+        })}
+        <button type="button" onClick={() => setAll(true)} className={card(false)}>
+          {dot(false)}
+          <span className="min-w-0">
+            <span className="txt-compact-medium-plus block text-ui-fg-base">{t("Another place on the home page…", "হোম পেজের অন্য জায়গা…")}</span>
+            <span className="txt-compact-small block text-ui-fg-subtle">{t("See the whole page and pick a spot.", "পুরো পেজ দেখে জায়গা বেছে নিন।")}</span>
+          </span>
+        </button>
+      </div>
+    )
+  }
+  return <Drawing value={value} onChange={onChange} onBack={() => { setAll(false); if (!QUICK.includes(drawnAs(value) as any)) onChange("after_hero") }} />
+}
+
+/** the drawing of the home page with every place */
+function Drawing({ value, onChange, onBack }: { value: Place; onChange: (p: Place) => void; onBack: () => void }) {
   const t = useT()
   const lang = useLang()
   const chosen = drawnAs(value)
@@ -44,6 +93,7 @@ export function BannerSpotPicker({ value, onChange }: { value: Place; onChange: 
 
   return (
     <div className="space-y-4">
+      <button type="button" onClick={onBack} className="txt-compact-small-plus text-ui-fg-interactive outline-none hover:underline focus-visible:underline">← {t("Back to the usual places", "সাধারণ জায়গাগুলোতে ফিরুন")}</button>
       {OFF_HOME.includes(value) && (
         <Text size="small" className="rounded-md bg-ui-tag-orange-bg px-3 py-2 text-ui-tag-orange-text">
           {t("This banner sits at a place that is no longer on the home page, so it shows nowhere. Choose a place below to show it.", "এই ব্যানারটি এমন জায়গায় আছে যা এখন হোম পেজে নেই, তাই কোথাও দেখাচ্ছে না। দেখাতে নিচে একটি জায়গা বেছে নিন।")}

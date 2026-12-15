@@ -22,7 +22,6 @@ type Form = Omit<Banner, "id" | "starts_at" | "ends_at"> & { id?: string; starts
 // where a banner can go, in plain words, and the picture size each place wants: admin/lib/banner-places.ts (the same list as the API validator)
 const sizeHint = (p: Place) => { const { w, h } = sizeOf(p); return `${w === h ? "A square" : "A wide"} picture works best: make it about ${w} wide and ${h} tall.` }
 const tap = "outline-none transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
-const choice = (on: boolean) => `rounded-xl px-4 py-3 text-left ${tap} ${on ? "bg-ui-bg-highlight shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`
 const EMPTY: Form = { title: "", image: "", image_mobile: null, link: "", button_label: "", placement: "after_hero", active: true, starts_at: "", ends_at: "", rank: 0 }
 
 // <input type="datetime-local"> works in local time; the API stores UTC
@@ -37,6 +36,8 @@ function state(b: Banner): { label: string; color: "green" | "orange" | "grey" |
   if (b.ends_at && new Date(b.ends_at).getTime() < now) return { label: "Ended", color: "red" }
   return { label: "Live", color: "green" }
 }
+/** "eid-offer_final 2.jpg" -> "Eid offer final 2" */
+const nameFromFile = (n: string) => { const w = n.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60); return w ? w[0].toUpperCase() + w.slice(1) : "Banner" }
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : null)
 
 const BannersPage = () => {
@@ -77,6 +78,8 @@ const BannersPage = () => {
     setUploading(field)
     try {
       set(field, await uploadImage(file))
+      // a name is needed only to find the banner in the list: take it from the file name unless one is typed
+      if (field === "image") setForm((f) => (f && !f.title.trim() ? { ...f, title: nameFromFile(file.name) } : f))
     } catch (e: any) {
       toast.error("Upload failed", { description: e?.message })
     } finally {
@@ -105,13 +108,13 @@ const BannersPage = () => {
   const categories = useQuery({ queryKey: ["kc-banner-cats"], queryFn: () => sdk.admin.productCategory.list({ limit: 100, fields: "id,name,handle,parent_category_id" } as any), enabled: !!form })
   const cats = ((categories.data?.product_categories || []) as any[]).filter((c) => !c.parent_category_id).map((c) => ({ name: c.name as string, handle: c.handle as string }))
   const link = form?.link || ""
-  const goes = !link ? "none" : link === "/store" ? "store" : link.startsWith("/categories/") ? "category" : "other"
+  const goes = !link ? "none" : link === "/store" || link.startsWith("/categories/") ? "listed" : "other"
   const banners = data?.banners ?? []
   const badDates = !!form?.starts_at && !!form?.ends_at && new Date(form.ends_at) <= new Date(form.starts_at)
   // the one thing still missing, said in plain words beside the Save button
   const pill = form?.placement === "pill"
   const slide = form?.placement === "slide"
-  const missing = !form ? "" : !pill && !form.image ? "Choose the picture first" : !form.title.trim() ? (pill ? "Type the pill's word" : "Say what the picture shows") : pill && goes === "none" ? "Choose where the pill goes" : goes === "other" && link.trim().length < 2 ? "Type where a tap goes" : badDates ? "Check the dates" : ""
+  const missing = !form ? "" : !pill && !form.image ? "Choose the picture first" : !form.title.trim() ? (pill ? "Type the word" : "Give it a name") : pill && goes === "none" ? "Choose where the word goes" : goes === "other" && link.trim().length < 2 ? "Type where a tap goes" : badDates ? "Check the dates" : ""
 
   const open = (b?: Banner) => {
     if (!b) { setMore(false); setForm(EMPTY); return }
@@ -181,9 +184,9 @@ const BannersPage = () => {
             <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
               {picker("image", "", sizeHint(form.placement))}
               <div className="space-y-1.5">
-                <Label htmlFor="b-title">{slide ? "Headline" : "What does it say?"}</Label>
+                <Label htmlFor="b-title">{slide ? tt("Headline", "শিরোনাম") : tt("Name (only you see it)", "নাম (শুধু আপনি দেখবেন)")}</Label>
                 <Input id="b-title" value={form.title} onChange={(e) => set("title", e.target.value)} placeholder={slide ? "Eid sale: up to 20% off" : "Eid sale: 20% off supplements"} />
-                <Text size="xsmall" className="text-ui-fg-muted">{slide ? "The big words on the slide. Keep it short: a few words." : "A short name for the picture, so you can find it in the list."}</Text>
+                <Text size="xsmall" className="text-ui-fg-muted">{slide ? tt("The big words on the slide. Keep it short: a few words.", "স্লাইডের বড় লেখা। ছোট রাখুন।") : tt("Filled in from the picture's file name. Change it if you like.", "ছবির ফাইলের নাম থেকে বসানো হয়েছে। চাইলে বদলান।")}</Text>
                 {slide && (
                   <div className="space-y-1.5 pt-2">
                     <Label htmlFor="b-button">Button words (optional)</Label>
@@ -197,19 +200,14 @@ const BannersPage = () => {
             ) },
             { title: slide ? <T en="Where does the button take the shopper?" bn="বোতামে ক্লিক করলে কোথায় যাবে?" /> : <T en="Where does a tap take the shopper?" bn="ট্যাপ করলে কোথায় যাবে?" />, body: (
               <div className="space-y-3">
-            <div role="radiogroup" aria-label="Where a tap goes" className="grid gap-2 sm:grid-cols-4">
-              {([["none", "Nowhere", "Just a picture"], ["store", "All products", "The shop page"], ["category", "A category", "Pick one below"], ["other", "Something else", "A product or web page"]] as const).map(([key, title, hint]) => (
-                <button key={key} type="button" role="radio" aria-checked={goes === key} className={choice(goes === key)}
-                  onClick={() => set("link", key === "none" ? "" : key === "store" ? "/store" : key === "category" ? `/categories/${cats[0]?.handle || ""}` : "/products/")}>
-                  <span className="txt-compact-medium-plus block text-ui-fg-base">{title}</span><span className="txt-compact-small text-ui-fg-subtle">{hint}</span>
-                </button>
-              ))}
-            </div>
-            {goes === "category" && (
-              <div className="flex flex-wrap gap-2">
-                {cats.map((c) => <button key={c.handle} type="button" aria-pressed={form.link === `/categories/${c.handle}`} onClick={() => set("link", `/categories/${c.handle}`)} className={`txt-compact-small-plus h-9 rounded-full px-4 ${tap} ${form.link === `/categories/${c.handle}` ? "bg-[#10201A] text-white" : "bg-ui-bg-subtle text-ui-fg-base hover:bg-ui-bg-subtle-hover"}`}>{c.name}</button>)}
-              </div>
-            )}
+            <select aria-label={tt("Where a tap goes", "ট্যাপ করলে কোথায় যাবে")} className="h-10 w-full max-w-[420px] rounded-lg border border-ui-border-base bg-ui-bg-field px-3 text-[14px] outline-none focus-visible:shadow-borders-focus"
+              value={goes === "other" ? "__other" : form.link || ""}
+              onChange={(e) => set("link", e.target.value === "__other" ? "/products/" : e.target.value)}>
+              <option value="">{tt("Nothing (just a picture)", "কিছু না (শুধু ছবি)")}</option>
+              <option value="/store">{tt("All products", "সব পণ্য")}</option>
+              {cats.map((c) => <option key={c.handle} value={`/categories/${c.handle}`}>{c.name}</option>)}
+              <option value="__other">{tt("A product or another page…", "একটি পণ্য বা অন্য পেজ…")}</option>
+            </select>
             {goes === "other" && (
               <div className="max-w-[520px] space-y-1.5">
                 <Input id="b-link" aria-label="Link" value={form.link ?? ""} onChange={(e) => set("link", e.target.value)} placeholder="/products/vitamin-c-1000" />
