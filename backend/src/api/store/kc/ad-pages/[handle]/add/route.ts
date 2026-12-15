@@ -1,11 +1,12 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys, Modules, QueryContext } from "@medusajs/framework/utils"
 import { addToCartWorkflow } from "@medusajs/medusa/core-flows"
-import { adOrders, adPageByHandle, adPhone, cleanPacks, packDeal, recentSameOrder } from "../../../../../../lib/ad-pages"
+import { adOrders, adPageByHandle, adPhone, cleanPacks, orderPack, packDeal, recentSameOrder } from "../../../../../../lib/ad-pages"
 import { anyRestricted, RESTRICTED_MESSAGE } from "../../../../../../lib/restricted"
 
 /**
- * POST /store/kc/ad-pages/:handle/add { cart_id, qty, again } puts the chosen pack of the page's product on a cart the page has just made
+ * POST /store/kc/ad-pages/:handle/add { cart_id, qty, again } puts the chosen pack (or any other count up to AD_MAX_QTY, at the normal
+ * price) of the page's product on a cart the page has just made
  * (with the shopper's address on it) and marks the cart as coming from the page. A pack at a deal price is one or two lines (packDeal),
  * its quantity locked (`kc_ad_pack`, lib/bundle-guards.ts). The same number ordering this product again within a day is asked first:
  * 409 `duplicate` with that order's number, unless `again` is true.
@@ -14,7 +15,8 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const body = (req.body || {}) as { cart_id?: string; qty?: number; again?: boolean }
   const page = await adPageByHandle(req.scope, req.params.handle)
   if (!page || !page.active) return res.status(404).json({ message: "This offer has ended." })
-  const pack = cleanPacks(page.packs).find((p) => p.qty === Number(body.qty))
+  // one of the owner's packs, or any count up to AD_MAX_QTY at the normal price
+  const pack = orderPack(cleanPacks(page.packs), body.qty)
   if (!pack) return res.status(400).json({ message: "Please choose a pack." })
 
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)

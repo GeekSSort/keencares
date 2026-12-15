@@ -78,14 +78,19 @@ export default function ProductActions({ product, disabled, packs }: ProductActi
   )
   const isValidVariant = !!selectedVariant
 
+  // A product with one version has nothing to choose, so its address is left alone: writing ?v_id= made Next draw the whole page
+  // again on the server right after it opened (0.8 s and 45 KB on a phone, measured 16 Dec 2026), and a link shared from there carried a
+  // query string, which Cloudflare never keeps a copy of.
+  const manyVersions = (product.variants?.length ?? 0) > 1
   useEffect(() => {
+    if (!manyVersions) return
     const params = new URLSearchParams(searchParams.toString())
     const value = isValidVariant ? selectedVariant?.id : null
     if (params.get("v_id") === value) return
     if (value) params.set("v_id", value)
     else params.delete("v_id")
     router.replace(pathname + "?" + params.toString(), { scroll: false })
-  }, [selectedVariant, isValidVariant])
+  }, [selectedVariant, isValidVariant, manyVersions])
 
   const stock = useMemo(() => {
     const v: any = selectedVariant

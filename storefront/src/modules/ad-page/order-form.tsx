@@ -1,7 +1,7 @@
 "use client"
 
 import { placeAdOrder, saveAdLead } from "@lib/data/ad-pages"
-import { bnDigits, deliveryFor, taka } from "@lib/util/ad-page"
+import { AD_MAX_QTY, bnDigits, deliveryFor, packLine, taka } from "@lib/util/ad-page"
 import { DIVISIONS, INSIDE_DHAKA, isInsideDhaka, normalizeBdPhone, placeLabel } from "@lib/util/bd-districts"
 import { Icon } from "@modules/common/icons/kc-icons"
 import { track } from "@modules/layout/components/analytics"
@@ -10,6 +10,8 @@ import { useEffect, useRef, useState, useTransition } from "react"
 type Pack = { qty: number; label: string | null; total: number; was: number | null; save: number }
 type Props = {
   handle: string; lang: "bn" | "en"; title: string; thumbnail: string | null; productId: string; packs: Pack[]
+  /** the normal price of one piece and the crossed-out one: the price of a count that is not one of the packs */
+  unit: number; original: number
   rules: { insideFee: number; outsideFee: number; freeOver: number }; shopPhone: string; shopPhoneDisplay: string
 }
 type Field = "name" | "phone" | "district" | "area" | "address" | "note"
@@ -40,7 +42,13 @@ export default function AdOrderForm(p: Props) {
   const started = useRef(false)
   const doneRef = useRef<HTMLDivElement>(null)
 
-  const pack = p.packs.find((x) => x.qty === qty) ?? p.packs[0]
+  // "more": a count above the biggest pack, chosen with − / +, at the normal price (the server prices it the same way: orderPack)
+  const biggest = Math.max(...p.packs.map((x) => x.qty))
+  const single = p.packs.length === 1
+  const moreMin = single ? 1 : Math.min(biggest + 1, AD_MAX_QTY)
+  const [more, setMore] = useState(single ? p.packs[0].qty : moreMin)
+  const pack: Pack = p.packs.find((x) => x.qty === qty) ?? { qty, label: null, ...packLine({ qty, price: null, label: null }, p.unit, p.original) }
+  const pickMore = (n: number) => { const v = Math.min(AD_MAX_QTY, Math.max(moreMin, n)); setMore(v); setQty(v) }
   const fee = deliveryFor(f.district, pack.total, p.rules, isInsideDhaka)
   const total = pack.total + (fee ?? 0)
   const phoneOk = !!normalizeBdPhone(f.phone)
@@ -93,7 +101,12 @@ export default function AdOrderForm(p: Props) {
 
   return (
     <form className="mt-5 space-y-5" noValidate onFocus={begin} onKeyDown={onEnter} onSubmit={(e) => { e.preventDefault(); submit() }} data-testid="ad-order-form">
-      {p.packs.length > 1 && (
+      {single ? (
+        <div>
+          <p className={label} id="ad-qty-label">{t("How many?", "কয়টি নেবেন?")}</p>
+          <Counter value={more} min={1} max={AD_MAX_QTY} onChange={pickMore} t={t} bn={p.lang === "bn"} labelledBy="ad-qty-label" />
+        </div>
+      ) : (
         <fieldset>
           <legend className={label}>{t("How many?", "কয়টি নেবেন?")}</legend>
           <div className="grid gap-2">
@@ -111,6 +124,18 @@ export default function AdOrderForm(p: Props) {
                 {x.label && <span className="absolute -top-2.5 right-4 rounded-full bg-[#E0FA58] px-2.5 py-0.5 text-[12px] font-bold">{x.label}</span>}
               </label>
             ))}
+            {moreMin > biggest && (
+              <div className={`flex flex-wrap items-center gap-3 rounded-2xl border-2 p-4 transition-colors ${qty > biggest ? "border-[#00873F] bg-[#00873F]/5" : "border-[#0E281A]/15 bg-white"}`} data-testid="ad-more">
+                <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+                  <input type="radio" name="pack" value="more" checked={qty > biggest} onChange={() => setQty(more)} className="h-5 w-5 accent-[#00873F]" />
+                  <span className="min-w-0">
+                    <span className="block text-[17px] font-bold">{t("Want more?", "আরও বেশি নিতে চান?")}</span>
+                    <span className="text-[14px] text-[#0E281A]/70">{t(`${taka(p.unit)} each`, `প্রতি পিস ${taka(p.unit)}`)}</span>
+                  </span>
+                </label>
+                <Counter value={more} min={moreMin} max={AD_MAX_QTY} onChange={(n) => pickMore(n)} t={t} bn={p.lang === "bn"} />
+              </div>
+            )}
           </div>
         </fieldset>
       )}
@@ -173,3 +198,14 @@ export default function AdOrderForm(p: Props) {
   )
 }
 
+/** − n + for a count: 44px buttons, Bangla digits on a Bangla page, the number read out when it changes. */
+function Counter({ value, min, max, onChange, t, bn, labelledBy }: { value: number; min: number; max: number; onChange: (n: number) => void; t: (en: string, bn: string) => string; bn: boolean; labelledBy?: string }) {
+  const btn = "flex h-11 w-11 items-center justify-center rounded-full border border-[#0E281A]/20 bg-white text-[#0E281A] transition-colors hover:bg-[#F3F6F1] disabled:opacity-40"
+  return (
+    <div className="flex items-center gap-2" role="group" aria-labelledby={labelledBy} aria-label={labelledBy ? undefined : t("Number of pieces", "পিসের সংখ্যা")} data-testid="ad-counter">
+      <button type="button" className={btn} onClick={() => onChange(value - 1)} disabled={value <= min} aria-label={t("One less", "একটি কম")}><Icon name="minus" size={18} /></button>
+      <span className="min-w-[4.5rem] text-center text-[18px] font-bold" aria-live="polite" data-testid="ad-counter-value">{bn ? `${bnDigits(String(value))} পিস` : `${value} piece${value > 1 ? "s" : ""}`}</span>
+      <button type="button" className={btn} onClick={() => onChange(value + 1)} disabled={value >= max} aria-label={t("One more", "আরও একটি")}><Icon name="plus" size={18} /></button>
+    </div>
+  )
+}

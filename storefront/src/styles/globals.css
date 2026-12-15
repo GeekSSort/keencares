@@ -679,3 +679,33 @@ html {
 body:has(.kc-search-screen) nav[aria-label="App navigation"] {
   z-index: 86;
 }
+
+/* The top progress bar that answers a tap on a link until the next page is in (layout/components/nav-progress). It grows quickly,
+   then slows near the end without ever filling on its own; the new page fills it and it fades. Its own view-transition name keeps it
+   out of the phone's page slide. Reduced motion: the same bar, growing much more slowly. */
+.kc-nav-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 3px;
+  z-index: 2147483000;
+  pointer-events: none;
+  background: rgb(var(--kc-leaf));
+  transform-origin: left center;
+  transform: scaleX(0);
+  view-transition-name: kc-nav-progress;
+}
+.kc-nav-progress[data-state="loading"] {
+  animation: kc-nav-grow 8s cubic-bezier(0.1, 0.75, 0.25, 1) forwards;
+}
+.kc-nav-progress[data-state="done"] {
+  transform: scaleX(1);
+  opacity: 0;
+  transition: transform 0.2s ease-out, opacity 0.25s ease-out 0.15s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kc-nav-progress[data-state="loading"] { animation-duration: 24s; }
+}
+@keyframes kc-nav-grow {
+  from { transform: scaleX(0.06); }
+  to { transform: scaleX(0.92); }
+}
