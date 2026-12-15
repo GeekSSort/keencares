@@ -171,7 +171,7 @@ const BannersPage = () => {
       {form && (
         <div className="space-y-7 px-6 py-6">
           <Steps items={[
-            { title: <T en="Where does it show?" bn="কোথায় দেখাবে?" />, body: <BannerSpotPicker value={form.placement} onChange={(p) => set("placement", p)} /> },
+            { title: <T en="Where does it show?" bn="কোথায় দেখাবে?" />, body: <BannerSpotPicker value={form.placement} onChange={(p) => set("placement", p)} image={form.image} title={form.title} /> },
             pill
               ? { title: <T en="What does the pill say?" bn="পিলে কী লেখা থাকবে?" />, body: (
                 <div className="max-w-[360px] space-y-1.5">

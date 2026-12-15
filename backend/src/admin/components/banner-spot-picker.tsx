@@ -44,7 +44,7 @@ const QUICK_WORDS: Record<string, { en: string; bn: string; hintEn: string; hint
  * "Where does it show?" made easy: three big plain choices, and "Another place on the home page" which opens the drawing of every place.
  * A banner already at another place opens with the drawing.
  */
-export function BannerSpotPicker({ value, onChange }: { value: Place; onChange: (p: Place) => void }) {
+export function BannerSpotPicker({ value, onChange, image, title }: { value: Place; onChange: (p: Place) => void; image?: string; title?: string }) {
   const t = useT()
   const quick = QUICK.includes(drawnAs(value) as any)
   const [all, setAll] = useState(!quick)
@@ -52,7 +52,8 @@ export function BannerSpotPicker({ value, onChange }: { value: Place; onChange: 
   const dot = (on: boolean) => <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-[#00873F]" : "border-ui-border-strong"}`}>{on && <span className="h-2.5 w-2.5 rounded-full bg-[#00873F]" />}</span>
   if (!all) {
     return (
-      <div className="grid gap-2 md:grid-cols-2" role="radiogroup" aria-label={t("Where it shows", "কোথায় দেখাবে")}>
+      <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="grid gap-2" role="radiogroup" aria-label={t("Where it shows", "কোথায় দেখাবে")}>
         {QUICK.map((p) => {
           const w = QUICK_WORDS[p]
           const on = drawnAs(value) === p
@@ -73,6 +74,8 @@ export function BannerSpotPicker({ value, onChange }: { value: Place; onChange: 
             <span className="txt-compact-small block text-ui-fg-subtle">{t("See the whole page and pick a spot.", "পুরো পেজ দেখে জায়গা বেছে নিন।")}</span>
           </span>
         </button>
+      </div>
+      <Preview place={value} image={image} title={title} />
       </div>
     )
   }
@@ -173,5 +176,74 @@ function Drawing({ value, onChange, onBack }: { value: Place; onChange: (p: Plac
         </div>
       </div>
     </div>
+  )
+}
+
+/**
+ * A small picture of where the banner will be: the home page from top to bottom with this place lit up (and the chosen picture in it once there
+ * is one), the phone app's screen, or the shop menu with the word in it. Only the parts of the page are drawn, not other empty places.
+ */
+export function Preview({ place, image, title }: { place: Place; image?: string; title?: string }) {
+  const t = useT()
+  const lang = useLang()
+  const d = drawnAs(place)
+  const size = sizeOf(place)
+  const label = (w: { en: string; bn: string }) => (lang === "bn" ? w.bn : w.en)
+  const here = <span className="absolute -right-1.5 -top-2.5 z-10 rounded-full bg-[#00873F] px-2 py-0.5 text-[10px] font-semibold text-white shadow">{t("Your banner", "আপনার ব্যানার")}</span>
+  const pic = (ratio: string, cls = "") => image
+    ? <img src={image} alt="" className={`block w-full rounded-[3px] object-cover ${cls}`} style={{ aspectRatio: ratio }} />
+    : <span className={`flex w-full items-center justify-center rounded-[3px] border-2 border-dashed border-[#00873F] bg-[#00873F]/15 text-[10px] font-medium text-[#0D331D] ${cls}`} style={{ aspectRatio: ratio }}>{t("Your picture", "আপনার ছবি")}</span>
+  const grey = (h: number, text?: string) => <span className="flex items-center justify-center rounded-[3px] bg-[#0D331D]/[0.09] text-[9px] text-ui-fg-subtle" style={{ height: h }}>{text}</span>
+
+  let body
+  if (place === "app") {
+    body = (
+      <div className="mx-auto w-[150px] rounded-[26px] border-[5px] border-[#0D331D] bg-ui-bg-base p-2">
+        <span className="mx-auto mb-2 block h-1.5 w-12 rounded-full bg-[#0D331D]/70" />
+        <div className="relative mb-2 rounded-[4px] ring-2 ring-[#00873F] ring-offset-2">{here}{pic("2 / 1")}</div>
+        <div className="space-y-1.5">{grey(16)}<span className="grid grid-cols-2 gap-1.5">{grey(40)}{grey(40)}</span><span className="grid grid-cols-2 gap-1.5">{grey(40)}{grey(40)}</span>{grey(14)}</div>
+      </div>
+    )
+  } else if (place === "pill") {
+    body = (
+      <div className="overflow-hidden rounded-lg border border-ui-border-base bg-ui-bg-base">
+        <div className="flex items-center gap-1.5 border-b border-ui-border-base px-2 py-2">
+          <span className="h-3 w-10 rounded-[3px] bg-[#00873F]/70" /><span className="h-3 flex-1 rounded-full bg-ui-bg-component" />
+        </div>
+        <div className="flex items-center gap-1.5 px-2 py-2.5 text-[9px] text-ui-fg-muted">
+          <span>{t("Home", "হোম")}</span>
+          <span className="relative">{here}<span className="rounded-full bg-[#E0FA58] px-2 py-0.5 text-[10px] font-semibold text-[#0E281A] ring-2 ring-[#00873F] ring-offset-1">{title?.trim() || "Winter"}</span></span>
+          <span>{t("Supplements", "সাপ্লিমেন্ট")}</span><span>{t("Beauty", "বিউটি")}</span>
+        </div>
+        <div className="space-y-1.5 px-2 pb-2">{grey(60)}{grey(24)}</div>
+      </div>
+    )
+  } else {
+    const square = size.w === size.h
+    body = (
+      <div className="overflow-hidden rounded-lg border border-ui-border-base bg-ui-bg-base">
+        <div className="flex items-center gap-1 border-b border-ui-border-base bg-ui-bg-subtle px-2 py-1.5"><span className="h-1.5 w-1.5 rounded-full bg-ui-fg-muted/40" /><span className="h-1.5 w-1.5 rounded-full bg-ui-fg-muted/40" /><span className="h-1.5 w-1.5 rounded-full bg-ui-fg-muted/40" /><span className="ml-1 text-[9px] text-ui-fg-muted">keencares.com</span></div>
+        <div className="space-y-1.5 p-2">
+          {PAGE_MAP.map((b, i) => {
+            if (b.kind === "section") return <div key={i}>{grey(Math.max(12, b.h - 4), label(b.label))}</div>
+            if (b.place === d) return (
+              <div key={i} className="relative rounded-[4px] ring-2 ring-[#00873F] ring-offset-2">
+                {here}
+                {square ? <span className="grid grid-cols-4 gap-1">{pic("1 / 1")}{[0, 1, 2].map((k) => <span key={k} className="aspect-square rounded-[3px] bg-[#00873F]/15" />)}</span> : pic(`${size.w} / ${size.h}`)}
+              </div>
+            )
+            // the big slider is always there: draw it as part of the page
+            if (b.place === "hero") return <div key={i}>{grey(52, t("Big slider", "বড় স্লাইডার"))}</div>
+            return null
+          })}
+        </div>
+      </div>
+    )
+  }
+  return (
+    <figure className="space-y-2 md:sticky md:top-4">
+      <figcaption className="text-center text-[11px] font-medium uppercase tracking-wide text-ui-fg-muted">{t("Where it goes", "কোথায় যাবে")}</figcaption>
+      {body}
+    </figure>
   )
 }
