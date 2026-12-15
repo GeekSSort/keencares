@@ -2,6 +2,7 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { record } from "../../../../lib/activity"
 import { kc } from "../../../../lib/kc-service"
+import { storefrontUrl } from "../../../../lib/urls"
 import { adHandle, adPageOrders, freeAdHandle, leadIsQuiet, pageResults } from "../../../../lib/ad-pages"
 import { adPageFields, AdPageBodyType } from "./validators"
 
@@ -16,6 +17,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const open: Record<string, number> = {}
   for (const l of leads as any[]) if (leadIsQuiet(l.updated_at)) open[l.ad_page_id] = (open[l.ad_page_id] || 0) + 1
   res.json({
+    shop_url: storefrontUrl(),
     ad_pages: (pages as any[]).map((p) => ({ ...p, orders: results[p.id]?.orders || 0, sales: results[p.id]?.sales || 0, unfinished: open[p.id] || 0 })),
   })
 }

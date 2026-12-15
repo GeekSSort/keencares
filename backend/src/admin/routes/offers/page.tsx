@@ -26,7 +26,10 @@ const toLocal = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() 
 const toIso = (local: string) => (local ? new Date(local).toISOString() : null)
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "")
 /** the shop's own address (set from STOREFRONT_URL by medusa-config.ts); empty on a laptop without it */
-const shopUrl = () => String((window as any).__KC_SHOP_URL__ || "").replace(/\/$/, "")
+// The shop's address. The server sends it with the list (`shop_url`, read when the server runs); the address baked into the
+// admin page (`__KC_SHOP_URL__`) is empty on the live stacks, because the admin is built before STOREFRONT_URL is known,
+// so a link made from it alone pointed at the API address and "Copy link" copied only the path.
+const shopUrl = (fromServer?: string) => String(fromServer || (window as any).__KC_SHOP_URL__ || "").replace(/\/$/, "")
 
 /** What the shop is doing with the page right now (the same rule as offerState() in lib/offers.ts). */
 const stateOf = (o: Offer, now = Date.now()) =>
@@ -47,7 +50,7 @@ const OffersPage = () => {
   const close = () => setForm(null)
   usePhoneStep(!!form, form?.id ? t("Change the offer page", "অফার পেজ বদলান") : t("New offer page", "নতুন অফার পেজ"), close)
 
-  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["kc-offers"], queryFn: () => sdk.client.fetch<{ offers: Offer[] }>("/admin/kc/offers") })
+  const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["kc-offers"], queryFn: () => sdk.client.fetch<{ offers: Offer[]; shop_url?: string }>("/admin/kc/offers") })
   const offers = data?.offers ?? []
   const { data: products } = useShopProducts()
   const byId = useMemo(() => new Map((products ?? []).map((p) => [p.id, p])), [products])
@@ -204,7 +207,7 @@ const OffersPage = () => {
           )}
           {offers.map((o) => {
             const n = o.product_ids?.length ?? 0
-            const link = `${shopUrl()}/offers/${o.handle}`
+            const link = `${shopUrl(data?.shop_url)}/offers/${o.handle}`
             return (
               <div key={o.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-ui-border-base p-3">
                 <button type="button" onClick={() => open(o)} className="shrink-0 rounded-md outline-none focus-visible:shadow-borders-focus" aria-label={`${t("Change", "বদলান")} ${o.title}`}>
