@@ -830,6 +830,50 @@
     ]
    }
   },
+  "/store/kc/offers": {
+   "get": {
+    "tags": [
+     "Shop content"
+    ],
+    "summary": "The offer pages that are live now (made in the admin's Offer pages), newest first",
+    "description": "`in_menu` means the owner wants the title shown as a word in the shop menu. Open one with `/store/kc/offers/{handle}`.\n\n**Returns:** `{ \"offers\": [ { \"title\", \"handle\", \"in_menu\" } ] }`",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Missing or invalid input. Body: { message }"
+     }
+    },
+    "security": [
+     {
+      "publishableKey": []
+     }
+    ]
+   }
+  },
+  "/store/kc/offers/{handle}": {
+   "get": {
+    "tags": [
+     "Shop content"
+    ],
+    "summary": "One offer page: its title, a line under it, a wide picture, the chosen product ids in the owner's order, an optional category whose products also belong, and whether it is on now",
+    "description": "`state` is live, scheduled, ended or off. Only a live page lists its products; any other state answers with the title, handle and state alone, so an old link can say the offer is over. 404 when no page has this address. Read the products with `/store/products?id[]=...` and, when `category_id` is set, that category's products too.\n\n**Returns:** `{ \"offer\": { \"title\", \"handle\", \"state\", \"intro\", \"image\", \"product_ids\", \"category_id\", \"in_menu\", \"ends_at\" } }`",
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "400": {
+      "description": "Missing or invalid input. Body: { message }"
+     }
+    },
+    "security": [
+     {
+      "publishableKey": []
+     }
+    ]
+   }
+  },
   "/store/kc/display": {
    "get": {
     "tags": [

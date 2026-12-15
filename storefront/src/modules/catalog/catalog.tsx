@@ -82,6 +82,8 @@ export default function Catalog({
     setShown(PHONE_STEP)
   }
   const SORTS: { v: CatalogSort; label: string }[] = [
+    // the page's own order is offered only by a page that has one (an offer page)
+    ...(initialSort === "picked" ? [{ v: "picked" as const, label: t("Featured", "বাছাই করা") }] : []),
     { v: "new", label: t("Newest First", "নতুন আগে") },
     { v: "price_asc", label: t("Price: Low to High", "দাম: কম থেকে বেশি") },
     { v: "price_desc", label: t("Price: High to Low", "দাম: বেশি থেকে কম") },

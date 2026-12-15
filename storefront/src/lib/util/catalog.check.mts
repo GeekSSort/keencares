@@ -26,6 +26,7 @@ assert.equal(activeCount({ ...NO_FILTER, brands: ["x"], max: 500, inStock: true 
 
 // sorting
 assert.deepEqual(sortItems(list, "new").map((i) => i.id), ["a", "c", "b"])
+assert.deepEqual(sortItems(list, "picked").map((i) => i.id), list.map((i) => i.id))
 assert.deepEqual(sortItems(list, "price_asc").map((i) => i.id), ["c", "a", "b"])
 assert.deepEqual(sortItems(list, "price_desc").map((i) => i.id), ["b", "a", "c"])
 
