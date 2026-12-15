@@ -61,15 +61,22 @@ export function cleanPacks(raw: unknown): AdPack[] {
   return packs.length ? packs : [{ qty: 1, price: null, label: null }]
 }
 
+/** One line of a pack in the cart: this many pieces at this price each (whole taka). */
+export type PackPart = { qty: number; each: number }
+
 /**
- * What one piece costs in a pack, in whole taka. A pack price is shared evenly and rounded to the taka (৳1,000 for 3 is ৳333 each,
- * ৳999 the pack: the books stay in whole taka), and never above the normal price (a typed pack price higher than buying them one by one
- * is ignored). Null: the pack is at the normal price, so the shop's own price (and any sale on it) applies.
+ * How a pack at a deal price goes into the cart, so the order's total is exactly the price typed. A price that divides evenly is one
+ * line (৳1,690 for 2 = 2 x ৳845); one that does not is two lines of the same product a taka apart (৳2,450 for 3 = 2 x ৳817 + 1 x ৳816),
+ * because a line has one price per piece and the books stay in whole taka. Null when the pack is at the normal price (no price typed,
+ * or one not below buying them one by one): the shop's own price, and any sale on it, applies.
  */
-export function pieceDeal(pack: AdPack, regular: number): number | null {
-  if (!pack.price || !(regular > 0)) return null
-  const each = Math.round(pack.price / pack.qty)
-  return each > 0 && each < regular ? each : null
+export function packDeal(pack: AdPack, regular: number): PackPart[] | null {
+  if (!pack.price || !(regular > 0) || pack.qty < 1) return null
+  const price = Math.round(pack.price)
+  const base = Math.floor(price / pack.qty)
+  if (base < 1 || price >= regular * pack.qty) return null
+  const extra = price - base * pack.qty
+  return extra ? [{ qty: extra, each: base + 1 }, { qty: pack.qty - extra, each: base }] : [{ qty: pack.qty, each: base }]
 }
 
 /** The benefit points: one per line, trimmed, at most 8 of 160 characters each. */

@@ -1,8 +1,8 @@
-import { adHandle, cleanPacks, cleanPoints, cleanSections, freeAdHandle, leadIsQuiet, pageResults, pieceDeal, publicAdPage, recentSameOrder } from "../ad-pages"
+import { adHandle, cleanPacks, cleanPoints, cleanSections, freeAdHandle, leadIsQuiet, packDeal, pageResults, publicAdPage, recentSameOrder } from "../ad-pages"
 
-// the ad page shows its pack prices with a copy of pieceDeal (storefront/src/lib/util/ad-page.ts); loaded with require, like shelf-drift
+// the ad page shows its pack prices with a copy of packDeal (storefront/src/lib/util/ad-page.ts); loaded with require, like shelf-drift
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const webDeal = require("../../../../storefront/src/lib/util/ad-page").pieceDeal as typeof pieceDeal
+const webDeal = require("../../../../storefront/src/lib/util/ad-page").packDeal as typeof packDeal
 
 describe("ad pages", () => {
   it("gives a Bangla headline the product's address", () => {
@@ -14,8 +14,8 @@ describe("ad pages", () => {
   it("shows the same pack price the order is charged (storefront copy)", () => {
     for (const regular of [0, 99, 400, 650, 1234.5])
       for (const qty of [1, 2, 3, 7, 10])
-        for (const price of [null, 0, 1, 333, 1000, 1190, 5000])
-          expect(webDeal({ qty, price, label: null }, regular)).toBe(pieceDeal({ qty, price, label: null }, regular))
+        for (const price of [null, 0, 1, 2, 333, 1000, 1190, 2450, 5000])
+          expect(webDeal({ qty, price, label: null }, regular)).toEqual(packDeal({ qty, price, label: null }, regular))
   })
 
   it("makes an address from the headline, and a free one", () => {
@@ -35,13 +35,23 @@ describe("ad pages", () => {
     expect(cleanPacks([1, 2, 3, 4, 5].map((qty) => ({ qty })))).toHaveLength(4)
   })
 
-  it("shares a pack price per piece in whole taka, never above the normal price", () => {
-    expect(pieceDeal({ qty: 2, price: 1190, label: null }, 650)).toBe(595)
-    expect(pieceDeal({ qty: 3, price: 1000, label: null }, 400)).toBe(333)
-    // dearer than buying them one by one, or no price: the shop's own price applies
-    expect(pieceDeal({ qty: 2, price: 1400, label: null }, 650)).toBeNull()
-    expect(pieceDeal({ qty: 2, price: null, label: null }, 650)).toBeNull()
-    expect(pieceDeal({ qty: 2, price: 1000, label: null }, 0)).toBeNull()
+  it("charges a pack exactly the price typed, never above the normal price", () => {
+    expect(packDeal({ qty: 2, price: 1190, label: null }, 650)).toEqual([{ qty: 2, each: 595 }])
+    // does not divide evenly: two lines a taka apart that add up to the typed price
+    expect(packDeal({ qty: 3, price: 2450, label: null }, 930)).toEqual([{ qty: 2, each: 817 }, { qty: 1, each: 816 }])
+    expect(packDeal({ qty: 3, price: 1000, label: null }, 400)).toEqual([{ qty: 1, each: 334 }, { qty: 2, each: 333 }])
+    for (const qty of [1, 2, 3, 4, 7, 10])
+      for (const price of [qty, 999, 1001, 2450, 3333]) {
+        const parts = packDeal({ qty, price, label: null }, 5000)
+        expect(parts?.reduce((t, p) => t + p.qty * p.each, 0)).toBe(price)
+        expect(parts?.reduce((t, p) => t + p.qty, 0)).toBe(qty)
+      }
+    // dearer than (or the same as) buying them one by one, or no price: the shop's own price applies
+    expect(packDeal({ qty: 2, price: 1400, label: null }, 650)).toBeNull()
+    expect(packDeal({ qty: 2, price: 1300, label: null }, 650)).toBeNull()
+    expect(packDeal({ qty: 2, price: null, label: null }, 650)).toBeNull()
+    expect(packDeal({ qty: 2, price: 1000, label: null }, 0)).toBeNull()
+    expect(packDeal({ qty: 3, price: 2, label: null }, 650)).toBeNull()
   })
 
   it("cleans points and sections", () => {

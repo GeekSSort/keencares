@@ -1,18 +1,23 @@
 // Run: node --experimental-strip-types src/lib/util/ad-page.check.mts
 import assert from "node:assert/strict"
-import { deliveryFor, packLine, pieceDeal, videoEmbed } from "./ad-page.ts"
+import { bnDigits, deliveryFor, packDeal, packLine, videoEmbed } from "./ad-page.ts"
 
-// a pack price shared per piece in whole taka, never above the normal price
-assert.equal(pieceDeal({ qty: 2, price: 1190, label: null }, 650), 595)
-assert.equal(pieceDeal({ qty: 3, price: 1000, label: null }, 400), 333)
-assert.equal(pieceDeal({ qty: 2, price: 1400, label: null }, 650), null)
-assert.equal(pieceDeal({ qty: 1, price: null, label: null }, 650), null)
+// a pack is charged exactly the price typed: one line, or two a taka apart; never above the normal price
+assert.deepEqual(packDeal({ qty: 2, price: 1190, label: null }, 650), [{ qty: 2, each: 595 }])
+assert.deepEqual(packDeal({ qty: 3, price: 2450, label: null }, 930), [{ qty: 2, each: 817 }, { qty: 1, each: 816 }])
+assert.deepEqual(packDeal({ qty: 3, price: 1000, label: null }, 400), [{ qty: 1, each: 334 }, { qty: 2, each: 333 }])
+assert.equal(packDeal({ qty: 2, price: 1400, label: null }, 650), null)
+assert.equal(packDeal({ qty: 2, price: 1300, label: null }, 650), null)
+assert.equal(packDeal({ qty: 1, price: null, label: null }, 650), null)
 
 // what a pack shows
 assert.deepEqual(packLine({ qty: 2, price: 1190, label: null }, 650, 650), { each: 595, total: 1190, was: 1300, save: 110 })
 assert.deepEqual(packLine({ qty: 1, price: null, label: null }, 650, 650), { each: 650, total: 650, was: null, save: 0 })
+assert.deepEqual(packLine({ qty: 3, price: 2450, label: null }, 930, 930), { each: 817, total: 2450, was: 2790, save: 340 })
 // a running sale: the crossed-out price is the one before the sale
 assert.deepEqual(packLine({ qty: 2, price: null, label: null }, 600, 700), { each: 600, total: 1200, was: 1400, save: 200 })
+
+assert.equal(bnDigits("1-2 দিন"), "১-২ দিন")
 
 // delivery
 const rules = { insideFee: 70, outsideFee: 130, freeOver: 3000 }

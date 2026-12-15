@@ -2,7 +2,7 @@ import { getDeliveryRules, getShopDetails } from "@lib/data/kc"
 import { getReviews } from "@lib/data/pdp"
 import type { AdPage } from "@lib/data/ad-pages"
 import { SITE, daysLabel } from "@lib/site"
-import { packLine, taka, videoEmbed } from "@lib/util/ad-page"
+import { bnDigits, packLine, taka, videoEmbed } from "@lib/util/ad-page"
 import { canOptimise } from "@lib/util/banner-image"
 import { productFaq } from "@lib/util/product-faq"
 import { HttpTypes } from "@medusajs/types"
@@ -51,7 +51,8 @@ export default async function AdPageTemplate({ page, product }: { page: AdPage; 
   const video = videoEmbed(page.video_url)
   const howTo = page.sections.includes("how_to_use") ? lines(meta.kc_how_to_use) : []
   const ingredients = page.sections.includes("ingredients") ? lines(meta.kc_ingredients) : []
-  const days = (r: [number, number]) => daysLabel(r, lang)
+  // a Bangla page writes its numbers in Bangla digits ("১-২ দিন"), like the rest of its lines
+  const days = (r: [number, number]) => (lang === "bn" ? bnDigits(daysLabel(r, lang)) : daysLabel(r, lang))
   const faq = page.sections.includes("faq")
     ? productFaq({ title: product.title, t, price: taka(first.total / first.qty), meta, site: { ...SITE, delivery: { ...SITE.delivery, ...rules } }, days }).slice(0, 6)
     : []

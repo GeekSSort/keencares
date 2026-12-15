@@ -1,24 +1,33 @@
 /**
  * The ad page's sums and small rules (app/[countryCode]/(landing)/lp). Plain functions, checked by `ad-page.check.mts`.
- * `pieceDeal` is a copy of the backend's (backend/src/lib/ad-pages.ts), which decides what the order is charged:
+ * `packDeal` is a copy of the backend's (backend/src/lib/ad-pages.ts), which decides what the order is charged:
  * `ad-pages.unit.spec.ts` there runs the same packs through both.
  */
 export type AdPack = { qty: number; price: number | null; label: string | null }
+export type PackPart = { qty: number; each: number }
 
-/** What one piece costs in a pack at a deal price, in whole taka; null when the pack is at the normal price. */
-export function pieceDeal(pack: AdPack, regular: number): number | null {
-  if (!pack.price || !(regular > 0)) return null
-  const each = Math.round(pack.price / pack.qty)
-  return each > 0 && each < regular ? each : null
+/**
+ * How a pack at a deal price is charged, so the total is exactly the price typed: one line when it divides evenly, else two lines a taka
+ * apart (৳2,450 for 3 = 2 x ৳817 + 1 x ৳816). Null when the pack is at the normal price.
+ */
+export function packDeal(pack: AdPack, regular: number): PackPart[] | null {
+  if (!pack.price || !(regular > 0) || pack.qty < 1) return null
+  const price = Math.round(pack.price)
+  const base = Math.floor(price / pack.qty)
+  if (base < 1 || price >= regular * pack.qty) return null
+  const extra = price - base * pack.qty
+  return extra ? [{ qty: extra, each: base + 1 }, { qty: pack.qty - extra, each: base }] : [{ qty: pack.qty, each: base }]
 }
 
 /**
  * What a pack shows: its price, and the price it is compared with (crossed out) when there is a saving. `regular` is the price a shopper
- * pays today (a running sale included), `original` the price before any sale (the crossed-out one on the product page).
+ * pays today (a running sale included), `original` the price before any sale (the crossed-out one on the product page). `each` is the
+ * average per piece, rounded, for display only.
  */
 export function packLine(pack: AdPack, regular: number, original: number) {
-  const each = pieceDeal(pack, regular) ?? regular
-  const total = each * pack.qty
+  const deal = packDeal(pack, regular)
+  const total = deal ? deal.reduce((t, p) => t + p.qty * p.each, 0) : regular * pack.qty
+  const each = Math.round(total / pack.qty)
   const was = Math.max(regular, original) * pack.qty
   return { each, total, was: was > total ? was : null, save: was > total ? was - total : 0 }
 }
@@ -47,6 +56,9 @@ export function videoEmbed(url: string | null | undefined): { kind: "youtube"; i
   if (host === "facebook.com" || host === "fb.watch") return { kind: "facebook", src: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false` }
   return null
 }
+
+/** Latin digits as Bangla ones ("1-2 দিন" to "১-২ দিন"), so a Bangla line does not mix the two. */
+export const bnDigits = (s: string) => s.replace(/[0-9]/g, (d) => "০১২৩৪৫৬৭৮৯"[Number(d)])
 
 /** "৳1,190" with Latin digits (prices read the same in both languages). */
 export const taka = (n: number) => `৳${Math.round(n).toLocaleString("en-IN")}`

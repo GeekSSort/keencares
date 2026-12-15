@@ -150,8 +150,9 @@ export default function AdPageForm({ form, setForm, busy, setBusy }: { form: AdF
           {form.packs.map((p, i) => {
             const normal = price * p.qty
             const typed = Math.round(Number(p.price))
-            const each = typed > 0 ? Math.round(typed / p.qty) : 0
-            const deal = each > 0 && each < price ? each * p.qty : 0
+            // the order is charged exactly the typed price when it is below the normal one (lib/ad-pages.ts packDeal)
+            const deal = typed >= p.qty && typed < normal ? typed : 0
+            const each = deal ? Math.round(deal / p.qty) : 0
             return (
               <div key={i} className="grid grid-cols-[88px_minmax(0,1fr)_minmax(0,1fr)_32px] items-end gap-2 max-md:grid-cols-[80px_minmax(0,1fr)_32px]">
                 <div className="space-y-1">
@@ -171,7 +172,7 @@ export default function AdPageForm({ form, setForm, busy, setBusy }: { form: AdF
                 <Button size="small" variant="transparent" className="h-10 w-8 p-0" disabled={form.packs.length === 1} aria-label={t("Remove this pack", "এই প্যাক সরান")} onClick={() => set("packs", form.packs.filter((_, j) => j !== i))}><Trash /></Button>
                 {price > 0 && (
                   <Text size="xsmall" className="col-span-full -mt-1 text-ui-fg-muted">
-                    {deal ? t(`${money(deal)} for ${p.qty} (${money(each)} each), saves ${money(normal - deal)}`, `${p.qty}টি ${money(deal)} (প্রতিটি ${money(each)}), ${money(normal - deal)} সাশ্রয়`)
+                    {deal ? t(`${money(deal)} for ${p.qty} (${deal % p.qty ? "about " : ""}${money(each)} each), saves ${money(normal - deal)}`, `${p.qty}টি ${money(deal)} (প্রতিটি ${deal % p.qty ? "প্রায় " : ""}${money(each)}), ${money(normal - deal)} সাশ্রয়`)
                       : typed > 0 ? t(`Not below the normal price (${money(normal)}): the normal price applies`, `সাধারণ দামের (${money(normal)}) চেয়ে কম নয়: সাধারণ দামই থাকবে`)
                       : t(`Normal price: ${money(normal)}`, `সাধারণ দাম: ${money(normal)}`)}
                   </Text>

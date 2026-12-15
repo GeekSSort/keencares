@@ -1,12 +1,12 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys, Modules, QueryContext } from "@medusajs/framework/utils"
 import { addToCartWorkflow } from "@medusajs/medusa/core-flows"
-import { adOrders, adPageByHandle, adPhone, cleanPacks, pieceDeal, recentSameOrder } from "../../../../../../lib/ad-pages"
+import { adOrders, adPageByHandle, adPhone, cleanPacks, packDeal, recentSameOrder } from "../../../../../../lib/ad-pages"
 import { anyRestricted, RESTRICTED_MESSAGE } from "../../../../../../lib/restricted"
 
 /**
  * POST /store/kc/ad-pages/:handle/add { cart_id, qty, again } puts the chosen pack of the page's product on a cart the page has just made
- * (with the shopper's address on it) and marks the cart as coming from the page. A pack at a deal price is a line at that price per piece,
+ * (with the shopper's address on it) and marks the cart as coming from the page. A pack at a deal price is one or two lines (packDeal),
  * its quantity locked (`kc_ad_pack`, lib/bundle-guards.ts). The same number ordering this product again within a day is asked first:
  * 409 `duplicate` with that order's number, unless `again` is true.
  */
@@ -47,18 +47,13 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   }
 
   const regular = Number(variant.calculated_price?.calculated_amount ?? 0)
-  const each = pieceDeal(pack, regular)
+  const deal = packDeal(pack, regular)
+  // a deal price that does not divide evenly is two lines a taka apart, so the order totals exactly what the page shows
+  const items = deal
+    ? deal.map((part) => ({ variant_id: variant.id, quantity: part.qty, unit_price: part.each, compare_at_unit_price: regular, metadata: { kc_ad_pack: page.id } }))
+    : [{ variant_id: variant.id, quantity: pack.qty }]
   try {
-    await addToCartWorkflow(req.scope).run({
-      input: {
-        cart_id: cart.id,
-        items: [{
-          variant_id: variant.id,
-          quantity: pack.qty,
-          ...(each !== null ? { unit_price: each, compare_at_unit_price: regular, metadata: { kc_ad_pack: page.id } } : {}),
-        }],
-      },
-    })
+    await addToCartWorkflow(req.scope).run({ input: { cart_id: cart.id, items } })
   } catch (e: any) {
     const msg = String(e?.message || "")
     return res.status(400).json({ message: /inventory|stock/i.test(msg) ? "Sorry, not enough of this product is left for that pack." : msg || "Could not add the product." })
