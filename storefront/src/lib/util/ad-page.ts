@@ -5,6 +5,10 @@
  */
 export type AdPack = { qty: number; price: number | null; label: string | null }
 export type PackPart = { qty: number; each: number }
+/** The owner's own parts of a page (cleaned by the backend, lib/ad-pages.ts): pictures carry their size so the page keeps their space. */
+export type AdPic = { src: string; w: number; h: number }
+export type AdBlock = { title: string; text: string; image: AdPic | null }
+export type AdTestimonial = { image: AdPic | null; name: string; place: string; text: string }
 
 /**
  * How a pack at a deal price is charged, so the total is exactly the price typed: one line when it divides evenly, else two lines a taka
@@ -55,6 +59,24 @@ export function videoEmbed(url: string | null | undefined): { kind: "youtube"; i
   if (/^[A-Za-z0-9_-]{6,20}$/.test(id)) return { kind: "youtube", id, src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`, poster: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` }
   if (host === "facebook.com" || host === "fb.watch") return { kind: "facebook", src: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(url)}&show_text=false` }
   return null
+}
+
+/**
+ * A block's text as paragraphs and lists: each line is a paragraph, and lines starting with "-", "•" or "*" next to each other make one
+ * list. Blank lines are dropped.
+ */
+export function textParts(text: string): ({ kind: "p"; text: string } | { kind: "list"; items: string[] })[] {
+  const out: ({ kind: "p"; text: string } | { kind: "list"; items: string[] })[] = []
+  for (const raw of String(text || "").split("\n")) {
+    const line = raw.trim()
+    if (!line) continue
+    const item = line.match(/^[-•*]\s*(.+)$/)
+    const last = out[out.length - 1]
+    if (item && last?.kind === "list") last.items.push(item[1])
+    else if (item) out.push({ kind: "list", items: [item[1]] })
+    else out.push({ kind: "p", text: line })
+  }
+  return out
 }
 
 /** Latin digits as Bangla ones ("1-2 দিন" to "১-২ দিন"), so a Bangla line does not mix the two. */

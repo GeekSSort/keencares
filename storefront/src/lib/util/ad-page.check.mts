@@ -1,6 +1,6 @@
 // Run: node --experimental-strip-types src/lib/util/ad-page.check.mts
 import assert from "node:assert/strict"
-import { bnDigits, deliveryFor, packDeal, packLine, videoEmbed } from "./ad-page.ts"
+import { bnDigits, deliveryFor, packDeal, packLine, textParts, videoEmbed } from "./ad-page.ts"
 
 // a pack is charged exactly the price typed: one line, or two a taka apart; never above the normal price
 assert.deepEqual(packDeal({ qty: 2, price: 1190, label: null }, 650), [{ qty: 2, each: 595 }])
@@ -18,6 +18,15 @@ assert.deepEqual(packLine({ qty: 3, price: 2450, label: null }, 930, 930), { eac
 assert.deepEqual(packLine({ qty: 2, price: null, label: null }, 600, 700), { each: 600, total: 1200, was: 1400, save: 200 })
 
 assert.equal(bnDigits("1-2 দিন"), "১-২ দিন")
+
+// a block's text: lines are paragraphs, "-" lines together are one list
+assert.deepEqual(textParts("Dry skin in winter?\n\n- Soft all day\n• No sticky feel\nMade in Japan\n- One more"), [
+  { kind: "p", text: "Dry skin in winter?" },
+  { kind: "list", items: ["Soft all day", "No sticky feel"] },
+  { kind: "p", text: "Made in Japan" },
+  { kind: "list", items: ["One more"] },
+])
+assert.deepEqual(textParts(""), [])
 
 // delivery
 const rules = { insideFee: 70, outsideFee: 130, freeOver: 3000 }

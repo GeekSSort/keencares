@@ -17,6 +17,7 @@ export type AdPack = { qty: number; price: number | null; label: string | null }
 export type AdPageRow = {
   id: string; title: string; handle: string; subline: string | null; product_id: string; variant_id: string | null
   image: string | null; video_url: string | null; points: string[] | null; packs: AdPack[] | null; sections: string[] | null
+  gallery?: unknown; blocks?: unknown; testimonials?: unknown
   lang: string; active: boolean; visits: number; created_at?: Date | string
 }
 
@@ -79,6 +80,38 @@ export function packDeal(pack: AdPack, regular: number): PackPart[] | null {
   return extra ? [{ qty: extra, each: base + 1 }, { qty: pack.qty - extra, each: base }] : [{ qty: pack.qty, each: base }]
 }
 
+/** A picture the owner uploaded, with its size so the page keeps its space before it loads (no jump). */
+export type AdPic = { src: string; w: number; h: number }
+export type AdBlock = { title: string; text: string; image: AdPic | null }
+export type AdTestimonial = { image: AdPic | null; name: string; place: string; text: string }
+
+const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "")
+const side = (v: unknown) => { const n = Math.round(Number(v)); return n >= 1 && n <= 10000 ? n : 1080 }
+/** A picture: an http(s) address (an upload) with a width and height; anything else is null. */
+export function cleanPic(raw: unknown): AdPic | null {
+  const r = (typeof raw === "string" ? { src: raw } : raw) as Record<string, unknown> | null
+  const src = text(r?.src, 500)
+  if (!/^https?:\/\/\S+$/.test(src)) return null
+  return { src, w: side(r?.w), h: side(r?.h) }
+}
+/** The extra pictures: up to 12, in the order given, each once. */
+export function cleanGallery(raw: unknown): AdPic[] {
+  const seen = new Set<string>()
+  return (Array.isArray(raw) ? raw : []).map(cleanPic).filter((p): p is AdPic => !!p && !seen.has(p.src) && !!seen.add(p.src)).slice(0, 12)
+}
+/** Information blocks: up to 8, each with a heading, a text or a picture (an empty one is dropped). */
+export function cleanBlocks(raw: unknown): AdBlock[] {
+  return (Array.isArray(raw) ? raw : [])
+    .map((b: any) => ({ title: text(b?.title, 120), text: text(b?.text, 2000), image: cleanPic(b?.image) }))
+    .filter((b) => b.title || b.text || b.image).slice(0, 8)
+}
+/** Testimonials: up to 20, each a screenshot or the customer's words (one with neither is dropped). */
+export function cleanTestimonials(raw: unknown): AdTestimonial[] {
+  return (Array.isArray(raw) ? raw : [])
+    .map((x: any) => ({ image: cleanPic(x?.image), name: text(x?.name, 60), place: text(x?.place, 60), text: text(x?.text, 600) }))
+    .filter((x) => x.image || x.text).slice(0, 20)
+}
+
 /** The benefit points: one per line, trimmed, at most 8 of 160 characters each. */
 export function cleanPoints(raw: unknown): string[] {
   const list = Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split("\n") : []
@@ -128,6 +161,7 @@ export function pageResults(orders: OrderLite[]): Record<string, { orders: numbe
 export const publicAdPage = (p: AdPageRow) => ({
   id: p.id, title: p.title, handle: p.handle, subline: p.subline, product_id: p.product_id, variant_id: p.variant_id,
   image: p.image, video_url: p.video_url, points: p.points || [], packs: cleanPacks(p.packs), sections: p.sections ?? DEFAULT_SECTIONS,
+  gallery: cleanGallery(p.gallery), blocks: cleanBlocks(p.blocks), testimonials: cleanTestimonials(p.testimonials),
   lang: p.lang === "en" ? "en" : "bn",
 })
 

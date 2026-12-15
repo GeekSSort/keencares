@@ -1,4 +1,4 @@
-import { adHandle, cleanPacks, cleanPoints, cleanSections, freeAdHandle, leadIsQuiet, packDeal, pageResults, publicAdPage, recentSameOrder } from "../ad-pages"
+import { adHandle, cleanBlocks, cleanGallery, cleanPacks, cleanPic, cleanTestimonials, cleanPoints, cleanSections, freeAdHandle, leadIsQuiet, packDeal, pageResults, publicAdPage, recentSameOrder } from "../ad-pages"
 
 // the ad page shows its pack prices with a copy of packDeal (storefront/src/lib/util/ad-page.ts); loaded with require, like shelf-drift
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -52,6 +52,26 @@ describe("ad pages", () => {
     expect(packDeal({ qty: 2, price: null, label: null }, 650)).toBeNull()
     expect(packDeal({ qty: 2, price: 1000, label: null }, 0)).toBeNull()
     expect(packDeal({ qty: 3, price: 2, label: null }, 650)).toBeNull()
+  })
+
+  it("keeps only uploaded pictures, with a size", () => {
+    expect(cleanPic({ src: " https://api.x/static/a.jpg ", w: 1080, h: 1920 })).toEqual({ src: "https://api.x/static/a.jpg", w: 1080, h: 1920 })
+    expect(cleanPic("https://api.x/b.png")).toEqual({ src: "https://api.x/b.png", w: 1080, h: 1080 })
+    expect(cleanPic({ src: "javascript:alert(1)" })).toBeNull()
+    expect(cleanPic({ src: "/static/a.jpg" })).toBeNull()
+    const pics = Array.from({ length: 15 }, (_, i) => ({ src: `https://api.x/${i}.jpg`, w: 0, h: "x" }))
+    expect(cleanGallery([pics[0], pics[0], "nope", ...pics])).toHaveLength(12)
+    expect(cleanGallery([pics[0]])[0]).toEqual({ src: "https://api.x/0.jpg", w: 1080, h: 1080 })
+  })
+
+  it("drops empty blocks and testimonials, and caps the lists", () => {
+    expect(cleanBlocks([{ title: "  Why  ", text: "", image: null }, { title: "", text: " ", image: { src: "bad" } }, null])).toEqual([{ title: "Why", text: "", image: null }])
+    expect(cleanBlocks(Array.from({ length: 10 }, () => ({ title: "x" })))).toHaveLength(8)
+    expect(cleanTestimonials([{ name: "Rina", text: "" }, { image: { src: "https://api.x/s.png", w: 720, h: 1500 }, name: " Rina ", place: "Mirpur" }, { text: "Good" }])).toEqual([
+      { image: { src: "https://api.x/s.png", w: 720, h: 1500 }, name: "Rina", place: "Mirpur", text: "" },
+      { image: null, name: "", place: "", text: "Good" },
+    ])
+    expect(cleanTestimonials("x")).toEqual([])
   })
 
   it("cleans points and sections", () => {

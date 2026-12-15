@@ -8,6 +8,7 @@ import { productFaq } from "@lib/util/product-faq"
 import { HttpTypes } from "@medusajs/types"
 import { Icon } from "@modules/common/icons/kc-icons"
 import Image from "next/image"
+import { Gallery, InfoBlocks, Testimonials } from "./extras"
 import AdOrderForm from "./order-form"
 import { AdTracker, StickyOrderBar, VideoPlayer } from "./parts"
 
@@ -28,7 +29,8 @@ const lines = (s: unknown) => String(s || "").split("\n").map((l) => l.replace(/
 
 /**
  * The ad page: one product, top to bottom the way Bangladeshi ad pages are read on a phone: the headline that matches the ad, the photos
- * and the price with an Order button, why buy it, a video, how to use it, what buyers say, the order form, questions, and a call box.
+ * and the price with an Order button, why buy it, a video, the owner's information blocks and pictures (extras.tsx) with the Order button
+ * again, how to use it, customers' messages and reviews, the order form, questions, and a call box.
  * Fixed light colours on purpose: an ad page looks the same in a phone's dark mode.
  */
 export default async function AdPageTemplate({ page, product }: { page: AdPage; product: HttpTypes.StoreProduct }) {
@@ -119,12 +121,19 @@ export default async function AdPageTemplate({ page, product }: { page: AdPage; 
 
           {video && <VideoPlayer video={video} title={t("Watch the video", "ভিডিওটি দেখুন")} />}
 
+          <InfoBlocks blocks={page.blocks} head={head} />
+          <Gallery pics={page.gallery} title={t("Pictures", "ছবি")} />
+          {/* a long page offers the order again halfway, as the ad pages shoppers know do */}
+          {inStock && (page.blocks.length > 0 || page.gallery.length > 0) && <div className="-mt-1"><OrderButton label={t("Order now", "অর্ডার করুন")} /></div>}
+
           {(howTo.length > 0 || ingredients.length > 0) && (
             <section className={`${CARD} grid gap-6 ${howTo.length && ingredients.length ? "small:grid-cols-2" : ""}`}>
               {howTo.length > 0 && <div><h2 className="text-[20px] font-bold">{t("How to use", "ব্যবহারের নিয়ম")}</h2><ol className="mt-3 list-decimal space-y-1.5 pl-5 text-[16px] leading-relaxed">{howTo.map((l) => <li key={l}>{l}</li>)}</ol></div>}
               {ingredients.length > 0 && <div><h2 className="text-[20px] font-bold">{t("Ingredients", "উপাদান")}</h2><ul className="mt-3 list-disc space-y-1.5 pl-5 text-[16px] leading-relaxed">{ingredients.map((l) => <li key={l}>{l}</li>)}</ul></div>}
             </section>
           )}
+
+          <Testimonials items={page.testimonials} head={head} title={t("What our customers say", "ক্রেতাদের মতামত")} sub={t("Messages from people who bought it.", "যাঁরা কিনেছেন তাঁদের পাঠানো মেসেজ।")} open={t("Open the message full size", "মেসেজটি বড় করে দেখুন")} />
 
           {reviews && reviews.reviews.length > 0 && (
             <section className={CARD} aria-labelledby="ad-reviews">

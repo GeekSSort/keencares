@@ -4,6 +4,7 @@ import { Badge, Button, Container, Switch, Text, toast, usePrompt } from "@medus
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import AdLeads from "../../components/ad-leads"
+import type { AdBlockForm, AdPic, AdQuoteForm } from "../../components/ad-page-extras"
 import AdPageForm, { AdForm, AdPack, EMPTY_AD } from "../../components/ad-page-form"
 import { useShopProducts } from "../../components/category-products"
 import { Empty, LoadError, RowsSkeleton } from "../../components/kc"
@@ -15,6 +16,7 @@ import { sdk } from "../../lib/sdk"
 type AdPage = {
   id: string; title: string; handle: string; subline: string | null; product_id: string; variant_id: string | null; image: string | null
   video_url: string | null; points: string[] | null; packs: AdPack[] | null; sections: string[] | null; lang: "bn" | "en"; active: boolean
+  gallery: AdPic[] | null; blocks: AdBlockForm[] | null; testimonials: AdQuoteForm[] | null
   visits: number; orders: number; sales: number; unfinished: number
 }
 
@@ -50,7 +52,10 @@ const AdPagesPage = () => {
       body: {
         title: f.title.trim(), subline: f.subline, product_id: f.product_id, variant_id: f.variant_id || null, image: f.image || null, video_url: f.video_url || null,
         points: f.points.split("\n"), packs: f.packs.map((p) => ({ qty: p.qty, price: p.price ? Number(p.price) : null, label: p.label || null })),
-        sections: f.sections, lang: f.lang, active: f.active,
+        sections: f.sections, lang: f.lang, active: f.active, gallery: f.gallery,
+        // an emptied block or testimonial is dropped by the server (lib/ad-pages.ts)
+        blocks: f.blocks.map((b) => ({ ...b, title: b.title.trim(), text: b.text.trim() })),
+        testimonials: f.testimonials.map((x) => ({ ...x, name: x.name.trim(), place: x.place.trim(), text: x.text.trim() })),
       },
     }),
     onSuccess: (r) => { done(t(`“${r.ad_page.title}” saved: /lp/${r.ad_page.handle}`, `“${r.ad_page.title}” সেভ হয়েছে: /lp/${r.ad_page.handle}`)); close() },
@@ -73,6 +78,7 @@ const AdPagesPage = () => {
       video_url: p.video_url ?? "", points: (p.points ?? []).join("\n"), lang: p.lang === "en" ? "en" : "bn", active: p.active,
       packs: (p.packs?.length ? p.packs : [{ qty: 1, price: null, label: null }]).map((x) => ({ qty: x.qty, price: x.price ? String(x.price) : "", label: x.label ?? "" })),
       sections: p.sections ?? ["how_to_use", "reviews", "faq"],
+      gallery: p.gallery ?? [], blocks: p.blocks ?? [], testimonials: p.testimonials ?? [],
     } : { ...EMPTY_AD })
     window.scrollTo({ top: 0 })
   }

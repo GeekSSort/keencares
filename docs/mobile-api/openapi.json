@@ -1142,7 +1142,7 @@
      "Ad pages"
     ],
     "summary": "An ad page (one product, for a Facebook ad): headline, points, packs and sections",
-    "description": "404 when there is no such page; a page switched off answers `{ title, handle, active: false }` only. A pack with `price: null` sells at the normal price (a running sale applies). Read the product itself with Medusa's product endpoints.\n\n**Returns:** `{ \"ad_page\": { \"id\", \"title\", \"handle\", \"subline\", \"product_id\", \"variant_id\", \"image\", \"video_url\", \"points\": [], \"packs\": [ { \"qty\": 2, \"price\": 1690, \"label\": \"Best value\" } ], \"sections\": [], \"lang\": \"bn\", \"active\": true } }`",
+    "description": "404 when there is no such page; a page switched off answers `{ title, handle, active: false }` only. A pack with `price: null` sells at the normal price (a running sale applies). Read the product itself with Medusa's product endpoints.\n\n**Returns:** `{ \"ad_page\": { \"id\", \"title\", \"handle\", \"subline\", \"product_id\", \"variant_id\", \"image\", \"video_url\", \"points\": [], \"packs\": [ { \"qty\": 2, \"price\": 1690, \"label\": \"Best value\" } ], \"sections\": [], \"gallery\": [ { \"src\", \"w\", \"h\" } ], \"blocks\": [ { \"title\", \"text\", \"image\": { \"src\", \"w\", \"h\" } } ], \"testimonials\": [ { \"image\", \"name\", \"place\", \"text\" } ], \"lang\": \"bn\", \"active\": true } }`",
     "responses": {
      "200": {
       "description": "OK"

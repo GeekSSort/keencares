@@ -76,7 +76,7 @@ ep("POST", "/store/bundles/{id}/add", "Bundles", "public", "Add every item of a 
 
 ep("GET", "/store/kc/ad-pages/{handle}", "Ad pages", "public", "An ad page (one product, for a Facebook ad): headline, points, packs and sections",
    params=[("handle", P, True, "the page's address, as in /lp/{handle}")],
-   returns='{ "ad_page": { "id", "title", "handle", "subline", "product_id", "variant_id", "image", "video_url", "points": [], "packs": [ { "qty": 2, "price": 1690, "label": "Best value" } ], "sections": [], "lang": "bn", "active": true } }',
+   returns='{ "ad_page": { "id", "title", "handle", "subline", "product_id", "variant_id", "image", "video_url", "points": [], "packs": [ { "qty": 2, "price": 1690, "label": "Best value" } ], "sections": [], "gallery": [ { "src", "w", "h" } ], "blocks": [ { "title", "text", "image": { "src", "w", "h" } } ], "testimonials": [ { "image", "name", "place", "text" } ], "lang": "bn", "active": true } }',
    notes="404 when there is no such page; a page switched off answers `{ title, handle, active: false }` only. A pack with `price: null` sells at the normal price (a running sale applies). Read the product itself with Medusa's product endpoints.")
 ep("POST", "/store/kc/ad-pages/{handle}/add", "Ad pages", "public", "Put the chosen pack into a new, empty cart at the page's price",
    params=[("handle", P, True, "")], body=[("cart_id", "string", True, "a cart made for this order, with its shipping address (phone) set"), ("qty", "number", True, "one of the page's pack sizes"), ("again", "boolean", False, "`true` to order even when this number ordered the product in the last 24 hours")],

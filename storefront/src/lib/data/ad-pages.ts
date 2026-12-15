@@ -2,7 +2,7 @@
 
 import { sdk } from "@lib/config"
 import { divisionOf, isInsideDhaka, normalizeBdPhone } from "@lib/util/bd-districts"
-import type { AdPack } from "@lib/util/ad-page"
+import type { AdBlock, AdPack, AdPic, AdTestimonial } from "@lib/util/ad-page"
 import { getAuthHeaders, setOrderAccess } from "./cookies"
 import { savedAttribution } from "./checkout"
 import { getRegion } from "./regions"
@@ -14,6 +14,7 @@ import { getRegion } from "./regions"
 export type AdPage = {
   id: string; title: string; handle: string; subline: string | null; product_id: string; variant_id: string | null; image: string | null
   video_url: string | null; points: string[]; packs: AdPack[]; sections: string[]; lang: "bn" | "en"; active: true
+  gallery: AdPic[]; blocks: AdBlock[]; testimonials: AdTestimonial[]
 }
 export type AdPageOff = { title: string; handle: string; active: false }
 

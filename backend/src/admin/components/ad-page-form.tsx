@@ -2,6 +2,7 @@ import { ArrowUpTray, MagnifyingGlass, Trash } from "@medusajs/icons"
 import { Button, Input, Label, Switch, Text, Textarea, toast } from "@medusajs/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
+import { type AdBlockForm, type AdPic, type AdQuoteForm, BlocksStep, GalleryStep, TestimonialsStep } from "./ad-page-extras"
 import { useShopProducts } from "./category-products"
 import { Steps } from "./visual"
 import { uploadImage } from "../lib/blog"
@@ -14,8 +15,9 @@ export type AdPack = { qty: number; price: number | null; label: string | null }
 export type AdForm = {
   id?: string; handle?: string; title: string; subline: string; product_id: string; variant_id: string; image: string; video_url: string
   points: string; packs: { qty: number; price: string; label: string }[]; sections: string[]; lang: "bn" | "en"; active: boolean
+  gallery: AdPic[]; blocks: AdBlockForm[]; testimonials: AdQuoteForm[]
 }
-export const EMPTY_AD: AdForm = { title: "", subline: "", product_id: "", variant_id: "", image: "", video_url: "", points: "", packs: [{ qty: 1, price: "", label: "" }], sections: ["how_to_use", "reviews", "faq"], lang: "bn", active: true }
+export const EMPTY_AD: AdForm = { title: "", subline: "", product_id: "", variant_id: "", image: "", video_url: "", points: "", packs: [{ qty: 1, price: "", label: "" }], sections: ["how_to_use", "reviews", "faq"], lang: "bn", active: true, gallery: [], blocks: [], testimonials: [] }
 
 const SECTIONS = [
   { key: "how_to_use", en: "How to use", bn: "ব্যবহারের নিয়ম" },
@@ -199,6 +201,9 @@ export default function AdPageForm({ form, setForm, busy, setBusy }: { form: AdF
           </div>
         </div>
       ) },
+      { title: <T en="More information (optional)" bn="আরও তথ্য (ঐচ্ছিক)" />, body: <BlocksStep blocks={form.blocks} set={(v) => set("blocks", v)} busy={busy} setBusy={setBusy} /> },
+      { title: <T en="More pictures (optional)" bn="আরও ছবি (ঐচ্ছিক)" />, body: <GalleryStep gallery={form.gallery} set={(v) => set("gallery", v)} busy={busy} setBusy={setBusy} /> },
+      { title: <T en="What customers said (optional)" bn="ক্রেতাদের মতামত (ঐচ্ছিক)" />, body: <TestimonialsStep items={form.testimonials} set={(v) => set("testimonials", v)} busy={busy} setBusy={setBusy} /> },
       { title: <T en="What else shows" bn="আর কী দেখাবে" />, body: (
         <div className="max-w-[640px] space-y-3">
           <div className="flex flex-wrap gap-2">

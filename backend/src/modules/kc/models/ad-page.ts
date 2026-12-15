@@ -21,6 +21,12 @@ const AdPage = model.define("kc_ad_page", {
   points: model.json().nullable(),
   // the packs the shopper chooses from ({ qty, price, label }[]); price is the whole pack in taka, null = the normal price
   packs: model.json().nullable(),
+  // more pictures, shown big one under another ({ src, w, h }[], up to 12): designed posters, the product in use, the pack
+  gallery: model.json().nullable(),
+  // blocks of information ({ title, text, image: { src, w, h } | null }[], up to 8): the problem, how it works, why this one
+  blocks: model.json().nullable(),
+  // what real customers said ({ image: { src, w, h } | null, name, place, text }[], up to 20): a screenshot of their message, or their words
+  testimonials: model.json().nullable(),
   // which of the product's own parts show (string[]: "how_to_use", "ingredients", "reviews", "faq")
   sections: model.json().nullable(),
   // the page's language: "bn" or "en"

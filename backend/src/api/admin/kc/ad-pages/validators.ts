@@ -1,5 +1,5 @@
 import { z } from "@medusajs/framework/zod"
-import { cleanPacks, cleanPoints, cleanSections } from "../../../../lib/ad-pages"
+import { cleanBlocks, cleanGallery, cleanPacks, cleanPoints, cleanSections, cleanTestimonials } from "../../../../lib/ad-pages"
 
 const Fields = z.object({
   title: z.string().trim().min(1).max(120),
@@ -13,6 +13,10 @@ const Fields = z.object({
   points: z.array(z.string()).max(20).optional(),
   packs: z.array(z.object({ qty: z.number(), price: z.number().nullish(), label: z.string().nullish() })).max(10).optional(),
   sections: z.array(z.string()).max(10).optional(),
+  // pictures are { src, w, h }; the lists are cleaned by lib/ad-pages.ts (a bad entry is dropped, not refused)
+  gallery: z.array(z.any()).max(12).optional(),
+  blocks: z.array(z.any()).max(8).optional(),
+  testimonials: z.array(z.any()).max(20).optional(),
   lang: z.enum(["bn", "en"]).optional(),
   active: z.boolean().optional(),
 })
@@ -33,6 +37,9 @@ export const adPageFields = (b: AdPageUpdateBodyType) => {
     ...(b.points !== undefined ? { points: cleanPoints(b.points) } : {}),
     ...(b.packs !== undefined ? { packs: cleanPacks(b.packs) } : {}),
     ...(b.sections !== undefined ? { sections: cleanSections(b.sections) } : {}),
+    ...(b.gallery !== undefined ? { gallery: cleanGallery(b.gallery) } : {}),
+    ...(b.blocks !== undefined ? { blocks: cleanBlocks(b.blocks) } : {}),
+    ...(b.testimonials !== undefined ? { testimonials: cleanTestimonials(b.testimonials) } : {}),
   }
 }
 
