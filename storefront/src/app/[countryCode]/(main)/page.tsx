@@ -232,6 +232,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
         categories={perCategory}
         bundles={bundles}
         slides={banners.filter((b) => b.placement === "slide")}
+        posters={banners.filter((b) => b.placement === "hero")}
         pills={pills}
       />
       {slot("after_hero")}

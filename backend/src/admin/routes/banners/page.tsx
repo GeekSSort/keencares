@@ -6,6 +6,7 @@ import { useState } from "react"
 import { Empty, LoadError, RowsSkeleton } from "../../components/kc"
 import { Callout, Hero, StatCard, Steps } from "../../components/visual"
 import { BannerSpotPicker } from "../../components/banner-spot-picker"
+import { HeroSlides } from "../../components/hero-slides"
 import { hasPhonePicture, placeName, sizeOf, type Place } from "../../lib/banner-places"
 import { uploadImage } from "../../lib/blog"
 import { T } from "../../lib/lang"
@@ -116,6 +117,7 @@ const BannersPage = () => {
       <Hero icon={<Photo />} title="Banners" hint="Pictures for the shop's home page and the phone app, and coloured words in the menu. Changes show within a minute.">
         {!form && <Button size="small" variant="secondary" data-kc-fab onClick={() => { setMore(false); setForm(EMPTY) }}>Add banner</Button>}
       </Hero>
+      {!form && <HeroSlides />}
       {!form && !!banners.length && (
         <div className="grid grid-cols-3 gap-3 px-6 pb-4 max-md:px-4">
           <StatCard tone="green" icon={<CheckCircle />} label="Live" value={banners.filter((b) => state(b).label === "Live").length} hint="showing in the shop now" />

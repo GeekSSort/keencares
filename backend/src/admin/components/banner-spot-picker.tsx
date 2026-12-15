@@ -25,6 +25,7 @@ function Shape({ place }: { place: keyof typeof SPOTS }) {
         <span className="block h-9 w-9 shrink-0 rounded-full bg-[#00873F]/45" />
       </span>
     )
+    case "hero": return <span className="block h-[30px] w-full rounded-[2px] bg-[#00873F]/45" />
     case "strip": return <span className="block h-[5px] w-full rounded-[2px] bg-[#00873F]/45" />
     default: return <span className="block h-[10px] w-full rounded-[2px] bg-[#00873F]/45">{box}</span>
   }

@@ -10,7 +10,8 @@ import BundleTile from "./bundle-tile"
 import DealTile from "./deal-tile"
 import SupportTile from "./support-tile"
 import TrustStrip from "./trust-strip"
-import type { BundleTileData, CatSlide, CustomSlide, DealTileData, HeroPicture, HeroProduct } from "./types"
+import PosterSlider from "./poster-slider"
+import type { BundleTileData, CatSlide, CustomSlide, DealTileData, HeroPicture, HeroProduct, PosterSlide } from "./types"
 
 const DURATION = 6500
 
@@ -39,7 +40,7 @@ type Slide = {
 /* ------------------------------------------------------------------ */
 
 /** The home hero on wide screens: a carousel panel, then today's deal and the help card (and a bundle when there is one). */
-export default function HeroStage({ featured, featuredPicture = null, customSlides = [], cats, deal, bundle }: { featured: HeroProduct[]; featuredPicture?: HeroPicture | null; customSlides?: CustomSlide[]; cats: CatSlide[]; deal: DealTileData | null; bundle: BundleTileData | null }) {
+export default function HeroStage({ featured, featuredPicture = null, customSlides = [], posters = [], cats, deal, bundle }: { featured: HeroProduct[]; featuredPicture?: HeroPicture | null; customSlides?: CustomSlide[]; /** the owner's own pictures for the whole slider: when there are any, they replace the shop's slides */ posters?: PosterSlide[]; cats: CatSlide[]; deal: DealTileData | null; bundle: BundleTileData | null }) {
   const tr = useT()
   const [i, setI] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -152,7 +153,7 @@ export default function HeroStage({ featured, featuredPicture = null, customSlid
     return () => clearTimeout(id)
   }, [i, paused, stopped, reduced, go, total])
 
-  if (!total) return null
+  if (!total && !posters.length) return null
   const slide = slides[Math.min(i, total - 1)]
 
   // under the hero: today's deal, a bundle when there is one, and always the way to talk to a person
@@ -167,83 +168,88 @@ export default function HeroStage({ featured, featuredPicture = null, customSlid
   return (
     <section aria-label={tr("Featured", "বাছাই করা")} className="pb-6 pt-4">
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 px-6 small:gap-6">
-        <div
-          ref={stage}
-          data-moved={moved}
-          aria-roledescription="carousel"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowRight") go(1)
-            if (e.key === "ArrowLeft") go(-1)
-          }}
-          onPointerMove={onMove}
-          onPointerEnter={() => setPaused(true)}
-          onPointerLeave={onLeave}
-          onFocusCapture={() => setPaused(true)}
-          onBlurCapture={() => setPaused(false)}
-          onTouchStart={(e) => (swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
-          onTouchEnd={(e) => {
-            const s = swipe.current
-            swipe.current = null
-            if (!s) return
-            const dx = e.changedTouches[0].clientX - s.x
-            const dy = e.changedTouches[0].clientY - s.y
-            if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1)
-          }}
-          className="group/hero kc-light kc-dim relative isolate flex flex-col overflow-hidden rounded-[36px] text-blk-deep outline-none transition-colors duration-700 ease-out focus-visible:ring-4 focus-visible:ring-blk-green small:h-[512px]"
-          style={{ background: slide.tint, ["--tint" as string]: slide.tint, ["--circle" as string]: `color-mix(in srgb, ${slide.tint} 40%, white)` }}
-        >
-          <div className="grid flex-1 grid-cols-1 items-center gap-6 px-8 pt-8 small:min-h-0 small:grid-cols-[minmax(0,1fr)_520px] small:px-16 small:pt-0">
-            {/* the slide is announced when the visitor changes it, never while it changes by itself every few seconds */}
-            <div key={slide.key} className="relative z-10 self-center" aria-live={stopped || reduced ? "polite" : "off"}>
-              {/* not an <h1>: the phone title above is the page's one <h1>; this is the same title for wide screens */}
-              <p role="heading" aria-level={1} className={`kc-shout ${/[ঀ-৿]/.test(slide.lines[0]) ? "kc-bn" : ""} text-[56px] small:text-[clamp(56px,7.2vw,104px)]`} style={{ lineHeight: 0.923 }}>
-                {slide.lines.map((line, n) => (
-                  <span key={n} className="-mt-[0.14em] block overflow-hidden pb-[0.08em] pt-[0.14em]">
-                    <span className="block group-data-[moved=true]/hero:motion-safe:animate-kc-line-up" style={{ animationDelay: `${0.06 + n * 0.1}s` }}>{line}</span>
-                  </span>
-                ))}
-              </p>
-              {slide.sub && <p className="mt-4 line-clamp-2 max-w-[34rem] text-[20px] font-medium leading-relaxed text-blk-ink small:text-[22px] group-data-[moved=true]/hero:motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.25s" }}>{slide.sub}</p>}
-              <div className="mt-6 flex flex-wrap gap-3 group-data-[moved=true]/hero:motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.35s" }}>{slide.actions}</div>
+        {posters.length ? (
+          <PosterSlider slides={posters} />
+        ) : (
+          <div
+            ref={stage}
+            data-moved={moved}
+            aria-roledescription="carousel"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight") go(1)
+              if (e.key === "ArrowLeft") go(-1)
+            }}
+            onPointerMove={onMove}
+            onPointerEnter={() => setPaused(true)}
+            onPointerLeave={onLeave}
+            onFocusCapture={() => setPaused(true)}
+            onBlurCapture={() => setPaused(false)}
+            onTouchStart={(e) => (swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
+            onTouchEnd={(e) => {
+              const s = swipe.current
+              swipe.current = null
+              if (!s) return
+              const dx = e.changedTouches[0].clientX - s.x
+              const dy = e.changedTouches[0].clientY - s.y
+              if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1)
+            }}
+            className="group/hero kc-light kc-dim relative isolate flex flex-col overflow-hidden rounded-[36px] text-blk-deep outline-none transition-colors duration-700 ease-out focus-visible:ring-4 focus-visible:ring-blk-green small:h-[512px]"
+            style={{ background: slide.tint, ["--tint" as string]: slide.tint, ["--circle" as string]: `color-mix(in srgb, ${slide.tint} 40%, white)` }}
+          >
+            <div className="grid flex-1 grid-cols-1 items-center gap-6 px-8 pt-8 small:min-h-0 small:grid-cols-[minmax(0,1fr)_520px] small:px-16 small:pt-0">
+              {/* the slide is announced when the visitor changes it, never while it changes by itself every few seconds */}
+              <div key={slide.key} className="relative z-10 self-center" aria-live={stopped || reduced ? "polite" : "off"}>
+                {/* not an <h1>: the phone title above is the page's one <h1>; this is the same title for wide screens */}
+                <p role="heading" aria-level={1} className={`kc-shout ${/[ঀ-৿]/.test(slide.lines[0]) ? "kc-bn" : ""} text-[56px] small:text-[clamp(56px,7.2vw,104px)]`} style={{ lineHeight: 0.923 }}>
+                  {slide.lines.map((line, n) => (
+                    <span key={n} className="-mt-[0.14em] block overflow-hidden pb-[0.08em] pt-[0.14em]">
+                      <span className="block group-data-[moved=true]/hero:motion-safe:animate-kc-line-up" style={{ animationDelay: `${0.06 + n * 0.1}s` }}>{line}</span>
+                    </span>
+                  ))}
+                </p>
+                {slide.sub && <p className="mt-4 line-clamp-2 max-w-[34rem] text-[20px] font-medium leading-relaxed text-blk-ink small:text-[22px] group-data-[moved=true]/hero:motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.25s" }}>{slide.sub}</p>}
+                <div className="mt-6 flex flex-wrap gap-3 group-data-[moved=true]/hero:motion-safe:animate-kc-fade-up" style={{ animationDelay: "0.35s" }}>{slide.actions}</div>
+              </div>
+              <div key={`${slide.key}-v`} className="min-h-0 self-center small:h-[504px] small:w-[520px]">{slide.visual}</div>
             </div>
-            <div key={`${slide.key}-v`} className="min-h-0 self-center small:h-[504px] small:w-[520px]">{slide.visual}</div>
+
+            {total > 1 && (
+              <div className="absolute inset-x-8 bottom-4 z-10 flex items-center gap-4 small:inset-x-16">
+                <div role="tablist" aria-label={tr("Choose a slide", "স্লাইড বেছে নিন")} className="flex gap-2">
+                  {slides.map((s, n) => (
+                    <button key={s.key} role="tab" aria-selected={n === i} aria-label={s.label} onClick={() => setI(n)} className="group w-12 py-3">
+                      <span className="block h-1.5 overflow-hidden rounded-full bg-blk-deep/20">
+                        <span
+                          key={`${i}-${n}`}
+                          className={`block h-full origin-left bg-blk-deep ${n === i && !reduced ? "motion-safe:animate-kc-progress" : ""}`}
+                          style={{ transform: n < i || (n === i && reduced) ? "scaleX(1)" : n === i ? undefined : "scaleX(0)", animationDuration: `${DURATION}ms`, animationPlayState: paused || stopped ? "paused" : "running" }}
+                        />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <div className="ml-auto flex shrink-0 gap-2">
+                  {!reduced && (
+                    <button type="button" onClick={() => setStopped((v) => !v)} aria-pressed={stopped} aria-label={stopped ? tr("Play slides", "স্লাইড চালু করুন") : tr("Pause slides", "স্লাইড থামান")} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-blk-deep transition-colors hover:bg-white">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                        {stopped ? <path d="M7 4.5v15l12-7.5z" /> : <path d="M6 4h4v16H6zM14 4h4v16h-4z" />}
+                      </svg>
+                    </button>
+                  )}
+                  {([-1, 1] as const).map((d) => (
+                    <button key={d} type="button" onClick={() => go(d)} aria-label={d === 1 ? tr("Next slide", "পরের স্লাইড") : tr("Previous slide", "আগের স্লাইড")} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-blk-deep transition-colors hover:bg-white">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden className={d === -1 ? "rotate-180" : ""}>
+                        <path d="M5 12h14M13 6l6 6-6 6" />
+                      </svg>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
-          {total > 1 && (
-            <div className="absolute inset-x-8 bottom-4 z-10 flex items-center gap-4 small:inset-x-16">
-              <div role="tablist" aria-label={tr("Choose a slide", "স্লাইড বেছে নিন")} className="flex gap-2">
-                {slides.map((s, n) => (
-                  <button key={s.key} role="tab" aria-selected={n === i} aria-label={s.label} onClick={() => setI(n)} className="group w-12 py-3">
-                    <span className="block h-1.5 overflow-hidden rounded-full bg-blk-deep/20">
-                      <span
-                        key={`${i}-${n}`}
-                        className={`block h-full origin-left bg-blk-deep ${n === i && !reduced ? "motion-safe:animate-kc-progress" : ""}`}
-                        style={{ transform: n < i || (n === i && reduced) ? "scaleX(1)" : n === i ? undefined : "scaleX(0)", animationDuration: `${DURATION}ms`, animationPlayState: paused || stopped ? "paused" : "running" }}
-                      />
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <div className="ml-auto flex shrink-0 gap-2">
-                {!reduced && (
-                  <button type="button" onClick={() => setStopped((v) => !v)} aria-pressed={stopped} aria-label={stopped ? tr("Play slides", "স্লাইড চালু করুন") : tr("Pause slides", "স্লাইড থামান")} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-blk-deep transition-colors hover:bg-white">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                      {stopped ? <path d="M7 4.5v15l12-7.5z" /> : <path d="M6 4h4v16H6zM14 4h4v16h-4z" />}
-                    </svg>
-                  </button>
-                )}
-                {([-1, 1] as const).map((d) => (
-                  <button key={d} type="button" onClick={() => go(d)} aria-label={d === 1 ? tr("Next slide", "পরের স্লাইড") : tr("Previous slide", "আগের স্লাইড")} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-blk-deep transition-colors hover:bg-white">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden className={d === -1 ? "rotate-180" : ""}>
-                      <path d="M5 12h14M13 6l6 6-6 6" />
-                    </svg>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+        )}
 
         {/* ---------------- Cards under the hero ---------------- */}
         <div className={`grid gap-4 small:gap-6 ${cols}`}>{tiles}</div>

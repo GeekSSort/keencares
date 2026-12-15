@@ -4,15 +4,33 @@ import { getRatingSummaries } from "@lib/data/pdp"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { convertToLocale } from "@lib/util/money"
 import { HttpTypes } from "@medusajs/types"
+import { getImageProps } from "next/image"
 import type { NavPill } from "@lib/data/promo-pills"
 import MobileHero from "./mobile-hero"
 import { themeFor } from "@lib/util/category-theme"
 import HeroStage from "./hero-stage"
 import { canOptimise } from "@lib/util/banner-image"
 import type { PromoBanner } from "@lib/data/kc"
-import type { BundleTileData, CatSlide, CustomSlide, DealTileData, HeroPicture, HeroProduct } from "./types"
+import type { BundleTileData, CatSlide, CustomSlide, DealTileData, HeroPicture, HeroProduct, PosterSlide } from "./types"
 
 const pictureOf = (src?: string | null): HeroPicture | null => (src ? { src, optimise: canOptimise(src) } : null)
+
+/** A picture of the whole big slider with its resized addresses (a picture on an address /_next/image may not resize is used as it is). */
+const SIZES = "(min-width: 1024px) 1392px, 100vw"
+const posterOf = (b: PromoBanner): PosterSlide => {
+  const prep = (src: string, width: number, height: number) =>
+    canOptimise(src) ? getImageProps({ src, alt: "", width, height, sizes: SIZES }).props.srcSet : undefined
+  const phone = b.image_mobile || undefined
+  return {
+    id: b.id,
+    title: b.title,
+    src: b.image,
+    srcSet: prep(b.image, 1600, 600),
+    phoneSrc: phone,
+    phoneSrcSet: phone ? prep(phone, 800, 400) : undefined,
+    link: b.link,
+  }
+}
 
 /** The product with the biggest discount right now (single-variant products can be added straight from the tile). */
 function pickDeal(products: HttpTypes.StoreProduct[]): DealTileData | null {
@@ -94,6 +112,7 @@ export default async function Hero({
   categories,
   bundles,
   slides,
+  posters,
   pills,
 }: {
   /** how many products at the front of the pool are best sellers / trending */
@@ -104,6 +123,8 @@ export default async function Hero({
   bundles: Bundle[]
   /** the live banners placed as "Slide in the big slider" */
   slides?: PromoBanner[]
+  /** the live banners placed as "The whole big slider": when there are any, they replace the shop's own slides */
+  posters?: PromoBanner[]
   /** the promo pills (Winter, menu pills from admin Banners): the computer header shows them, so the phone home must too */
   pills?: NavPill[]
 }) {
@@ -118,6 +139,8 @@ export default async function Hero({
     .filter((b) => b.image)
     .slice(0, 6)
     .map((b) => ({ id: b.id, title: b.title, picture: pictureOf(b.image) as HeroPicture, link: b.link, button: b.button_label || "" }))
+  // the owner's own pictures for the whole slider, in the order they set (at most 6)
+  const posterSlides: PosterSlide[] = (posters ?? []).filter((b) => b.image).slice(0, 6).map(posterOf)
   // every category that has photos gets a banner; the desktop stage shows the first four
   const allCats: CatSlide[] = categories
     // a slide needs two products to draw, or a finished picture of its own
@@ -135,6 +158,7 @@ export default async function Hero({
     <>
       <MobileHero
         customSlides={customSlides}
+        posters={posterSlides}
         featuredPicture={pictureOf(display.hero_image)}
         featured={featured}
         deal={deal}
@@ -147,7 +171,7 @@ export default async function Hero({
         })}
       />
       <div className="hidden small:block">
-        <HeroStage customSlides={customSlides} featuredPicture={pictureOf(display.hero_image)} featured={featured} cats={cats} deal={deal} bundle={bun} />
+        <HeroStage customSlides={customSlides} posters={posterSlides} featuredPicture={pictureOf(display.hero_image)} featured={featured} cats={cats} deal={deal} bundle={bun} />
       </div>
     </>
   )

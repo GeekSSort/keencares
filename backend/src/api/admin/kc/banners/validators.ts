@@ -5,12 +5,13 @@ import { z } from "@medusajs/framework/zod"
  * hero). The rest are layouts: `strip` (thin, 1600x160), `deals` and `offers` (4 squares, 800x800), `brands` (wide posters, 1200x520),
  * `concerns` (squares, 600x600), `app` (the phone app's own slider, 800x400), `pill` (a text pill in the menu: the title is its
  * text, the link its target, no picture) and `slide` (an extra slide in the home page's big slider: the title is its headline, with a
- * picture 1040x1008, an optional button label and the link as the button's target).
+ * picture 1040x1008, an optional button label and the link as the button's target) and `hero` (finished wide pictures, 1600x600, that
+ * replace the whole big slider; the link is where a tap on the picture goes, with an optional phone picture 800x400).
  */
 export const BANNER_SLOTS = [
   "after_hero", "after_best_sellers", "after_why", "after_categories", "after_reviews", "after_trending", "after_shelves",
   "after_order_story", "after_new_arrivals", "after_faq", "after_blog",
-  "strip", "deals", "brands", "offers", "concerns", "app", "pill", "slide",
+  "strip", "deals", "brands", "offers", "concerns", "app", "pill", "slide", "hero",
 ] as const
 
 const BannerFields = z.object({
