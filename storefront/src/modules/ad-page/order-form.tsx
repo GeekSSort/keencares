@@ -1,7 +1,7 @@
 "use client"
 
 import { placeAdOrder, saveAdLead } from "@lib/data/ad-pages"
-import { deliveryFor, taka } from "@lib/util/ad-page"
+import { bnDigits, deliveryFor, taka } from "@lib/util/ad-page"
 import { DIVISIONS, INSIDE_DHAKA, isInsideDhaka, normalizeBdPhone, placeLabel } from "@lib/util/bd-districts"
 import { Icon } from "@modules/common/icons/kc-icons"
 import { track } from "@modules/layout/components/analytics"
@@ -101,7 +101,7 @@ export default function AdOrderForm(p: Props) {
               <label key={x.qty} className={`relative flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-4 transition-colors ${x.qty === qty ? "border-[#00873F] bg-[#00873F]/5" : "border-[#0E281A]/15 bg-white"}`}>
                 <input type="radio" name="pack" value={x.qty} checked={x.qty === qty} onChange={() => setQty(x.qty)} className="h-5 w-5 accent-[#00873F]" />
                 <span className="flex-1">
-                  <span className="block text-[17px] font-bold">{t(`${x.qty} piece${x.qty > 1 ? "s" : ""}`, `${x.qty} পিস`)}</span>
+                  <span className="block text-[17px] font-bold">{t(`${x.qty} piece${x.qty > 1 ? "s" : ""}`, `${bnDigits(String(x.qty))} পিস`)}</span>
                   {x.save > 0 && <span className="text-[14px] font-semibold text-[#00873F]">{t(`Save ${taka(x.save)}`, `${taka(x.save)} সাশ্রয়`)}</span>}
                 </span>
                 <span className="text-right">
@@ -147,7 +147,7 @@ export default function AdOrderForm(p: Props) {
       </div>
 
       <div className="rounded-2xl bg-[#F3F6F1] p-4 text-[16px]" data-testid="ad-order-summary">
-        <div className="flex justify-between gap-3"><span className="min-w-0 truncate">{p.title} × {pack.qty}</span><span className="shrink-0 font-semibold">{taka(pack.total)}</span></div>
+        <div className="flex justify-between gap-3"><span className="min-w-0 truncate">{p.title} × {t(String(pack.qty), bnDigits(String(pack.qty)))}</span><span className="shrink-0 font-semibold">{taka(pack.total)}</span></div>
         <div className="mt-1.5 flex justify-between gap-3"><span>{t("Delivery", "ডেলিভারি চার্জ")}</span><span className="font-semibold">{fee === null ? <span className="text-[#0E281A]/60">{t("choose district", "জেলা বাছুন")}</span> : fee === 0 ? t("Free", "ফ্রি") : taka(fee)}</span></div>
         <div className="mt-2 flex justify-between gap-3 border-t border-[#0E281A]/10 pt-2 text-[19px] font-bold"><span>{t("Total", "মোট")}</span><span data-testid="ad-order-total">{taka(total)}</span></div>
         <p className="mt-2 flex items-center gap-1.5 text-[14px] text-[#0E281A]/75"><Icon name="cash" size={16} className="text-[#00873F]" />{t("Cash on delivery: pay when the parcel arrives", "ক্যাশ অন ডেলিভারি: পার্সেল হাতে পেয়ে টাকা দিন")}</p>
