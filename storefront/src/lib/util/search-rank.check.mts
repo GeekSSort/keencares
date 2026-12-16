@@ -20,4 +20,11 @@ assert.deepStrictEqual(got, [
 ])
 // punctuation and case do not matter; ties keep Medusa's order
 assert.deepStrictEqual(rankBySearch([{ title: "B" }, { title: "Nature's Bounty" }, { title: "A" }], "natures bounty").map((p) => p.title), ["Nature's Bounty", "B", "A"])
+// typed letter by letter: a word that starts with the letters beats the letters inside a word
+assert.deepStrictEqual(rankBySearch([{ title: "E2E books mxis4tiv" }, { title: "NOW Foods Vitamin D-3" }, { title: "Navitas Organics" }], "v").map((p) => p.title), [
+  "NOW Foods Vitamin D-3",
+  "E2E books mxis4tiv",
+  "Navitas Organics",
+])
+assert.deepStrictEqual(rankBySearch([{ title: "Navitas" }, { title: "Vitamin C" }, { title: "Pure vit E" }], "vit").map((p) => p.title), ["Vitamin C", "Pure vit E", "Navitas"])
 console.log("search-rank ok")

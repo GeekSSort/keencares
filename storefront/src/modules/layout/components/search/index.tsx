@@ -1,7 +1,7 @@
 "use client"
 
 import { useShop } from "@modules/common/components/shop-details"
-import { searchUrl, type SearchHit } from "@lib/util/search-hits"
+import { answerMemory, searchable, searchUrl, SEARCH_DELAY_MS, type SearchHit } from "@lib/util/search-hits"
 import Image from "next/image"
 import { useParams, useRouter, usePathname } from "next/navigation"
 import { useCallback, useEffect, useId, useRef, useState } from "react"
@@ -19,8 +19,11 @@ const SearchGlyph = ({ className = "" }: { className?: string }) => (
   </svg>
 )
 
+// answers already had in this visit, shared by the box and the phone screen
+const answers = answerMemory<SearchHit[]>()
+
 /**
- * Asks `GET /api/search` for a word. A new word calls off the one before it (a server action could not be called off, and Next ran them one
+ * Asks `GET /api/search` for a word. An answer already had (going back over letters) comes from memory at once. A new word calls off the one before it (a server action could not be called off, and Next ran them one
  * at a time, so a fast typist waited for every half-typed word in turn). `done` is called only with the answer to the latest word; a failure
  * counts as no rows, as before.
  */
@@ -35,6 +38,13 @@ function useSearchRequest(countryCode: string) {
   const ask = useCallback(
     (value: string, done: (hits: SearchHit[]) => void) => {
       ctrl.current?.abort()
+      const known = answers.get(value)
+      if (known) {
+        ctrl.current = null
+        setPending(false)
+        done(known)
+        return
+      }
       const mine = new AbortController()
       ctrl.current = mine
       setPending(true)
@@ -45,7 +55,9 @@ function useSearchRequest(countryCode: string) {
           if (!body || ctrl.current !== mine) return // called off, or a newer word is on its way
           ctrl.current = null
           setPending(false)
-          done(Array.isArray(body.hits) ? body.hits : [])
+          const hits = Array.isArray(body.hits) ? body.hits : []
+          if (!("error" in body && body.error)) answers.set(value, hits)
+          done(hits)
         })
     },
     [countryCode]
@@ -83,7 +95,7 @@ export function SearchBox({ autoFocus = false, onDone }: { autoFocus?: boolean; 
     setActive(-1)
     if (composing.current) return
     const id = ++reqId.current
-    if (value.trim().length < 2) {
+    if (!searchable(value)) {
       cancel()
       setHits([])
       return
@@ -96,7 +108,7 @@ export function SearchBox({ autoFocus = false, onDone }: { autoFocus?: boolean; 
         setHits(res)
         setOpen(true)
       })
-    }, 220)
+    }, SEARCH_DELAY_MS)
   }
 
   const go = (href: string) => {
@@ -124,7 +136,7 @@ export function SearchBox({ autoFocus = false, onDone }: { autoFocus?: boolean; 
     }
   }
 
-  const showPanel = open && q.trim().length >= 2
+  const showPanel = open && searchable(q)
 
   return (
     <form role="search" onSubmit={submit} className="relative w-full" onBlur={(e) => {
@@ -233,10 +245,10 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
     }
   }, [])
 
-  const run = (value: string, delay = 220) => {
+  const run = (value: string, delay = SEARCH_DELAY_MS) => {
     const id = ++reqId.current
     if (timer.current) clearTimeout(timer.current)
-    if (value.trim().length < 2) {
+    if (!searchable(value)) {
       cancel()
       setHits([])
       setSearched("")
@@ -291,7 +303,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
     writeRecent([])
   }
 
-  const typing = q.trim().length >= 2
+  const typing = searchable(q)
   const chip =
     "inline-flex h-9 items-center rounded-full bg-blk-paper px-3.5 text-[16px] text-blk-ink transition active:scale-[0.97] active:bg-blk-ink/10"
 

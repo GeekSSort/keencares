@@ -43,8 +43,42 @@ export function searchHits(products: FastHit[], q: string, format: (amount: numb
     }))
 }
 
-/** A search is worth asking for from two letters on (the box says nothing below that). */
-export const searchable = (q: string) => q.trim().length >= 2
+/** Search starts at the first letter typed: the rows follow every letter (the shop owner's wish, 16 Dec 2026). */
+export const searchable = (q: string) => q.trim().length >= 1
+
+/**
+ * How long the box waits after a key before it asks. Short, so the rows follow the typing letter by letter; not zero, so a burst of keys
+ * sends one question, not one per key (a question for a word typed past is called off anyway).
+ */
+export const SEARCH_DELAY_MS = 90
+
+/** The same search however it was typed ("Vitamin  C" and "vitamin c"): the key of the box's memory of answers. */
+export const searchKey = (q: string) => q.trim().toLowerCase().replace(/\s+/g, " ")
+
+/**
+ * A small memory of answers, newest last: going back over letters already typed shows their rows at once, with no question asked. An answer
+ * is forgotten after `ttlMs` (two minutes, like the server's own minute plus the browser's), so a price in the list cannot stay old for long.
+ */
+export function answerMemory<T>(max = 60, ttlMs = 120_000, now: () => number = Date.now) {
+  const map = new Map<string, { v: T; at: number }>()
+  return {
+    get(q: string): T | undefined {
+      const k = searchKey(q)
+      const hit = map.get(k)
+      if (!hit) return undefined
+      map.delete(k)
+      if (now() - hit.at > ttlMs) return undefined
+      map.set(k, hit)
+      return hit.v
+    },
+    set(q: string, v: T) {
+      const k = searchKey(q)
+      map.delete(k)
+      map.set(k, { v, at: now() })
+      while (map.size > max) map.delete(map.keys().next().value as string)
+    },
+  }
+}
 
 /** The address the search box asks: same for every shopper, so the browser may keep the answer for a minute. */
 export function searchUrl(q: string, countryCode: string): string {
