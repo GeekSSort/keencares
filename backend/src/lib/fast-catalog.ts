@@ -25,6 +25,8 @@ export type FastParams = {
   category?: string
   ids?: string[]
   handle?: string
+  /** a search, Medusa's `q`: see `searchWhere` */
+  q?: string
   order: "newest" | "title"
 }
 
@@ -35,6 +37,7 @@ const HANDLE = /^[^\s/?#%\\]{1,200}$/
 const SLUG = /^[a-z0-9][a-z0-9-]{0,99}$/
 const PRODUCT_ID = /^prod_[A-Za-z0-9]{10,40}$/
 const REGION_ID = /^reg_[A-Za-z0-9]{10,40}$/
+const MAX_Q = 200
 
 const one = (v: unknown): string | undefined => {
   const x = Array.isArray(v) ? v[0] : v
@@ -43,7 +46,7 @@ const one = (v: unknown): string | undefined => {
 
 /** Reads and checks the query string. Strict: anything not understood is an error (the caller answers 400), never silently ignored. */
 export function parseFastParams(query: Record<string, unknown>, opts: { handle?: string } = {}): ParseResult {
-  const allowed = new Set(["region_id", "limit", "offset", "collection", "category", "ids", "order", "fields", "currency_code"])
+  const allowed = new Set(["region_id", "limit", "offset", "collection", "category", "ids", "order", "fields", "currency_code", "q"])
   for (const k of Object.keys(query)) if (!allowed.has(k)) return { ok: false, error: `Unrecognized query parameter: ${k}` }
 
   const region_id = one(query.region_id)
@@ -78,7 +81,43 @@ export function parseFastParams(query: Record<string, unknown>, opts: { handle?:
 
   if (opts.handle !== undefined && !HANDLE.test(opts.handle)) return { ok: false, error: "handle is not valid" }
 
-  return { ok: true, value: { region_id, limit, offset, collection, category, ids, handle: opts.handle, order } }
+  // the words of a search; blank is no search (as in Medusa, where an empty q filters nothing)
+  const rawQ = one(query.q)
+  if (rawQ !== undefined && rawQ.length > MAX_Q) return { ok: false, error: `q must be at most ${MAX_Q} characters` }
+  const q = rawQ === undefined ? undefined : searchWords(rawQ).join(" ") || undefined
+
+  return { ok: true, value: { region_id, limit, offset, collection, category, ids, handle: opts.handle, q, order } }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------
+// search
+
+/** The words of a search, split as Medusa splits `q` (on any run of white space). */
+export function searchWords(q: string): string[] {
+  return q.split(/\s+/).filter(Boolean)
+}
+
+/**
+ * Medusa's `q` for products, copied (node_modules/@medusajs/utils/dist/dal/mikro-orm/mikro-orm-free-text-search-filter.js with the product
+ * module's models, Medusa 2.22): every word must be found, each word anywhere (`ILIKE '%word%'`, case ignored) in the product's title, subtitle
+ * or description, or in the title, SKU, barcode, EAN or UPC of one of its variants (not a deleted one). Those are the only fields the product
+ * models mark `searchable()`; the collection, categories, tags and type are not searched. Like Medusa the word is put in the pattern as it
+ * is: a `%` or `_` typed by the shopper is a wildcard there too. `e2e/tests/api/fast-catalog.spec.ts` compares the matches with Medusa's.
+ *
+ * No index helps this, and none is needed: a leading `%` rules out a btree, and Postgres does not use a pg_trgm index for an OR that spans
+ * the product and its variants (tried on 374 products with 2,500-character descriptions: about 10 ms with or without one).
+ */
+export function searchWhere(q: string): { sql: string; bindings: string[] } {
+  const parts: string[] = []
+  const bindings: string[] = []
+  for (const word of searchWords(q)) {
+    const like = `%${word}%`
+    parts.push(`(p.title ILIKE ? OR p.subtitle ILIKE ? OR p.description ILIKE ? OR EXISTS (
+        SELECT 1 FROM product_variant sv WHERE sv.product_id = p.id AND sv.deleted_at IS NULL
+           AND (sv.title ILIKE ? OR sv.sku ILIKE ? OR sv.barcode ILIKE ? OR sv.ean ILIKE ? OR sv.upc ILIKE ?)))`)
+    bindings.push(like, like, like, like, like, like, like, like)
+  }
+  return { sql: parts.join("\n     AND "), bindings }
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
@@ -133,6 +172,10 @@ export function buildListSql(p: FastParams, channels: string[]): Built {
     baseBindings.push(p.category)
   }
   if (p.ids?.length) { where.push(`p.id IN (${placeholders(p.ids.length)})`); baseBindings.push(...p.ids) }
+  if (p.q !== undefined) {
+    const search = searchWhere(p.q)
+    if (search.sql) { where.push(search.sql); baseBindings.push(...search.bindings) }
+  }
   if (channels.length) {
     where.push(`EXISTS (SELECT 1 FROM product_sales_channel psc WHERE psc.product_id = p.id AND psc.deleted_at IS NULL AND psc.sales_channel_id IN (${placeholders(channels.length)}))`)
     baseBindings.push(...channels)
