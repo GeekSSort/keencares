@@ -14,9 +14,12 @@ export type MegaCategory = {
   handle: string
   description?: string | null
   count: number
+  /** three products: the category's best sellers, filled from its own list when fewer than three have sold */
   products: { handle: string; title: string; thumbnail: string | null; price?: string }[]
+  /** true only when all of `products` really sold */
+  topSelling: boolean
   brands: { title: string; handle: string }[]
-  /** subcategories (child categories); the dropdown lists these instead of brands when there are any */
+  /** subcategories (child categories), the dropdown's left column */
   subs: { name: string; handle: string }[]
 }
 
@@ -48,6 +51,7 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
   const [open, setOpen] = useState<number | null>(null)
   const [pill, setPill] = useState<{ left: number; width: number } | null>(null)
   const items = useRef<(HTMLAnchorElement | null)[]>([])
+  const panel = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLUListElement>(null)
   // which ends of the bar have more categories out of sight (the bar scrolls sideways when they do not all fit)
   const [edges, setEdges] = useState({ start: false, end: false })
@@ -103,6 +107,30 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
     closeTimer.current = setTimeout(() => setOpen(null), 160)
   }
 
+  // The panel comes after the whole bar in the page, so Tab alone would only reach the last category's links. Arrow Down steps from a
+  // category into its panel; Shift+Tab off the first link and Tab off the last go back to the bar where the shopper left it.
+  const panelLinks = () => Array.from(panel.current?.querySelectorAll("a") ?? [])
+  const enterPanel = (i: number) => {
+    show(i, true)
+    requestAnimationFrame(() => panelLinks()[0]?.focus())
+  }
+  const onPanelKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== "Tab" || open === null) return
+    const links = panelLinks()
+    const to = e.shiftKey
+      ? document.activeElement === links[0] ? items.current[open] : null
+      : document.activeElement === links[links.length - 1] ? items.current[open + 1] : null
+    if (to) {
+      e.preventDefault()
+      to.focus()
+    }
+  }
+  const close = () => {
+    clearTimers()
+    if (open !== null && panel.current?.contains(document.activeElement)) items.current[open]?.focus()
+    setOpen(null)
+  }
+
   const current = open !== null ? categories[open] : null
   const theme = themeFor(current?.handle)
 
@@ -110,7 +138,9 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
     <div
       className="relative hidden small:block"
       onMouseLeave={hide}
-      onKeyDown={(e) => e.key === "Escape" && setOpen(null)}
+      onKeyDown={(e) => e.key === "Escape" && close()}
+      // focus moved somewhere else on the page (a click that focuses nothing leaves it open for the mouse to close)
+      onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && setOpen(null)}
     >
       <nav aria-label={tr("Categories", "ক্যাটাগরি")} className="content-wide flex">
         <div className="relative w-full min-w-0">
@@ -159,6 +189,11 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
                   href={`/categories/${c.handle}`}
                   onMouseEnter={() => show(i)}
                   onFocus={() => show(i, true)}
+                  onKeyDown={(e: React.KeyboardEvent) => {
+                    if (e.key !== "ArrowDown") return
+                    e.preventDefault()
+                    enterPanel(i)
+                  }}
                   aria-expanded={on}
                   aria-haspopup="true"
                   className="relative z-10 flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-2.5 text-[14px] font-semibold transition-colors duration-200 medium:px-3 medium:text-[16px] large:px-2.5"
@@ -199,9 +234,11 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
         </div>
       </nav>
 
-      {/* Colour-block panel */}
+      {/* Colour-block panel: subcategories, three products, brands */}
       <div
+        ref={panel}
         onMouseEnter={clearTimers}
+        onKeyDown={onPanelKeyDown}
         className={`absolute inset-x-0 top-full z-40 transition-[opacity,transform,background-color] duration-300 ease-out ${
           current ? "visible translate-y-0 opacity-100" : "invisible -translate-y-3 opacity-0 pointer-events-none"
         }`}
@@ -209,9 +246,27 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
       >
         {current && (
           <div key={current.handle} className="content-container grid grid-cols-12 gap-10 py-10">
-            <div className="col-span-4 flex flex-col motion-safe:animate-kc-fade-up [animation-duration:0.35s]">
-              <p className="kc-shout text-[72px] leading-[0.85]">{current.name}</p>
-              {current.description && <p className="mt-4 max-w-sm text-[16px] leading-relaxed opacity-80">{current.description}</p>}
+            <div className="col-span-4 flex min-w-0 flex-col motion-safe:animate-kc-fade-up [animation-duration:0.35s]">
+              <p className={`kc-shout ${current.subs.length ? "text-[48px] leading-[0.9]" : "text-[72px] leading-[0.85]"}`}>{current.name}</p>
+              {current.subs.length ? (
+                <>
+                  <p className="mt-5 text-[14px] font-semibold opacity-80">{tr("Subcategories", "সাব-ক্যাটাগরি")}</p>
+                  <ul className={`mt-2 grid gap-x-4 ${current.subs.length > 6 ? "grid-cols-2" : "grid-cols-1"}`}>
+                    {current.subs.map((s) => (
+                      <li key={s.handle} className="min-w-0">
+                        <LocalizedClientLink
+                          href={`/categories/${s.handle}`}
+                          className="-mx-3 flex min-h-9 items-center rounded-2xl px-3 py-1 text-[16px] font-bold leading-snug transition-colors [overflow-wrap:anywhere] hover:bg-white hover:text-blk-ink focus-visible:bg-white focus-visible:text-blk-ink"
+                        >
+                          {s.name}
+                        </LocalizedClientLink>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                current.description && <p className="mt-4 max-w-sm text-[16px] leading-relaxed opacity-80">{current.description}</p>
+              )}
               <LocalizedClientLink
                 href={`/categories/${current.handle}`}
                 className="mt-6 inline-flex h-12 w-fit items-center gap-2 rounded-full bg-blk-ink px-6 text-[16px] font-semibold text-white transition-transform hover:-translate-y-0.5"
@@ -221,59 +276,49 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
               </LocalizedClientLink>
             </div>
 
-            <ul className="col-span-5 grid grid-cols-4 gap-3">
-              {current.products.slice(0, 4).map((p, i) => (
-                <li key={p.handle} className="motion-safe:animate-kc-pop" style={{ animationDelay: `${0.05 * i}s` }}>
-                  <LocalizedClientLink href={`/products/${p.handle}`} className="group block rounded-3xl bg-white p-2.5 text-blk-ink transition-transform duration-300 hover:-rotate-2 hover:-translate-y-1">
-                    <span className="relative block aspect-square overflow-hidden rounded-2xl bg-blk-photo">
-                      {p.thumbnail && (
-                        <Image src={p.thumbnail} alt="" fill sizes="140px" className="object-contain p-3 mix-blend-multiply" />
-                      )}
-                    </span>
-                    <span className="mt-2 px-1 text-[12px] leading-snug line-clamp-2">{p.title}</span>
-                    {p.price && <span className="mt-0.5 block px-1 text-[14px] font-bold">{p.price}</span>}
-                  </LocalizedClientLink>
-                </li>
-              ))}
-            </ul>
-
-            <div className="col-span-3">
-              {current.subs.length > 0 ? (
+            <div className="col-span-5 min-w-0">
+              {current.products.length > 0 && (
                 <>
-                  <p className="text-[14px] font-semibold opacity-80">{tr("Subcategories", "সাব-ক্যাটাগরি")}</p>
-                  <ul className="mt-3 flex flex-wrap gap-2">
-                    {current.subs.map((s) => (
-                      <li key={s.handle}>
-                        <LocalizedClientLink
-                          href={`/categories/${s.handle}`}
-                          className="inline-flex h-9 items-center rounded-full border-2 px-3.5 text-[14px] font-bold transition-colors hover:bg-white hover:text-blk-ink"
-                          style={{ borderColor: theme.fg }}
-                        >
-                          {s.name}
+                  <p className="text-[14px] font-semibold opacity-80">
+                    {current.topSelling ? tr("Top selling", "বেশি বিক্রি হচ্ছে") : tr("Products", "পণ্য")}
+                  </p>
+                  <ul className="mt-3 grid grid-cols-3 gap-3">
+                    {current.products.map((p, i) => (
+                      <li key={p.handle} className="min-w-0 motion-safe:animate-kc-pop" style={{ animationDelay: `${0.05 * i}s` }}>
+                        <LocalizedClientLink href={`/products/${p.handle}`} className="group block h-full rounded-3xl bg-white p-2.5 text-blk-ink transition-transform duration-300 hover:-rotate-2 hover:-translate-y-1">
+                          <span className="relative block aspect-square overflow-hidden rounded-2xl bg-blk-photo">
+                            {p.thumbnail && (
+                              <Image src={p.thumbnail} alt="" fill sizes="190px" className="object-contain p-3 mix-blend-multiply" />
+                            )}
+                          </span>
+                          <span className="mt-2 px-1 text-[12px] leading-snug line-clamp-2">{p.title}</span>
+                          {p.price && <span className="mt-0.5 block px-1 text-[14px] font-bold">{p.price}</span>}
                         </LocalizedClientLink>
                       </li>
                     ))}
                   </ul>
                 </>
-              ) : (
-                current.brands.length > 0 && (
-                  <>
-                    <p className="text-[14px] font-semibold opacity-80">{tr("Brands", "ব্র্যান্ড")}</p>
-                    <ul className="mt-3 flex flex-wrap gap-2">
-                      {current.brands.map((b) => (
-                        <li key={b.handle}>
-                          <LocalizedClientLink
-                            href={`/collections/${b.handle}`}
-                            className="inline-flex h-9 items-center rounded-full border-2 px-3.5 text-[14px] font-bold transition-colors hover:bg-white hover:text-blk-ink"
-                            style={{ borderColor: theme.fg }}
-                          >
-                            {b.title}
-                          </LocalizedClientLink>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )
+              )}
+            </div>
+
+            <div className="col-span-3 min-w-0">
+              {current.brands.length > 0 && (
+                <>
+                  <p className="text-[14px] font-semibold opacity-80">{tr("Brands", "ব্র্যান্ড")}</p>
+                  <ul className="mt-3 flex flex-wrap gap-2">
+                    {current.brands.map((b) => (
+                      <li key={b.handle} className="max-w-full">
+                        <LocalizedClientLink
+                          href={`/collections/${b.handle}`}
+                          className="inline-flex min-h-9 items-center rounded-full border-2 px-3.5 py-1 text-[14px] font-bold transition-colors [overflow-wrap:anywhere] hover:bg-white hover:text-blk-ink"
+                          style={{ borderColor: theme.fg }}
+                        >
+                          {b.title}
+                        </LocalizedClientLink>
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )}
             </div>
           </div>
