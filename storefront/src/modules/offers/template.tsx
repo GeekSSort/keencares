@@ -1,7 +1,7 @@
 import Image from "next/image"
 
 import { listCategories } from "@lib/data/categories"
-import type { OfferPage } from "@lib/data/kc"
+import { getDisplay, type OfferPage } from "@lib/data/kc"
 import { listEveryProduct, listProducts } from "@lib/data/products"
 import { getT } from "@lib/i18n/server"
 import { canOptimise } from "@lib/util/banner-image"
@@ -43,7 +43,7 @@ async function ofCategory(countryCode: string, id: string) {
  * not live (switched off, not started, over) says so and points to the shop instead of showing products.
  */
 export default async function OfferTemplate({ offer, countryCode }: { offer: OfferPage; countryCode: string }) {
-  const t = await getT()
+  const [t, display] = await Promise.all([getT(), getDisplay()])
   const crumbs = [{ label: offer.title, href: `/offers/${offer.handle}` }]
 
   if (offer.state !== "live") {
@@ -112,6 +112,7 @@ export default async function OfferTemplate({ offer, countryCode }: { offer: Off
         initialSort="picked"
         theme={themeStyle(categoryCatalogTheme(null))}
         testId="offer-container"
+        mark={display.photo_mark}
         text={{
           title: offer.title,
           crumbHref: "/store",

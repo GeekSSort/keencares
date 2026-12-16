@@ -13,7 +13,7 @@ const THEME = themeStyle(WINTER_THEME)
  * "Product Type" filter and the snow falling behind the cards. Everything else, the sidebar, sort, grid, list and the phone
  * sheets, is the shared part.
  */
-export default function WinterCatalog({ items, initialType }: { items: WinterItem[]; initialType?: WinterType }) {
+export default function WinterCatalog({ items, initialType, mark }: { items: WinterItem[]; initialType?: WinterType; mark?: boolean }) {
   const t = useT()
   return (
     <Catalog
@@ -22,6 +22,7 @@ export default function WinterCatalog({ items, initialType }: { items: WinterIte
       initialTypes={initialType ? [initialType] : []}
       theme={THEME}
       testId="winter-catalog"
+      mark={mark}
       backdrop={CATALOG_GLYPHS.map((g, i) => (
         <FallingGlyph key={i} g={g} i={i} />
       ))}
