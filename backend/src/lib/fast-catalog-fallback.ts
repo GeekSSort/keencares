@@ -64,6 +64,7 @@ async function get<T>(path: string, query: URLSearchParams, key: string): Promis
 export async function medusaList(p: FastParams, key: string): Promise<FastList> {
   const q = new URLSearchParams({ region_id: p.region_id, limit: String(p.limit), offset: String(p.offset), fields: FIELDS, order: p.order === "title" ? "title" : "-created_at" })
   if (p.handle !== undefined) q.set("handle", p.handle)
+  if (p.q !== undefined) q.set("q", p.q)
   for (const id of p.ids ?? []) q.append("id[]", id)
   if (p.collection !== undefined) {
     const { collections } = await get<{ collections: { id: string }[] }>("/store/collections", new URLSearchParams({ handle: p.collection, fields: "id" }), key)
