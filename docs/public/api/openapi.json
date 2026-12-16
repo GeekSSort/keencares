@@ -638,6 +638,15 @@
        "type": "string"
       },
       "description": "default 24"
+     },
+     {
+      "name": "category",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "category ids, comma separated: only products in any of them"
      }
     ],
     "security": [
