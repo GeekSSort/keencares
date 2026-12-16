@@ -1,10 +1,10 @@
 "use client"
 
 import { useShop } from "@modules/common/components/shop-details"
-import { searchProducts, SearchHit } from "@lib/data/search"
+import { searchUrl, type SearchHit } from "@lib/util/search-hits"
 import Image from "next/image"
 import { useParams, useRouter, usePathname } from "next/navigation"
-import { useEffect, useId, useRef, useState, useTransition } from "react"
+import { useCallback, useEffect, useId, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { Icon } from "@modules/common/icons/kc-icons"
 import { useT } from "@lib/i18n/client"
@@ -19,6 +19,41 @@ const SearchGlyph = ({ className = "" }: { className?: string }) => (
   </svg>
 )
 
+/**
+ * Asks `GET /api/search` for a word. A new word calls off the one before it (a server action could not be called off, and Next ran them one
+ * at a time, so a fast typist waited for every half-typed word in turn). `done` is called only with the answer to the latest word; a failure
+ * counts as no rows, as before.
+ */
+function useSearchRequest(countryCode: string) {
+  const ctrl = useRef<AbortController | null>(null)
+  const [pending, setPending] = useState(false)
+  const cancel = useCallback(() => {
+    ctrl.current?.abort()
+    ctrl.current = null
+    setPending(false)
+  }, [])
+  const ask = useCallback(
+    (value: string, done: (hits: SearchHit[]) => void) => {
+      ctrl.current?.abort()
+      const mine = new AbortController()
+      ctrl.current = mine
+      setPending(true)
+      fetch(searchUrl(value, countryCode), { signal: mine.signal })
+        .then((r) => (r.ok ? r.json() : { hits: [] }))
+        .catch(() => (mine.signal.aborted ? null : { hits: [] }))
+        .then((body: { hits?: SearchHit[] } | null) => {
+          if (!body || ctrl.current !== mine) return // called off, or a newer word is on its way
+          ctrl.current = null
+          setPending(false)
+          done(Array.isArray(body.hits) ? body.hits : [])
+        })
+    },
+    [countryCode]
+  )
+  useEffect(() => () => ctrl.current?.abort(), [])
+  return { ask, cancel, pending }
+}
+
 // what shoppers type is in the catalogue's language (product names are English), so the examples stay as they are
 const EXAMPLES = ["vitamin D3", "collagen", "baby lotion", "BP monitor", "The Ordinary"]
 
@@ -31,7 +66,7 @@ export function SearchBox({ autoFocus = false, onDone }: { autoFocus?: boolean; 
   const [hits, setHits] = useState<SearchHit[]>([])
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
-  const [pending, startTransition] = useTransition()
+  const { ask, cancel, pending } = useSearchRequest(countryCode)
   const [ph, setPh] = useState(0)
   const reqId = useRef(0)
   // an IME (Bangla phonetic, Chinese...) is still composing a word: searching each half-typed letter would waste calls and flicker
@@ -49,18 +84,17 @@ export function SearchBox({ autoFocus = false, onDone }: { autoFocus?: boolean; 
     if (composing.current) return
     const id = ++reqId.current
     if (value.trim().length < 2) {
+      cancel()
       setHits([])
       return
     }
     // small debounce so we don't search on every keystroke
     setTimeout(() => {
       if (id !== reqId.current) return
-      startTransition(async () => {
-        const res = await searchProducts(value, countryCode)
-        if (id === reqId.current) {
-          setHits(res)
-          setOpen(true)
-        }
+      ask(value, (res) => {
+        if (id !== reqId.current) return // the shopper typed on while it was coming
+        setHits(res)
+        setOpen(true)
       })
     }, 220)
   }
@@ -186,7 +220,7 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
   const [hits, setHits] = useState<SearchHit[]>([])
   const [searched, setSearched] = useState("")
   const [recent, setRecent] = useState<string[]>([])
-  const [pending, startTransition] = useTransition()
+  const { ask, cancel, pending } = useSearchRequest(countryCode)
   const reqId = useRef(0)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const input = useRef<HTMLInputElement>(null)
@@ -203,18 +237,17 @@ function SearchScreen({ onClose }: { onClose: () => void }) {
     const id = ++reqId.current
     if (timer.current) clearTimeout(timer.current)
     if (value.trim().length < 2) {
+      cancel()
       setHits([])
       setSearched("")
       return
     }
     timer.current = setTimeout(() => {
       if (id !== reqId.current) return
-      startTransition(async () => {
-        const res = await searchProducts(value, countryCode)
-        if (id === reqId.current) {
-          setHits(res)
-          setSearched(value.trim())
-        }
+      ask(value, (res) => {
+        if (id !== reqId.current) return // the shopper typed on while it was coming
+        setHits(res)
+        setSearched(value.trim())
       })
     }, delay)
   }
