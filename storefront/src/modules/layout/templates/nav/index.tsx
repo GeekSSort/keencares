@@ -6,8 +6,12 @@ import LangToggle from "@modules/layout/components/theme/lang-toggle"
 import { getT } from "@lib/i18n/server"
 import { listCategories } from "@lib/data/categories"
 import { listProducts } from "@lib/data/products"
+import { getPopularIds } from "@lib/data/kc"
 import { themeFor } from "@lib/util/category-theme"
 import { getProductPrice } from "@lib/util/get-product-price"
+import { isShowable } from "@lib/util/showable"
+import { shopSubcategories } from "@lib/util/subcategories"
+import type { HttpTypes } from "@medusajs/types"
 import { DeliveryVan } from "@modules/common/components/cartoons"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { pillClass } from "@modules/common/components/pill"
@@ -23,49 +27,64 @@ import HideOnScroll from "@modules/layout/components/app-shell/hide-on-scroll"
 
 const COUNTRY = process.env.NEXT_PUBLIC_DEFAULT_REGION || "bd"
 
+/** what the dropdown's three product cards need, and what `isShowable` reads (a field list with a plain name is the whole list) */
+const MENU_FIELDS =
+  "id,handle,title,thumbnail,metadata,*categories,collection.id,collection.title,collection.handle,variants.id,variants.manage_inventory,variants.allow_backorder,variants.inventory_quantity,*variants.calculated_price"
+
 async function getMenu(): Promise<MegaCategory[]> {
   const cats = await listCategories({ fields: "id,name,handle,description,rank,parent_category_id,*category_children" })
     .then((c) => c.filter((x) => !x.parent_category_id).sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0)))
     .catch(() => [])
 
-  return Promise.all(
+  const read = (queryParams: Record<string, unknown>) =>
+    listProducts({ countryCode: COUNTRY, queryParams: { fields: MENU_FIELDS, ...queryParams } })
+      .then(({ response }) => response)
+      .catch(() => ({ products: [] as HttpTypes.StoreProduct[], count: 0 }))
+
+  const rows = await Promise.all(
     cats.map(async (c) => {
-      const { products, count } = await listProducts({
-        countryCode: COUNTRY,
-        queryParams: {
-          // the category and its subcategories, so a parent whose products are all filed under subcategories is not empty
-          category_id: [c.id, ...(c.category_children ?? []).map((x) => x.id)],
-          limit: 12,
-          fields: "id,handle,title,thumbnail,*collection,*variants.calculated_price",
-        },
-      })
-        .then(({ response }) => response)
-        .catch(() => ({ products: [], count: 0 }))
-
-      const brands = new Map<string, string>()
-      products.forEach((p) => p.collection && brands.set(p.collection.handle, p.collection.title))
-
-      return {
-        name: c.name,
-        handle: c.handle,
-        description: c.description,
-        count,
-        products: products.slice(0, 4).map((p) => ({
-          handle: p.handle,
-          title: p.title,
-          thumbnail: p.thumbnail,
-          price: getProductPrice({ product: p }).cheapestPrice?.calculated_price,
-        })),
-        brands: Array.from(brands.entries()).slice(0, 8).map(([handle, title]) => ({ handle, title })),
-        // the subcategories made in the admin (Products > Categories), in their order; the menu shows these instead of brands when there are any
-        subs: (c.category_children ?? [])
-          .filter((x) => x.handle)
-          .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
-          .slice(0, 12)
-          .map((x) => ({ name: x.name, handle: x.handle })),
-      }
+      // the category and its subcategories, so a parent whose products are all filed under subcategories is not empty
+      const ids = [c.id, ...(c.category_children ?? []).map((x) => x.id)]
+      // 9 best sellers of the last 90 days, so three are left after the sold-out and hidden ones
+      const [listed, sellerIds] = await Promise.all([read({ category_id: ids, limit: 12 }), getPopularIds(90, 9, ids)])
+      return { c, ids, listed, sellerIds }
     })
   )
+
+  // one read for every category's best sellers
+  const wanted = Array.from(new Set(rows.flatMap((r) => r.sellerIds)))
+  const sold = new Map((wanted.length ? (await read({ id: wanted, limit: wanted.length })).products : []).map((p) => [p.id, p]))
+
+  return rows.map(({ c, ids, listed, sellerIds }) => {
+    const { products, count } = listed
+    const showable = (p: HttpTypes.StoreProduct) => isShowable(p, c.handle === "sexual-wellness")
+    const top = sellerIds
+      .map((id) => sold.get(id))
+      .filter((p): p is HttpTypes.StoreProduct => !!p && showable(p) && !!p.categories?.some((x) => ids.includes(x.id)))
+      .slice(0, 3)
+    // a category that has not sold three yet is filled from its own list, and the column is then not called "Top selling"
+    const picks = [...top, ...products.filter((p) => showable(p) && !top.some((t) => t.id === p.id))].slice(0, 3)
+
+    const brands = new Map<string, string>()
+    products.forEach((p) => p.collection && brands.set(p.collection.handle, p.collection.title))
+
+    return {
+      name: c.name,
+      handle: c.handle,
+      description: c.description,
+      count,
+      topSelling: picks.length > 0 && picks.length === top.length,
+      products: picks.map((p) => ({
+        handle: p.handle,
+        title: p.title,
+        thumbnail: p.thumbnail,
+        price: getProductPrice({ product: p }).cheapestPrice?.calculated_price,
+      })),
+      brands: Array.from(brands.entries()).slice(0, 8).map(([handle, title]) => ({ handle, title })),
+      // the subcategories made in the admin (Categories page), in their order
+      subs: shopSubcategories(c.category_children).slice(0, 12).map((x) => ({ name: x.name, handle: x.handle })),
+    }
+  })
 }
 
 export default async function Nav() {
