@@ -5,8 +5,9 @@ import ThemeToggle from "@modules/layout/components/theme/theme-toggle"
 import LangToggle from "@modules/layout/components/theme/lang-toggle"
 import { getT } from "@lib/i18n/server"
 import { listCategories } from "@lib/data/categories"
-import { listProducts } from "@lib/data/products"
+import { listEveryProduct, listProducts } from "@lib/data/products"
 import { getPopularIds } from "@lib/data/kc"
+import { brandsOf } from "@lib/util/brands"
 import { themeFor } from "@lib/util/category-theme"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { isShowable } from "@lib/util/showable"
@@ -45,9 +46,18 @@ async function getMenu(): Promise<MegaCategory[]> {
     cats.map(async (c) => {
       // the category and its subcategories, so a parent whose products are all filed under subcategories is not empty
       const ids = [c.id, ...(c.category_children ?? []).map((x) => x.id)]
-      // 9 best sellers of the last 90 days, so three are left after the sold-out and hidden ones
-      const [listed, sellerIds] = await Promise.all([read({ category_id: ids, limit: 12 }), getPopularIds(90, 9, ids)])
-      return { c, ids, listed, sellerIds }
+      // 9 best sellers of the last 90 days, so three are left after the sold-out and hidden ones. The brands come from every product of
+      // the category, read with the brand only (no prices or stock, which are what make a product read slow)
+      const [listed, sellerIds, branded] = await Promise.all([
+        read({ category_id: ids, limit: 12 }),
+        getPopularIds(90, 9, ids),
+        listEveryProduct({
+          countryCode: COUNTRY,
+          queryParams: { category_id: ids, fields: "id,collection_id,collection.id,collection.title,collection.handle" },
+          max: 1000,
+        }).catch(() => [] as HttpTypes.StoreProduct[]),
+      ])
+      return { c, ids, listed, sellerIds, branded }
     })
   )
 
@@ -55,7 +65,7 @@ async function getMenu(): Promise<MegaCategory[]> {
   const wanted = Array.from(new Set(rows.flatMap((r) => r.sellerIds)))
   const sold = new Map((wanted.length ? (await read({ id: wanted, limit: wanted.length })).products : []).map((p) => [p.id, p]))
 
-  return rows.map(({ c, ids, listed, sellerIds }) => {
+  return rows.map(({ c, ids, listed, sellerIds, branded }) => {
     const { products, count } = listed
     const showable = (p: HttpTypes.StoreProduct) => isShowable(p, c.handle === "sexual-wellness")
     const top = sellerIds
@@ -64,9 +74,6 @@ async function getMenu(): Promise<MegaCategory[]> {
       .slice(0, 3)
     // a category that has not sold three yet is filled from its own list, and the column is then not called "Top selling"
     const picks = [...top, ...products.filter((p) => showable(p) && !top.some((t) => t.id === p.id))].slice(0, 3)
-
-    const brands = new Map<string, string>()
-    products.forEach((p) => p.collection && brands.set(p.collection.handle, p.collection.title))
 
     return {
       name: c.name,
@@ -80,7 +87,7 @@ async function getMenu(): Promise<MegaCategory[]> {
         thumbnail: p.thumbnail,
         price: getProductPrice({ product: p }).cheapestPrice?.calculated_price,
       })),
-      brands: Array.from(brands.entries()).slice(0, 8).map(([handle, title]) => ({ handle, title })),
+      brands: brandsOf(branded),
       // the subcategories made in the admin (Categories page), in their order
       subs: shopSubcategories(c.category_children).slice(0, 12).map((x) => ({ name: x.name, handle: x.handle })),
     }
