@@ -9,6 +9,7 @@ import { getBaseURL } from "@lib/util/env"
 import { jsonLd } from "@lib/util/json-ld"
 import type { CatalogSort } from "@lib/util/catalog"
 import { themeFor } from "@lib/util/category-theme"
+import { shopSubcategories } from "@lib/util/subcategories"
 import { HttpTypes } from "@medusajs/types"
 import Catalog from "@modules/catalog/catalog"
 import CatalogHero from "@modules/catalog/hero"
@@ -42,10 +43,11 @@ export default async function CategoryTemplate({
 
   // a category shows its own products and those of its subcategories (one level down); the subcategories are the "Product type"
   // filter, so a shopper can narrow to one of them without leaving the page
-  const children = (category.category_children ?? []).filter((c) => c.handle)
+  // a hidden subcategory is not named on the page, though its products still belong to the category
+  const children = shopSubcategories(category.category_children)
   const childHandles = new Set(children.map((c) => c.handle))
   const kinds = children.map((c) => ({ key: c.handle, en: c.name, bn: c.name }))
-  const products = await listEveryProduct({ countryCode, queryParams: { category_id: [category.id, ...children.map((c) => c.id)] } }) // no `.catch`: a failed list is an error page (never cached, reported), not an empty category
+  const products = await listEveryProduct({ countryCode, queryParams: { category_id: [category.id, ...(category.category_children ?? []).map((c) => c.id)] } }) // no `.catch`: a failed list is an error page (never cached, reported), not an empty category
   const rows = products.map((p) => toCatalogItem(p, () => (p.categories ?? []).map((c) => c.handle).filter((h) => childHandles.has(h))))
   const items = rows.map((r) => r.item)
   const sale = Math.round(Math.max(0, ...rows.map((r) => r.saving)))
@@ -90,7 +92,7 @@ export default async function CategoryTemplate({
         images={items.filter((i) => i.thumbnail).slice(0, 3).map((i) => ({ src: i.thumbnail!, alt: i.title }))}
         bg={theme.bg}
         fg={theme.fg}
-        links={(category.category_children ?? []).map((c) => ({ href: `/categories/${c.handle}`, label: c.name }))}
+        links={children.map((c) => ({ href: `/categories/${c.handle}`, label: c.name }))}
       />
       <Catalog
         key={category.id}

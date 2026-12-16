@@ -104,10 +104,14 @@ export async function getHomeHighlights() {
     .catch(() => ({ reviews: [] as HomeReview[], videos: [] as HomeVideo[] }))
 }
 
-/** Product ids by pieces sold in the last `days` days, best first (cached five minutes). Empty when nothing has sold or the shop cannot be reached. */
-export async function getPopularIds(days: number, limit = 24) {
+/**
+ * Product ids by pieces sold in the last `days` days, best first (cached five minutes), from the whole shop or from the given categories.
+ * Empty when nothing has sold or the shop cannot be reached.
+ */
+export async function getPopularIds(days: number, limit = 24, categoryIds: string[] = []) {
+  const query = { days, limit, ...(categoryIds.length ? { category: categoryIds.join(",") } : {}) }
   return sdk.client
-    .fetch<{ product_ids: string[] }>("/store/kc/popular", { query: { days, limit }, next: { revalidate: 300, tags: ["popular"] }, cache: "force-cache" })
+    .fetch<{ product_ids: string[] }>("/store/kc/popular", { query, next: { revalidate: 300, tags: ["popular"] }, cache: "force-cache" })
     .then((r) => r.product_ids)
     .catch(() => [] as string[])
 }
