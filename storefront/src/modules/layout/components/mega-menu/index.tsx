@@ -23,6 +23,9 @@ export type MegaCategory = {
   subs: { name: string; handle: string }[]
 }
 
+/** brand chips the dropdown shows; more than this and the column would run past a short window */
+const BRANDS_SHOWN = 10
+
 export type NavPill = { label: string; href: string }
 
 /**
@@ -306,7 +309,7 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
                 <>
                   <p className="text-[14px] font-semibold opacity-80">{tr("Brands", "ব্র্যান্ড")}</p>
                   <ul className="mt-3 flex flex-wrap gap-2">
-                    {current.brands.map((b) => (
+                    {current.brands.slice(0, BRANDS_SHOWN).map((b) => (
                       <li key={b.handle} className="max-w-full">
                         <LocalizedClientLink
                           href={`/collections/${b.handle}`}
@@ -318,6 +321,12 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
                       </li>
                     ))}
                   </ul>
+                  {current.brands.length > BRANDS_SHOWN && (
+                    // the category page lists every brand in its filter
+                    <LocalizedClientLink href={`/categories/${current.handle}`} className="mt-3 inline-flex min-h-9 items-center text-[14px] font-bold underline underline-offset-4">
+                      {tr(`${current.brands.length - BRANDS_SHOWN} more brands`, `আরও ${current.brands.length - BRANDS_SHOWN}টি ব্র্যান্ড`)}
+                    </LocalizedClientLink>
+                  )}
                 </>
               )}
             </div>

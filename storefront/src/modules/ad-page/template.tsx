@@ -1,4 +1,4 @@
-import { getDeliveryRules, getShopDetails } from "@lib/data/kc"
+import { getDeliveryRules, getDisplay, getShopDetails } from "@lib/data/kc"
 import { getReviews } from "@lib/data/pdp"
 import type { AdPage } from "@lib/data/ad-pages"
 import { SITE, daysLabel } from "@lib/site"
@@ -36,10 +36,11 @@ const lines = (s: unknown) => String(s || "").split("\n").map((l) => l.replace(/
 export default async function AdPageTemplate({ page, product }: { page: AdPage; product: HttpTypes.StoreProduct }) {
   const lang = page.lang
   const t = (en: string, bn: string) => (lang === "bn" ? bn : en)
-  const [rules, shop, reviews] = await Promise.all([
+  const [rules, shop, reviews, display] = await Promise.all([
     getDeliveryRules(),
     getShopDetails(),
     page.sections.includes("reviews") ? getReviews(product.id, { limit: 3 }) : Promise.resolve(null),
+    getDisplay(),
   ])
   const variant = product.variants?.find((v) => v.id === page.variant_id) || product.variants?.[0]
   const regular = Number(variant?.calculated_price?.calculated_amount ?? 0)
@@ -84,7 +85,7 @@ export default async function AdPageTemplate({ page, product }: { page: AdPage; 
             )}
           </div>
           <div className="small:order-1 small:row-span-2">
-            <AdPhotos photos={photos.map((src) => ({ src, optimise: canOptimise(src) }))} title={product.title} lang={lang} />
+            <AdPhotos photos={photos.map((src) => ({ src, optimise: canOptimise(src) }))} title={product.title} lang={lang} mark={display.photo_mark} />
           </div>
           <div className="small:order-3">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">

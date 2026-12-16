@@ -6,5 +6,7 @@ export const DisplayBody = z.object({
   discount_pill: z.boolean().optional(),
   // the picture of the home page's first slide ("" removes it)
   hero_image: z.string().max(1000).optional(),
+  // draw the small KeenCares logo in a corner of product pictures
+  photo_mark: z.boolean().optional(),
 })
 export type DisplayBodyType = z.infer<typeof DisplayBody>

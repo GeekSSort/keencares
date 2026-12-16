@@ -5,6 +5,7 @@ import PlaceholderImage from "@modules/common/icons/placeholder-image"
 import Image from "next/image"
 import PreviewPrice from "./price"
 import QuickAdd from "../quick-add"
+import PhotoMark from "@modules/common/components/photo-mark"
 import { getT } from "@lib/i18n/server"
 import { getDisplay } from "@lib/data/kc"
 
@@ -73,6 +74,7 @@ export default async function ProductPreview({
               {t(`${discount}% Off`, `${discount}% ছাড়`)}
             </span>
           )}
+          {image && display.photo_mark && <PhotoMark />}
           {soldOut && (
             <span className="absolute left-2.5 top-3 rounded-full bg-blk-ink px-3 py-1 text-[12px] font-bold text-white small:left-4 small:top-4 small:text-[14px]">
               {t("Sold out", "স্টক শেষ")}

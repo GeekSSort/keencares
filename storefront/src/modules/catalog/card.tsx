@@ -6,6 +6,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import QuickAdd from "@modules/products/components/quick-add"
 import Image from "next/image"
 import { memo } from "react"
+import PhotoMark from "@modules/common/components/photo-mark"
 
 /** the navy button under each product (Figma "Add to Cart": #0E3A66 on computers, #0B2545 on phones) */
 const BTN =
@@ -33,7 +34,7 @@ function Buy({ item, className = BTN }: { item: CatalogItem; className?: string 
 
 /** A product as the Figma card: white photo tile, the name, the price with the old one crossed out, and the button. */
 // memo: a filter tick re-renders the catalogue, but a card's `item` is the same object, so up to 300 cards no longer redraw each time
-export const CatalogCard = memo(function CatalogCard({ item, eager }: { item: CatalogItem; eager?: boolean }) {
+export const CatalogCard = memo(function CatalogCard({ item, eager, mark }: { item: CatalogItem; eager?: boolean; mark?: boolean }) {
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-[10px] bg-white small:overflow-visible small:rounded-none small:bg-transparent" data-product-card>
       <LocalizedClientLink href={`/products/${item.handle}`} className="group flex flex-1 flex-col" title={item.title}>
@@ -50,6 +51,7 @@ export const CatalogCard = memo(function CatalogCard({ item, eager }: { item: Ca
               />
             </span>
           )}
+          {item.thumbnail && mark && <PhotoMark />}
         </span>
         <span className="mx-1.5 mt-1.5 block truncate text-[12px] font-medium leading-[19px] text-[color:var(--cat-ink)] small:mx-0 small:mt-2.5 small:line-clamp-2 small:h-[42px] small:whitespace-normal small:text-[16px] small:leading-[21px]">
           {item.title}
