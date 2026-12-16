@@ -888,8 +888,8 @@
     "tags": [
      "Shop content"
     ],
-    "summary": "What the shop window shows today: whether the round \"% Off\" sticker is drawn over product pictures",
-    "description": "`discount_pill` is off unless the owner turns it on in the admin (Settings > Store > Display). It only says whether to draw the sticker; the new price and the crossed-out old price always show and are never changed by it.\n\n**Returns:** `{ \"display\": { \"discount_pill\": false } }`",
+    "summary": "What the shop window shows today: whether the round \"% Off\" sticker is drawn over product pictures, and whether the small KeenCares logo is drawn in a corner of them",
+    "description": "`discount_pill` is off unless the owner turns it on in the admin (Shop settings > Banner picture, logo on photos, % sticker). It only says whether to draw the sticker; the new price and the crossed-out old price always show and are never changed by it. `photo_mark` is on unless the owner turns it off: draw the logo over the picture yourself (bottom-left); the picture files never carry it. `hero_image` is the home banner's first slide picture (empty: none).\n\n**Returns:** `{ \"display\": { \"discount_pill\": false, \"photo_mark\": true, \"hero_image\": \"\" } }`",
     "responses": {
      "200": {
       "description": "OK"

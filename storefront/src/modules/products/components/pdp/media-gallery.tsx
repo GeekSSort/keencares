@@ -2,6 +2,7 @@
 
 import { useT } from "@lib/i18n/client"
 import { HttpTypes } from "@medusajs/types"
+import PhotoMark from "@modules/common/components/photo-mark"
 import Image from "next/image"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { ParsedVideo } from "./video"
@@ -17,12 +18,15 @@ export default function MediaGallery({
   videos = [],
   tint = "rgb(var(--kc-photo))",
   badge,
+  mark = false,
   title,
 }: {
   images: HttpTypes.StoreProductImage[]
   videos?: ParsedVideo[]
   tint?: string
   badge?: string | null
+  /** draw the KeenCares logo in the photo's corner (`PhotoMark`; not over a video) */
+  mark?: boolean
   title: string
 }) {
   const t = useT()
@@ -119,6 +123,7 @@ export default function MediaGallery({
           ))}
         </div>
 
+        {mark && items[active]?.type === "image" && <PhotoMark size="stage" className="max-small:bottom-9" />}
         {badge && (
           <span className="pointer-events-none absolute left-4 top-[calc(env(safe-area-inset-top)+64px)] rounded-full bg-blk-lime px-2.5 py-1 text-[14px] font-extrabold text-blk-ink small:top-4 small:-rotate-6 small:border-2 small:border-blk-ink small:px-3 small:text-[16px] small:font-black small:motion-safe:animate-kc-wiggle">
             {badge}

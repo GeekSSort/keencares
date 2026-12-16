@@ -156,18 +156,23 @@ export async function getProductPage(): Promise<ProductPageSettings> {
     .catch(() => STANDARD_PRODUCT_PAGE)
 }
 
-export type DisplaySettings = { discount_pill: boolean; hero_image: string }
+export type DisplaySettings = { discount_pill: boolean; hero_image: string; photo_mark: boolean }
 
 /**
  * What the shop window shows, set in the admin (Settings > Store > Display): the round "% off" sticker over a product's picture (OFF unless
- * the owner turns it on) and the picture of the home banner's first slide ("" = none). If the shop cannot be reached both stay off / empty. Cached for a minute, so a change
+ * the owner turns it on), the small KeenCares logo in a corner of product photos (ON unless the owner turns it off; `PhotoMark`) and the picture
+ * of the home banner's first slide ("" = none). If the shop cannot be reached the sticker stays off, the logo on and the picture empty. Cached for a minute, so a change
  * in the admin shows within that time. The prices themselves (the new price and the crossed-out old one) never depend on it.
  */
 export async function getDisplay(): Promise<DisplaySettings> {
   return sdk.client
-    .fetch<{ display?: { discount_pill?: boolean; hero_image?: string } }>("/store/kc/display", { next: { revalidate: 60, tags: ["display"] }, cache: "force-cache" })
-    .then((r) => ({ discount_pill: r.display?.discount_pill === true, hero_image: typeof r.display?.hero_image === "string" ? r.display.hero_image : "" }))
-    .catch(() => ({ discount_pill: false, hero_image: "" }))
+    .fetch<{ display?: { discount_pill?: boolean; hero_image?: string; photo_mark?: boolean } }>("/store/kc/display", { next: { revalidate: 60, tags: ["display"] }, cache: "force-cache" })
+    .then((r) => ({
+      discount_pill: r.display?.discount_pill === true,
+      hero_image: typeof r.display?.hero_image === "string" ? r.display.hero_image : "",
+      photo_mark: r.display?.photo_mark !== false,
+    }))
+    .catch(() => ({ discount_pill: false, hero_image: "", photo_mark: true }))
 }
 
 /** The shop's contact details, social links and footer words: what the owner typed (admin: Shop settings), else what is built in. */

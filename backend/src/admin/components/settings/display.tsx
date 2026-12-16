@@ -4,7 +4,7 @@ import { T, useT } from "../../lib/lang"
 import PicturePicker from "../picture-picker"
 import { sdk } from "../../lib/sdk"
 
-type Display = { discount_pill: boolean; hero_image: string }
+type Display = { discount_pill: boolean; hero_image: string; photo_mark: boolean }
 
 /** Shop settings: whether the round "% Off" sticker is drawn over product pictures (prices, sales and codes are never touched), and the picture of the home page's first slide. */
 const DisplaySettings = () => {
@@ -25,6 +25,15 @@ const DisplaySettings = () => {
     qc.invalidateQueries({ queryKey: ["kc-display"] })
   }
   const on = !!data?.display.discount_pill
+  const saveMark = useMutation({
+    mutationFn: (photo_mark: boolean) => sdk.client.fetch<{ display: Display }>("/admin/kc/display", { method: "POST", body: { photo_mark } }),
+    onSuccess: (r) => {
+      toast.success(r.display.photo_mark ? t("The logo is shown on product photos", "প্রোডাক্টের ছবিতে লোগো দেখানো হচ্ছে") : t("The logo is hidden on product photos", "প্রোডাক্টের ছবিতে লোগো লুকানো আছে"), { description: t("The shop picks it up within a minute.", "দোকানে এক মিনিটের মধ্যে বদলে যাবে।") })
+      qc.invalidateQueries({ queryKey: ["kc-display"] })
+    },
+    onError: (e: any) => toast.error(t("Not saved", "সেভ হয়নি"), { description: e.message }),
+  })
+  const mark = data ? data.display.photo_mark !== false : true
   return (
     <Container className="space-y-3 px-6 py-4">
       <Heading level="h2"><T en="Display" bn="দোকানে যা দেখা যাবে" /></Heading>
@@ -38,6 +47,20 @@ const DisplaySettings = () => {
             <T
               en={'The round "% Off" sticker over a product\'s picture. Off by default. The new price and the crossed-out old price always show; prices, sales and discount codes are not changed, only the sticker.'}
               bn={'প্রোডাক্টের ছবির ওপরের গোল "% ছাড়" স্টিকার। শুরুতে বন্ধ। নতুন দাম আর কাটা পুরোনো দাম সব সময় দেখা যায়; দাম, সেল আর ডিসকাউন্ট কোড বদলায় না, শুধু স্টিকারটা।'}
+            />
+          </Text>
+        </div>
+      </div>
+      <div className="flex items-start gap-4 border-t pt-4">
+        <Switch id="d-mark" className="shrink-0" checked={mark} disabled={!data || saveMark.isPending} onCheckedChange={(v) => saveMark.mutate(v)} />
+        <div className="space-y-1">
+          <label htmlFor="d-mark" className="txt-compact-medium cursor-pointer">
+            <T en="Show the KeenCares logo on product photos" bn="প্রোডাক্টের ছবিতে KeenCares লোগো দেখান" />
+          </label>
+          <Text size="small" className="text-ui-fg-subtle">
+            <T
+              en="A small logo in the bottom-left corner of every product photo on the website: product cards, category pages, the product page and ad pages. On by default. The photos you upload are not changed, so Google and Facebook product catalogues still get clean photos."
+              bn="ওয়েবসাইটের প্রতিটি প্রোডাক্টের ছবির নিচে বাঁ কোণে ছোট একটি লোগো: প্রোডাক্ট কার্ড, ক্যাটাগরি পেজ, প্রোডাক্ট পেজ আর অ্যাড পেজে। শুরুতে চালু। আপলোড করা ছবি বদলায় না, তাই Google আর Facebook-এর প্রোডাক্ট ক্যাটালগে ছবি পরিষ্কারই যায়।"
             />
           </Text>
         </div>
