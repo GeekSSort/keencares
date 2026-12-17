@@ -7,7 +7,7 @@ import { must } from "@lib/util/must"
 import { trackBag } from "@lib/util/bag-store"
 import { createStockAlert } from "@lib/data/pdp"
 import { useT } from "@lib/i18n/client"
-import { SITE, returnsShort } from "@lib/site"
+import { DELIVERY_BASE, SITE, returnsShort } from "@lib/site"
 import { flyToCart } from "@lib/util/fly-to-cart"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { convertToLocale } from "@lib/util/money"
@@ -20,6 +20,11 @@ import ProductPrice from "../product-price"
 import DesktopBuyBar from "./desktop-buy-bar"
 import MobileBuyBar from "./mobile-buy-bar"
 import { publicPath } from "@lib/util/country-path"
+import type { DeliveryRules } from "@lib/util/delivery"
+import dynamic from "next/dynamic"
+
+// the one-sheet order for phones; its code is fetched only when Buy now is tapped
+const QuickOrderSheet = dynamic(() => import("./quick-order-sheet"), { ssr: false })
 
 type ProductActionsProps = {
   product: HttpTypes.StoreProduct
@@ -27,6 +32,8 @@ type ProductActionsProps = {
   disabled?: boolean
   /** the owner's "Choose a pack" settings (Settings > Store > Product page); none = on, with 1, 2 and 3 */
   packs?: { on: boolean; options: number[] }
+  /** the delivery charges (`getDeliveryRules()`), for the quick-order sheet's total; the built-in ones while the page is still loading */
+  rules?: DeliveryRules
 }
 
 /** two option maps (option id to chosen value) hold the same choices; flat string maps, so no deep-equal library is needed (lodash does not tree-shake) */
@@ -43,7 +50,7 @@ const optionsAsKeymap = (variantOptions: HttpTypes.StoreProductVariant["options"
 
 const SUPPORT_PHONE = process.env.NEXT_PUBLIC_SUPPORT_PHONE || ""
 
-export default function ProductActions({ product, disabled, packs }: ProductActionsProps) {
+export default function ProductActions({ product, disabled, packs, rules = DELIVERY_BASE }: ProductActionsProps) {
   const t = useT()
   const shop = useShop()
   const WHATSAPP = shop.whatsapp
@@ -64,6 +71,8 @@ export default function ProductActions({ product, disabled, packs }: ProductActi
   // which variant (at which quantity) this page has already put in the bag, so Buy now right after Add to bag does not add it twice
   const inBag = useRef<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Buy now on a phone opens the quick-order sheet; it stays mounted once opened, so closing it keeps what was typed
+  const [quick, setQuick] = useState<"never" | "open" | "closed">("never")
   const restricted = product.metadata?.kc_restricted === true || product.metadata?.kc_restricted === "true"
 
   useEffect(() => {
@@ -114,7 +123,10 @@ export default function ProductActions({ product, disabled, packs }: ProductActi
     try {
       const key = `${selectedVariant.id}:${qty}`
       if (!(mode === "buy" && inBag.current === key)) {
-        await trackBag(qty, () => must(addToCart({ variantId: selectedVariant.id, quantity: qty, countryCode, quiet: mode === "cart" })), { kind: "add" })
+        await trackBag(qty, () => must(addToCart({ variantId: selectedVariant.id, quantity: qty, countryCode, quiet: mode === "cart" })), {
+          kind: "add",
+          line: { variantId: selectedVariant.id, title: product.title, thumbnail: product.thumbnail, quantity: qty },
+        })
         inBag.current = key
       }
       // the photo flies only once the bag really has it (the analytics "add to cart" listens to that animation's event)
@@ -288,10 +300,31 @@ export default function ProductActions({ product, disabled, packs }: ProductActi
         phone={PHONE}
         whatsapp={WHATSAPP ? `https://wa.me/${WHATSAPP}?text=${waText}` : undefined}
         onAdd={() => add("cart")}
-        onBuy={() => add("buy")}
+        onBuy={() => (selectedVariant?.id && current ? setQuick("open") : add("buy"))}
         onChoose={() => reveal("kc-options")}
         onNotify={() => reveal("kc-notify", "input")}
       />
+      {quick !== "never" && selectedVariant?.id && current && (
+        <QuickOrderSheet
+          open={quick === "open"}
+          onClose={() => setQuick("closed")}
+          title={product.title ?? ""}
+          thumbnail={product.thumbnail}
+          variantLabel={manyVersions ? selectedVariant.title : null}
+          productId={product.id}
+          variantId={selectedVariant.id}
+          qty={qty}
+          setQty={setQty}
+          max={maxQty}
+          unit={current.calculated_price_number}
+          currency={current.currency_code}
+          rules={rules}
+          onFullCheckout={() => {
+            setQuick("closed")
+            add("buy")
+          }}
+        />
+      )}
     </div>
   )
 }
