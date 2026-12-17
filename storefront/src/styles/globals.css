@@ -534,8 +534,9 @@ body { overscroll-behavior-y: none; }
 /* The catalogue pages (a category, Winter) are a light island with fixed --cat-* colours set inline by the page. In dark mode they follow the
    dark theme instead of staying a big bright area (#282): the page colour becomes the dark page, text light, the lines and chips dark greys.
    The page's own accent colour stays bright and the text on it, and on the dark "ink" buttons, is dark: --cat-on-accent / --cat-on-ink.
-   `!important` because the page sets the --cat-* values inline. */
-.dark #catalog {
+   `!important` because the page sets the --cat-* values inline. `.kc-cat` is the catalogue's filter and sort sheets, which are drawn in
+   <body>, outside #catalog, and get the same colours. */
+.dark :is(#catalog, .kc-cat) {
   --cat-ink: #D5DDD8 !important;
   --cat-ink2: #D5DDD8 !important;
   --cat-soft: #26322C !important;

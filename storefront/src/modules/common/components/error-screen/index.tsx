@@ -3,6 +3,7 @@
 import { useT } from "@lib/i18n/client"
 import { Mascot } from "@modules/common/components/cartoons"
 import { reportClientError } from "@lib/data/kc"
+import { unstable_isUnrecognizedActionError } from "next/navigation"
 import { useEffect } from "react"
 
 /** an error is reported once per page view, however many times the screen redraws */
@@ -16,6 +17,23 @@ const reported = new Set<string>()
 export default function ErrorScreen({ error, retry, compact = false }: { error: Error & { digest?: string }; retry: () => void; compact?: boolean }) {
   const t = useT()
   useEffect(() => {
+    // A page from an older deploy called a server action this build does not have (renamed or removed, or the build had no
+    // fixed NEXT_SERVER_ACTIONS_ENCRYPTION_KEY). The action never ran on the server, so reloading is safe and gives the shopper
+    // the current page. Once per page per minute, so a real fault still ends on this screen instead of a reload loop.
+    if (unstable_isUnrecognizedActionError(error)) {
+      const key = `kc-skew-reload:${window.location.pathname}`
+      let last = 0
+      try {
+        last = Number(sessionStorage.getItem(key)) || 0
+      } catch {}
+      if (Date.now() - last > 60_000) {
+        try {
+          sessionStorage.setItem(key, String(Date.now()))
+        } catch {}
+        window.location.reload()
+        return
+      }
+    }
     console.error(error)
     const key = error.digest || error.message
     if (key && !reported.has(key)) {

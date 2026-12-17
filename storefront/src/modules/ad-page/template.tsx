@@ -1,3 +1,4 @@
+import { believableWas } from "@lib/util/old-price"
 import { getDeliveryRules, getDisplay, getShopDetails } from "@lib/data/kc"
 import { getReviews } from "@lib/data/pdp"
 import type { AdPage } from "@lib/data/ad-pages"
@@ -45,7 +46,8 @@ export default async function AdPageTemplate({ page, product }: { page: AdPage; 
   const variant = product.variants?.find((v) => v.id === page.variant_id) || product.variants?.[0]
   const regular = Number(variant?.calculated_price?.calculated_amount ?? 0)
   const meta = (product.metadata || {}) as Record<string, any>
-  const original = Math.max(Number(variant?.calculated_price?.original_amount ?? 0), Number(meta.kc_mrp) || 0)
+  // an old price over 80% above the price is a data mistake and is not shown (lib/util/old-price.ts)
+  const original = believableWas(Math.max(Number(variant?.calculated_price?.original_amount ?? 0), Number(meta.kc_mrp) || 0), regular) || 0
   const inStock = !variant?.manage_inventory || !!variant?.allow_backorder || Number(variant?.inventory_quantity ?? 0) > 0
   const packs = page.packs.map((p) => ({ ...p, ...packLine(p, regular, original) }))
   const first = packs[0]

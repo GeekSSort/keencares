@@ -21,6 +21,20 @@ export class ProductPage extends BasePage {
     return this.page.getByTestId("add-product-button").locator("visible=true")
   }
 
+  /** Phones: Buy now in the sticky bar, which opens the quick-order sheet. */
+  get buyNowButton() {
+    return this.page.getByTestId("mobile-buy-bar").getByRole("button", { name: /buy now/i })
+  }
+
+  /** The quick-order sheet (phones): the whole order on the product page. */
+  quickOrder(part: "sheet" | "phone" | "name" | "area" | "district" | "address" | "total" | "submit" | "error" | "district-auto") {
+    return this.page.getByTestId(part === "sheet" ? "quick-order-sheet" : `quick-order-${part}`)
+  }
+
+  get quickOrderFullCheckout() {
+    return this.page.getByRole("button", { name: /bkash or card/i })
+  }
+
   get buyBar() {
     return this.page.getByTestId("mobile-buy-bar")
   }

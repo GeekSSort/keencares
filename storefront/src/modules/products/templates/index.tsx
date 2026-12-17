@@ -1,3 +1,4 @@
+import { believableWas } from "@lib/util/old-price"
 import { Track } from "@modules/layout/components/analytics"
 import { timed } from "@lib/util/timing"
 import { listCartPaymentMethods } from "@lib/data/payment"
@@ -71,7 +72,7 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
   ])
   const { cheapestPrice } = getProductPrice({ product })
   const highlights = benefitLines(product.metadata?.kc_highlights)
-  const mrp = Number(product.metadata?.kc_mrp) || 0
+  const mrp = believableWas(product.metadata?.kc_mrp as number | undefined, cheapestPrice?.calculated_price_number) || 0
   const pct =
     cheapestPrice?.price_type === "sale"
       ? Number(cheapestPrice.percentage_diff)

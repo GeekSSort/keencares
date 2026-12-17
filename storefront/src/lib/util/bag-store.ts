@@ -23,6 +23,18 @@ let addsInflight = 0
 // the cart an Add's own answer carried (it asks for the whole cart back), with the `version` it made: while that is still the newest version, the
 // bag drawer shows it as it is and does not fetch the lines again (a second trip to the server)
 let addedCart: { cart: HttpTypes.StoreCart; version: number } | null = null
+// the newest cart an Add answered with, whatever happened since, and when: the Bag page compares its own lines with it to see whether it was
+// read on the server before that add landed (`addedSince`)
+let lastAdded: { cart: HttpTypes.StoreCart; at: number } | null = null
+
+/**
+ * A product on its way into the bag, as the place that added it knows it (name, photo, how many). The Bag page and its loading screen draw these
+ * at once, so a shopper who taps Bag straight after Add sees the product there, marked "Adding...", instead of a spinner where it should be.
+ */
+export type PendingLine = { key: number; variantId: string; title: string; thumbnail?: string | null; quantity: number }
+let pending: PendingLine[] = []
+let pendingSeq = 0
+const NO_PENDING: PendingLine[] = []
 const listeners = new Set<() => void>()
 
 const publish = () => {
@@ -38,10 +50,19 @@ const subscribe = (l: () => void) => {
  * Runs `work` (a bag action) with the count already moved by `delta` (negative for a removal); undone if `work` throws.
  * `own: true` = the bag drawer made this change itself and already shows the new lines, so it is not marked as out of date.
  */
-export async function trackBag<T>(delta: number, work: () => Promise<T>, opts: { own?: boolean; kind?: "add" } = {}): Promise<T> {
+export async function trackBag<T>(
+  delta: number,
+  work: () => Promise<T>,
+  opts: { own?: boolean; kind?: "add"; line?: Omit<PendingLine, "key"> } = {}
+): Promise<T> {
   const isAdd = opts.kind === "add"
+  const key = opts.line ? ++pendingSeq : 0
   inflight += delta
   if (isAdd) addsInflight++
+  if (opts.line) pending = [...pending, { ...opts.line, key }]
+  const settle = () => {
+    if (key) pending = pending.filter((p) => p.key !== key)
+  }
   publish()
   try {
     const result = await work()
@@ -51,13 +72,18 @@ export async function trackBag<T>(delta: number, work: () => Promise<T>, opts: {
     if (isAdd) {
       addsInflight--
       const cart = (result as { cart?: HttpTypes.StoreCart | null } | undefined)?.cart
-      if (cart) addedCart = { cart, version }
+      if (cart) {
+        addedCart = { cart, version }
+        lastAdded = { cart, at: Date.now() }
+      }
     }
+    settle()
     publish()
     return result
   } catch (e) {
     inflight -= delta
     if (isAdd) addsInflight--
+    settle()
     publish()
     throw e
   }
@@ -110,3 +136,21 @@ export function useBagAdding(): boolean {
   return useSyncExternalStore(subscribe, () => addsInflight > 0, () => false)
 }
 
+
+/** The products on their way into the bag (see `PendingLine`), oldest first. */
+export function usePendingAdds(): PendingLine[] {
+  return useSyncExternalStore(subscribe, () => pending, () => NO_PENDING)
+}
+
+/** When the newest Add with a cart in its answer landed (0 = none yet). */
+export const lastAddAt = () => lastAdded?.at ?? 0
+
+/**
+ * Whether the newest Add (in the last two minutes) put more of a line in the bag than `lines` holds (`"lineId:qty,lineId:qty"`, what a page
+ * drawn by the server shows): then that page was read before the add landed and is missing it.
+ */
+export function addedSince(lines: string): boolean {
+  if (!lastAdded || Date.now() - lastAdded.at > 120_000) return false
+  const shown = new Map(lines.split(",").filter(Boolean).map((p) => [p.slice(0, p.lastIndexOf(":")), Number(p.slice(p.lastIndexOf(":") + 1))]))
+  return (lastAdded.cart.items || []).some((i) => Number(i.quantity) > (shown.get(i.id) ?? 0))
+}

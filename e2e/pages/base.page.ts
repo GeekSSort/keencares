@@ -42,6 +42,16 @@ export abstract class BasePage {
     return this.visible(this.page.getByRole("button", { name }).or(this.page.getByRole("link", { name })))
   }
 
+  /**
+   * Sizes of every header Bag button in the page, the loading placeholder included. With JavaScript off, Next leaves the placeholder
+   * in place and also shows the streamed real button, so both can be measured side by side.
+   */
+  bagButtonSizes(): Promise<{ w: number; h: number }[]> {
+    return this.page.locator('[data-testid="nav-cart-link"]').evaluateAll((els) =>
+      els.map((e) => { const r = e.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) } }),
+    )
+  }
+
   get mainHeading(): Locator {
     return this.visible(this.page.getByRole("heading", { level: 1 }))
   }

@@ -2,7 +2,6 @@ import { getT } from "@lib/i18n/server"
 import { listCartPaymentMethods } from "@lib/data/payment"
 import { onlinePaymentsLabel } from "@lib/util/payment-label"
 import { retrieveCart } from "@lib/data/cart"
-import { retrieveCustomer } from "@lib/data/customer"
 import CartTemplate from "@modules/cart/templates"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -18,9 +17,8 @@ export default async function Cart() {
     return notFound()
   })
 
-  const customer = await retrieveCustomer()
-
+  // (it read the signed-in customer here too, a trip to the server the page never used)
   const online = cart?.region_id ? onlinePaymentsLabel(await listCartPaymentMethods(cart.region_id)) : ""
 
-  return <CartTemplate cart={cart} customer={customer} online={online} />
+  return <CartTemplate cart={cart} online={online} />
 }

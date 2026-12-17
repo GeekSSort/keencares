@@ -1,3 +1,4 @@
+import { believableWas } from "@lib/util/old-price"
 import { getDeliveryRules, getShopDetails } from "@lib/data/kc"
 import { getLang, getT } from "@lib/i18n/server"
 import { SITE, daysLabel } from "@lib/site"
@@ -15,13 +16,13 @@ export async function faqFor(product: HttpTypes.StoreProduct): Promise<Faq[]> {
   const t = await getT()
   const m = (product.metadata || {}) as Record<string, any>
   const price = getProductPrice({ product }).cheapestPrice
-  const mrp = Number(m.kc_mrp) || 0
+  const mrp = believableWas(m.kc_mrp, price?.calculated_price_number)
   const when = m.kc_expiry ? new Date(`${m.kc_expiry}-01`) : null
   return productFaq({
     title: product.title,
     t,
     price: price?.calculated_price,
-    mrp: mrp > (price?.calculated_price_number ?? Infinity) ? `৳${mrp.toLocaleString("en-IN")}` : null,
+    mrp: mrp ? `৳${mrp.toLocaleString("en-IN")}` : null,
     meta: m,
     site: { ...SITE, delivery: { ...SITE.delivery, ...(await getDeliveryRules()) } },
     days: (r) => daysLabel(r, lang),

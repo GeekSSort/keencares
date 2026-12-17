@@ -1,0 +1,6 @@
+# Found a security problem in KeenCares? Please tell us privately at the address below
+# before telling anyone else, and give us time to fix it. Do not test with real customers' data.
+Contact: mailto:contact@keencares.com
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en, bn
+Canonical: https://keencares.com/.well-known/security.txt

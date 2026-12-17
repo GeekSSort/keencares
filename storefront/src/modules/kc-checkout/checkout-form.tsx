@@ -1,5 +1,7 @@
 "use client"
 
+import { deliveryIsFree } from "@lib/util/delivery"
+import { useFreeDeliveryOver } from "@modules/common/components/free-delivery"
 import { useShop } from "@modules/common/components/shop-details"
 import { chooseDelivery, placeKcOrder } from "@lib/data/checkout"
 import { DIVISIONS, INSIDE_DHAKA, detectDistricts, isInsideDhaka, normalizeBdPhone, placeLabel } from "@lib/util/bd-districts"
@@ -8,6 +10,7 @@ import { SITE } from "@lib/site"
 import { arrival } from "@lib/util/arrival"
 import { shelfSubtotal } from "@lib/util/tax"
 import { estimatedTotal } from "@lib/util/delivery"
+import { dhakaAreaIn } from "@lib/util/dhaka-areas"
 import type { T } from "@lib/i18n"
 import { useLang, useT } from "@lib/i18n/client"
 import { HttpTypes } from "@medusajs/types"
@@ -28,8 +31,14 @@ const payMethods = (t: T): Record<string, { title: string; short: string; sub: s
   pp_sslcommerz_sslcommerz: { title: t("Card, Nagad, Rocket & more", "কার্ড, নগদ, রকেট ও অন্যান্য"), short: t("Card", "কার্ড"), sub: t("Visa, Mastercard, Amex, Nagad, Rocket, net banking (SSLCommerz).", "ভিসা, মাস্টারকার্ড, অ্যামেক্স, নগদ, রকেট, নেট ব্যাংকিং (SSLCommerz)।"), icon: "card", colour: "bg-blk-paper", cta: t("Pay securely", "নিরাপদে পেমেন্ট") },
 })
 const SAVED = "kc_checkout"
-/** the boxes in the order a shopper fills them; Enter walks along this list (see `onEnter`) */
-const FIELD_ORDER = ["co-phone", "co-name", "co-email", "co-district", "co-area", "co-address"]
+/**
+ * The boxes in the order a shopper fills them, the same on every screen; Enter walks along this list (see `onEnter`). Who you are, then
+ * the address the way it is written on a parcel: house and road, area, district. A Dhaka neighbourhood typed in the area picks the
+ * district by itself, and the district step is skipped once one is chosen. The delivery charge follows the district, then the rider
+ * note, payment and last the promo code, right above the total.
+ */
+const FIELD_ORDER = ["co-name", "co-phone", "co-email", "co-address", "co-area", "co-district"]
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 /** the notes riders hear most; one tap adds the sentence to the rider note */
 const NOTE_CHIPS = (t: T) => [t("Call before coming", "আসার আগে ফোন দিন"), t("Leave with the guard", "গার্ডের কাছে রেখে যান"), t("Deliver after 5 pm", "বিকেল ৫টার পরে দিন")]
 
@@ -47,6 +56,7 @@ export default function CheckoutForm({
   const shop = useShop()
   const { countryCode } = useParams() as { countryCode: string }
   const t = useT()
+  const freeOver = useFreeDeliveryOver()
   const lang = useLang()
   const PAY = payMethods(t)
   const router = useRouter()
@@ -106,12 +116,20 @@ export default function CheckoutForm({
   const other = mentioned.filter((d) => d !== f.district)
   const suggest = f.district && other.length && !mentioned.includes(f.district) && dismissedDetect !== other[0] ? other[0] : null
 
-  // the shopper typed exactly one zilla before picking one — use it, the delivery charge follows
+  // the shopper typed exactly one zilla before picking one — use it, the delivery charge follows. No zilla but a Dhaka city neighbourhood
+  // ("Dhanmondi 27", "মিরপুর ১০"): Dhaka City, said under the boxes with a way to change it (`autoFrom`), so most Dhaka orders never open the list
   const mentionKey = mentioned.join("|")
+  const dhakaArea = mentioned.length ? null : dhakaAreaIn(f.area) || dhakaAreaIn(f.address)
+  const [autoFrom, setAutoFrom] = useState<string | null>(null)
   useEffect(() => {
-    if (!f.district && mentioned.length === 1) setF((x) => ({ ...x, district: mentioned[0] }))
+    if (f.district) return
+    if (mentioned.length === 1) setF((x) => ({ ...x, district: mentioned[0] }))
+    else if (dhakaArea) {
+      setF((x) => ({ ...x, district: INSIDE_DHAKA }))
+      setAutoFrom(dhakaArea)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mentionKey, f.district])
+  }, [mentionKey, dhakaArea, f.district])
 
   // both delivery choices are shown from the start (charge and arrival date); the district decides which one applies
   const zones = useMemo(() => {
@@ -156,13 +174,35 @@ export default function CheckoutForm({
       return { ...x, note: next.join(". ") }
     })
 
+  // Background save: once every box is valid, the details go to the bag a moment after typing stops (`/api/checkout/save`, a route so it
+  // never waits in the queue of server actions). Place order then only checks them instead of writing them (about 0.4 s less behind the
+  // button). Saves still on their way are awaited before Place order, so a late one can never overwrite what the order is placed with.
+  const detailsKey = JSON.stringify([f.name, f.phone, f.email, f.district, f.area, f.address, f.note, f.sms_ok])
+  const ready = f.name.trim().length >= 2 && !!normalizeBdPhone(f.phone) && !!f.district && f.address.trim().length >= 5 && (!f.email || EMAIL_RE.test(f.email))
+  const savedKey = useRef(cart.shipping_address?.address_1 ? detailsKey : "")
+  const saving = useRef<Promise<unknown>>(Promise.resolve())
+  useEffect(() => {
+    if (!ready || detailsKey === savedKey.current) return
+    const id = setTimeout(() => {
+      const key = detailsKey
+      const sent = fetch("/api/checkout/save", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, countryCode }) })
+        .then((r) => (r.ok ? r.json() : { ok: false }))
+        .then((r: { ok?: boolean }) => { if (r.ok) savedKey.current = key })
+        .catch(() => {})
+      saving.current = Promise.all([saving.current, sent])
+    }, 600)
+    return () => clearTimeout(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detailsKey, ready])
+
   const validate = () => {
     const er: Record<string, string> = {}
     if (f.name.trim().length < 2) er.name = t("Your name, please", "আপনার নাম লিখুন")
     if (!normalizeBdPhone(f.phone)) er.phone = t("11-digit mobile number, e.g. 01712345678", "11 সংখ্যার মোবাইল নম্বর, যেমন 01712345678")
-    if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) er.email = t("Check the email", "ইমেইলটি ঠিক করুন")
-    if (!f.district) er.district = t("Choose your district", "জেলা বেছে নিন")
+    if (f.email && !EMAIL_RE.test(f.email)) er.email = t("Check the email", "ইমেইলটি ঠিক করুন")
+    // in the order of the form, so the first wrong box is the one focused
     if (f.address.trim().length < 5) er.address = t("House, road and area", "বাসা, রোড ও এলাকা লিখুন")
+    if (!f.district) er.district = t("Choose your district", "জেলা বেছে নিন")
     setErrors(er)
     const first = Object.keys(er)[0]
     // focus the visible control (phones use a sheet row for the district)
@@ -174,10 +214,12 @@ export default function CheckoutForm({
    * The phone keyboard's "Next" key is an Enter press, and Enter in a text box sends the whole form, so "Next" used to try to place the order
    * and fill the page with errors. Enter now moves to the next box (the district box opens its list); the last box just closes the keyboard.
    * Order sends only from the button. Boxes the shopper cannot see (a closed email box, the other district control) are skipped.
+   * The address box is a text area: Enter moves on from it too (it is now in the middle of the list), Shift+Enter still starts a new line.
    */
   const onEnter = (e: React.KeyboardEvent<HTMLFormElement>) => {
     const el = e.target
-    if (e.key !== "Enter" || e.nativeEvent.isComposing || !(el instanceof HTMLInputElement) || !FIELD_ORDER.includes(el.id)) return
+    if (e.key !== "Enter" || e.nativeEvent.isComposing || !FIELD_ORDER.includes((el as HTMLElement).id)) return
+    if (!(el instanceof HTMLInputElement) && !(el instanceof HTMLTextAreaElement && !e.shiftKey)) return
     e.preventDefault()
     const shown = (id: string) => {
       const n = document.getElementById(id)
@@ -216,7 +258,8 @@ export default function CheckoutForm({
     start(async () => {
       let r: Awaited<ReturnType<typeof placeKcOrder>>
       try {
-        r = await placeKcOrder({ ...f, shipping_option_id: option.id, provider_id: provider, countryCode })
+        await saving.current
+        r = await placeKcOrder({ ...f, shipping_option_id: option.id, provider_id: provider, countryCode, saved: savedKey.current === detailsKey })
       } catch {
         // the connection dropped: the order may or may not have reached the shop, so say that, and do not invite a double order
         setFormError(
@@ -242,6 +285,7 @@ export default function CheckoutForm({
   const [districtOpen, setDistrictOpen] = useState(false)
   const [districtQuery, setDistrictQuery] = useState("")
   const pickDistrict = (v: string) => {
+    setAutoFrom(null)
     setF((x) => ({ ...x, district: v }))
     if (errors.district) setErrors((er) => ({ ...er, district: "" }))
     setDistrictOpen(false)
@@ -279,15 +323,14 @@ export default function CheckoutForm({
         </div>
       )}
 
-      {/* phones: the code box sits right under the product row at the top (the summary is drawn just above this form); on computers it is in the order summary beside the form */}
-      <div className="rounded-2xl bg-white p-3.5 small:hidden" data-testid="checkout-promo">
-        <h2 className="mb-2 text-[16px] font-bold">{t("Promo code", "প্রোমো কোড")}</h2>
-        <PromoCode cart={cart} embedded />
-      </div>
-
       <Section n={1} title={t("Your details", "আপনার তথ্য")} phoneTitle={t("Contact", "যোগাযোগ")}>
-        {/* the mobile number is the shopper's identity here (order updates, the delivery call), so it is asked first */}
+        {/* name, then the mobile number: the order people give them in */}
         <div className="grid gap-3 small:grid-cols-2 small:gap-4">
+          <div>
+            <label htmlFor="co-name" className={label}>{t("Full name", "পুরো নাম")}</label>
+            <input id="co-name" autoComplete="name" autoCapitalize="words" enterKeyHint="next" value={f.name} onChange={set("name")} {...aria("name")} className={input(errors.name)} data-testid="shipping-first-name-input" />
+            {err("name")}
+          </div>
           <div>
             <label htmlFor="co-phone" className={label}>{t("Mobile number", "মোবাইল নম্বর")}</label>
             <input id="co-phone" type="tel" inputMode="tel" autoComplete="tel" enterKeyHint="next" placeholder="01XXXXXXXXX" value={f.phone} onChange={set("phone")} {...aria("phone")} className={input(errors.phone)} data-testid="shipping-phone-input" />
@@ -295,11 +338,6 @@ export default function CheckoutForm({
             {!errors.phone && normalizeBdPhone(f.phone) && (
               <p className="mt-1 flex items-center gap-1.5 text-[14px] font-semibold text-blk-leaf motion-safe:animate-kc-fade-up"><Icon name="check" size={16} className="shrink-0" />{t("Number looks good", "নম্বরটি ঠিক আছে")}</p>
             )}
-          </div>
-          <div>
-            <label htmlFor="co-name" className={label}>{t("Full name", "পুরো নাম")}</label>
-            <input id="co-name" autoComplete="name" autoCapitalize="words" enterKeyHint="next" value={f.name} onChange={set("name")} {...aria("name")} className={input(errors.name)} data-testid="shipping-first-name-input" />
-            {err("name")}
           </div>
           <div className="small:col-span-2">
             {emailOpen ? (
@@ -320,6 +358,17 @@ export default function CheckoutForm({
 
       <Section n={2} title={t("Delivery address", "ডেলিভারির ঠিকানা")} phoneTitle={t("Delivery", "ডেলিভারি")}>
         <div className="grid grid-cols-2 gap-x-3 gap-y-3 small:gap-4">
+          {/* the address as it is written on a parcel: house and road, then area, then district (a Dhaka neighbourhood typed in the area
+              chooses the district by itself); the same order on every screen, and the delivery charge comes after the district */}
+          <div className="col-span-2">
+            <label htmlFor="co-address" className={label}>{t("House, road, landmark", "বাসা, রোড, কাছের জায়গা")}</label>
+            <textarea id="co-address" rows={2} autoComplete="street-address" enterKeyHint="next" placeholder={t("e.g. House 12, Road 5, 3rd floor, near the mosque", "যেমন বাসা ১২, রোড ৫, ৩ তলা, মসজিদের পাশে")} value={f.address} onChange={set("address")} {...aria("address")} className={`${input(errors.address)} h-auto min-h-[88px] py-3 small:min-h-0`} data-testid="shipping-address-input" />
+            {err("address")}
+          </div>
+          <div>
+            <label htmlFor="co-area" className={label}>{t("Area / Thana", "এলাকা / থানা")}</label>
+            <input id="co-area" autoComplete="address-level3" enterKeyHint="next" placeholder={!f.district || isInsideDhaka(f.district) ? t("e.g. Dhanmondi", "যেমন ধানমন্ডি") : t("e.g. Sadar", "যেমন সদর")} value={f.area} onChange={set("area")} className={input()} data-testid="shipping-area-input" />
+          </div>
           <div>
             {/* phones: a row that opens a searchable sheet */}
             <div className="small:hidden">
@@ -330,7 +379,7 @@ export default function CheckoutForm({
               </button>
             </div>
             <label htmlFor="co-district" className={`${label} hidden small:inline`}>{t("District", "জেলা")}</label>
-            <select id="co-district" {...aria("district")} value={f.district} onChange={set("district")} className={`${input(errors.district)} hidden appearance-none small:block bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2214%22 height=%2214%22 viewBox=%220 0 24 24%22><path d=%22M6 9l6 6 6-6%22 fill=%22none%22 stroke=%22%230E281A%22 stroke-width=%223%22/></svg>')] bg-[right_16px_center] bg-no-repeat pr-10`} data-testid="shipping-city-input">
+            <select id="co-district" {...aria("district")} value={f.district} onChange={(e) => { setAutoFrom(null); set("district")(e) }} className={`${input(errors.district)} hidden appearance-none small:block bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2214%22 height=%2214%22 viewBox=%220 0 24 24%22><path d=%22M6 9l6 6 6-6%22 fill=%22none%22 stroke=%22%230E281A%22 stroke-width=%223%22/></svg>')] bg-[right_16px_center] bg-no-repeat pr-10`} data-testid="shipping-city-input">
               <option value="">{t("Choose district…", "জেলা বেছে নিন…")}</option>
               <optgroup label={t("Inside Dhaka", "ঢাকার ভিতরে")}>
                 <option value={INSIDE_DHAKA}>{placeLabel(INSIDE_DHAKA, lang)}</option>
@@ -343,10 +392,24 @@ export default function CheckoutForm({
             </select>
             {err("district")}
           </div>
-          <div>
-            <label htmlFor="co-area" className={label}>{t("Area / Thana", "এলাকা / থানা")}</label>
-            <input id="co-area" autoComplete="address-level3" enterKeyHint="next" placeholder={isInsideDhaka(f.district) ? t("e.g. Dhanmondi", "যেমন ধানমন্ডি") : t("e.g. Sadar", "যেমন সদর")} value={f.area} onChange={set("area")} className={input()} />
-          </div>
+          {autoFrom && f.district === INSIDE_DHAKA && (
+            <p className="col-span-2 -mt-1 flex flex-wrap items-center gap-x-2 text-[14px] text-blk-ink/80 motion-safe:animate-kc-fade-up" data-testid="district-auto">
+              <Icon name="pin" size={16} className="shrink-0 text-blk-leaf" />
+              <span>{t(`Dhaka City chosen from “${autoFrom}”.`, `“${autoFrom}” দেখে ঢাকা সিটি বেছে নেওয়া হলো।`)}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setAutoFrom(null)
+                  const phoneBox = document.getElementById("co-district-m")
+                  if (phoneBox && phoneBox.offsetParent !== null) setDistrictOpen(true)
+                  else document.getElementById("co-district")?.focus()
+                }}
+                className="min-h-[44px] font-semibold text-blk-leaf underline underline-offset-4 small:min-h-0"
+              >
+                {t("Change", "বদলান")}
+              </button>
+            </p>
+          )}
 
           {/* both delivery choices with their charge and arrival date, so the cost is no surprise: the district lights the one that applies */}
           <div className="col-span-2">
@@ -373,12 +436,6 @@ export default function CheckoutForm({
               })}
             </div>
             {!f.district && <p className="mt-2 text-[14px] text-blk-ink/70">{t("Picked for you once you choose a district.", "জেলা বাছলে সঠিকটি বেছে নেওয়া হবে।")}</p>}
-          </div>
-
-          <div className="col-span-2">
-            <label htmlFor="co-address" className={label}>{t("Full address", "পুরো ঠিকানা")}</label>
-            <textarea id="co-address" rows={2} autoComplete="street-address" enterKeyHint="next" placeholder={t("House, road, block, floor, nearby landmark", "বাসা, রোড, ব্লক, ফ্লোর, কাছের পরিচিত জায়গা")} value={f.address} onChange={set("address")} {...aria("address")} className={`${input(errors.address)} h-auto min-h-[88px] py-3 small:min-h-0`} data-testid="shipping-address-input" />
-            {err("address")}
           </div>
 
           {/* the usual notes riders hear: one tap writes the sentence into the rider note */}
@@ -452,6 +509,13 @@ export default function CheckoutForm({
         )}
       </Section>
 
+      {/* phones: a promo code last, right above the total and the button, once the order itself is filled in; on computers it is in the
+          order summary beside the form */}
+      <div className="rounded-2xl bg-white p-3.5 small:hidden" data-testid="checkout-promo">
+        <h2 className="mb-2 text-[16px] font-bold">{t("Promo code", "প্রোমো কোড")} <span className="font-normal text-blk-ink/70">{t("(if you have one)", "(থাকলে)")}</span></h2>
+        <PromoCode cart={cart} embedded />
+      </div>
+
       <label className="flex items-start gap-3 px-1 text-[14px] leading-snug text-blk-ink/80 small:px-0 small:leading-normal small:text-blk-ink">
         <input type="checkbox" checked={f.sms_ok} onChange={set("sms_ok")} className="mt-0.5 h-5 w-5 accent-[#00873F]" />
         <span>{t("Text me offers and a reminder if I leave items in my bag.", "অফার আর ব্যাগে পণ্য রয়ে গেলে মনে করিয়ে দিতে আমাকে SMS দিন।")} <span className="text-blk-ink/70">{t("(Order updates are always sent.)", "(অর্ডারের খবর সবসময় পাঠানো হয়।)")}</span></span>
@@ -481,7 +545,7 @@ export default function CheckoutForm({
           <p className="text-[14px] leading-tight text-blk-ink/70">{t("Total", "মোট")}</p>
           <p key={shownTotal} className="text-[20px] font-extrabold leading-tight tabular-nums motion-safe:animate-kc-pop" data-testid="checkout-bar-total">{money(shownTotal)}</p>
           {/* until a district is chosen the total has no delivery charge in it: say so, so it does not jump later */}
-          {!f.district && !cart.shipping_methods?.length && <p className="text-[12px] font-semibold leading-tight text-blk-ink/70" data-testid="checkout-bar-plus-delivery">{t("+ delivery", "+ ডেলিভারি")}</p>}
+          {!f.district && !cart.shipping_methods?.length && !deliveryIsFree(cart, freeOver) && <p className="text-[12px] font-semibold leading-tight text-blk-ink/70" data-testid="checkout-bar-plus-delivery">{t("+ delivery", "+ ডেলিভারি")}</p>}
           {saved > 0 && <p className="text-[12px] font-semibold leading-tight text-blk-leaf" data-testid="checkout-bar-saved">{t(`Saved ${money(saved)}`, `সাশ্রয় ${money(saved)}`)}</p>}
         </div>
         <button

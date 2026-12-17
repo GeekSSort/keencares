@@ -1,5 +1,7 @@
 "use client"
 
+import { useFreeDeliveryOver } from "@modules/common/components/free-delivery"
+import { deliveryIsFree, freeDeliveryBase } from "@lib/util/delivery"
 import { useT } from "@lib/i18n/client"
 import { shelfSubtotal } from "@lib/util/tax"
 
@@ -25,6 +27,7 @@ const isPhone = () => typeof window !== "undefined" && !window.matchMedia("(min-
 /** Header bag button + slide-in cart drawer (a native modal `<dialog>`, see `NativeDialog`). Opens only when the Bag button is pressed, never by itself when something is added. */
 const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
   const t = useT()
+  const freeOver = useFreeDeliveryOver()
   const [open, setOpen] = useState(false)
   const [bump, setBump] = useState(0)
   const pathname = usePathname()
@@ -138,6 +141,8 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
   // the shopper opens the drawer with the Bag button. (It used to slide in after every Add, over and over when buying several things.)
   useEffect(() => setOpen(false), [pathname])
   const subtotal = shelfSubtotal(live)
+  // the same rule as the checkout's free price: when the bar says "free delivery", the line under the subtotal must not say "calculated at checkout"
+  const freeHere = deliveryIsFree(live, freeOver)
   const currency = live?.currency_code || cart?.currency_code || "bdt"
 
   return (
@@ -179,7 +184,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
               {live?.items?.length ? (
                 <>
                   <div className="px-6 pb-3">
-                    <FreeDeliveryBar subtotal={subtotal} currency={currency} soft />
+                    <FreeDeliveryBar subtotal={freeDeliveryBase(live)} currency={currency} soft />
                   </div>
                   <div className="flex-1 overflow-y-auto overflow-x-hidden px-6 pb-4 pt-1">
                     {adding && (
@@ -195,7 +200,7 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
                     <div className="flex items-end justify-between gap-4">
                       <div>
                         <p className="text-[16px] font-bold">{t("Subtotal", "সাবটোটাল")}</p>
-                        <p className="text-[14px] text-blk-ink/70">{t("Delivery is calculated at checkout.", "ডেলিভারি চার্জ চেকআউটে যোগ হবে।")}</p>
+                        <p className="text-[14px] text-blk-ink/70" data-testid="drawer-delivery-note">{freeHere ? t("Delivery is free.", "ডেলিভারি ফ্রি।") : t("Delivery is calculated at checkout.", "ডেলিভারি চার্জ চেকআউটে যোগ হবে।")}</p>
                       </div>
                       <span key={subtotal} className="kc-shout text-[44px] leading-none motion-safe:animate-kc-pop" data-testid="cart-subtotal">{convertToLocale({ amount: subtotal, currency_code: currency })}</span>
                     </div>

@@ -1,5 +1,6 @@
 "use client"
 
+import { freeDeliveryBase } from "@lib/util/delivery"
 import { useT } from "@lib/i18n/client"
 import { shelfSubtotal } from "@lib/util/tax"
 
@@ -23,7 +24,7 @@ export default function OrderSummary({ cart }: { cart: HttpTypes.StoreCart }) {
   // `promo`: the code box. Only the computer column has it; on phones it is in the checkout form (checkout-form.tsx).
   const body = (promo: boolean) => (
     <>
-      <FreeDeliveryBar subtotal={shelfSubtotal(cart)} currency={cart.currency_code} />
+      <FreeDeliveryBar subtotal={freeDeliveryBase(cart)} currency={cart.currency_code} />
       <div className="mt-2 max-h-[46vh] overflow-y-auto pr-1"><CartLines cart={cart} compact /></div>
       {promo && <div className="mt-4"><PromoCode cart={cart} /></div>}
       <div className="mt-4"><Totals cart={cart} /></div>

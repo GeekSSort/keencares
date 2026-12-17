@@ -38,6 +38,8 @@ export default function Sheet({
   children,
   footer,
   typing = false,
+  style,
+  className = "",
 }: {
   open: boolean
   onClose: () => void
@@ -46,6 +48,12 @@ export default function Sheet({
   footer?: React.ReactNode
   /** A sheet you type in (a search box, a code): one tall height, so nothing jumps, and it stays above the phone's keyboard. */
   typing?: boolean
+  /**
+   * The sheet is drawn in `<body>`, not where it is opened, so CSS variables set on a wrapper of the page (the catalogue's `--cat-*`
+   * colours) do not reach it: pass them here. `className` is added to the dialog (e.g. `kc-cat` for the catalogue's dark colours).
+   */
+  style?: React.CSSProperties
+  className?: string
 }) {
   const t = useT()
   const titleId = useId()
@@ -83,8 +91,8 @@ export default function Sheet({
       onClose={onClose}
       aria-labelledby={title ? titleId : undefined}
       aria-label={title ? undefined : t("Options", "অপশন")}
-      style={fit}
-      className="mt-auto max-h-[88dvh] w-full flex-col rounded-t-[22px] bg-white text-blk-ink outline-none backdrop:bg-[#0A110D]/45 open:flex motion-safe:animate-[kc-sheet-up_.38s_cubic-bezier(0.16,1,0.3,1)] small:mx-auto small:w-[440px]"
+      style={style || fit ? { ...style, ...fit } : undefined}
+      className={`mt-auto max-h-[88dvh] w-full flex-col rounded-t-[22px] bg-white text-blk-ink outline-none backdrop:bg-[#0A110D]/45 open:flex motion-safe:animate-[kc-sheet-up_.38s_cubic-bezier(0.16,1,0.3,1)] small:mx-auto small:w-[440px] ${className}`}
     >
       <div onTouchStart={start} onTouchMove={move} onTouchEnd={end} className="shrink-0 touch-none">
         <div className="mx-auto mt-2 h-[5px] w-9 rounded-full bg-blk-ink/20" aria-hidden />
