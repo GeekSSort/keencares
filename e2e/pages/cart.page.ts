@@ -15,6 +15,15 @@ export class CartPage extends BasePage {
     return this.rows.filter({ hasText: title })
   }
 
+  /** A product still on its way into the bag, drawn as a row marked "Adding to your bag..." (`pending-lines.tsx`). */
+  pendingRow(title: string) {
+    return this.page.getByTestId("pending-line").locator("visible=true").filter({ hasText: title })
+  }
+
+  get pendingRows() {
+    return this.page.getByTestId("pending-line").locator("visible=true")
+  }
+
   get checkoutButton() {
     return this.visible(this.page.getByTestId("checkout-button"))
   }

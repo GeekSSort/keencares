@@ -15,7 +15,8 @@ test.describe("Checkout - form validation and edge cases", () => {
     { name: "phone with an unassigned prefix (012…)", over: { phone: "01212345678" }, field: "phone" },
     { name: "letters in the phone", over: { phone: "phone-number" }, field: "phone" },
     { name: "malformed email", over: { email: "someone@" }, field: "email" },
-    { name: "no district", over: { district: "" }, field: "district" },
+    // an area that names no district (a Dhaka neighbourhood such as Dhanmondi now picks Dhaka City by itself)
+    { name: "no district", over: { district: "", area: "Sadar" }, field: "district" },
     { name: "4-character address", over: { address: "abcd" }, field: "address" },
     { name: "address of only spaces", over: { address: "       " }, field: "address" },
   ]

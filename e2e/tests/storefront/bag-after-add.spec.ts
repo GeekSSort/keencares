@@ -6,7 +6,7 @@ import { test, expect } from "../../fixtures"
  */
 test.describe("Bag opened straight after Add", () => {
   test("the drawer says it is adding, then lists the product @smoke", async ({ product, productPage, cart, page }) => {
-    test.skip(productPage.isPhone, "a phone's Bag button goes to the Bag page, covered below")
+    test.skip(productPage.isPhone, "a phone's Bag button goes to the Bag page: mobile/bag-after-add.spec.ts")
     // the local server answers at once, which hides the wait: slow the add down like the live one
     await page.route("**/*", async (route) => {
       if (route.request().method() === "POST" && "next-action" in route.request().headers()) await new Promise((r) => setTimeout(r, 3000))
@@ -19,4 +19,5 @@ test.describe("Bag opened straight after Add", () => {
     await expect(cart.row(product.title)).toBeVisible({ timeout: 45_000 })
     await expect(page.getByTestId("drawer-adding")).toHaveCount(0)
   })
+
 })

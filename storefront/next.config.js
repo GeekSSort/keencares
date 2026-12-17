@@ -39,6 +39,19 @@ const CSP_REPORT_ONLY = [
   "manifest-src 'self'",
 ].join("; ")
 
+// NEXT_SERVER_ACTIONS_ENCRYPTION_KEY (optional, set on each Dokploy stack) keeps server action ids the same from one deploy to the
+// next, so a page opened before a deploy can still add to the bag. Next needs base64 of 16, 24 or 32 bytes; a mistyped value
+// would only fail when the first action runs, so it stops the build here instead. Empty = Next makes a random key per build.
+const ACTION_KEY = process.env.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY || ""
+if (ACTION_KEY) {
+  const bytes = /^[A-Za-z0-9+/]+={0,2}$/.test(ACTION_KEY) ? Buffer.from(ACTION_KEY, "base64").length : 0
+  if (![16, 24, 32].includes(bytes)) {
+    throw new Error(
+      "NEXT_SERVER_ACTIONS_ENCRYPTION_KEY must be base64 of 32 random bytes (make one with: openssl rand -base64 32)"
+    )
+  }
+}
+
 const nextConfig = {
   // Let devices using the configured shop address load development scripts.
   allowedDevOrigins: process.env.NEXT_PUBLIC_BASE_URL
