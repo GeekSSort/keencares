@@ -36,3 +36,25 @@ export function unverifiedSignupPhone(req: MedusaRequest, _res: MedusaResponse, 
   if (r.validatedBody) r.validatedBody = scrubSignupBody(r.validatedBody)
   next()
 }
+
+/** The shop's password rule, the same one `/store/phone-auth/register` and `/reset` apply. */
+export const MIN_PASSWORD = 6
+/** Above this a password is refused before Medusa hashes it (scrypt), so a huge one cannot make the server work for nothing. */
+export const MAX_PASSWORD = 256
+
+/** Why a password is refused, or null when it is fine. Pure, so it is unit-tested. */
+export function passwordProblem(password: unknown): string | null {
+  if (typeof password !== "string" || password.length < MIN_PASSWORD) return `Password must be at least ${MIN_PASSWORD} characters`
+  if (password.length > MAX_PASSWORD) return `Password must be at most ${MAX_PASSWORD} characters`
+  return null
+}
+
+/**
+ * E-mail sign-up. The register form asks for 6 characters, but only in the browser: Medusa's emailpass provider takes any string,
+ * so a direct call to `/auth/customer/emailpass/register` could make an account with a one-letter password. Refuse it here.
+ */
+export function requirePassword(req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
+  const problem = passwordProblem((req.body as { password?: unknown } | undefined)?.password)
+  if (problem) return res.status(400).json({ message: problem })
+  next()
+}
