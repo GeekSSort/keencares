@@ -1,4 +1,4 @@
-import { buildListSql, channelsOf, mapRows, parseFastParams, shapeProduct, variantInStock, FastParams } from "../fast-catalog"
+import { buildListSql, channelsOf, mapRows, parseFastParams, searchWhere, searchWords, shapeProduct, variantInStock, FastParams } from "../fast-catalog"
 import { fromMedusa } from "../fast-catalog-fallback"
 import { serveFast } from "../fast-catalog-serve"
 import { bumpCatalogVersion, memoryStore, setCatalogStore } from "../catalog-cache"
@@ -39,6 +39,35 @@ describe("parseFastParams", () => {
   })
 })
 
+describe("search (Medusa's q)", () => {
+  it("takes a search, folds its spaces, and treats a blank one as none", () => {
+    expect(parseFastParams({ region_id: REGION, q: "  vitamin   d3 " })).toMatchObject({ ok: true, value: { q: "vitamin d3" } })
+    expect(parseFastParams({ region_id: REGION, q: "ভিটামিন" })).toMatchObject({ ok: true, value: { q: "ভিটামিন" } })
+    expect(parseFastParams({ region_id: REGION, q: "   " })).toMatchObject({ ok: true, value: { q: undefined } })
+    expect(parseFastParams({ region_id: REGION, q: "x".repeat(201) }).ok).toBe(false)
+  })
+  it("splits words the way Medusa does", () => {
+    expect(searchWords(" omega\t3  fish\noil ")).toEqual(["omega", "3", "fish", "oil"])
+    expect(searchWords("")).toEqual([])
+  })
+  it("needs every word, each in any searchable field, and passes the words as values, never as SQL", () => {
+    const { sql, bindings } = searchWhere("vitamin c'; drop table product;--")
+    expect(sql.split("\n     AND ").length).toBe(5) // five words: vitamin, c';, drop, table, product;--
+    expect(count(sql)).toBe(bindings.length)
+    expect(bindings.slice(0, 8)).toEqual(Array(8).fill("%vitamin%"))
+    expect(bindings).toContain("%c';%")
+    expect(sql).not.toContain("drop")
+    for (const field of ["p.title", "p.subtitle", "p.description", "sv.title", "sv.sku", "sv.barcode", "sv.ean", "sv.upc"]) expect(sql).toContain(`${field} ILIKE ?`)
+    expect(sql).toContain("sv.deleted_at IS NULL")
+  })
+  it("puts the search with the other filters, before the page", () => {
+    const { sql, bindings } = buildListSql({ region_id: REGION, limit: 6, offset: 0, order: "newest", q: "zinc" }, ["sc_1"])
+    expect(sql).toContain("p.title ILIKE ?")
+    expect(bindings.slice(0, 9)).toEqual([REGION, ...Array(8).fill("%zinc%")])
+    expect(bindings.slice(9, 12)).toEqual(["sc_1", 6, 0])
+  })
+})
+
 const base: FastParams = { region_id: REGION, limit: 12, offset: 0, order: "newest" }
 const count = (sql: string) => (sql.match(/\?/g) || []).length
 
@@ -51,6 +80,8 @@ describe("buildListSql", () => {
     ["a category", { ...base, category: "supplements" }, []],
     ["ids", { ...base, ids: [PROD, PROD + "2", PROD + "3"] }, ["sc_1"]],
     ["a handle", { ...base, handle: "dabur-shilajit", limit: 1 }, ["sc_1"]],
+    ["a search of one word", { ...base, q: "vitamin" }, ["sc_1"]],
+    ["a search of three words", { ...base, q: "vitamin d3 2000", limit: 100 }, ["sc_1"]],
     ["everything at once", { ...base, collection: "a", category: "b", ids: [PROD], handle: "h", order: "title", limit: 50, offset: 100 }, ["x", "y"]],
   ]
   it.each(cases)("has exactly one value for every ? (%s)", (_n, p, channels) => {

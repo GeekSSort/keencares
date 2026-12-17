@@ -726,6 +726,15 @@
       "description": "up to 100 product ids, comma separated (the answer is in the database's order, not the order given)"
      },
      {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "search words, at most 200 characters: the same products as GET /store/products?q= (every word must be in the title, subtitle or description, or a variant's title, SKU, barcode, EAN or UPC)"
+     },
+     {
       "name": "order",
       "in": "query",
       "required": false,

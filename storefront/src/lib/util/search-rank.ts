@@ -13,6 +13,7 @@ export function searchScore(title: string, q: string): number {
   if (t === query) return 100
   if (t.startsWith(query)) return 80
   if ((" " + t + " ").includes(" " + query + " ")) return 60 // the whole phrase as words
+  if ((" " + t).includes(" " + query)) return 55 // a word starts with it: "v" finds Vitamin before a v inside a word
   if (t.includes(query)) return 50
   const words = query.split(" ")
   const hits = words.filter((w) => t.split(" ").some((tw) => tw.startsWith(w))).length

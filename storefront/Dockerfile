@@ -68,8 +68,15 @@ COPY .yarn ./.yarn
 RUN --mount=type=cache,id=kc-storefront-yarn,target=/app/.yarn/cache node .yarn/releases/yarn-4.12.0.cjs install --immutable
 COPY . .
 # the build fetches regions/products from the backend, so the backend must be running
+# The key behind every server action's id ("Add to bag", the checkout steps). Unset, Next makes a new random one on each build
+# (inside Docker it keeps none between builds), so every id changes with every deploy and a page opened before the deploy (an
+# open tab, Cloudflare's stale copy) fails on its first action. One fixed value per stack, set in Dokploy's environment
+# (deploy/DOKPLOY.md). A secret: never commit it. Declared here, not at the top, so it never invalidates the install step.
+ARG NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=
 # .next/cache is Next's own build cache (compiled modules): kept between builds, so a small change recompiles only what moved
-RUN --mount=type=cache,id=kc-storefront-next,target=/app/.next/cache node .yarn/releases/yarn-4.12.0.cjs build
+RUN --mount=type=cache,id=kc-storefront-next,target=/app/.next/cache \
+    { [ -n "$NEXT_SERVER_ACTIONS_ENCRYPTION_KEY" ] || echo "WARNING: NEXT_SERVER_ACTIONS_ENCRYPTION_KEY is not set: pages opened before this deploy will fail on Add to bag (see deploy/DOKPLOY.md)"; } \
+    && node .yarn/releases/yarn-4.12.0.cjs build
 
 # ---------- run ----------
 FROM node:22-slim

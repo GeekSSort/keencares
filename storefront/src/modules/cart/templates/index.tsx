@@ -1,3 +1,4 @@
+import { freeDeliveryBase } from "@lib/util/delivery"
 import { getT } from "@lib/i18n/server"
 import { itemCount } from "@lib/util/cart-groups"
 import { HttpTypes } from "@medusajs/types"
@@ -10,11 +11,14 @@ import PromoCode from "@modules/kc-cart/promo-code"
 import Totals from "@modules/kc-cart/totals"
 import { LargeTitle } from "@modules/mobile/list"
 import { PhoneCheckoutBar, PhonePromoRow, PhoneTotals } from "@modules/kc-cart/phone-bag"
+import BagCatchUp from "@modules/kc-cart/bag-catch-up"
 import EmptyCartMessage from "../components/empty-cart-message"
 
-const CartTemplate = async ({ cart, online = "" }: { cart: HttpTypes.StoreCart | null; customer: HttpTypes.StoreCustomer | null; /** online payment methods switched on, e.g. "bKash & card" */ online?: string }) => {
+const CartTemplate = async ({ cart, online = "" }: { cart: HttpTypes.StoreCart | null; /** online payment methods switched on, e.g. "bKash & card" */ online?: string }) => {
   const count = itemCount(cart)
   const t = await getT()
+  // what this page shows, for BagCatchUp to tell whether an add that was on its way when Bag was tapped is in it
+  const lines = (cart?.items || []).map((i) => `${i.id}:${i.quantity}`).join(",")
   const onlineLabel = t(online, online.replace("bKash", "বিকাশ").replace("&", "ও").replace("card", "কার্ড"))
   return (
     <div className="min-h-[70vh] bg-blk-paper pb-[calc(84px+env(safe-area-inset-bottom))] pt-2 small:min-h-0 small:bg-transparent small:pb-16 small:pt-0" data-testid="cart-container">
@@ -33,8 +37,9 @@ const CartTemplate = async ({ cart, online = "" }: { cart: HttpTypes.StoreCart |
         {cart?.items?.length ? (
           <div className="grid grid-cols-1 gap-6 small:grid-cols-[1fr_400px] small:gap-12">
             <div className="min-w-0">
-              <FreeDeliveryBar subtotal={Number(cart.item_subtotal ?? cart.subtotal ?? 0)} currency={cart.currency_code} />
+              <FreeDeliveryBar subtotal={freeDeliveryBase(cart)} currency={cart.currency_code} />
               <div className="mt-4 rounded-2xl bg-white px-4 small:rounded-[28px] small:border-2 small:border-blk-ink small:px-6">
+                <BagCatchUp lines={lines} above />
                 <CartLines cart={cart} />
               </div>
               <LocalizedClientLink href="/store" className="mt-5 hidden items-center gap-2 text-[16px] font-bold small:inline-flex underline underline-offset-4 hover:text-blk-leaf">
@@ -66,7 +71,7 @@ const CartTemplate = async ({ cart, online = "" }: { cart: HttpTypes.StoreCart |
             </aside>
           </div>
         ) : (
-          <EmptyCartMessage />
+          <BagCatchUp lines={lines} fallback={<EmptyCartMessage />} />
         )}
       </div>
     </div>

@@ -13,14 +13,23 @@ test.describe("on a phone", () => {
     expect(productInBag.handle).toBeTruthy()
     await checkout.goto()
 
-    await checkout.phoneInput.fill("01712345678")
-    await checkout.phoneInput.press("Enter")
-    expect(await checkout.focusedId()).toBe("co-name")
-    await expect(checkout.error("phone"), "Next did not send the form").toBeHidden()
-    await expect(checkout.error("district")).toBeHidden()
-
+    // the form's order: name, mobile, house and road, area, district (the same on a computer)
     await checkout.nameInput.fill("Next Tester")
     await checkout.nameInput.press("Enter")
+    expect(await checkout.focusedId()).toBe("co-phone")
+    await expect(checkout.error("name"), "Next did not send the form").toBeHidden()
+    await expect(checkout.error("district")).toBeHidden()
+
+    await checkout.phoneInput.fill("01712345678")
+    await checkout.phoneInput.press("Enter")
+    expect(await checkout.focusedId()).toBe("co-address")
+    // Enter in the address box moves on instead of starting a new line
+    await checkout.addressInput.fill("House 12, Road 5")
+    await checkout.addressInput.press("Enter")
+    expect(await checkout.focusedId()).toBe("co-area")
+    await expect(checkout.addressInput).toHaveValue("House 12, Road 5")
+    await checkout.areaInput.fill("Sadar")
+    await checkout.areaInput.press("Enter")
     await expect(checkout.page.getByRole("dialog"), "the district list opens by itself").toBeVisible()
     await expect(checkout.page).toHaveURL(/\/checkout/)
     await expect(checkout.error("district")).toBeHidden()
@@ -56,11 +65,32 @@ test.describe("on a phone", () => {
   })
 })
 
-test("on a computer Enter in the name box moves to the district and does not place the order", async ({ productInBag, checkout }) => {
+test("on a computer Enter follows the same order and does not place the order", async ({ productInBag, checkout }) => {
   expect(productInBag.handle).toBeTruthy()
   await checkout.goto()
   await checkout.nameInput.fill("Desk Tester")
   await checkout.nameInput.press("Enter")
-  expect(await checkout.focusedId()).toBe("co-district")
+  expect(await checkout.focusedId()).toBe("co-phone")
   await expect(checkout.error("phone"), "Enter did not send the form").toBeHidden()
+  await checkout.areaInput.fill("Sadar")
+  await checkout.areaInput.press("Enter")
+  expect(await checkout.focusedId()).toBe("co-district")
+})
+
+test("the form reads top to bottom: name, mobile, address, area, district, charge, payment", async ({ productInBag, checkout }) => {
+  expect(productInBag.handle).toBeTruthy()
+  await checkout.goto()
+  const top = async (sel: string) => (await checkout.page.locator(sel).first().boundingBox())!.y
+  const ys = [
+    await top("#co-name"),
+    await top("#co-phone"),
+    await top("#co-address"),
+    await top("#co-area"),
+    await top("#co-district"),
+    await top("[data-zone]"),
+    await top("[data-testid=radio-button]"),
+  ]
+  expect(ys, "each box starts below the one before it").toEqual([...ys].sort((a, b) => a - b))
+  // name and mobile sit side by side on a computer: name on the left
+  expect((await checkout.nameInput.boundingBox())!.x).toBeLessThan((await checkout.phoneInput.boundingBox())!.x)
 })

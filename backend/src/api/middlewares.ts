@@ -4,7 +4,7 @@ import multer from "multer"
 import { rateLimit, windowCap, failedTryLimit } from "../lib/rate-limit"
 import { blockRestricted } from "../lib/restricted"
 import { blockHidden } from "../lib/website"
-import { blockIdentityEdits, unverifiedSignupPhone } from "../lib/customer-guard"
+import { blockIdentityEdits, requirePassword, unverifiedSignupPhone } from "../lib/customer-guard"
 import { guardCartMetadata } from "../lib/cart-guard"
 import { freshSession } from "../lib/session-guard"
 import { forgiveEmailCase } from "../lib/signin-case"
@@ -166,7 +166,8 @@ export default defineMiddlewares({
     { matcher: "/auth/customer/emailpass", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), forgiveEmailCase] },
     // staff too: the e-mail typed with a capital is the same person (lib/signin-case.ts), and wrong passwords are limited (right ones are not counted)
     { matcher: "/auth/user/emailpass", method: "POST", middlewares: [failedTryLimit(10, 10 * 60_000), forgiveEmailCase] },
-    { matcher: "/auth/customer/emailpass/register", method: "POST", middlewares: [rateLimit(10, 10 * 60_000)] },
+    // the 6-character rule was only in the browser; Medusa takes any password (lib/customer-guard.ts)
+    { matcher: "/auth/customer/emailpass/register", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), requirePassword] },
     // sign-up: the phone typed there is not verified, so it must not become customer.phone (lib/customer-guard.ts)
     { matcher: "/store/customers", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), unverifiedSignupPhone] },
     { matcher: "/store/otp/request", method: "POST", middlewares: [rateLimit(8, 10 * 60_000)] },

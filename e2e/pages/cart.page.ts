@@ -15,8 +15,32 @@ export class CartPage extends BasePage {
     return this.rows.filter({ hasText: title })
   }
 
+  /** A product still on its way into the bag, drawn as a row marked "Adding to your bag..." (`pending-lines.tsx`). */
+  pendingRow(title: string) {
+    return this.page.getByTestId("pending-line").locator("visible=true").filter({ hasText: title })
+  }
+
+  get pendingRows() {
+    return this.page.getByTestId("pending-line").locator("visible=true")
+  }
+
   get checkoutButton() {
     return this.visible(this.page.getByTestId("checkout-button"))
+  }
+
+  /** The Delivery line of the bag's totals (computers): a charge, "Free" or "At checkout". */
+  get deliveryLine() {
+    return this.visible(this.page.getByTestId("cart-shipping"))
+  }
+
+  /** The line under the subtotal in the bag drawer (computers). */
+  get drawerDeliveryNote() {
+    return this.visible(this.page.getByTestId("drawer-delivery-note"))
+  }
+
+  /** Puts a bag made through the API into this browser (the shop's bag cookie). */
+  async useBag(cartId: string) {
+    await this.page.context().addCookies([{ name: "_medusa_cart_id", value: cartId, url: this.path("/") }])
   }
 
   get totalText() {

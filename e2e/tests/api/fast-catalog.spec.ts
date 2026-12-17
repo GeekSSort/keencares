@@ -69,6 +69,28 @@ test.describe("API: the fast catalogue agrees with Medusa", () => {
     expect(wrong, wrong.slice(0, 20).join("\n")).toEqual([])
   })
 
+  test("a search (q) finds exactly the products Medusa's own search finds", async ({ request }) => {
+    const region_id = await region(request)
+    const names = await (await request.get(`${ENV.backend}/store/products`, { headers, params: { limit: 100, fields: "title,variants.sku" } })).json()
+    const first = names.products.slice(0, 6).map((p: any) => String(p.title).split(/\s+/)[0])
+    const skus = names.products.flatMap((p: any) => (p.variants || []).map((v: any) => v.sku)).filter(Boolean).slice(0, 3)
+    // one word, several words in any order, capitals, Bangla, a part of a SKU, the wildcards a shopper may type, and nothing at all
+    const terms = ["vitamin", "VITAMIN", "omega 3", "d3 vitamin", "ভিটামিন", "baby", "a", "%", "_", "zzqq", ...first, ...skus, ...skus.map((s: string) => s.slice(2, 6))]
+    const wrong: string[] = []
+    for (const q of terms) {
+      const ids = async (path: string, params: Record<string, any>) => {
+        const res = await request.get(`${ENV.backend}${path}`, { headers, params: { region_id, q, limit: 100, ...params } })
+        expect(res.status(), await res.text()).toBe(200)
+        const body = await res.json()
+        return { count: body.count as number, ids: (body.products as any[]).map((p) => p.id).sort().join(",") }
+      }
+      const m = await ids("/store/products", { fields: "id", order: "-created_at" })
+      const f = await ids("/store/fast-products", {})
+      if (m.count !== f.count || m.ids !== f.ids) wrong.push(`"${q}": Medusa ${m.count}, fast ${f.count}`)
+    }
+    expect(wrong, wrong.join("\n")).toEqual([])
+  })
+
   test("the same request twice: the second comes from the cache and is the same answer", async ({ request }) => {
     const region_id = await region(request)
     const params = { region_id, limit: 7, offset: 1 }
@@ -102,6 +124,7 @@ test.describe("API: the fast catalogue agrees with Medusa", () => {
     expect((await get({ region_id, collection: "No Such; DROP TABLE" })).status()).toBe(400)
     expect((await get({ region_id, ids: "not-an-id" })).status()).toBe(400)
     expect((await get({ region_id, surprise: "1" })).status()).toBe(400)
+    expect((await get({ region_id, q: "x".repeat(201) })).status()).toBe(400)
     expect((await get({ region_id: "reg_doesnotexist0000" })).status()).toBe(404)
     expect((await get({ region_id }, {})).status()).toBe(400) // the publishable key is still required, like every /store route
   })

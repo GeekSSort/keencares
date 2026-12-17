@@ -1,4 +1,4 @@
-import { blockIdentityEdits, scrubSignupBody, unverifiedSignupPhone } from "../customer-guard"
+import { blockIdentityEdits, MAX_PASSWORD, MIN_PASSWORD, passwordProblem, requirePassword, scrubSignupBody, unverifiedSignupPhone } from "../customer-guard"
 
 const run = (body: any) => {
   let status = 0
@@ -45,5 +45,32 @@ describe("sign-up: the phone typed there is not verified, so it is never custome
     expect(req.body.phone).toBeUndefined()
     expect(req.validatedBody.phone).toBeUndefined()
     expect(req.validatedBody.metadata.kc_phone_unverified).toBe("01712345678")
+  })
+})
+
+describe("requirePassword on /auth/customer/emailpass/register", () => {
+  const send = (body: any) => {
+    let status = 0
+    let message = ""
+    const res: any = { status: (c: number) => { status = c; return res }, json: (b: any) => { message = b.message; return res } }
+    let nexted = false
+    requirePassword({ body } as any, res, (() => { nexted = true }) as any)
+    return { status, nexted, message }
+  }
+
+  it("refuses what the form refuses: empty, missing, too short, not a string", () => {
+    for (const password of ["", "a", "12345", undefined, null, 123456, ["123456"]]) {
+      expect(send({ email: "a@b.com", password })).toEqual({ status: 400, nexted: false, message: `Password must be at least ${MIN_PASSWORD} characters` })
+    }
+    expect(send(undefined).status).toBe(400)
+  })
+  it("takes a password of the shop's length, the same rule as the phone sign-up", () => {
+    expect(MIN_PASSWORD).toBe(6)
+    expect(send({ email: "a@b.com", password: "123456" })).toEqual({ status: 0, nexted: true, message: "" })
+    expect(send({ email: "a@b.com", password: "a long passphrase with spaces" }).nexted).toBe(true)
+  })
+  it("refuses a huge password before it is hashed", () => {
+    expect(passwordProblem("x".repeat(MAX_PASSWORD))).toBeNull()
+    expect(passwordProblem("x".repeat(MAX_PASSWORD + 1))).toBe(`Password must be at most ${MAX_PASSWORD} characters`)
   })
 })

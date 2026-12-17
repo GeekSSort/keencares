@@ -13,3 +13,4 @@ export const LazyPromoPopup = dynamic(() => import("@modules/layout/components/p
 export const LazyWebMcp = dynamic(() => import("@modules/layout/components/webmcp"), { ssr: false })
 export const LazyPhotoGuard = dynamic(() => import("@modules/layout/components/photo-guard"), { ssr: false })
 export const LazyNavProgress = dynamic(() => import("@modules/layout/components/nav-progress"), { ssr: false })
+export const LazyAddedToast = dynamic(() => import("@modules/layout/components/added-toast"), { ssr: false })

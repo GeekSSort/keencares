@@ -3,7 +3,7 @@ import { parseFastParams } from "../../../lib/fast-catalog"
 import { serveFast } from "../../../lib/fast-catalog-serve"
 
 /**
- * GET /store/fast-products?region_id=reg_…&limit=12&offset=0&collection=<handle>&category=<handle>&ids=prod_a,prod_b&order=newest|title
+ * GET /store/fast-products?region_id=reg_…&limit=12&offset=0&collection=<handle>&category=<handle>&ids=prod_a,prod_b&q=<words>&order=newest|title
  *
  * A page of products with what a product card needs, from one SQL query and a short-lived cache (lib/fast-catalog.ts). Read-only and public;
  * `/store/products` stays as it is and is what this falls back to. The answer carries `x-kc-fast`: cache, built, uncached or fallback.

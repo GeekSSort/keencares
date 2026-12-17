@@ -32,3 +32,20 @@ test.describe("Phone layout (390px)", () => {
     })
   }
 })
+
+/**
+ * The filter sheet is a <dialog> drawn in <body>, outside the catalogue that sets its colours. Its main button used to have no
+ * background at all: white text on a white sheet, invisible (usability audit F-01). Checked in light and dark mode.
+ */
+for (const theme of ["light", "dark"] as const) {
+  test(`category filter sheet: the Show products button can be seen (${theme})`, async ({ store }) => {
+    await store.page.addInitScript((t) => localStorage.setItem("kc-theme", t), theme)
+    await store.gotoCategory("supplements")
+    await store.filterButton.click()
+    await expect(store.showProductsButton).toBeVisible()
+    const { bg, color, sheet } = await store.paint(store.showProductsButton)
+    expect(bg, "the button has a background").not.toBe("rgba(0, 0, 0, 0)")
+    expect(bg, "the button stands out from the sheet").not.toBe(sheet)
+    expect(color, "its text is not the button's own colour").not.toBe(bg)
+  })
+}

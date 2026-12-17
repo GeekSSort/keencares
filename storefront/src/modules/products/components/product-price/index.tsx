@@ -1,3 +1,4 @@
+import { believableWas } from "@lib/util/old-price"
 import { useT } from "@lib/i18n/client"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { convertToLocale } from "@lib/util/money"
@@ -22,7 +23,7 @@ export default function ProductPrice({
   }
 
   const onSale = selectedPrice.price_type === "sale"
-  const was = onSale ? selectedPrice.original_price_number : mrp && mrp > selectedPrice.calculated_price_number ? mrp : null
+  const was = onSale ? selectedPrice.original_price_number : believableWas(mrp, selectedPrice.calculated_price_number)
   const wasText = onSale ? selectedPrice.original_price : was ? convertToLocale({ amount: was, currency_code: selectedPrice.currency_code }) : null
   const pct = was ? Math.round(((was - selectedPrice.calculated_price_number) / was) * 100) : 0
 
