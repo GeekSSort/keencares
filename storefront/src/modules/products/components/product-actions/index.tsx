@@ -1,5 +1,6 @@
 "use client"
 
+import { believableWas } from "@lib/util/old-price"
 import { useShop } from "@modules/common/components/shop-details"
 import { addToCart } from "@lib/data/cart"
 import { must } from "@lib/util/must"
@@ -149,7 +150,7 @@ export default function ProductActions({ product, disabled, packs, rules = DELIV
     `Hi KeenCares, I want to order: ${product.title}${selectedVariant?.title && selectedVariant.title !== "Default" ? ` (${selectedVariant.title})` : ""} × ${qty}\n${pageUrl}`
   )
   const canBuy = stock.inStock && isValidVariant && !disabled && !restricted
-  const mrp = Number(product.metadata?.kc_mrp) || 0
+  const mrp = believableWas(product.metadata?.kc_mrp as number | undefined, current?.calculated_price_number) || 0
   const wasText = !current
     ? null
     : current.price_type === "sale"
