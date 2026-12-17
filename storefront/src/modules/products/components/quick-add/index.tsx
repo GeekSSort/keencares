@@ -47,8 +47,7 @@ export default function QuickAdd({
   const [failed, setFailed] = useState(false)
   const t = useT()
 
-  const fly = (button: HTMLElement) =>
-    flyToCart(button.closest("[data-product-card]")?.querySelector("img") as HTMLImageElement | null, { announce: false })
+  const cardPhoto = (button: HTMLElement) => button.closest("[data-product-card]")?.querySelector("img") as HTMLImageElement | null
 
   const onClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault()
@@ -58,12 +57,17 @@ export default function QuickAdd({
     // Answer at the tap: the picture flies, the tick shows and the bag count has moved (trackBag) before the server has said a word; the
     // server confirms in well under a second, without drawing the page again (`quiet`). If it fails, the button goes back and turns
     // red with a retry label, and the count is taken back out. The analytics "add to cart" fires only once the add really succeeded.
-    fly(button)
+    const photo = cardPhoto(button)
+    flyToCart(photo, { announce: false })
     setDone(true)
     const reset = setTimeout(() => setDone(false), 1600)
     startTransition(async () => {
       try {
-        await trackBag(1, () => must(addToCart({ variantId, quantity: 1, countryCode, quiet: true })), { kind: "add" })
+        // `line`: the Bag page (and its loading screen) shows this product as "Adding..." straight away if the shopper taps Bag before it lands
+        await trackBag(1, () => must(addToCart({ variantId, quantity: 1, countryCode, quiet: true })), {
+          kind: "add",
+          line: { variantId, title, thumbnail: photo?.currentSrc || photo?.src || null, quantity: 1 },
+        })
         announceAdded()
       } catch {
         clearTimeout(reset)

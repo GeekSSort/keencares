@@ -17,6 +17,19 @@
 | `MEDUSA_PUBLISHABLE_KEY` | from the restored database (admin > Settings > Publishable API keys) | from its own database |
 | Payment / SMS / courier / Telegram keys | real | empty or sandbox: nothing real is sent |
 | Manual (optional) | `COMPOSE_PROFILES=docs`, `DOCS_DOMAIN`, `DOCS_PASSWORD` | leave out |
+| `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | a fixed random value, set once, never changed | a different fixed random value |
+
+### The server action key (so a page opened before a deploy keeps working)
+
+Every button that talks to the shop's server (Add to bag, the checkout steps) has an id that Next works out from this key. Without it, each build makes a new random key, so after every deploy a page that was already open, or Cloudflare's copy of a page from a few minutes before, shows "Something went wrong" on its first tap. With one fixed key per stack the ids stay the same from deploy to deploy.
+
+Do this once for **each** stack (production and staging), each with its **own** value:
+
+1. Make a key on your own computer (or in the Dokploy server's terminal): `openssl rand -base64 32`. It prints one line of 44 characters ending in `=`. Copy it.
+2. Dokploy > the project > the stack (`production`, then `staging`) > **Environment**. Add a line `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=<the line you copied>` and press **Save**.
+3. Deploy that stack once (a push, the Run workflow button, or Dokploy's Deploy button). The build log no longer says `WARNING: NEXT_SERVER_ACTIONS_ENCRYPTION_KEY is not set`. Pages opened before **this** first deploy still have the old random ids; from the next deploy on, they carry over.
+
+Rules: it is a secret (anyone with it could read the values Next encrypts into a page), so it lives only in Dokploy's environment, never in the repository, a chat or an issue (the repository is public). Never change it on a whim: a new value works like having none for one deploy. If it leaks, make a new one the same way and deploy. A value that is not base64 of 16, 24 or 32 bytes stops the build with a message saying so (`next.config.js`). Laptops and CI build without it.
 
 ## Automatic deploys (promote and it updates)
 

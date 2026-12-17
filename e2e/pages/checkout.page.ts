@@ -81,6 +81,11 @@ export class CheckoutPage extends BasePage {
     return this.page.evaluate(() => document.activeElement?.id || "")
   }
 
+  /** The line that says a district was chosen from the area typed. */
+  get districtAuto() {
+    return this.visible(this.page.getByTestId("district-auto"))
+  }
+
   get districtSearch() {
     return this.page.getByRole("dialog").getByLabel("Search districts")
   }

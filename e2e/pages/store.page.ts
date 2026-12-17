@@ -43,6 +43,19 @@ export class StorePage extends BasePage {
     return { ...own, sheet }
   }
 
+  /** A product card's own "+ Add" button. */
+  addOnCard(title: string) {
+    return this.visible(this.page.getByRole("button", { name: `Add ${title} to cart` })).first()
+  }
+
+  /** Phones: the "Added · Checkout" bar that shows after an Add, and its Checkout link. */
+  get addedBar() {
+    return this.page.getByTestId("added-toast")
+  }
+  get addedBarCheckout() {
+    return this.page.getByTestId("added-toast-checkout")
+  }
+
   productLink(handle: string) {
     return this.visible(this.page.locator(`a[href*="/products/${handle}"]`))
   }

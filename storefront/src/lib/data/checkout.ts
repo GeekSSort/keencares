@@ -1,6 +1,7 @@
 "use server"
 
 import { sdk } from "@lib/config"
+import type { HttpTypes } from "@medusajs/types"
 import { getT } from "@lib/i18n/server"
 import { divisionOf, normalizeBdPhone } from "@lib/util/bd-districts"
 import { hasOnlyDelivery } from "@lib/util/delivery"
@@ -35,6 +36,8 @@ export type CheckoutInput = {
   provider_id: string
   sms_ok?: boolean
   countryCode: string
+  /** the browser saved exactly these details in the background (`saveCheckoutDetails`): check the bag instead of writing them again */
+  saved?: boolean
 }
 export type CheckoutResult = { ok: boolean; redirect?: string; external?: boolean; error?: string; field?: string }
 
@@ -56,6 +59,71 @@ export async function chooseDelivery(optionId: string) {
   await refresh()
 }
 
+type Details = {
+  email: string
+  shipping_address: Record<string, string>
+  billing_address: Record<string, string>
+  metadata: Record<string, unknown>
+}
+
+/** What the checkout writes on the bag: the address (shipping and billing), the e-mail (a placeholder when none) and the shop's own notes. */
+async function detailsFor(input: { name: string; phone: string; email: string; district: string; area: string; address: string; note?: string; sms_ok?: boolean; countryCode: string }): Promise<Details> {
+  const [first, ...rest] = input.name.split(/\s+/)
+  const address = {
+    first_name: first,
+    last_name: rest.join(" "),
+    phone: input.phone,
+    address_1: input.address.trim().slice(0, 250),
+    address_2: input.area.trim().slice(0, 120),
+    city: input.district,
+    province: divisionOf(input.district),
+    postal_code: "",
+    country_code: input.countryCode || "bd",
+  }
+  return {
+    // no email? use a clearly undeliverable placeholder so orders still group by phone
+    email: input.email || `${input.phone}@phone.invalid`,
+    shipping_address: address,
+    billing_address: address,
+    metadata: { kc_note: (input.note || "").slice(0, 300), kc_sms_ok: !!input.sms_ok, kc_phone: input.phone, kc_source: "web", kc_attr: await savedAttribution() },
+  }
+}
+
+/** Whether the bag already holds exactly these details (so Place order need not write them again). */
+function sameDetails(cart: HttpTypes.StoreCart, d: Details): boolean {
+  const a: any = cart.shipping_address || {}
+  const m: any = cart.metadata || {}
+  const same = (x: unknown, y: unknown) => (x ?? "") === (y ?? "")
+  return (
+    cart.email === d.email &&
+    Object.entries(d.shipping_address).every(([k, v]) => same(a[k], v)) &&
+    ["kc_note", "kc_sms_ok", "kc_phone", "kc_source"].every((k) => (m[k] ?? "") === (d.metadata[k] ?? "")) &&
+    JSON.stringify(m.kc_attr ?? null) === JSON.stringify(d.metadata.kc_attr ?? null)
+  )
+}
+
+export type SaveDetailsInput = { name: string; phone: string; email?: string; district: string; area: string; address: string; note?: string; sms_ok?: boolean; countryCode: string }
+
+/**
+ * Writes the checkout's details on the bag while the shopper is still on the form (the checkout calls it a moment after typing stops, once
+ * every box is valid, through `POST /api/checkout/save` so it never queues behind the page's server actions). Place order then only checks
+ * them. Says nothing on failure: Place order writes them itself.
+ */
+export async function saveCheckoutDetails(input: SaveDetailsInput): Promise<boolean> {
+  const cartId = await getCartId()
+  const phone = normalizeBdPhone(input.phone)
+  const name = (input.name || "").trim()
+  const email = (input.email || "").trim()
+  if (!cartId || !phone || name.length < 2 || !input.district || (input.address || "").trim().length < 5) return false
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return false
+  try {
+    await sdk.store.cart.update(cartId, await detailsFor({ ...input, phone, name, email }), { fields: "id" }, await getAuthHeaders())
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** One-page checkout: save details, delivery, payment — then place the COD order or send to the gateway. */
 export async function placeKcOrder(input: CheckoutInput): Promise<CheckoutResult> {
   const t = await getT()
@@ -71,36 +139,21 @@ export async function placeKcOrder(input: CheckoutInput): Promise<CheckoutResult
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: t("That email doesn't look right", "ইমেইলটি ঠিক নেই"), field: "email" }
 
   const headers = await getAuthHeaders()
-  const [first, ...rest] = name.split(/\s+/)
-  const address = {
-    first_name: first,
-    last_name: rest.join(" "),
-    phone,
-    address_1: input.address.trim().slice(0, 250),
-    address_2: input.area.trim().slice(0, 120),
-    city: input.district,
-    province: divisionOf(input.district),
-    postal_code: "",
-    country_code: input.countryCode || "bd",
-  }
+  const details = await detailsFor({ ...input, phone, name, email })
   try {
-    await sdk.store.cart.update(
-      cartId,
-      {
-        // no email? use a clearly undeliverable placeholder so orders still group by phone
-        email: email || `${phone}@phone.invalid`,
-        shipping_address: address,
-        billing_address: address,
-        metadata: { kc_note: (input.note || "").slice(0, 300), kc_sms_ok: !!input.sms_ok, kc_phone: phone, kc_source: "web", kc_attr: await savedAttribution() },
-      },
-      {},
-      headers
-    )
+    // The address is usually already on the bag: the checkout sends it in the background while the shopper types (`saveCheckoutDetails`,
+    // through /api/checkout/save). Then one read confirms it instead of a write (a Medusa workflow, about 440 ms on the live shop). Anything
+    // that differs (a box changed after the last save) is written as before. The write answers with the bag, so it needs no read after it.
+    const fields = "id,total,email,metadata,*shipping_address,*shipping_methods,*payment_collection,*payment_collection.payment_sessions"
+    let cart: HttpTypes.StoreCart | null = null
+    if (input.saved) {
+      const r = await sdk.store.cart.retrieve(cartId, { fields }, headers)
+      if (sameDetails(r.cart, details)) cart = r.cart
+    }
+    if (!cart) ({ cart } = await sdk.store.cart.update(cartId, details, { fields }, headers))
     // The delivery method was already put on the bag when the district was chosen (`chooseDelivery`); adding it again cost a second
-    // Medusa workflow (about 380 ms of the roughly 1,200 ms behind this button). Read the bag first and add it only when it is not
-    // there (the shopper pressed Place order before that call landed, or the address change removed it).
-    const fields = "id,total,*shipping_methods,*payment_collection,*payment_collection.payment_sessions"
-    let { cart } = await sdk.store.cart.retrieve(cartId, { fields }, headers)
+    // Medusa workflow (about 380 ms of the roughly 1,200 ms behind this button). Add it only when it is not there (the shopper pressed
+    // Place order before that call landed, or the address change removed it).
     if (!hasOnlyDelivery(cart.shipping_methods, input.shipping_option_id)) {
       await sdk.store.cart.addShippingMethod(cartId, { option_id: input.shipping_option_id }, {}, headers)
       ;({ cart } = await sdk.store.cart.retrieve(cartId, { fields }, headers))
