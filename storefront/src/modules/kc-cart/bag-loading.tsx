@@ -1,5 +1,6 @@
 "use client"
 
+import { freeDeliveryBase } from "@lib/util/delivery"
 import { useT } from "@lib/i18n/client"
 import { itemCount } from "@lib/util/cart-groups"
 import { useBagAdding, useKnownCart } from "@lib/util/bag-store"
@@ -44,7 +45,7 @@ export default function BagLoading() {
                 {t("Adding to your bag…", "ব্যাগে যোগ হচ্ছে…")}
               </p>
             )}
-            <FreeDeliveryBar subtotal={Number(cart.item_subtotal ?? cart.subtotal ?? 0)} currency={cart.currency_code} />
+            <FreeDeliveryBar subtotal={freeDeliveryBase(cart)} currency={cart.currency_code} />
             <div className="mt-4 rounded-2xl bg-white px-4 small:rounded-[28px] small:border-2 small:border-blk-ink small:px-6">
               <CartLines cart={cart} />
             </div>

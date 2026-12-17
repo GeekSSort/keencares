@@ -1,5 +1,7 @@
 "use client"
 
+import { deliveryIsFree } from "@lib/util/delivery"
+import { useFreeDeliveryOver } from "@modules/common/components/free-delivery"
 import { useShop } from "@modules/common/components/shop-details"
 import { chooseDelivery, placeKcOrder } from "@lib/data/checkout"
 import { DIVISIONS, INSIDE_DHAKA, detectDistricts, isInsideDhaka, normalizeBdPhone, placeLabel } from "@lib/util/bd-districts"
@@ -47,6 +49,7 @@ export default function CheckoutForm({
   const shop = useShop()
   const { countryCode } = useParams() as { countryCode: string }
   const t = useT()
+  const freeOver = useFreeDeliveryOver()
   const lang = useLang()
   const PAY = payMethods(t)
   const router = useRouter()
@@ -481,7 +484,7 @@ export default function CheckoutForm({
           <p className="text-[14px] leading-tight text-blk-ink/70">{t("Total", "মোট")}</p>
           <p key={shownTotal} className="text-[20px] font-extrabold leading-tight tabular-nums motion-safe:animate-kc-pop" data-testid="checkout-bar-total">{money(shownTotal)}</p>
           {/* until a district is chosen the total has no delivery charge in it: say so, so it does not jump later */}
-          {!f.district && !cart.shipping_methods?.length && <p className="text-[12px] font-semibold leading-tight text-blk-ink/70" data-testid="checkout-bar-plus-delivery">{t("+ delivery", "+ ডেলিভারি")}</p>}
+          {!f.district && !cart.shipping_methods?.length && !deliveryIsFree(cart, freeOver) && <p className="text-[12px] font-semibold leading-tight text-blk-ink/70" data-testid="checkout-bar-plus-delivery">{t("+ delivery", "+ ডেলিভারি")}</p>}
           {saved > 0 && <p className="text-[12px] font-semibold leading-tight text-blk-leaf" data-testid="checkout-bar-saved">{t(`Saved ${money(saved)}`, `সাশ্রয় ${money(saved)}`)}</p>}
         </div>
         <button

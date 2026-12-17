@@ -1,3 +1,4 @@
+import { freeDeliveryBase } from "@lib/util/delivery"
 import { getT } from "@lib/i18n/server"
 import { itemCount } from "@lib/util/cart-groups"
 import { HttpTypes } from "@medusajs/types"
@@ -33,7 +34,7 @@ const CartTemplate = async ({ cart, online = "" }: { cart: HttpTypes.StoreCart |
         {cart?.items?.length ? (
           <div className="grid grid-cols-1 gap-6 small:grid-cols-[1fr_400px] small:gap-12">
             <div className="min-w-0">
-              <FreeDeliveryBar subtotal={Number(cart.item_subtotal ?? cart.subtotal ?? 0)} currency={cart.currency_code} />
+              <FreeDeliveryBar subtotal={freeDeliveryBase(cart)} currency={cart.currency_code} />
               <div className="mt-4 rounded-2xl bg-white px-4 small:rounded-[28px] small:border-2 small:border-blk-ink small:px-6">
                 <CartLines cart={cart} />
               </div>
