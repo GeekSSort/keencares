@@ -1,5 +1,7 @@
 "use client"
 
+import { useFreeDeliveryOver } from "@modules/common/components/free-delivery"
+import { deliveryIsFree } from "@lib/util/delivery"
 import { useT } from "@lib/i18n/client"
 import { shelfSubtotal, taxLine } from "@lib/util/tax"
 
@@ -38,6 +40,7 @@ export function PhonePromoRow({ cart }: { cart: HttpTypes.StoreCart }) {
 
 export function PhoneTotals({ cart }: { cart: HttpTypes.StoreCart }) {
   const t = useT()
+  const freeOver = useFreeDeliveryOver()
   const money = (n: number) => convertToLocale({ amount: n, currency_code: cart.currency_code })
   const compare = (cart.items || []).reduce((s, i: any) => s + Number(i.compare_at_unit_price || i.unit_price) * Number(i.quantity), 0)
   const itemSub = shelfSubtotal(cart)
@@ -47,12 +50,13 @@ export function PhoneTotals({ cart }: { cart: HttpTypes.StoreCart }) {
   const shipping = Number(cart.shipping_total || 0)
   const saved = priceSavings + discount
   const tax = taxLine(cart)
+  const freeAnyway = !hasShipping && deliveryIsFree(cart, freeOver)
   return (
     <ListGroup title={t("Summary", "হিসাব")} footer={saved > 0 ? <span className="font-semibold text-blk-leaf">{t(`You save ${money(saved)} on this order.`, `এই অর্ডারে আপনার সাশ্রয় ${money(saved)}।`)}</span> : undefined}>
       <ListRow title={t("Items", "পণ্যের দাম")} value={<span className="text-blk-ink">{money(compare || itemSub)}</span>} />
       {priceSavings > 0 && <ListRow title={t("Offers & bundles", "অফার ও কম্বো")} value={<span className="text-blk-leaf">−{money(priceSavings)}</span>} />}
       {discount > 0 && <ListRow title={t("Promo code", "প্রোমো কোড")} value={<span className="text-blk-leaf">−{money(discount)}</span>} />}
-      <ListRow title={t("Delivery", "ডেলিভারি")} value={hasShipping ? (shipping ? <span className="text-blk-ink">{money(shipping)}</span> : <span className="text-blk-leaf">{t("Free", "ফ্রি")}</span>) : t("At checkout", "চেকআউটে")} />
+      <ListRow title={t("Delivery", "ডেলিভারি")} value={hasShipping || freeAnyway ? (shipping ? <span className="text-blk-ink">{money(shipping)}</span> : <span className="text-blk-leaf">{t("Free", "ফ্রি")}</span>) : t("At checkout", "চেকআউটে")} />
       {tax && !tax.included && <ListRow title={tax.name} value={<span className="text-blk-ink">{money(tax.amount)}</span>} />}
       <ListRow title={<span className="font-bold">{t("Total", "মোট")}</span>} value={<span className="text-[16px] font-bold text-blk-ink">{money(Number(cart.total))}</span>} />
       {tax?.included && <ListRow title={t(`Includes ${tax.name}`, `${tax.name} সহ`)} value={money(tax.amount)} />}

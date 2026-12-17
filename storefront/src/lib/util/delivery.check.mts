@@ -13,7 +13,7 @@ assert.equal(mergeDelivery({ inside_fee: 0 }, base).insideFee, 0)
 console.log("delivery ok")
 
 // ---- hasOnlyDelivery / estimatedTotal ----
-import { hasOnlyDelivery, estimatedTotal } from "./delivery.ts"
+import { hasOnlyDelivery, estimatedTotal, deliveryIsFree, freeDeliveryBase } from "./delivery.ts"
 assert.equal(hasOnlyDelivery(undefined, "so_1"), false)
 assert.equal(hasOnlyDelivery([], "so_1"), false)
 assert.equal(hasOnlyDelivery([{ shipping_option_id: "so_1" }], "so_1"), true)
@@ -29,4 +29,14 @@ assert.equal(est({ taxTotal: 15 }), null, "tax may sit on the charge")
 assert.equal(est({ amount: 0 }), 1000, "free delivery")
 assert.equal(est({ amount: null }), null)
 assert.equal(est({ optionId: null }), null)
+// free delivery is decided the way the checkout decides it (item_total >= free_over), F-09
+const bag = (item_total: number | null, price = 0, qty = 1) => ({ item_total, items: [{ unit_price: price, quantity: qty }] })
+assert.equal(freeDeliveryBase(bag(5140)), 5140)
+assert.equal(freeDeliveryBase(bag(null, 300, 2)), 600, "no totals: shelf price times quantity")
+assert.equal(deliveryIsFree(bag(5140), 3000), true)
+assert.equal(deliveryIsFree(bag(3000), 3000), true, "exactly the amount is free (gte)")
+assert.equal(deliveryIsFree(bag(2999), 3000), false)
+assert.equal(deliveryIsFree(bag(5140), 0), false, "0 = the shop has no free delivery")
+assert.equal(deliveryIsFree({ item_total: 0, items: [] }, 3000), false, "empty bag")
+assert.equal(deliveryIsFree(null, 3000), false)
 console.log("delivery estimate ok")

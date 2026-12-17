@@ -28,6 +28,21 @@ export class CartPage extends BasePage {
     return this.visible(this.page.getByTestId("checkout-button"))
   }
 
+  /** The Delivery line of the bag's totals (computers): a charge, "Free" or "At checkout". */
+  get deliveryLine() {
+    return this.visible(this.page.getByTestId("cart-shipping"))
+  }
+
+  /** The line under the subtotal in the bag drawer (computers). */
+  get drawerDeliveryNote() {
+    return this.visible(this.page.getByTestId("drawer-delivery-note"))
+  }
+
+  /** Puts a bag made through the API into this browser (the shop's bag cookie). */
+  async useBag(cartId: string) {
+    await this.page.context().addCookies([{ name: "_medusa_cart_id", value: cartId, url: this.path("/") }])
+  }
+
   get totalText() {
     return this.visible(this.page.getByTestId("cart-total"))
   }

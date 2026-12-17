@@ -1,5 +1,6 @@
 "use client"
 
+import { freeDeliveryBase } from "@lib/util/delivery"
 import { useT } from "@lib/i18n/client"
 import { itemCount } from "@lib/util/cart-groups"
 import { useKnownCart, usePendingAdds } from "@lib/util/bag-store"
@@ -40,7 +41,7 @@ export default function BagLoading() {
         <div className="grid grid-cols-1 gap-6 small:grid-cols-[1fr_400px] small:gap-12">
           {/* `inert`: nothing in the copy can be focused or pressed until the real page is there */}
           <div className="min-w-0" inert>
-            {has && <FreeDeliveryBar subtotal={Number(cart!.item_subtotal ?? cart!.subtotal ?? 0)} currency={cart!.currency_code} />}
+            {has && <FreeDeliveryBar subtotal={freeDeliveryBase(cart)} currency={cart!.currency_code} />}
             <div className="mt-4 rounded-2xl bg-white px-4 small:rounded-[28px] small:border-2 small:border-blk-ink small:px-6">
               <PendingLines lines={pending} above={has} />
               {has && <CartLines cart={cart!} />}

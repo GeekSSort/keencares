@@ -40,3 +40,21 @@ export function estimatedTotal(args: { total: number; taxTotal?: number | null; 
   const now = Number(methods[0].total)
   return Number.isFinite(now) ? total - now + amount : null
 }
+
+type BagForFree = { item_total?: number | string | null; items?: { unit_price?: number | string | null; quantity?: number | string | null }[] | null } | null | undefined
+
+/**
+ * What the free-delivery rule looks at: the checkout's "free" price has the rule `item_total >= free_over` (backend
+ * `lib/delivery-settings.ts`), so this is the bag's `item_total` (after promo codes). A cart read without totals falls back to the shelf
+ * prices times the quantities. The drawer, the Bag page and the checkout all use it, so they say the same thing (usability audit F-09).
+ */
+export function freeDeliveryBase(cart: BagForFree): number {
+  const total = Number(cart?.item_total)
+  if (cart?.item_total != null && Number.isFinite(total)) return total
+  return (cart?.items || []).reduce((s, i) => s + Number(i.unit_price || 0) * Number(i.quantity || 0), 0)
+}
+
+/** True when this bag already gets free delivery wherever it goes: every place that prints the charge then says "Free". */
+export function deliveryIsFree(cart: BagForFree, freeOver: number): boolean {
+  return freeOver > 0 && !!cart?.items?.length && freeDeliveryBase(cart) >= freeOver
+}

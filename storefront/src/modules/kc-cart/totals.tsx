@@ -1,5 +1,7 @@
 "use client"
 
+import { useFreeDeliveryOver } from "@modules/common/components/free-delivery"
+import { deliveryIsFree } from "@lib/util/delivery"
 import { useT } from "@lib/i18n/client"
 import { convertToLocale } from "@lib/util/money"
 import { shelfSubtotal, taxLine } from "@lib/util/tax"
@@ -17,6 +19,9 @@ export default function Totals({ cart, showShipping = true }: { cart: HttpTypes.
   const discount = Number(cart.discount_total || 0)
   const hasShipping = (cart.shipping_methods || []).length > 0
   const shipping = Number(cart.shipping_total || 0)
+  // no delivery method yet, but the bag is over the free-delivery amount: it is free whatever district is chosen, so say so (F-09)
+  const freeOver = useFreeDeliveryOver()
+  const freeAnyway = !hasShipping && deliveryIsFree(cart, freeOver)
   return (
     <div className="grid gap-2 text-[16px]">
       <dl className="grid gap-2" data-testid="cart-totals">
@@ -26,7 +31,7 @@ export default function Totals({ cart, showShipping = true }: { cart: HttpTypes.
         {showShipping && (
           <div className="flex justify-between">
             <dt className="text-blk-ink/70">{t("Delivery", "ডেলিভারি")}</dt>
-            <dd className="font-bold" data-testid="cart-shipping">{hasShipping ? (shipping ? money(shipping) : <span className="text-blk-leaf">{t("Free", "ফ্রি")}</span>) : <span className="text-blk-ink/70 font-semibold">{t("At checkout", "চেকআউটে")}</span>}</dd>
+            <dd className="font-bold" data-testid="cart-shipping">{hasShipping || freeAnyway ? (shipping ? money(shipping) : <span className="text-blk-leaf">{t("Free", "ফ্রি")}</span>) : <span className="text-blk-ink/70 font-semibold">{t("At checkout", "চেকআউটে")}</span>}</dd>
           </div>
         )}
         {/* tax added on top is a line of its own; tax already inside the prices is only mentioned under the total */}
