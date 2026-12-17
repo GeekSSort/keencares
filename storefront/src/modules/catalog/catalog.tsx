@@ -232,8 +232,11 @@ export default function Catalog({
         </div>
       </div>
 
+      {/* the sheets are drawn in <body>, outside #catalog: they get the page's colours themselves (`kc-cat` for dark mode) */}
       <Sheet
         open={sheet === "filter"}
+        style={theme}
+        className="kc-cat"
         onClose={() => { setDraft(applied); setSheet(null) }}
         title={t("Filters", "ফিল্টার")}
         footer={
@@ -250,7 +253,7 @@ export default function Catalog({
         <SheetBody draft={draft} set={setDraft} counts={counts} ceiling={ceiling} />
       </Sheet>
 
-      <Sheet open={sheet === "sort"} onClose={() => setSheet(null)} title={t("Sort", "সাজান")}>
+      <Sheet open={sheet === "sort"} onClose={() => setSheet(null)} title={t("Sort", "সাজান")} style={theme} className="kc-cat">
         <ul className="pb-2">
           {SORTS.map((s) => (
             <li key={s.v}>
