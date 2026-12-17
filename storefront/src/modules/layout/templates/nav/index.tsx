@@ -138,9 +138,16 @@ export default async function Nav() {
             </Suspense>
             <Suspense
               fallback={
-                <LocalizedClientLink href="/cart" className="flex items-center gap-x-2" data-testid="nav-cart-link">
-                  <BasketIcon size={24} />
-                  <span className="sr-only">{tr("Bag", "ব্যাগ")}</span>
+                // the same pill as the real Bag button (CartDropdown), with an empty count bubble: a bare icon here was 64 px narrower, so the
+                // whole right-hand group jumped left when the bag arrived and a click aimed at the moon hit the language button (audit F-04)
+                <LocalizedClientLink
+                  href="/cart"
+                  className="relative flex h-11 items-center gap-x-2.5 rounded-full bg-blk-ink pl-4 pr-3 text-[16px] font-semibold text-white small:h-12"
+                  data-testid="nav-cart-link"
+                >
+                  <span aria-hidden><BasketIcon size={24} /></span>
+                  <span className="sr-only">{tr("Bag", "ব্যাগ")}</span>{" "}
+                  <span aria-hidden className="h-[26px] min-w-[26px] rounded-full bg-blk-lime px-1.5" />
                 </LocalizedClientLink>
               }
             >
