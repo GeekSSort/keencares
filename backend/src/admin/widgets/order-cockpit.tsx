@@ -271,7 +271,7 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
             {STEPS.map((s, i) => (
               <li key={s.key} aria-current={i === at ? "step" : undefined} className="relative flex flex-col items-center text-center">
                 {i > 0 && <span className={`absolute right-1/2 top-3 h-0.5 w-full ${i <= at ? "bg-ui-bg-interactive" : "bg-ui-border-base"}`} />}
-                <span className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-semibold tabular-nums ${i <= at ? "bg-ui-bg-interactive text-ui-fg-on-color" : i === at + 1 ? "bg-[#BDEB3B] text-[#10201A]" : "bg-ui-bg-base text-ui-fg-muted shadow-borders-base"}`}>{i <= at ? <Check /> : i + 1}</span>
+                <span className={`relative z-10 flex h-6 w-6 items-center justify-center rounded-full text-[12px] font-semibold tabular-nums ${i <= at ? "bg-ui-bg-interactive text-ui-fg-on-color" : i === at + 1 ? "bg-[#BDEB3B] text-[#10201A]" : "bg-ui-bg-base text-ui-fg-muted shadow-borders-base"}`}>{i <= at ? <Check /> : null}</span>
                 <span className={`txt-compact-xsmall-plus mt-1.5 ${i <= at ? "text-ui-fg-base" : "text-ui-fg-muted"}`}>{t(s.label, s.bn)}</span>
               </li>
             ))}
