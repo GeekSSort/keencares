@@ -7,20 +7,20 @@ describe("shop details", () => {
     expect(Object.values(d).every((v) => v === "")).toBe(true)
   })
   it("tidies spaces and cuts to the box's length", () => {
-    const d = normalizeShopDetails({ hours_en: "  9 AM \n  to   9 PM ", area_en: "x".repeat(100), phone: 12345 })
+    const d = normalizeShopDetails({ hours_en: "  9 AM \n  to   9 PM ", about_en: "x".repeat(400), phone: 12345 })
     expect(d.hours_en).toBe("9 AM to 9 PM")
-    expect(d.area_en).toHaveLength(60)
+    expect(d.about_en).toHaveLength(300)
     expect(d.phone).toBe("")
   })
   it("takes real numbers, an e-mail and https links", () => {
-    const input = { phone: "+88 016210-20044", whatsapp: "01886298005", email: "contact@keencares.com", map_url: "https://maps.google.com/?q=x", facebook: "https://www.facebook.com/keencares" }
+    const input = { phone: "+88 016210-20044", whatsapp: "01886298005", email: "contact@keencares.com", facebook: "https://www.facebook.com/keencares" }
     expect(shopDetailProblems(input)).toEqual([])
     expect(normalizeShopDetails(input)).toMatchObject(input)
   })
   it("refuses what would break a link", () => {
-    const input = { phone: "call us", email: "contact", facebook: "javascript:alert(1)", instagram: "keencares", youtube: "ftp://x.com/a", map_url: "https://a b.com" }
-    expect(shopDetailProblems(input).sort()).toEqual(["email", "facebook", "instagram", "map_url", "phone", "youtube"])
-    expect(normalizeShopDetails(input)).toMatchObject({ phone: "", email: "", facebook: "", instagram: "", youtube: "", map_url: "" })
+    const input = { phone: "call us", email: "contact", facebook: "javascript:alert(1)", instagram: "keencares", youtube: "ftp://x.com/a", tiktok: "https://a b.com" }
+    expect(shopDetailProblems(input).sort()).toEqual(["email", "facebook", "instagram", "phone", "tiktok", "youtube"])
+    expect(normalizeShopDetails(input)).toMatchObject({ phone: "", email: "", facebook: "", instagram: "", youtube: "", tiktok: "" })
   })
   it("takes what a phone keyboard types: Bangla digits, a capital Https", () => {
     const input = { phone: "০১৭১১-০০০০০০", whatsapp: "+৮৮০১৭১১০০০০০০", facebook: "Https://facebook.com/keencares", instagram: "HTTP://WWW.INSTAGRAM.COM/keencares", youtube: "youtube.com?x=1" }

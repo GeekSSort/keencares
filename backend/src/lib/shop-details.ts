@@ -10,7 +10,6 @@ import { saveStoreMeta } from "./store-meta"
 export const SHOP_DETAIL_FIELDS = {
   phone: 20, alt_phone: 20, whatsapp: 20, email: 100,
   hours_en: 80, hours_bn: 80,
-  address: 200, area_en: 60, area_bn: 60, map_url: 300,
   facebook: 300, instagram: 300, youtube: 300, tiktok: 300,
   tagline_en: 80, tagline_bn: 80, about_en: 300, about_bn: 300,
 } as const
@@ -21,7 +20,7 @@ const PHONE = /^\+?[0-9][0-9 ()-]{5,19}$/
 const EMAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/
 // the shop puts these in links, so only a web address (never javascript: or a half-typed one)
 const WEB = /^https:\/\/[^\s"'<>]+\.[^\s"'<>]+$/
-const RULES: Partial<Record<ShopDetailKey, RegExp>> = { phone: PHONE, alt_phone: PHONE, whatsapp: PHONE, email: EMAIL, map_url: WEB, facebook: WEB, instagram: WEB, youtube: WEB, tiktok: WEB }
+const RULES: Partial<Record<ShopDetailKey, RegExp>> = { phone: PHONE, alt_phone: PHONE, whatsapp: PHONE, email: EMAIL, facebook: WEB, instagram: WEB, youtube: WEB, tiktok: WEB }
 const LINKS = (Object.keys(RULES) as ShopDetailKey[]).filter((k) => RULES[k] === WEB)
 
 const KEYS = Object.keys(SHOP_DETAIL_FIELDS) as ShopDetailKey[]

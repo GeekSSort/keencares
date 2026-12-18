@@ -4,12 +4,12 @@
 export type ShopInfo = {
   phone: string; phoneDisplay: string; ownPhone: boolean; altPhone: string; altPhoneDisplay: string; whatsapp: string; email: string
   hours: string; hoursBn: string; ownHours: boolean
-  address: string; area: string; areaBn: string; mapUrl: string; facebook: string; instagram: string
+  facebook: string; instagram: string
   youtube: string; tiktok: string // "" = no button
   tagline: string; taglineBn: string; about: string; aboutBn: string
 }
 export type SavedShopDetails = Partial<Record<
-  "phone" | "alt_phone" | "whatsapp" | "email" | "hours_en" | "hours_bn" | "address" | "area_en" | "area_bn" | "map_url"
+  "phone" | "alt_phone" | "whatsapp" | "email" | "hours_en" | "hours_bn"
   | "facebook" | "instagram" | "youtube" | "tiktok" | "tagline_en" | "tagline_bn" | "about_en" | "about_bn", string>>
 
 /** A number as typed ("+88 016210-20044", "01886298005") as a `tel:` address: no spaces or dashes, with the country code. */
@@ -25,7 +25,6 @@ export function mergeShopDetails(saved: SavedShopDetails | null | undefined, bas
   // a Bangla box left empty shows the English the owner typed, not the old Bangla, which would say something else
   const pair = (en: string, bn: string, baseEn: string, baseBn: string) => [en || baseEn, bn || en || baseBn] as const
   const [hours, hoursBn] = pair(s("hours_en"), s("hours_bn"), base.hours, base.hoursBn)
-  const [area, areaBn] = pair(s("area_en"), s("area_bn"), base.area, base.areaBn)
   const [tagline, taglineBn] = pair(s("tagline_en"), s("tagline_bn"), base.tagline, base.taglineBn)
   const [about, aboutBn] = pair(s("about_en"), s("about_bn"), base.about, base.aboutBn)
   return {
@@ -37,9 +36,6 @@ export function mergeShopDetails(saved: SavedShopDetails | null | undefined, bas
     whatsapp: s("whatsapp") ? waOf(s("whatsapp")) : base.whatsapp,
     email: s("email") || base.email,
     hours, hoursBn, ownHours: !!(s("hours_en") || s("hours_bn")),
-    address: s("address") || base.address,
-    area, areaBn,
-    mapUrl: s("map_url") || base.mapUrl,
     facebook: s("facebook") || base.facebook,
     instagram: s("instagram") || base.instagram,
     youtube: s("youtube") || base.youtube,

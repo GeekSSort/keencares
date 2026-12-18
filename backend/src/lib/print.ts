@@ -12,7 +12,6 @@ export type DocType = "invoice" | "slip" | "label" | "receipt"
 
 export const store = () => ({
   name: env("STORE_NAME", "KeenCares"),
-  address: env("STORE_ADDRESS", "Dhaka, Bangladesh"),
   phone: env("STORE_PHONE", env("SUPPORT_PHONE", "")),
   email: env("STORE_EMAIL", ""),
   bin: env("STORE_BIN", ""),
@@ -91,7 +90,7 @@ function invoice(o: any) {
     <div class="barcode">${code128Svg(`KC${o.display_id}`, { height: 40, module: 1.6 })}${qrSvg(`KC${o.display_id}`, 72)}</div>
     <footer class="inv-foot">
       <div><b>Thank you for shopping with ${e(s.name)}!</b> 100% original products. Keep this invoice for returns and warranty.</div>
-      <div class="muted">${e(s.name)} · ${e(s.address)}${s.phone ? ` · ${e(s.phone)}` : ""}${s.email ? ` · ${e(s.email)}` : ""} · ${e(s.web)}${taxNo(o, s.bin) ? ` · ${e(taxNo(o, s.bin))}` : ""}${s.tradeLicense ? ` · Trade licence ${e(s.tradeLicense)}` : ""}</div>
+      <div class="muted">${e(s.name)}${s.phone ? ` · ${e(s.phone)}` : ""}${s.email ? ` · ${e(s.email)}` : ""} · ${e(s.web)}${taxNo(o, s.bin) ? ` · ${e(taxNo(o, s.bin))}` : ""}${s.tradeLicense ? ` · Trade licence ${e(s.tradeLicense)}` : ""}</div>
     </footer>
   </section>`
 }
@@ -159,7 +158,7 @@ function label(o: any) {
       <span>Order <b>#${o.display_id}</b></span><span>${units} item${units === 1 ? "" : "s"}</span><span>${date(o.created_at)}</span>
     </div>
     ${o.metadata?.kc_note ? `<div class="lab-note">📝 ${e(o.metadata.kc_note)}</div>` : ""}
-    <div class="lab-from"><b>From:</b> ${e(s.name)} · ${e(s.address)}${s.phone ? ` · ${e(s.phone)}` : ""}</div>
+    <div class="lab-from"><b>From:</b> ${e(s.name)}${s.phone ? ` · ${e(s.phone)}` : ""}</div>
   </section>`
 }
 
@@ -185,7 +184,7 @@ function receipt(o: any) {
     .map((i: any) => `<tr><td>${e(i.product_title || i.title)}${variantLabel(i) ? ` <span class="muted">${e(variantLabel(i))}</span>` : ""}<div class="muted">${i.quantity} × ${taka(i.unit_price)}</div></td><td class="r">${taka(Number(i.unit_price) * Number(i.quantity))}</td></tr>`)
     .join("")
   return `<section class="page receipt">
-    <div class="rc-head"><div class="rc-logo" role="img" aria-label="${e(s.name)}">${LOGO_SVG}</div><div>${e(s.address)}</div>${s.phone ? `<div>${e(s.phone)}</div>` : ""}${taxNo(o, s.bin) ? `<div>${e(taxNo(o, s.bin))}</div>` : ""}</div>
+    <div class="rc-head"><div class="rc-logo" role="img" aria-label="${e(s.name)}">${LOGO_SVG}</div>${s.phone ? `<div>${e(s.phone)}</div>` : ""}${taxNo(o, s.bin) ? `<div>${e(taxNo(o, s.bin))}</div>` : ""}</div>
     <div class="rc-row"><span>Receipt KC-${o.display_id}</span><span>${new Date(o.created_at).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dhaka" })}</span></div>
     ${name(o) && name(o) !== "Walk-in customer" ? `<div>${e(name(o))}${o.shipping_address?.phone ? ` · ${e(o.shipping_address.phone)}` : ""}</div>` : ""}
     <table class="rc-items"><tbody>${rows}</tbody></table>

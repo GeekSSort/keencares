@@ -8,6 +8,7 @@ import ProductTemplate from "@modules/products/templates"
 import { HttpTypes } from "@medusajs/types"
 import { publicPath } from "@lib/util/country-path"
 import { OG_IMAGE, UTILITY_PRODUCT_HANDLES, cleanSnippet, ogCommon, productTitle } from "@lib/util/seo"
+import { shareImage } from "@lib/util/share-image"
 
 type Props = {
   params: Promise<{ countryCode: string; handle: string }>
@@ -57,6 +58,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   }
 
   const description = metaDescription(product.title, product.description)
+  const picture = product.thumbnail ? shareImage(product.thumbnail, product.title) : OG_IMAGE
   const canonical = `${getBaseURL()}${publicPath(params.countryCode, `/products/${handle}`)}`
 
   return {
@@ -69,10 +71,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       type: "website",
       title: product.title,
       description,
-      images: product.thumbnail ? [{ url: product.thumbnail, alt: product.title }] : [OG_IMAGE],
+      images: [picture],
     },
     // without this a shared product shows the shop picture on X / Telegram instead of the product
-    twitter: { card: "summary_large_image", title: product.title, description, images: [product.thumbnail || OG_IMAGE.url] },
+    twitter: { card: "summary_large_image", title: product.title, description, images: [picture.url] },
   }
 }
 

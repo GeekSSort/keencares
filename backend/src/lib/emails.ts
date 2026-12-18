@@ -47,7 +47,7 @@ function layout(o: { preheader: string; heroBg: string; heroFg?: string; kicker:
   <tr><td class="p" style="padding:22px 36px;font-family:${FONT};font-size:12px;line-height:1.6;color:${C.muted};text-align:center">
     <div style="font-weight:bold;color:${C.ink}">100% original products · Cash on delivery all over Bangladesh</div>
     ${phone ? `Call ${e(phone)} · ` : ""}${wa ? `<a href="https://wa.me/${e(wa)}" style="color:${C.green}">WhatsApp us</a> · ` : ""}<a href="${link("/track")}" style="color:${C.green}">Track your order</a>
-    <div style="margin-top:8px">${e(env("STORE_NAME", "KeenCares"))} · ${e(env("STORE_ADDRESS", "Dhaka, Bangladesh"))}</div>
+    <div style="margin-top:8px">${e(env("STORE_NAME", "KeenCares"))}</div>
   </td></tr>
 </table></td></tr></table></body></html>`
 }
