@@ -78,6 +78,16 @@ export async function setCost(container: MedusaContainer, variantId: string, cos
 }
 
 /**
+ * What happens to the old (crossed-out) price when the selling price under it changes. `original` is the old price now, `kept` what it was
+ * before an earlier change lifted it. `base`: the old price to write (null = leave it). `keep`: what to remember (undefined = no change).
+ */
+export function oldPriceAfter(amount: number, original: number, kept: number | null): { base: number | null; keep?: number | null } {
+  if (amount > original) return { base: amount, keep: kept ?? (original || null) }
+  if (kept && kept < original && amount <= kept) return { base: kept, keep: null }
+  return { base: null }
+}
+
+/**
  * Sets what the customer pays for a product, on the website and at the till alike. Most products carry a regular
  * price and a lower sale price from a price list; the sale price is the one customers pay, so that is the one
  * changed. The regular ("was") price is lifted when it would otherwise end up below the new price.
@@ -109,7 +119,13 @@ export async function setPrice(container: MedusaContainer, variantId: string, am
   if (!sale) await base(autoSale ? cp?.original_price?.id : cp?.calculated_price?.id || cp?.original_price?.id, amount)
   else {
     await container.resolve(Modules.PRICING).updatePriceListPrices([{ price_list_id: sale.price_list_id, prices: [{ id: sale.id, amount, currency_code }] }] as any)
-    if (amount > Number(cp.original_amount ?? 0)) await base(cp.original_price?.id, amount)
+    // A price above the old price has to lift the old price with it. What it was is kept, and comes back when the price comes down again:
+    // without that, one typing slip (7900 for 790, then corrected) left a false "was ৳7,900" behind.
+    const products = container.resolve(Modules.PRODUCT)
+    const [variant] = await products.listProductVariants({ id: variantId }, { take: 1, select: ["id", "metadata"] })
+    const step = oldPriceAfter(amount, Number(cp.original_amount ?? 0), Number(variant?.metadata?.kc_old_base) || null)
+    if (step.base !== null) await base(cp.original_price?.id, step.base)
+    if (step.keep !== undefined) await products.updateProductVariants(variantId, { metadata: { ...(variant?.metadata || {}), kc_old_base: step.keep } })
   }
   if (autoSale) await refreshSalesFor(container, variantId)
   await bumpCatalogVersion("setPrice") // the fast catalogue's price
@@ -135,6 +151,10 @@ export async function setOldPrice(container: MedusaContainer, variantId: string,
     throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "This product is in an automatic sale and has no old price of its own; change its selling price instead")
   if (amount <= Number(cp.calculated_amount)) throw new MedusaError(MedusaError.Types.INVALID_DATA, `The old price must be higher than the selling price (৳${Number(cp.calculated_amount)})`)
   await updateProductVariantsWorkflow(container).run({ input: { product_variants: [{ id: variantId, prices: [{ id: cp.original_price.id, amount, currency_code: region.currency_code }] }] } as any })
+  // the owner chose this old price, so an earlier one kept by setPrice no longer applies
+  const variants = container.resolve(Modules.PRODUCT)
+  const [kept] = await variants.listProductVariants({ id: variantId }, { take: 1, select: ["id", "metadata"] })
+  if (kept?.metadata?.kc_old_base) await variants.updateProductVariants(variantId, { metadata: { ...kept.metadata, kc_old_base: null } })
   await bumpCatalogVersion("setOldPrice")
 }
 

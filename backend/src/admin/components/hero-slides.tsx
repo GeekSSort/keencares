@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 
 import { uploadImage } from "../lib/blog"
 import { imageFiles, useFileDrop } from "../lib/file-drop"
 import { useT } from "../lib/lang"
+import { tooTallForSlider } from "../lib/checks.js"
 import { sdk } from "../lib/sdk"
 
 type Slide = { id: string; title: string; image: string; image_mobile: string | null; link: string | null; placement: string; active: boolean; rank: number }
@@ -36,6 +37,13 @@ export function HeroSlides() {
   const saved = (data?.banners ?? []).filter((b) => b.placement === "hero")
   const slides = order ? order.flatMap((id) => saved.filter((s) => s.id === id)) : saved
   const refresh = () => qc.invalidateQueries({ queryKey: ["kc-banners"] })
+  const ask = usePrompt()
+  /** a square or tall picture is cut badly by the wide slider, so say so before it goes on the shop */
+  const fits = async (file: File) => {
+    const picture = await createImageBitmap(file).catch(() => null)
+    if (!picture || !tooTallForSlider(picture.width, picture.height)) return true
+    return ask({ title: t("This picture is not wide", "ছবিটি চওড়া নয়"), description: t(`It is ${picture.width} x ${picture.height}. The slider is wide (about 1600 x 600), so much of it will be cut off or left empty. Use it anyway?`, `ছবিটি ${picture.width} x ${picture.height}। স্লাইডার চওড়া (প্রায় 1600 x 600), তাই অনেকটা কাটা বা ফাঁকা থাকবে। তবু দেবেন?`), confirmText: t("Use it", "হ্যাঁ, দিন"), cancelText: t("No", "না") })
+  }
   const fail = (e: any) => toast.error(e?.message || t("Something went wrong", "কিছু ভুল হয়েছে"))
 
   const patch = (id: string, body: Record<string, unknown>) => sdk.client.fetch(`/admin/kc/banners/${id}`, { method: "POST", body })
@@ -48,6 +56,9 @@ export function HeroSlides() {
     const room = MAX - saved.length
     const take = files.slice(0, room)
     if (files.length > room) toast.warning(t(`Only ${room} more fit (the slider takes ${MAX}). The first ${room} are added.`, `আর ${room}টি জায়গা আছে (স্লাইডারে ${MAX}টি)। প্রথম ${room}টি যোগ হচ্ছে।`))
+    // the first picture takes over the whole slider: the shop's own slides stop showing
+    if (!saved.some((s) => s.active) && !(await ask({ title: t("Replace the whole slider?", "পুরো স্লাইডার বদলাবেন?"), description: t("Your picture will be shown instead of the shop's own slides (the categories and offers). Remove or switch off your pictures to get them back.", "দোকানের নিজের স্লাইডের (ক্যাটাগরি ও অফার) জায়গায় আপনার ছবি দেখাবে। ফিরে পেতে আপনার ছবি বন্ধ করুন বা সরান।"), confirmText: t("Yes, show my picture", "হ্যাঁ, আমার ছবি দেখান"), cancelText: t("No", "না") }))) return
+    for (const file of take) if (!(await fits(file))) return
     setBusy("new")
     let done = 0
     try {
@@ -69,6 +80,7 @@ export function HeroSlides() {
   /** a new picture for one slide (its picture or its phone picture) */
   const replace = async (id: string, field: "image" | "image_mobile", file?: File) => {
     if (!file) return toast.error(t("That is not a picture. Use a JPG, PNG or WebP file.", "এটি ছবি নয়। JPG, PNG বা WebP ফাইল দিন।"))
+    if (field === "image" && !(await fits(file))) return
     setBusy(`${id}:${field}`)
     try {
       await patch(id, { [field]: await uploadImage(file) })

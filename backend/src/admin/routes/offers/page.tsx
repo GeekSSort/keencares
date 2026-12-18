@@ -6,7 +6,8 @@ import { useMemo, useState } from "react"
 import { useShopProducts } from "../../components/category-products"
 import { Empty, LoadError, RowsSkeleton } from "../../components/kc"
 import OfferProducts from "../../components/offer-products"
-import { Hero, Steps } from "../../components/visual"
+import { Callout, Hero, Steps } from "../../components/visual"
+import { Link } from "react-router-dom"
 import { uploadImage } from "../../lib/blog"
 import { imageFiles, useFileDrop } from "../../lib/file-drop"
 import { handleFor } from "../../lib/handle"
@@ -111,6 +112,10 @@ const OffersPage = () => {
 
       {form && (
         <div className="space-y-7 px-6 py-6 max-md:px-4">
+          {/* the commonest mistake: expecting the page itself to make things cheaper */}
+          <Callout tone="orange" icon={<ReceiptPercent />} title={t("This page does not lower any price", "এই পেজ কোনো দাম কমায় না")}>
+            {t("It only shows the products together. To make them cheaper, add an automatic sale on ", "এটি শুধু পণ্যগুলো একসাথে দেখায়। দাম কমাতে অটোমেটিক সেল যোগ করুন: ")}<Link to="/discounts" className="text-ui-fg-interactive underline">{t("Discount codes", "ডিসকাউন্ট কোড")}</Link>
+          </Callout>
           <Steps items={[
             { title: <T en="Name the page" bn="পেজের নাম দিন" />, body: (
               <div className="grid max-w-[640px] gap-3">

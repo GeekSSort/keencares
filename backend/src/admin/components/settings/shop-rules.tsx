@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { digitsOnly } from "../../lib/digits"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
+import { numberBox } from "../../lib/number-box.js"
 
 type Rules = { cashier_discount_max: number | null; owner_phone: string }
 
@@ -26,10 +27,13 @@ const ShopRules = () => {
   return (
     <Container className="space-y-4 px-6 py-4">
       <Heading level="h2"><T en="Shop rules" bn="দোকানের নিয়ম" /></Heading>
+      {data && data.rules.cashier_discount_max === null && (
+        <Text size="small" className="rounded-xl bg-ui-tag-orange-bg px-4 py-3">{t("Right now a cashier can give any discount, even the whole price. Type a limit below, for example 10, and Save.", "এখন ক্যাশিয়ার যত খুশি ছাড় দিতে পারে, পুরো দামও। নিচে একটি সীমা লিখুন, যেমন 10, তারপর সেভ করুন।")}</Text>
+      )}
       <form className="flex flex-wrap items-start gap-x-6 gap-y-4" onSubmit={(e) => { e.preventDefault(); if (maxOk && phoneOk) save.mutate() }}>
         <div className="space-y-1">
           <Label htmlFor="r-max" size="small"><T en="Most a cashier can take off a sale (%)" bn="ক্যাশিয়ার সবচেয়ে বেশি কত ছাড় দিতে পারে (%)" /></Label>
-          <Input id="r-max" type="number" min={0} max={100} step={1} inputMode="numeric" placeholder={t("No limit", "সীমা নেই")} className="w-32 tabular-nums" value={max} onChange={(e) => setMax(e.target.value)} />
+          <Input id="r-max" min={0} max={100} step={1} placeholder={t("No limit", "সীমা নেই")} className="w-32 tabular-nums" value={max} {...numberBox((e) => setMax(e.target.value))} />
           <Text size="xsmall" className={maxOk ? "text-ui-fg-muted" : "text-ui-fg-error"}>{maxOk ? t("Empty = no limit. 0 = cashiers cannot give a discount. You can always give any.", "খালি = সীমা নেই। 0 = ক্যাশিয়ার ছাড় দিতে পারবে না। আপনি সব সময় যত খুশি দিতে পারেন।") : t("A whole number from 0 to 100.", "0 থেকে 100-এর মধ্যে পুরো সংখ্যা।")}</Text>
         </div>
         <div className="space-y-1">

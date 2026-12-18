@@ -10,6 +10,7 @@ import { looksLikePercent } from "../../lib/discount-check"
 import { taka } from "../../lib/kc"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
+import { numberBox } from "../../lib/number-box.js"
 
 type Promo = { id: string; code: string; status: string; is_automatic?: boolean; application_method?: { type: "percentage" | "fixed"; value: number } }
 const KINDS = [{ key: "percentage", label: "% off", bn: "% ছাড়" }, { key: "fixed", label: "৳ off", bn: "৳ ছাড়" }] as const
@@ -94,7 +95,7 @@ const DiscountsPage = () => {
         <div className="space-y-1">
           <Label size="small"><T en="Takes off" bn="ছাড়" /></Label>
           <div className="flex items-center gap-2">
-            <Input type="number" min={1} step={1} inputMode="numeric" aria-label={t("How much the code takes off", "কোডে কত ছাড়")} placeholder="10" className="w-24 tabular-nums" value={value} onChange={(e) => setValue(e.target.value)} />
+            <Input min={1} step={1} aria-label={t("How much the code takes off", "কোডে কত ছাড়")} placeholder="10" className="w-24 tabular-nums" value={value} {...numberBox((e) => setValue(e.target.value))} />
             <div role="radiogroup" aria-label={t("Percent or taka", "শতাংশ না টাকা")} className="inline-flex gap-1 rounded-lg bg-ui-bg-subtle p-1">
               {KINDS.map((k) => (
                 <button key={k.key} type="button" role="radio" aria-checked={kind === k.key} onClick={() => setKind(k.key)}
@@ -119,7 +120,7 @@ const DiscountsPage = () => {
             <span className="w-44 max-md:col-start-1 max-md:row-start-1 max-md:w-auto"><span className="txt-compact-medium-plus inline-block max-w-full truncate rounded-lg bg-ui-bg-highlight px-2.5 py-1 font-mono text-ui-fg-interactive max-md:text-[18px]">{p.code}</span></span>
             {editing?.id === p.id ? (
               <form className="kc-form flex flex-1 flex-wrap items-center gap-2 max-md:col-span-3 max-md:row-start-2" onSubmit={async (e) => { e.preventDefault(); if (editOk && (await takaMeant(editing.kind, editN))) edit.mutate() }} onKeyDown={(e) => { if (e.key === "Escape") setEditing(null) }}>
-                <Input autoFocus type="number" min={1} step={1} size="small" aria-label={t(`How much ${p.code} takes off`, `${p.code}-এ কত ছাড়`)} className="w-24 tabular-nums" value={editing.value} onChange={(e) => setEditing({ ...editing, value: e.target.value })} />
+                <Input autoFocus min={1} step={1} size="small" aria-label={t(`How much ${p.code} takes off`, `${p.code}-এ কত ছাড়`)} className="w-24 tabular-nums" value={editing.value} {...numberBox((e) => setEditing({ ...editing, value: e.target.value }))} />
                 <div role="radiogroup" aria-label={t("Percent or taka", "শতাংশ না টাকা")} className="inline-flex gap-1 rounded-lg bg-ui-bg-subtle p-1">
                   {KINDS.map((k) => <button key={k.key} type="button" role="radio" aria-checked={editing.kind === k.key} onClick={() => setEditing({ ...editing, kind: k.key })}
                     className={`txt-compact-small-plus rounded-md px-3 py-1 outline-hidden focus-visible:shadow-borders-focus ${editing.kind === k.key ? "bg-ui-bg-base text-ui-fg-base shadow-elevation-card-rest" : "text-ui-fg-subtle hover:text-ui-fg-base"}`}>{t(k.label, k.bn)}</button>)}
@@ -235,7 +236,7 @@ function AutoSales() {
         <div className="space-y-1">
           <Label size="small"><T en="Takes off" bn="ছাড়" /></Label>
           <div className="flex items-center gap-2">
-            <Input type="number" min={1} step={1} inputMode="numeric" aria-label={t("How much the sale takes off", "সেলে কত ছাড়")} placeholder="10" className="w-24 tabular-nums" value={form.amount} onChange={(e) => set("amount", e.target.value)} />
+            <Input min={1} step={1} aria-label={t("How much the sale takes off", "সেলে কত ছাড়")} placeholder="10" className="w-24 tabular-nums" value={form.amount} {...numberBox((e) => set("amount", e.target.value))} />
             <div role="radiogroup" aria-label={t("Percent or taka", "শতাংশ না টাকা")} className="inline-flex gap-1 rounded-lg bg-ui-bg-subtle p-1">
               {KINDS.map((k) => <button key={k.key} type="button" role="radio" aria-checked={form.kind === k.key} onClick={() => set("kind", k.key)} className={choice(form.kind === k.key)}>{t(k.label, k.bn)}</button>)}
             </div>

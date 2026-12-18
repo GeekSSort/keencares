@@ -2,7 +2,7 @@ import { defineRouteConfig } from "@medusajs/admin-sdk"
 import { ArchiveBox, Check, ExclamationCircle, LightBulb, Minus, PencilSquare, Plus, XCircle } from "@medusajs/icons"
 import { Badge, Button, Container, Input, Switch, Table, Text, toast, usePrompt } from "@medusajs/ui"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import type { JSX } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { AddProduct } from "../../components/add-product"
@@ -13,6 +13,9 @@ import { T, useT } from "../../lib/lang"
 import { useScanner } from "../../lib/scanner"
 import { ScanButton } from "../../components/scan-button"
 import { sdk } from "../../lib/sdk"
+import { numberBox } from "../../lib/number-box.js"
+import { bigPriceChange } from "../../lib/checks.js"
+import { useRequestKey } from "../../lib/request-key.js"
 
 type Status = "in" | "low" | "out" | "uncounted"
 type Row = {
@@ -108,7 +111,19 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
     const n = Number(text)
     if (text === "" || n === row.price) return setPrice(row.price === null ? "" : String(row.price))
     if (!Number.isInteger(n) || n < 1) { toast.error(t("The selling price is whole taka, 1 or more", "বিক্রি দাম পুরো টাকায় লিখুন, 1 বা তার বেশি"), { description: row.title }); return setPrice(row.price === null ? "" : String(row.price)) }
-    savePrice.mutate(n)
+    askThenSave(n)
+  }
+  // a price far from the old one is asked about first. The box also saves on leaving it, and the question takes the cursor away,
+  // so a second call while asking is ignored.
+  const prompt = usePrompt()
+  const asking = useRef(false)
+  const askThenSave = async (n: number) => {
+    if (asking.current) return
+    asking.current = true
+    const yes = !bigPriceChange(row.price, n) || await prompt({ title: t("Is this price right?", "দামটা কি ঠিক?"), description: `${row.title}: ${taka(row.price!)} → ${taka(n)}`, confirmText: t("Yes, save", "হ্যাঁ, সেভ করুন"), cancelText: t("No", "না") })
+    asking.current = false
+    if (yes) savePrice.mutate(n)
+    else setPrice(row.price === null ? "" : String(row.price))
   }
   // the old price: the higher, crossed-out price the website shows beside the selling price
   const [was, setWas] = useState(row.was === null ? "" : String(row.was))
@@ -141,8 +156,9 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
   const [offN, setOffN] = useState("")
   const [reason, setReason] = useState<(typeof REASONS)[number]["key"]>("damaged")
   const offOk = Number.isInteger(Number(offN)) && Number(offN) >= 1 && Number(offN) <= (row.stocked || 0)
+  const requestKey = useRequestKey(row.variant_id, mode, offN, reason)
   const writeOff = useMutation({
-    mutationFn: () => sdk.client.fetch<{ writeoff: { loss: number } }>("/admin/kc/writeoffs", { method: "POST", body: { variant_id: row.variant_id, quantity: Number(offN), reason } }),
+    mutationFn: () => sdk.client.fetch<{ writeoff: { loss: number } }>("/admin/kc/writeoffs", { method: "POST", body: { variant_id: row.variant_id, quantity: Number(offN), reason, request_key: requestKey } }),
     onSuccess: (r) => { toast.success(t(`${offN} written off`, `${offN}টি স্টক থেকে বাদ গেল`), { description: `${row.title} · ${t("loss", "লোকসান")} ${taka(r.writeoff.loss)}` }); setMode(null); setOffN(""); onSaved() },
     onError: (e: any) => toast.error(t("Not written off", "বাদ দেওয়া যায়নি"), { description: e.message }),
   })
@@ -222,9 +238,9 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
         <div className="flex items-center gap-2">
           <form noValidate className="flex items-center rounded-md shadow-borders-base" onSubmit={(e) => { e.preventDefault(); commit(value); down(e, "qty") }}>
             <button type="button" className={`${step} rounded-l-md`} aria-label={t(`One fewer: ${row.title}`, `একটি কম: ${row.title}`)} disabled={save.isPending || !(Number(value) > 0)} onClick={() => bump(-1)}><Minus /></button>
-            <Input data-col="qty" type="number" min={0} size="small" placeholder="–" aria-label={t(`Quantity in stock: ${row.title}`, `স্টকে কয়টি: ${row.title}`)} value={value}
+            <Input data-col="qty" min={0} size="small" placeholder="–" aria-label={t(`Quantity in stock: ${row.title}`, `স্টকে কয়টি: ${row.title}`)} value={value}
               className="w-16 rounded-none text-center tabular-nums shadow-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-              onChange={(e) => setValue(e.target.value)} onBlur={() => commit(value)} />
+              {...numberBox((e) => setValue(e.target.value))} onBlur={() => commit(value)} />
             <button type="button" className={`${step} rounded-r-md`} aria-label={t(`One more: ${row.title}`, `আরও একটি: ${row.title}`)} disabled={save.isPending} onClick={() => bump(1)}><Plus /></button>
           </form>
           <SaveMark pending={save.isPending} saved={justSaved} />
@@ -232,9 +248,9 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
       </Table.Cell>
       <Table.Cell data-label={t("Cost price (৳)", "কেনা দাম (৳)")}>
         <form noValidate className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); commitCost(cost); down(e, "cost") }}>
-          <Input data-col="cost" type="number" min={0} step="any" size="small" placeholder="–" aria-label={t(`Cost price in taka: ${row.title}`, `কেনা দাম (টাকা): ${row.title}`)} value={cost}
+          <Input data-col="cost" min={0} step="any" size="small" placeholder="–" aria-label={t(`Cost price in taka: ${row.title}`, `কেনা দাম (টাকা): ${row.title}`)} value={cost}
             className="w-20 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-            onChange={(e) => setCost(e.target.value)} onBlur={() => commitCost(cost)} />
+            {...numberBox((e) => setCost(e.target.value), { decimal: true })} onBlur={() => commitCost(cost)} />
           <SaveMark pending={saveCost.isPending} saved={costSaved} />
         </form>
         {/* profit on one piece sits under the cost it comes from, instead of a column of its own (the table has to fit a laptop) */}
@@ -246,18 +262,18 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
       </Table.Cell>
       <Table.Cell className="py-2" data-label={t("Selling price (৳)", "বিক্রি দাম (৳)")}>
         <form noValidate className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); commitPrice(price); down(e, "price") }}>
-          <Input data-col="price" type="number" min={1} step={1} size="small" placeholder="–" aria-label={t(`Selling price in taka: ${row.title}`, `বিক্রি দাম (টাকা): ${row.title}`)} value={price}
+          <Input data-col="price" min={1} step={1} size="small" placeholder="–" aria-label={t(`Selling price in taka: ${row.title}`, `বিক্রি দাম (টাকা): ${row.title}`)} value={price}
             className="w-20 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-            onChange={(e) => setPrice(e.target.value)} onBlur={() => commitPrice(price)} />
+            {...numberBox((e) => setPrice(e.target.value))} onBlur={() => commitPrice(price)} />
           <SaveMark pending={savePrice.isPending} saved={priceSaved} />
         </form>
         {/* shown crossed out on the website next to the selling price; only products that have one */}
         {row.was !== null && row.price !== null && row.was > row.price && (
           // the box sits right under the selling price box, the same width, so the two numbers line up
           <form noValidate className="kc-was mt-1 flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); commitWas(was); down(e, "was") }}>
-            <Input id={`was-${row.variant_id}`} data-col="was" type="number" min={1} step={1} size="small" aria-label={t(`Old price, shown crossed out on the website: ${row.title}`, `আগের দাম, ওয়েবসাইটে কাটা দাগ দিয়ে দেখায়: ${row.title}`)} value={was}
+            <Input id={`was-${row.variant_id}`} data-col="was" min={1} step={1} size="small" aria-label={t(`Old price, shown crossed out on the website: ${row.title}`, `আগের দাম, ওয়েবসাইটে কাটা দাগ দিয়ে দেখায়: ${row.title}`)} value={was}
               className="h-7 w-20 text-ui-fg-subtle tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-              onChange={(e) => setWas(e.target.value)} onBlur={() => commitWas(was)} />
+              {...numberBox((e) => setWas(e.target.value))} onBlur={() => commitWas(was)} />
             <label htmlFor={`was-${row.variant_id}`} className="txt-compact-xsmall whitespace-nowrap text-ui-fg-muted" title={t("The higher price shown crossed out on the website", "ওয়েবসাইটে কাটা দাগ দিয়ে দেখানো বেশি দাম")}><T en="Old price" bn="আগের দাম" /></label>
           </form>
         )}
@@ -266,7 +282,7 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
         {mode === "off" ? (
           <form noValidate className="w-36 space-y-1.5 py-1" onSubmit={(e) => { e.preventDefault(); if (offOk) writeOff.mutate() }} onKeyDown={(e) => { if (e.key === "Escape") setMode(null) }}>
             <div className="space-y-1.5">
-              <Input autoFocus type="number" min={1} max={row.stocked || 0} size="small" placeholder={t("How many", "কয়টি")} aria-label={t(`How many to write off: ${row.title}`, `কয়টি বাদ যাবে: ${row.title}`)} className="w-full tabular-nums" value={offN} onChange={(e) => setOffN(e.target.value)} />
+              <Input autoFocus min={1} max={row.stocked || 0} size="small" placeholder={t("How many", "কয়টি")} aria-label={t(`How many to write off: ${row.title}`, `কয়টি বাদ যাবে: ${row.title}`)} className="w-full tabular-nums" value={offN} {...numberBox((e) => setOffN(e.target.value))} />
               <select aria-label={t("Why", "কেন")} value={reason} onChange={(e) => setReason(e.target.value as typeof reason)} className="txt-compact-small h-7 w-full rounded-md bg-ui-bg-field px-1.5 text-ui-fg-base shadow-borders-base outline-hidden focus:shadow-borders-interactive-with-active">
                 {REASONS.map((r) => <option key={r.key} value={r.key}>{t(r.label, r.bn)}</option>)}
               </select>
@@ -277,7 +293,7 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
         ) : mode === "labels" ? (
           <form noValidate className="w-36 space-y-1.5 py-1" onSubmit={(e) => { e.preventDefault(); printLabels() }} onKeyDown={(e) => { if (e.key === "Escape") setMode(null) }}>
             <div className="space-y-1.5">
-              <Input autoFocus type="number" min={1} max={500} size="small" placeholder={t("How many", "কয়টি")} aria-label={t(`How many labels: ${row.title}`, `কয়টি লেবেল: ${row.title}`)} className="w-full tabular-nums" value={labelN} onChange={(e) => setLabelN(e.target.value)} />
+              <Input autoFocus min={1} max={500} size="small" placeholder={t("How many", "কয়টি")} aria-label={t(`How many labels: ${row.title}`, `কয়টি লেবেল: ${row.title}`)} className="w-full tabular-nums" value={labelN} {...numberBox((e) => setLabelN(e.target.value))} />
               <select aria-label={t("Label size in mm", "লেবেলের মাপ (mm)")} value={size} onChange={(e) => setSize(e.target.value)} className="txt-compact-small h-7 w-full rounded-md bg-ui-bg-field px-1.5 text-ui-fg-base shadow-borders-base outline-hidden focus:shadow-borders-interactive-with-active">
                 {LABEL_SIZES.map((z) => <option key={z} value={z}>{z.replace("x", " × ")} mm</option>)}
               </select>

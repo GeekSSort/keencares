@@ -2,6 +2,8 @@ import type { AuthenticatedMedusaRequest, MedusaRequest, MedusaResponse } from "
 import { readRows } from "../../../../lib/read-all"
 import { dhakaDay } from "../../../../lib/dates"
 import { kc } from "../../../../lib/kc-service"
+import { payFromDrawer } from "../../../../lib/drawer-payouts"
+import { onceByKey } from "../../../../lib/once"
 import { ExpenseBodyType } from "./validators"
 
 /** GET /admin/kc/expenses?month=2026-10 — that month's expenses, newest first, with the total per category. */
@@ -19,6 +21,12 @@ export async function GET(req: MedusaRequest, res: MedusaResponse) {
 
 /** POST /admin/kc/expenses */
 export async function POST(req: AuthenticatedMedusaRequest<ExpenseBodyType>, res: MedusaResponse) {
-  const expense = await kc(req.scope).createExpenses({ ...req.validatedBody, note: req.validatedBody.note || null, created_by: req.auth_context?.actor_id || null } as any)
+  const { request_key, from_drawer, ...body } = req.validatedBody
+  const staff = req.auth_context?.actor_id
+  const { value: expense } = await onceByKey(request_key, async () => {
+    const saved = (await kc(req.scope).createExpenses({ ...body, note: body.note || null, created_by: staff || null } as any)) as any
+    if (from_drawer) await payFromDrawer(req.scope, { amount: body.amount, reason: body.category.replace(/_/g, " "), ref: saved.id }, staff)
+    return saved
+  })
   res.status(201).json({ expense })
 }

@@ -10,6 +10,7 @@ import { uploadImage } from "../../lib/blog"
 import { T } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 import { usePhoneStep } from "../../lib/phone-step"
+import { numberBox } from "../../lib/number-box.js"
 
 const TRIGGERS = { delay: "After a wait on the page", exit_intent: "When the visitor is about to leave", after_order: "On the thank-you page after an order" } as const
 const PAGES = { all: "Every page", home: "Home page", product: "Product pages", category: "Category and shop pages", blog: "Blog" } as const
@@ -232,7 +233,7 @@ const PopupsPage = () => {
                   </div>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-3">
-                  {form.trigger === "delay" && <div className="space-y-1.5"><Label htmlFor="p-delay">Wait this many seconds</Label><Input id="p-delay" type="number" min={0} size="small" value={form.delay_seconds} onChange={(e) => set("delay_seconds", Number(e.target.value))} /></div>}
+                  {form.trigger === "delay" && <div className="space-y-1.5"><Label htmlFor="p-delay">Wait this many seconds</Label><Input id="p-delay" min={0} size="small" value={form.delay_seconds} {...numberBox((e) => set("delay_seconds", Number(e.target.value)))} /></div>}
                   {form.trigger !== "after_order" && (
                     <div className="space-y-1.5">
                       <Label>Show it on</Label>
@@ -242,7 +243,7 @@ const PopupsPage = () => {
                       </Select>
                     </div>
                   )}
-                  <div className="space-y-1.5"><Label htmlFor="p-freq">After closing, stay away (days)</Label><Input id="p-freq" type="number" min={0} size="small" value={form.frequency_days} onChange={(e) => set("frequency_days", Number(e.target.value))} /></div>
+                  <div className="space-y-1.5"><Label htmlFor="p-freq">After closing, stay away (days)</Label><Input id="p-freq" min={0} size="small" value={form.frequency_days} {...numberBox((e) => set("frequency_days", Number(e.target.value)))} /></div>
                 </div>
                 {form.trigger === "delay" && form.delay_seconds < 20 && <Callout tone="orange" icon={<ExclamationCircle />}>Under 20 seconds interrupts people who have only just arrived. 30 or more works better.</Callout>}
                 <div className="grid gap-3 sm:grid-cols-2">

@@ -2731,7 +2731,7 @@
     "tags": [
      "Admin app: till (counter sale)"
     ],
-    "summary": "The order a scanned receipt belongs to, and what can still come back",
+    "summary": "The order a scanned receipt belongs to, and what can still come back; or a number's latest sales",
     "description": "",
     "responses": {
      "200": {
@@ -2751,11 +2751,20 @@
      {
       "name": "code",
       "in": "query",
-      "required": true,
+      "required": false,
       "schema": {
        "type": "string"
       },
       "description": "e.g. `KC209` from the receipt's barcode"
+     },
+     {
+      "name": "phone",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string"
+      },
+      "description": "instead of `code`: the customer's latest sales, for someone without the receipt"
      }
     ],
     "security": [
@@ -2799,7 +2808,7 @@
           "items": {
            "type": "object"
           },
-          "description": "[{ id (the order line), quantity }]"
+          "description": "[{ id (the order line), quantity, damaged? }]; a damaged piece is written off instead of going back on the shelf"
          },
          "refund_by": {
           "type": "string",
@@ -2890,6 +2899,10 @@
          "by": {
           "type": "string",
           "description": "`cash`, `bkash` or `card`"
+         },
+         "request_key": {
+          "type": "string",
+          "description": "one per attempt: sending the same key again within 10 minutes does not save twice"
          }
         },
         "required": [
@@ -3542,6 +3555,10 @@
          "expiry": {
           "type": "string",
           "description": "`YYYY-MM`"
+         },
+         "hide_without_photo": {
+          "type": "string",
+          "description": "keep it off the website until a photo is added"
          }
         },
         "required": [
@@ -3802,6 +3819,10 @@
          },
          "note": {
           "type": "string"
+         },
+         "request_key": {
+          "type": "string",
+          "description": "one per attempt: sending the same key again within 10 minutes does not save twice"
          }
         },
         "required": [
@@ -3950,6 +3971,14 @@
          },
          "note": {
           "type": "string"
+         },
+         "from_drawer": {
+          "type": "string",
+          "description": "paid with cash out of the till, so the day's closing expects that much less"
+         },
+         "request_key": {
+          "type": "string",
+          "description": "one per attempt: sending the same key again within 10 minutes does not save twice"
          }
         },
         "required": [
@@ -4010,6 +4039,14 @@
          "amount": {
           "type": "integer",
           "description": "whole taka"
+         },
+         "from_drawer": {
+          "type": "string",
+          "description": "paid with cash out of the till, so the day's closing expects that much less"
+         },
+         "request_key": {
+          "type": "string",
+          "description": "one per attempt: sending the same key again within 10 minutes does not save twice"
          }
         },
         "required": [
@@ -4060,6 +4097,14 @@
          "amount": {
           "type": "integer",
           "description": "whole taka"
+         },
+         "from_drawer": {
+          "type": "string",
+          "description": "paid with cash out of the till, so the day's closing expects that much less"
+         },
+         "request_key": {
+          "type": "string",
+          "description": "one per attempt: sending the same key again within 10 minutes does not save twice"
          }
         },
         "required": [
@@ -4184,6 +4229,14 @@
          },
          "note": {
           "type": "string"
+         },
+         "from_drawer": {
+          "type": "string",
+          "description": "paid with cash out of the till, so the day's closing expects that much less"
+         },
+         "request_key": {
+          "type": "string",
+          "description": "one per attempt: sending the same key again within 10 minutes does not save twice"
          }
         },
         "required": [

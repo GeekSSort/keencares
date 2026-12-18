@@ -8,6 +8,7 @@ import { Avatar, Callout, HeadStrip, Hero, StatCard, type Tone } from "../../com
 import { taka } from "../../lib/kc"
 import { useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
+import { numberBox } from "../../lib/number-box.js"
 
 type Contacted = { how: string; at: string; actor: string } | null
 type Line = {
@@ -335,7 +336,7 @@ function Lasts({ q }: { q: string }) {
             <div className="flex min-w-0 items-center gap-3"><Thumb src={p.thumbnail} />
               <div className="min-w-0"><Text size="small" className="truncate">{p.title}</Text><Text size="xsmall" className="tabular-nums text-ui-fg-muted md:hidden">{t(`${p.sold} sold`, `${p.sold}টি বিক্রি`)}</Text></div></div>
             <Text size="small" className="hidden tabular-nums md:block">{p.sold}</Text>
-            <Input type="number" min={1} max={730} inputMode="numeric" className="w-24 tabular-nums" placeholder={t("days", "দিন")} aria-label={`${p.title}: ${t("days one pack lasts", "এক প্যাক কত দিন চলে")}`} defaultValue={p.days ?? ""}
+            <Input {...numberBox(() => {})} className="w-24 tabular-nums" placeholder={t("days", "দিন")} aria-label={`${p.title}: ${t("days one pack lasts", "এক প্যাক কত দিন চলে")}`} defaultValue={p.days ?? ""}
               onFocus={(e) => e.target.select()}
               onBlur={(e) => { const n = e.target.value === "" ? null : Math.round(Number(e.target.value)); if (n !== p.days && (n === null || (n >= 1 && n <= 730))) { p.days = n; save.mutate({ product_id: p.id, days: n }) } }} />
           </li>
@@ -359,7 +360,7 @@ function SettingsPanel({ value, onDone }: { value: Settings; onDone: () => void 
   return (
     <form className="mx-6 mb-4 flex flex-col gap-4 rounded-2xl border border-ui-tag-orange-border bg-ui-bg-base p-5 shadow-elevation-card-rest" onSubmit={(e) => { e.preventDefault(); if (ok) save.mutate() }}>
       <label className="flex items-center justify-between gap-4"><span><Text size="small" weight="plus">{t("Send the SMS automatically", "এসএমএস নিজে থেকে যাবে")}</Text><Text size="small" className="text-ui-fg-subtle">{t("Every day at 11 am, to customers who agreed to SMS. Off: you send each one from this page.", "প্রতিদিন সকাল ১১টায়, যারা এসএমএসে রাজি। বন্ধ থাকলে এই পাতা থেকে নিজে পাঠাবেন।")}</Text></span><Switch checked={s.auto} onCheckedChange={(auto) => setS({ ...s, auto })} /></label>
-      <label className="flex items-center justify-between gap-4"><span><Text size="small" weight="plus">{t("Remind how many days before it runs out", "শেষ হওয়ার কত দিন আগে মনে করাবেন")}</Text><Text size="small" className="text-ui-fg-subtle">{t("Long enough for the delivery to arrive.", "ডেলিভারি পৌঁছাতে যত দিন লাগে।")}</Text></span><Input type="number" min={0} max={30} inputMode="numeric" className="w-20 tabular-nums" aria-label={t("Days before", "কত দিন আগে")} value={s.days_before} onChange={(e) => setS({ ...s, days_before: e.target.value })} /></label>
+      <label className="flex items-center justify-between gap-4"><span><Text size="small" weight="plus">{t("Remind how many days before it runs out", "শেষ হওয়ার কত দিন আগে মনে করাবেন")}</Text><Text size="small" className="text-ui-fg-subtle">{t("Long enough for the delivery to arrive.", "ডেলিভারি পৌঁছাতে যত দিন লাগে।")}</Text></span><Input min={0} max={30} className="w-20 tabular-nums" aria-label={t("Days before", "কত দিন আগে")} value={s.days_before} {...numberBox((e) => setS({ ...s, days_before: e.target.value }))} /></label>
       <label className="flex items-center justify-between gap-4"><span><Text size="small" weight="plus">{t("Also text customers from the counter", "কাউন্টারের ক্রেতাকেও এসএমএস")}</Text><Text size="small" className="text-ui-fg-subtle">{t("They gave their number at the shop but ticked nothing. Off: they stay on this page for a call or WhatsApp.", "তারা দোকানে নম্বর দিয়েছেন, কিন্তু সম্মতি দেননি। বন্ধ থাকলে কল বা WhatsApp-এর জন্য এই পাতায় থাকবেন।")}</Text></span><Switch checked={s.counter_sms} onCheckedChange={(counter_sms) => setS({ ...s, counter_sms })} /></label>
       <div className="flex gap-2"><Button size="small" type="submit" disabled={!ok} isLoading={save.isPending}>{t("Save", "সেভ করুন")}</Button><Button size="small" type="button" variant="secondary" onClick={onDone}>{t("Cancel", "বাতিল")}</Button></div>
     </form>

@@ -12,6 +12,7 @@ import { T, useT } from "../lib/lang"
 import { handleFor } from "../lib/handle"
 import { sdk } from "../lib/sdk"
 import { usePhoneStep } from "../lib/phone-step"
+import { numberBox } from "../lib/number-box.js"
 
 const EMPTY = {
   title: "", price: "", cost: "", quantity: "", barcode: "", category_id: "", expiry: "",
@@ -77,6 +78,7 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
     : editing ? (f.barcode && f.barcode.trim().length < 4 ? shortCode : owner ? taken : "")
     : price === null || !Number.isInteger(price) || price < 1 ? t("Type the selling price in whole taka", "বিক্রি দাম পুরো টাকায় লিখুন")
     : cost !== null && !(cost >= 0) ? t("The cost price cannot be below 0", "কেনা দাম 0-এর কম হয় না")
+    : checklist && quantity === null ? t("Type how many you have (0 if none)", "কয়টি আছে লিখুন (না থাকলে 0)")
     : quantity !== null && (!Number.isInteger(quantity) || quantity < 0) ? t("The quantity is a whole number", "পরিমাণ পুরো সংখ্যায় লিখুন")
     : f.barcode && f.barcode.trim().length < 4 ? shortCode
     : owner ? taken
@@ -90,12 +92,12 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
   const save = useMutation({
     mutationFn: (again: boolean) => (editing
       ? sdk.client.fetch<{ product_id: string; variant_id: string; title: string }>(`/admin/kc/products/${editId}`, { method: "POST", body: { title: f.title.trim(), barcode: f.barcode.trim() || null, category_id: f.category_id || null, ...body } }).then((r) => ({ again, r }))
-      : sdk.client.fetch<{ product_id: string; variant_id: string; title: string; organised?: string[] }>("/admin/kc/products", { method: "POST", body: {
-        title: f.title.trim(), price, cost, quantity, barcode: f.barcode.trim() || null, category_id: f.category_id || null, expiry: f.expiry || null, ...body,
+      : sdk.client.fetch<{ product_id: string; variant_id: string; title: string; organised?: string[]; hidden_no_photo?: boolean }>("/admin/kc/products", { method: "POST", body: {
+        title: f.title.trim(), price, cost, quantity, hide_without_photo: true, barcode: f.barcode.trim() || null, category_id: f.category_id || null, expiry: f.expiry || null, ...body,
       } }).then((r) => ({ again, r }))),
     onSuccess: ({ again, r }) => {
       if (editing) toast.success(t("Product changed", "পণ্য বদলানো হয়েছে"), { description: f.title.trim() })
-      else toast.success(t("Product added", "পণ্য যোগ হয়েছে"), { description: t(`${f.title.trim()} is now on the website and at the till.`, `${f.title.trim()} এখন ওয়েবসাইটে ও কাউন্টারে আছে।`) + ((r as any).organised?.length ? " " + t(`Organised from the description: ${(r as any).organised.join(", ")}.`, `বিবরণ থেকে সাজানো হয়েছে: ${(r as any).organised.join(", ")}।`) : "") })
+      else toast.success(t("Product added", "পণ্য যোগ হয়েছে"), { description: ((r as any).hidden_no_photo ? t(`${f.title.trim()} is at the till. It shows on the website once you add a photo.`, `${f.title.trim()} এখন কাউন্টারে আছে। ছবি দিলে ওয়েবসাইটে দেখা যাবে।`) : t(`${f.title.trim()} is now on the website and at the till.`, `${f.title.trim()} এখন ওয়েবসাইটে ও কাউন্টারে আছে।`)) + ((r as any).organised?.length ? " " + t(`Organised from the description: ${(r as any).organised.join(", ")}.`, `বিবরণ থেকে সাজানো হয়েছে: ${(r as any).organised.join(", ")}।`) : "") })
       onAdded({ ...r, price: price ?? 0, thumbnail: f.images[0] || null })
       // "Save and add another" keeps the drawer open, and the category, for a whole delivery of new products
       if (again) setF({ ...EMPTY, category_id: f.category_id, collection_id: f.collection_id })
@@ -156,6 +158,7 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
           </div>
           <div className="space-y-1"><Label htmlFor="ap-title" size="small"><T en="Name" bn="নাম" /></Label><Input id="ap-title" autoFocus={!touch() && !!barcode} maxLength={200} placeholder="Vitamin C 1000 mg, 100 tablets" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></div>
           <PhotoStrip photos={f.images} busy={uploading} onAdd={addPhotos} onChange={(images) => setF({ ...f, images })} />
+          {!editing && !f.images.length && !!f.title && <Text size="xsmall" className="text-ui-tag-orange-text"><T en="Without a photo it is sold at the till only. Add a photo to show it on the website." bn="ছবি না দিলে শুধু কাউন্টারে বিক্রি হবে। ওয়েবসাইটে দেখাতে ছবি দিন।" /></Text>}
           <div className="flex items-center gap-3">
             <div className="flex-1 space-y-1">
               <Label htmlFor="ap-cat" size="small"><T en="Category" bn="ক্যাটাগরি" /></Label>
@@ -194,16 +197,16 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
           </div>
           {!editing && (<>
           <div className="grid grid-cols-3 gap-3 max-md:grid-cols-2">
-            <div className="space-y-1"><Label htmlFor="ap-price" size="small"><T en="Selling price (৳)" bn="বিক্রি দাম (৳)" /></Label><Input id="ap-price" type="number" min={1} step={1} inputMode="numeric" className="tabular-nums" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></div>
-            <div className="space-y-1"><Label htmlFor="ap-cost" size="small"><T en="Cost price (৳)" bn="কেনা দাম (৳)" /></Label><Input id="ap-cost" type="number" min={0} step="any" inputMode="decimal" className="tabular-nums" value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} /></div>
-            <div className="space-y-1 max-md:col-span-2"><Label htmlFor="ap-qty" size="small"><T en="Quantity" bn="পরিমাণ" /></Label><Input id="ap-qty" type="number" min={0} step={1} inputMode="numeric" className="tabular-nums" value={f.quantity} onChange={(e) => setF({ ...f, quantity: e.target.value })} /></div>
+            <div className="space-y-1"><Label htmlFor="ap-price" size="small"><T en="Selling price (৳)" bn="বিক্রি দাম (৳)" /></Label><Input id="ap-price" min={1} step={1} className="tabular-nums" value={f.price} {...numberBox((e) => setF({ ...f, price: e.target.value }))} /></div>
+            <div className="space-y-1"><Label htmlFor="ap-cost" size="small"><T en="Cost price (৳)" bn="কেনা দাম (৳)" /></Label><Input id="ap-cost" min={0} step="any" className="tabular-nums" value={f.cost} {...numberBox((e) => setF({ ...f, cost: e.target.value }), { decimal: true })} /></div>
+            <div className="space-y-1 max-md:col-span-2"><Label htmlFor="ap-qty" size="small"><T en="Quantity" bn="পরিমাণ" /></Label><Input id="ap-qty" min={0} step={1} className="tabular-nums" value={f.quantity} {...numberBox((e) => setF({ ...f, quantity: e.target.value }))} /></div>
           </div>
           {gain !== null && price !== null && price > 0 && (
             <Text size="small" className={`tabular-nums ${gain < 0 ? "text-ui-fg-error" : "text-ui-fg-subtle"}`}>{gain < 0 ? t(`Costs ${taka(-gain)} more than it sells for`, `বিক্রি দামের চেয়ে কেনা দাম ${taka(-gain)} বেশি`) : t(`${taka(gain)} profit on each (${Math.round((gain / price) * 100)}%)`, `প্রতিটিতে লাভ ${taka(gain)} (${Math.round((gain / price) * 100)}%)`)}</Text>
           )}
           </>)}
           <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1"><Label htmlFor="ap-mrp" size="small"><T en="Old price (৳, crossed out)" bn="আগের দাম (৳, কাটা)" /></Label><Input id="ap-mrp" type="number" min={1} step={1} inputMode="numeric" className="tabular-nums" placeholder={t("Optional", "চাইলে")} value={f.mrp} onChange={(e) => setF({ ...f, mrp: e.target.value })} /></div>
+            <div className="space-y-1"><Label htmlFor="ap-mrp" size="small"><T en="Old price (৳, crossed out)" bn="আগের দাম (৳, কাটা)" /></Label><Input id="ap-mrp" min={1} step={1} className="tabular-nums" placeholder={t("Optional", "চাইলে")} value={f.mrp} {...numberBox((e) => setF({ ...f, mrp: e.target.value }))} /></div>
             {!editing && <div className="space-y-1"><Label htmlFor="ap-expiry" size="small"><T en="Expiry month (optional)" bn="মেয়াদের মাস (চাইলে)" /></Label><Input id="ap-expiry" type="month" value={f.expiry} onChange={(e) => setF({ ...f, expiry: e.target.value })} /></div>}
           </div>
           {mrp !== null && price !== null && mrp <= price && <Text size="xsmall" className="text-ui-fg-error"><T en="The old price must be higher than the selling price, or it is left out." bn="আগের দাম বিক্রি দামের চেয়ে বেশি হতে হবে, না হলে বাদ যাবে।" /></Text>}
@@ -214,7 +217,7 @@ export function AddProduct({ open, onClose, onAdded, barcode = "", editId = null
               <Textarea id="ap-about" rows={4} maxLength={20000} placeholder={t("One or two sentences: what it is and what it is for.", "এক-দুই বাক্যে: এটি কী এবং কীসের জন্য।")} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} />
             </div>
           )}
-          {!editing && <Text size="xsmall" className="text-ui-fg-muted"><T en="Only the name and selling price are needed. After you save, a few questions about the product follow. Leave the quantity empty and the product sells without a limit until you count it." bn="শুধু নাম আর বিক্রি দাম লাগবে। পরিমাণ খালি রাখলে গোনার আগ পর্যন্ত পণ্যটি যত খুশি বিক্রি হবে।" /></Text>}
+          {!editing && <Text size="xsmall" className="text-ui-fg-muted">{checklist ? t("Name, selling price and quantity are needed. After you save, a few questions about the product follow.", "নাম, বিক্রি দাম আর পরিমাণ লাগবে।") : t("Only the name and selling price are needed. Leave the quantity empty and the product sells without a limit until you count it.", "শুধু নাম আর বিক্রি দাম লাগবে। পরিমাণ খালি রাখলে গোনার আগ পর্যন্ত পণ্যটি যত খুশি বিক্রি হবে।")}</Text>}
           {editing && <Text size="xsmall" className="text-ui-fg-muted"><T en="Prices, quantity and expiry are changed in the product's row on the Inventory page. Photos, brand, old price and description are changed here." bn="দাম, পরিমাণ ও মেয়াদ স্টক পাতায় পণ্যের সারিতে বদলানো যায়। ছবি, ব্র্যান্ড, আগের দাম ও বিবরণ এখানে বদলানো যায়।" /></Text>}
         </Drawer.Body>
         <Drawer.Footer>

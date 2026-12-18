@@ -19,6 +19,20 @@ export type Held = { id: string; at: number; lines: Line[]; phone: string; disco
 export const HELD_KEY = "kc-held-sales"
 export const RECENT_KEY = "kc-recent-items" // the last products sold on this till, for the "Recent" tab
 export const VIEW_KEY = "kc-counter-view"
+// the sale being rung up, so a refresh (or a closed tab) does not empty the bag. The sale's key is kept with it: if the answer to
+// "Confirm" was lost and the page reloaded, confirming the same sale again gets the sale already made, not a second one
+export type SavedSale = { at: number; lines: Line[]; phone: string; discount: string; promo: { code: string; taka: number } | null; saleKey: { sig: string; key: string } | null }
+export const SALE_KEY = "kc-till-sale"
+const SALE_HOURS = 12
+export const readSale = (): SavedSale | null => {
+  try {
+    const s = JSON.parse(localStorage.getItem(SALE_KEY) || "null") as SavedSale | null
+    return s && Array.isArray(s.lines) && s.lines.length && Date.now() - s.at < SALE_HOURS * 3600_000 ? s : null
+  } catch { return null }
+}
+export const writeSale = (s: Omit<SavedSale, "at"> | null) => {
+  try { if (s?.lines.length) localStorage.setItem(SALE_KEY, JSON.stringify({ ...s, at: Date.now() })); else localStorage.removeItem(SALE_KEY) } catch { /* kept for this visit only */ }
+}
 export const readRecent = (): string[] => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]") } catch { return [] } }
 export const readHeld = (): Held[] => { try { return JSON.parse(localStorage.getItem(HELD_KEY) || "[]") } catch { return [] } }
 export const STEPS = ["Products", "Payment", "Done"] as const

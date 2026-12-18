@@ -14,6 +14,7 @@ import { imageFiles, useFileDrop } from "../../lib/file-drop"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 import { usePhoneStep } from "../../lib/phone-step"
+import { numberBox } from "../../lib/number-box.js"
 
 type Banner = {
   id: string; title: string; image: string; image_mobile: string | null; link: string | null; button_label: string | null
@@ -235,7 +236,7 @@ const BannersPage = () => {
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="space-y-1.5"><Label htmlFor="b-start">Start showing on</Label><Input id="b-start" type="datetime-local" size="small" value={form.starts_at} onChange={(e) => set("starts_at", e.target.value)} /></div>
                 <div className="space-y-1.5"><Label htmlFor="b-end">Stop showing on</Label><Input id="b-end" type="datetime-local" size="small" value={form.ends_at} onChange={(e) => set("ends_at", e.target.value)} /></div>
-                <div className="space-y-1.5"><Label htmlFor="b-rank">Position among banners here</Label><Input id="b-rank" type="number" size="small" value={form.rank} onChange={(e) => set("rank", Number(e.target.value))} /><Text size="xsmall" className="text-ui-fg-muted">1 shows first.</Text></div>
+                <div className="space-y-1.5"><Label htmlFor="b-rank">Position among banners here</Label><Input id="b-rank" size="small" value={form.rank} {...numberBox((e) => set("rank", Number(e.target.value)))} /><Text size="xsmall" className="text-ui-fg-muted">1 shows first.</Text></div>
               </div>
               {badDates && <Text size="small" className="text-ui-fg-error">The stop time must be after the start time.</Text>}
               {hasPhonePicture(form.placement) && <div className="max-w-[320px]">{picker("image_mobile", "A different picture for phones (optional)", "About 800 × 400. Without it, phones show the wide picture, smaller.")}</div>}

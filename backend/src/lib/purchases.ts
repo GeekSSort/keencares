@@ -7,6 +7,7 @@ import { changeStock, setCost, setExpiry, setPrice } from "./counter-stock"
 import { withKeyLock } from "./key-lock"
 import { averageCost, countsAsSale, purchaseTotal } from "./finance"
 import { kc } from "./kc-service"
+import { removePayouts } from "./drawer-payouts"
 import { readOrders } from "./order-feed"
 
 export type PurchaseInput = {
@@ -143,6 +144,7 @@ export async function deletePurchase(container: MedusaContainer, id: string) {
       if (facts.stocked !== null) await changeStock(container, item.variant_id, -Number(item.quantity), { floorAtZero: true })
     }
     await service.deletePurchases(id)
+    await removePayouts(container, id)
     return { id, pieces: items.reduce((s, i) => s + Number(i.quantity), 0) }
   })
 }

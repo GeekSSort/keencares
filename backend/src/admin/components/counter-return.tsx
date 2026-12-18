@@ -2,6 +2,7 @@ import { Minus, Plus } from "@medusajs/icons"
 import { Button, Drawer, Input, Text, toast } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
+import { asciiDigits } from "../lib/digits.js"
 import { taka } from "../lib/kc"
 import { T, useT } from "../lib/lang"
 import { sdk } from "../lib/sdk"
@@ -27,7 +28,22 @@ export function CounterReturn({ code: scanned, onClose }: { code: string; onClos
   // "?" opens the drawer with no receipt yet (the Return button); the cashier then scans or types one
   const [code, setCode] = useState("")
   const [typed, setTyped] = useState("")
-  useEffect(() => { setCode(scanned === "?" ? "" : scanned); setTyped("") }, [scanned])
+  const [phone, setPhone] = useState("") // a customer without the receipt is found by their number
+  const [damaged, setDamaged] = useState<Record<string, boolean>>({})
+  useEffect(() => { setCode(scanned === "?" ? "" : scanned); setTyped(""); setPhone("") }, [scanned])
+  const byPhone = useQuery({
+    queryKey: ["kc-counter-return", "phone", phone],
+    queryFn: () => sdk.client.fetch<{ sales: { display_id: number; created_at: string; total: number; items: string }[] }>("/admin/kc/counter/returns", { query: { phone } }),
+    enabled: !!phone && !code,
+    retry: false,
+  })
+  const find = () => {
+    const text = asciiDigits(typed).trim()
+    if (!text) return
+    const digits = text.replace(/[\s+-]/g, "")
+    if (/^(88)?01\d{9}$/.test(digits)) { setPhone(digits); setCode("") } else { setCode(text.toUpperCase()); setPhone("") }
+    setTyped("")
+  }
   const [qty, setQty] = useState<Record<string, number>>({})
   const [by, setBy] = useState<Payment>("cash")
   const order = useQuery({
@@ -38,9 +54,9 @@ export function CounterReturn({ code: scanned, onClose }: { code: string; onClos
   })
   const o = order.data
   // start from nothing selected, and refund the way the customer paid
-  useEffect(() => { setQty({}); if (o) setBy(o.due_left > 0 ? "due" : o.payment && o.payment !== "due" ? o.payment : "cash") }, [o?.id])
+  useEffect(() => { setQty({}); setDamaged({}); if (o) setBy(o.due_left > 0 ? "due" : o.payment && o.payment !== "due" ? o.payment : "cash") }, [o?.id])
 
-  const picked = (o?.items || []).filter((i) => qty[i.id] > 0).map((i) => ({ id: i.id, quantity: qty[i.id] }))
+  const picked = (o?.items || []).filter((i) => qty[i.id] > 0).map((i) => ({ id: i.id, quantity: qty[i.id], damaged: !!damaged[i.id] }))
   const left = o ? Math.max(0, o.paid - o.refunded) : 0
   const refund = Math.min(left, (o?.items || []).reduce((s, i) => s + lineRefund(i.line_total, i.remaining, qty[i.id] || 0), 0))
   const nothingLeft = !!o && o.items.every((i) => i.returnable <= 0)
@@ -49,7 +65,7 @@ export function CounterReturn({ code: scanned, onClose }: { code: string; onClos
     mutationFn: () => sdk.client.fetch<{ refunded: number; warning?: string }>("/admin/kc/counter/returns", { method: "POST", body: { order_id: o!.id, items: picked, refund_by: by } }),
     onSuccess: (r) => {
       if (r.warning) toast.warning(t("Return saved", "ফেরত সেভ হয়েছে"), { description: r.warning })
-      else toast.success(by === "due" ? t(`${taka(r.refunded)} taken off what they owe`, `বাকি থেকে ${taka(r.refunded)} বাদ গেছে`) : t(`Give back ${taka(r.refunded)}`, `${taka(r.refunded)} ফেরত দিন`), { description: t(`Return saved on KC-${o!.display_id}. The items are back in stock.`, `KC-${o!.display_id}-এ ফেরত সেভ হয়েছে। মাল আবার স্টকে উঠেছে।`) })
+      else toast.success(by === "due" ? t(`${taka(r.refunded)} taken off what they owe`, `বাকি থেকে ${taka(r.refunded)} বাদ গেছে`) : t(`Give back ${taka(r.refunded)}`, `${taka(r.refunded)} ফেরত দিন`), { description: picked.some((p) => p.damaged) ? t(`Return saved on KC-${o!.display_id}. Damaged pieces are not back on the shelf.`, `KC-${o!.display_id}-এ ফেরত সেভ হয়েছে। নষ্ট মাল স্টকে ওঠেনি।`) : t(`Return saved on KC-${o!.display_id}. The items are back in stock.`, `KC-${o!.display_id}-এ ফেরত সেভ হয়েছে। মাল আবার স্টকে উঠেছে।`) })
       for (const key of ["kc-counter", "kc-counter-items", "kc-stock", "kc-dashboard", "kc-counter-return"]) qc.invalidateQueries({ queryKey: [key] })
       onClose()
     },
@@ -63,10 +79,25 @@ export function CounterReturn({ code: scanned, onClose }: { code: string; onClos
           <Drawer.Title>{o ? t(`Return on KC-${o.display_id}`, `KC-${o.display_id}-এর ফেরত`) : t("Return", "ফেরত")}</Drawer.Title>
         </Drawer.Header>
         <Drawer.Body className="flex flex-col gap-4 overflow-y-auto">
-          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { setCode(typed.trim().toUpperCase()); setTyped("") } }}>
-            <div className="flex-1"><Input autoFocus={!code} autoComplete="off" placeholder={t("Scan the receipt, or type its number (KC-209)", "রসিদ স্ক্যান করুন, অথবা নম্বর লিখুন (KC-209)")} aria-label={t("Receipt number", "রসিদ নম্বর")} value={typed} onChange={(e) => setTyped(e.target.value)} /></div>
+          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); find() }}>
+            <div className="flex-1"><Input autoFocus={!code} autoComplete="off" placeholder={t("Receipt (KC-209) or mobile number", "রসিদ নম্বর (KC-209) বা মোবাইল নম্বর")} aria-label={t("Receipt number or mobile number", "রসিদ নম্বর বা মোবাইল নম্বর")} value={typed} onChange={(e) => setTyped(e.target.value)} /></div>
             <Button type="submit" variant="secondary"><T en="Find" bn="খুঁজুন" /></Button>
           </form>
+          {!code && phone && (byPhone.isLoading ? (
+            <Text size="small" className="text-ui-fg-muted">{t(`Looking up ${phone}`, `${phone} খোঁজা হচ্ছে`)}</Text>
+          ) : !byPhone.data?.sales.length ? (
+            <Text size="small" className="rounded-xl bg-ui-tag-orange-bg px-4 py-3">{(byPhone.error as any)?.message || t(`No sale was made to ${phone}.`, `${phone} নম্বরে কোনো বিক্রি নেই।`)}</Text>
+          ) : (
+            <div className="space-y-2">
+              <Text size="small" className="text-ui-fg-subtle"><T en="Tap the sale the product came from." bn="পণ্যটি যে বিক্রির, সেটায় চাপুন।" /></Text>
+              {byPhone.data.sales.map((s) => (
+                <button key={s.display_id} type="button" onClick={() => setCode(`KC${s.display_id}`)} className={`block w-full rounded-xl bg-ui-bg-subtle px-4 py-3 text-left tabular-nums hover:bg-ui-bg-subtle-hover ${tap}`}>
+                  <span className="txt-compact-small-plus flex justify-between gap-3"><span>KC-{s.display_id} · {new Date(s.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span><span>{taka(s.total)}</span></span>
+                  <span className="txt-compact-xsmall mt-1 line-clamp-2 text-ui-fg-subtle">{s.items}</span>
+                </button>
+              ))}
+            </div>
+          ))}
           {!code ? null : order.isLoading ? (
             <Text size="small" className="text-ui-fg-muted">{t(`Looking up ${code}`, `${code} খোঁজা হচ্ছে`)}</Text>
           ) : order.isError || !o ? (
@@ -92,7 +123,8 @@ export function CounterReturn({ code: scanned, onClose }: { code: string; onClos
                 {o.items.map((i) => {
                   const n = qty[i.id] || 0
                   return (
-                    <div key={i.id} className={`flex items-center gap-3 py-3 ${i.returnable <= 0 ? "opacity-50" : ""}`}>
+                    <div key={i.id} className={`py-3 ${i.returnable <= 0 ? "opacity-50" : ""}`}>
+                    <div className="flex items-center gap-3">
                       <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white shadow-borders-base">{i.thumbnail && <img src={i.thumbnail} alt="" className="h-full w-full object-contain" />}</div>
                       <div className="min-w-0 flex-1">
                         <p className="txt-compact-small-plus line-clamp-2 text-ui-fg-base">{i.title}{i.variant_title ? ` · ${i.variant_title}` : ""}</p>
@@ -105,6 +137,15 @@ export function CounterReturn({ code: scanned, onClose }: { code: string; onClos
                           <button type="button" aria-label={t(`One more ${i.title}`, `${i.title} আরও একটি`)} disabled={n >= i.returnable} onClick={() => setQty((q) => ({ ...q, [i.id]: n + 1 }))} className={`flex h-9 w-9 items-center justify-center rounded-full hover:bg-ui-bg-subtle-hover disabled:opacity-40 ${tap}`}><Plus /></button>
                         </div>
                       )}
+                    </div>
+                    {n > 0 && (
+                      <div role="radiogroup" aria-label={t(`Condition of ${i.title}`, `${i.title} কেমন আছে`)} className="mt-2 grid grid-cols-2 gap-2">
+                        {[false, true].map((bad) => (
+                          <button key={String(bad)} type="button" role="radio" aria-checked={!!damaged[i.id] === bad} onClick={() => setDamaged((d) => ({ ...d, [i.id]: bad }))}
+                            className={`txt-compact-small-plus rounded-xl py-2.5 ${tap} ${!!damaged[i.id] === bad ? (bad ? "bg-ui-tag-red-bg text-ui-tag-red-text shadow-[0_0_0_2px_#B91C1C]" : "bg-ui-bg-highlight text-ui-fg-interactive shadow-[0_0_0_2px_#00873F]") : "bg-ui-bg-subtle text-ui-fg-subtle hover:bg-ui-bg-subtle-hover"}`}>{bad ? t("Damaged: do not sell", "নষ্ট: বিক্রি হবে না") : t("Good: back on the shelf", "ভালো: তাকে ফিরবে")}</button>
+                        ))}
+                      </div>
+                    )}
                     </div>
                   )
                 })}

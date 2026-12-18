@@ -1,4 +1,5 @@
 import { ArrowUpTray, MagnifyingGlass, Trash } from "@medusajs/icons"
+import { digitsOnly } from "../lib/digits.js"
 import { Button, Input, Label, Switch, Text, Textarea, toast } from "@medusajs/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
@@ -165,7 +166,7 @@ export default function AdPageForm({ form, setForm, busy, setBusy }: { form: AdF
                 </div>
                 <div className="space-y-1">
                   {i === 0 && <Label htmlFor={`ad-price-${i}`} className="text-[12px]">{t("Pack price, ৳", "প্যাকের দাম, ৳")}</Label>}
-                  <Input id={`ad-price-${i}`} aria-label={t("Pack price", "প্যাকের দাম")} inputMode="numeric" value={p.price} onChange={(e) => setPack(i, { price: e.target.value.replace(/[^0-9]/g, "") })} placeholder={normal ? `${normal}` : t("Normal price", "সাধারণ দাম")} />
+                  <Input id={`ad-price-${i}`} aria-label={t("Pack price", "প্যাকের দাম")} inputMode="numeric" value={p.price} onChange={(e) => setPack(i, { price: digitsOnly(e.target.value) })} placeholder={normal ? `${normal}` : t("Normal price", "সাধারণ দাম")} />
                 </div>
                 <div className="space-y-1 max-md:col-span-2 max-md:col-start-1 max-md:row-start-2">
                   {i === 0 && <Label htmlFor={`ad-label-${i}`} className="text-[12px] max-md:hidden">{t("Tag (optional)", "ট্যাগ (ঐচ্ছিক)")}</Label>}

@@ -4,6 +4,9 @@ import { useEffect, useState } from "react"
 import { taka } from "../lib/kc"
 import { useT } from "../lib/lang"
 import { sdk } from "../lib/sdk"
+import { numberBox } from "../lib/number-box.js"
+import { asciiDigits } from "../lib/digits.js"
+import { useRequestKey } from "../lib/request-key.js"
 
 type Customer = { phone: string; name: string; owed: number; sales: { order_id: string; display_id: number; created_at: string; due: number; left: number }[] }
 const BY = [{ key: "cash", en: "Cash", bn: "নগদ" }, { key: "bkash", en: "bKash", bn: "বিকাশ" }, { key: "card", en: "Card", bn: "কার্ড" }] as const
@@ -20,9 +23,10 @@ export function CounterDues({ open, onClose }: { open: boolean; onClose: () => v
   const [amount, setAmount] = useState("")
   const [by, setBy] = useState<(typeof BY)[number]["key"]>("cash")
   useEffect(() => { if (open) { setQ(""); setPaying(null) } }, [open])
+  const requestKey = useRequestKey(paying, amount, by)
   const dues = useQuery({ queryKey: ["kc-counter-dues"], queryFn: () => sdk.client.fetch<{ customers: Customer[]; total: number }>("/admin/kc/counter/dues"), enabled: open })
   const pay = useMutation({
-    mutationFn: (phone: string) => sdk.client.fetch<{ collected: number; still_owed: number }>("/admin/kc/counter/dues", { method: "POST", body: { phone, amount: Number(amount), by } }),
+    mutationFn: (phone: string) => sdk.client.fetch<{ collected: number; still_owed: number }>("/admin/kc/counter/dues", { method: "POST", body: { phone, amount: Number(amount), by, request_key: requestKey } }),
     onSuccess: (r) => {
       toast.success(`${taka(r.collected)} ${t("received", "পাওয়া গেছে")}`, { description: r.still_owed ? `${t("Still owes", "এখনও বাকি")} ${taka(r.still_owed)}` : t("Nothing more is owed.", "আর কোনো বাকি নেই।") })
       setPaying(null); setAmount("")
@@ -37,7 +41,7 @@ export function CounterDues({ open, onClose }: { open: boolean; onClose: () => v
       <Drawer.Content>
         <Drawer.Header><Drawer.Title>{t("Customers who owe", "যাদের কাছে বাকি")}{dues.data ? ` · ${taka(dues.data.total)}` : ""}</Drawer.Title></Drawer.Header>
         <Drawer.Body className="flex flex-col gap-3 overflow-y-auto">
-          <Input autoFocus type="search" inputMode="numeric" autoComplete="off" placeholder={t("Mobile number or name", "মোবাইল নম্বর বা নাম")} aria-label={t("Find a customer", "ক্রেতা খুঁজুন")} value={q} onChange={(e) => setQ(e.target.value)} />
+          <Input autoFocus type="search" inputMode="numeric" autoComplete="off" placeholder={t("Mobile number or name", "মোবাইল নম্বর বা নাম")} aria-label={t("Find a customer", "ক্রেতা খুঁজুন")} value={q} onChange={(e) => setQ(asciiDigits(e.target.value))} />
           {dues.isLoading ? <Text size="small" className="text-ui-fg-muted">{t("Adding up", "হিসাব করা হচ্ছে")}</Text>
             : dues.isError ? <Text size="small" className="text-ui-fg-error">{t("Could not load. Close this and try again.", "লোড হয়নি। বন্ধ করে আবার চেষ্টা করুন।")}</Text>
             : !list.length ? <Text size="small" className="rounded-xl bg-ui-bg-subtle px-4 py-3 text-ui-fg-subtle">{word ? t("Nobody with that number or name owes anything.", "এই নম্বর বা নামে কোনো বাকি নেই।") : t("Nobody owes the shop anything.", "কারও কাছে কোনো বাকি নেই।")}</Text>
@@ -56,7 +60,7 @@ export function CounterDues({ open, onClose }: { open: boolean; onClose: () => v
                   </div>
                   {paying === c.phone && (
                     <form className="mt-3 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (ok) pay.mutate(c.phone) }} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setPaying(null) } }}>
-                      <Input autoFocus type="number" min={1} max={c.owed} step="any" inputMode="decimal" aria-label={t("Amount received", "কত টাকা পেলেন")} className="w-28 tabular-nums" value={amount} onChange={(e) => setAmount(e.target.value)} onFocus={(e) => e.target.select()} />
+                      <Input autoFocus min={1} max={c.owed} step="any" aria-label={t("Amount received", "কত টাকা পেলেন")} className="w-28 tabular-nums" value={amount} {...numberBox((e) => setAmount(e.target.value), { decimal: true })} onFocus={(e) => e.target.select()} />
                       <div role="radiogroup" aria-label={t("Paid by", "কীভাবে দিল")} className="inline-flex gap-1 rounded-lg bg-ui-bg-base p-1">
                         {BY.map((p) => <button key={p.key} type="button" role="radio" aria-checked={by === p.key} onClick={() => setBy(p.key)}
                           className={`txt-compact-small-plus rounded-md px-3 py-1 outline-hidden focus-visible:shadow-borders-focus ${by === p.key ? "bg-[#10201A] text-white" : "text-ui-fg-subtle hover:text-ui-fg-base"}`}>{t(p.en, p.bn)}</button>)}

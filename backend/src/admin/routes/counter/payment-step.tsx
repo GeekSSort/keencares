@@ -4,6 +4,8 @@ import { T, useT } from "../../lib/lang"
 import { TONE } from "../../components/visual"
 import { taka } from "../../lib/kc"
 import { type CustomerInfo, type Payment, type Summary, PAY_ICON, PAY_TONE, SALE_PAYMENTS, tap } from "./types"
+import { digitsOnly } from "../../lib/digits.js"
+import { numberBox } from "../../lib/number-box.js"
 
 type Props = { also: { method: Exclude<Payment, "cash">; amount: number } | null; blocked: boolean; cash: boolean; change: number; customer: { data?: CustomerInfo; isLoading: boolean }; discount: string; discountOk: boolean; leavePayment: () => void; limit: number | null; maxOff: number; off: number; onCredit: boolean; payable: number; payment: Payment; phone: string; phoneOk: boolean; promo: { code: string; taka: number } | null; quick: number[]; received: string; redeem: { isPending: boolean; mutate: () => void }; rest: Exclude<Payment, "cash"> | null; sell: { isPending: boolean; mutate: () => void }; setDiscount: (v: string) => void; setPayment: (p: Payment) => void; setPhone: (v: string) => void; setReceived: (v: string) => void; setRest: (m: Exclude<Payment, "cash"> | null) => void; setTrx: (v: string) => void; short: number; step: 0 | 1 | 2; tax: number; taxInfo: Summary["tax"]; total: number; touch: boolean; trx: string }
 
@@ -21,7 +23,7 @@ export function PaymentStep({ also, blocked, cash, change, customer, discount, d
               <div className="space-y-1.5">
                 <Label htmlFor="c-discount" size="small"><T en="Discount (৳, optional)" bn="ছাড় (৳, চাইলে)" /></Label>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <Input id="c-discount" type="number" min={0} max={total} step={1} inputMode="numeric" placeholder="0" className="w-28 tabular-nums" value={discount} onChange={(e) => setDiscount(e.target.value)} />
+                  <Input id="c-discount" min={0} max={total} step={1} placeholder="0" className="w-28 tabular-nums" value={discount} {...numberBox((e) => setDiscount(e.target.value))} />
                   {[5, 10].filter((pct) => limit === null || pct <= limit).map((pct) => <button key={pct} type="button" onClick={() => setDiscount(String(Math.round((total * pct) / 100)))} className={`txt-compact-small-plus h-8 rounded-full bg-ui-bg-subtle px-3 tabular-nums text-ui-fg-base hover:bg-ui-bg-subtle-hover ${tap}`}>{pct}%</button>)}
                   {!!discount && <button type="button" onClick={() => setDiscount("")} className={`txt-compact-small h-8 rounded-full px-2 text-ui-fg-subtle hover:text-ui-fg-base ${tap}`}><T en="Remove" bn="বাদ দিন" /></button>}
                 </div>
@@ -61,7 +63,7 @@ export function PaymentStep({ also, blocked, cash, change, customer, discount, d
                     </button>
                   )}
                   <Label htmlFor="c-received" size="small"><T en="Cash received" bn="নগদ পেলাম" /></Label>
-                  <input id="c-received" type="number" min={0} inputMode="numeric" autoFocus={!touch} value={received} onChange={(e) => setReceived(e.target.value)} placeholder={String(payable)}
+                  <input id="c-received" min={0} autoFocus={!touch} value={received} {...numberBox((e) => setReceived(e.target.value))} placeholder={String(payable)}
                     className="h-14 w-full rounded-xl bg-ui-bg-field px-4 text-[24px] font-semibold tabular-nums text-ui-fg-base shadow-borders-base outline-hidden transition-shadow [appearance:textfield] placeholder:font-normal placeholder:text-ui-fg-disabled focus:shadow-borders-interactive-with-active [&::-webkit-inner-spin-button]:appearance-none" />
                   <div className="flex flex-wrap gap-1.5">
                     {quick.map((n) => <button key={n} type="button" onClick={() => setReceived(String(n))} className={`txt-compact-small-plus h-9 rounded-full bg-ui-bg-subtle px-3.5 tabular-nums text-ui-fg-base hover:bg-ui-bg-subtle-hover ${tap} ${n === payable && !received ? "max-md:hidden" : ""}`}>{n === payable ? tt("Exact", "ঠিক ঠিক") : taka(n)}</button>)}
@@ -104,7 +106,7 @@ export function PaymentStep({ also, blocked, cash, change, customer, discount, d
               <div className="space-y-1">
                 <Label htmlFor="c-phone" size="small">{onCredit ? <T en="Customer's mobile number (needed for credit)" bn="ক্রেতার মোবাইল নম্বর (বাকির জন্য লাগবে)" /> : <T en="Customer's mobile number (optional)" bn="ক্রেতার মোবাইল নম্বর (চাইলে)" />}</Label>
                 <Input id="c-phone" inputMode="numeric" autoComplete="off" maxLength={11} placeholder="01XXXXXXXXX" className="tabular-nums"
-                  value={phone} onChange={(e) => setPhone(e.target.value.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/\D/g, ""))} />
+                  value={phone} onChange={(e) => setPhone(digitsOnly(e.target.value))} />
                 <Text size="xsmall" className={`tabular-nums ${phone && !phoneOk ? "text-ui-fg-error" : "text-ui-fg-muted"}`}>
                   {!phone ? tt("The number is the customer's ID. Leave it empty for a walk-in sale.", "নম্বরটাই ক্রেতার আইডি। নম্বর না দিলে খালি রাখুন।")
                     : !phoneOk ? tt("A mobile number has 11 digits and starts with 01.", "মোবাইল নম্বর 11 সংখ্যার, শুরু হয় 01 দিয়ে।")

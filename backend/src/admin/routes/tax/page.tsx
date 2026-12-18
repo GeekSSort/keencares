@@ -8,6 +8,7 @@ import { Callout, Hero, IconChip, StatCard } from "../../components/visual"
 import { taka } from "../../lib/kc"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
+import { numberBox } from "../../lib/number-box.js"
 
 type Settings = { on: boolean; country: string; name: string; rate: number; included: boolean; number: string }
 type Period = { month: string; orders: number; sales: number; collected: number; paid: number; to_pay: number; credit: number }
@@ -154,7 +155,7 @@ const TaxPage = () => {
             <Step n={1} title="How much is it?" bn="কত শতাংশ?">
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-2">
-                  <Input id="t-rate" autoFocus type="number" min={0} max={50} step="any" inputMode="decimal" aria-label={t("Tax rate in percent", "ট্যাক্স কত শতাংশ")} className="h-12 w-28 text-[20px] font-semibold tabular-nums" value={rate} onChange={(e) => setRate(e.target.value)} />
+                  <Input id="t-rate" autoFocus min={0} max={50} step="any" aria-label={t("Tax rate in percent", "ট্যাক্স কত শতাংশ")} className="h-12 w-28 text-[20px] font-semibold tabular-nums" value={rate} {...numberBox((e) => setRate(e.target.value), { decimal: true })} />
                   <Text weight="plus">%</Text>
                 </div>
                 <label className="txt-compact-small flex items-center gap-2 text-ui-fg-subtle"><T en="Usual rate in" bn="যে দেশের চলতি হার" />
@@ -246,7 +247,7 @@ const TaxPage = () => {
                   </div>
                   {cat && (
                     <div className="flex flex-wrap items-center gap-2">
-                      <Input type="number" min={0} max={50} step="any" aria-label={t("Rate for the category", "ক্যাটাগরির হার")} placeholder={t("Rate %", "হার %")} className="w-28 tabular-nums" value={catRate} onChange={(e) => setCatRate(e.target.value)} />
+                      <Input min={0} max={50} step="any" aria-label={t("Rate for the category", "ক্যাটাগরির হার")} placeholder={t("Rate %", "হার %")} className="w-28 tabular-nums" value={catRate} {...numberBox((e) => setCatRate(e.target.value), { decimal: true })} />
                       <Button disabled={catRate === "" || !(Number(catRate) >= 0) || Number(catRate) > 50 || bulk.isPending} isLoading={bulk.isPending} onClick={() => applyCategory(Number(catRate))}><T en="Apply to every product in it" bn="এর সব পণ্যে বসান" /></Button>
                       <Button variant="secondary" disabled={bulk.isPending} onClick={() => applyCategory(null)}><T en="Back to the shop's rate" bn="আবার দোকানের হারে" /></Button>
                       {bulk.isPending && <Text size="small" className="text-ui-fg-muted"><T en="Working through the products. This can take a minute." bn="পণ্যগুলোতে বসানো হচ্ছে। এক মিনিট লাগতে পারে।" /></Text>}
@@ -276,7 +277,7 @@ function OwnRate({ p, name, onSave }: { p: Own; name: string; onSave: (rate: num
       {p.thumbnail ? <img src={p.thumbnail} alt="" className="h-9 w-9 shrink-0 rounded-md border border-ui-border-base bg-white object-contain" /> : <span className="h-9 w-9 shrink-0 rounded-md bg-ui-bg-subtle" />}
       <Text size="small" className="line-clamp-2 min-w-0 flex-1">{p.title}</Text>
       <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); commit() }}>
-        <Input type="number" min={0} max={50} step="any" size="small" aria-label={t(`${name} rate for ${p.title}`, `${p.title}-এর ${name} হার`)} className="w-20 tabular-nums" value={v} onChange={(e) => setV(e.target.value)} onBlur={commit} />
+        <Input min={0} max={50} step="any" size="small" aria-label={t(`${name} rate for ${p.title}`, `${p.title}-এর ${name} হার`)} className="w-20 tabular-nums" value={v} {...numberBox((e) => setV(e.target.value), { decimal: true })} onBlur={commit} />
         <Text size="small" className="w-24 text-ui-fg-subtle">{Number(v) === 0 ? t(`% · no ${name}`, `% · ${name} নেই`) : "%"}</Text>
       </form>
       <IconButton size="small" variant="transparent" aria-label={t(`Put ${p.title} back on the shop's rate`, `${p.title} আবার দোকানের হারে নিন`)} onClick={() => onSave(null)}><Trash /></IconButton>

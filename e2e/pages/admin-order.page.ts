@@ -83,7 +83,8 @@ export class AdminLoginPage {
   }
 
   async expectSignedIn() {
-    await expect(this.page).toHaveURL(/\/app\/orders/, { timeout: 30_000 })
+    // the shop opens its Dashboard after signing in, not Medusa's English order list (medusa-config.ts)
+    await expect(this.page).toHaveURL(/\/app\/dashboard/, { timeout: 30_000 })
   }
 
   async expectLoginPage() {

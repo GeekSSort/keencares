@@ -158,6 +158,13 @@ aside nav .gap-y-1 > div:has(> div > a[href$="/stock"])::before { content: "Stoc
 aside nav .gap-y-1 > div:has(> div > a[href$="/expenses"])::before { content: "Money"; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/customers"])::before { content: "Customers and marketing"; }
 aside nav .gap-y-1 > div:has(> div > a[href$="/couriers"])::before { content: "Setup"; }
+html.kc-bn aside nav .gap-y-1 > div:has(> div > a[href$="/dashboard"])::before { content: "আজকের কাজ"; }
+html.kc-bn aside nav .gap-y-1 > div:has(> div > a[href$="/stock"])::before { content: "স্টক ও পণ্য"; }
+html.kc-bn aside nav .gap-y-1 > div:has(> div > a[href$="/expenses"])::before { content: "টাকাপয়সা"; }
+html.kc-bn aside nav .gap-y-1 > div:has(> div > a[href$="/customers"])::before { content: "ক্রেতা ও মার্কেটিং"; }
+html.kc-bn aside nav .gap-y-1 > div:has(> div > a[href$="/couriers"])::before { content: "সেটআপ"; }
+/* Medusa screens the shop does not use */
+aside nav .gap-y-1 > div:has(> div > a[href$="/draft-orders"]), aside nav li:has(a[href$="/draft-orders"]), aside nav li:has(a[href$="/customer-groups"]) { display: none; }
 /* a little more room to tap, and a visible keyboard focus on the dark background */
 aside nav a { min-height: 30px; }
 /* ---------------- a short menu (side-menu.js) ----------------
@@ -395,7 +402,7 @@ div:has(> div > .kc-login) > :nth-child(2) { display: none !important; }
   /* add / change forms on a list page (Discount codes): fields fill the width, the choices share it, and the main button is big */
   .kc-form { align-items: stretch !important; }
   .kc-form > div, .kc-form > button { width: 100%; }
-  .kc-form input:not([type="number"]):not([type="checkbox"]):not([type="radio"]) { width: 100% !important; }
+  .kc-form input:not([data-kc-num]):not([type="checkbox"]):not([type="radio"]) { width: 100% !important; }
   .kc-form [role="radiogroup"] { display: flex; width: 100%; }
   .kc-form [role="radio"] { flex: 1; min-height: 40px; }
   .kc-form > button { min-height: 44px; }

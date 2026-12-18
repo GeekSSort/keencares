@@ -4,9 +4,10 @@ import { useEffect, useState } from "react"
 import { taka } from "../lib/kc"
 import { T, useT } from "../lib/lang"
 import { sdk } from "../lib/sdk"
+import { numberBox } from "../lib/number-box.js"
 
 type Closing = { id: string; day: string; created_at: string; opening: number; cash_sales: number; cash_refunds: number; expected: number; counted: number; difference: number; carried: number; note: string | null }
-type State = { since: string; opening: number; cash_sales: number; sales: number; cash_collected?: number; cash_refunds: number; expected: number; last_closed_at: string | null; history: Closing[] }
+type State = { since: string; opening: number; cash_sales: number; sales: number; cash_collected?: number; cash_refunds: number; paid_out?: number; expected: number; last_closed_at: string | null; history: Closing[] }
 const whole = (text: string) => { const n = Number(text); return text !== "" && Number.isInteger(n) && n >= 0 ? n : null }
 const Row = ({ label, value, strong }: { label: string; value: string; strong?: boolean }) => (
   <div className={`flex items-baseline justify-between gap-3 tabular-nums ${strong ? "txt-compact-medium-plus border-t border-dashed border-ui-border-base pt-2" : "txt-compact-small text-ui-fg-subtle"}`}><span>{label}</span><span>{value}</span></div>
@@ -58,11 +59,12 @@ export function CashClosing({ open, onClose }: { open: boolean; onClose: () => v
                 <Row label={t(`Cash sales (${s.sales})`, `নগদ বিক্রি (${s.sales})`)} value={`+ ${taka(s.cash_sales)}`} />
                 {!!s.cash_collected && <Row label={t("Cash from customers who owed", "বাকির টাকা নগদে পাওয়া")} value={`+ ${taka(s.cash_collected)}`} />}
                 <Row label={t("Cash refunds given", "নগদ ফেরত দেওয়া")} value={`− ${taka(s.cash_refunds)}`} />
+                {!!s.paid_out && <Row label={t("Paid out of the drawer (suppliers, expenses)", "ড্রয়ার থেকে দেওয়া (সাপ্লায়ার, খরচ)")} value={`− ${taka(s.paid_out)}`} />}
                 <Row strong label={t("Should be in the drawer", "ড্রয়ারে থাকার কথা")} value={taka(s.expected)} />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="cc-counted" size="small"><T en="Cash you counted (৳)" bn="গুনে পাওয়া নগদ (৳)" /></Label>
-                <input id="cc-counted" type="number" min={0} step={1} inputMode="numeric" autoFocus value={counted} onChange={(e) => setCounted(e.target.value)}
+                <input id="cc-counted" min={0} step={1} autoFocus value={counted} {...numberBox((e) => setCounted(e.target.value))}
                   className="h-14 w-full rounded-xl bg-ui-bg-field px-4 text-[24px] font-semibold tabular-nums text-ui-fg-base shadow-borders-base outline-hidden transition-shadow [appearance:textfield] focus:shadow-borders-interactive-with-active [&::-webkit-inner-spin-button]:appearance-none" />
               </div>
               {diff !== null && (
@@ -73,7 +75,7 @@ export function CashClosing({ open, onClose }: { open: boolean; onClose: () => v
               )}
               <div className="space-y-1">
                 <Label htmlFor="cc-keep" size="small"><T en="Leave in the drawer for tomorrow (৳)" bn="কালকের জন্য ড্রয়ারে রাখুন (৳)" /></Label>
-                <Input id="cc-keep" type="number" min={0} step={1} placeholder="0" className="tabular-nums" value={carried} onChange={(e) => setCarried(e.target.value)} />
+                <Input id="cc-keep" min={0} step={1} placeholder="0" className="tabular-nums" value={carried} {...numberBox((e) => setCarried(e.target.value))} />
                 <Text size="xsmall" className={`tabular-nums ${c !== null && keep !== null && keep > c ? "text-ui-fg-error" : "text-ui-fg-muted"}`}>
                   {c !== null && keep !== null ? (keep > c ? t("That is more than the cash you counted.", "এটা গুনে পাওয়া নগদের চেয়ে বেশি।") : t(`${taka(c - keep)} is taken out of the drawer.`, `ড্রয়ার থেকে ${taka(c - keep)} তুলে নেওয়া হবে।`)) : t("The rest is taken out (to the bank or the owner).", "বাকি টাকা তুলে নেওয়া হয় (ব্যাংকে বা মালিকের কাছে)।")}
                 </Text>
@@ -86,8 +88,8 @@ export function CashClosing({ open, onClose }: { open: boolean; onClose: () => v
                     <form key={h.id} className="space-y-2 rounded-xl bg-ui-bg-subtle p-3" onSubmit={(e) => { e.preventDefault(); if (whole(fixing.counted) !== null) fix.mutate() }}>
                       <Text size="small" weight="plus">{t(`Correct this closing (it expected ${taka(h.expected)})`, `এই হিসাব ঠিক করুন (থাকার কথা ছিল ${taka(h.expected)})`)}</Text>
                       <div className="grid grid-cols-2 gap-2">
-                        <div className="space-y-1"><Label size="xsmall"><T en="Cash counted (৳)" bn="গুনে পাওয়া নগদ (৳)" /></Label><Input autoFocus size="small" type="number" min={0} step={1} className="tabular-nums" value={fixing.counted} onChange={(e) => setFixing({ ...fixing, counted: e.target.value })} /></div>
-                        <div className="space-y-1"><Label size="xsmall"><T en="Left in the drawer (৳)" bn="ড্রয়ারে রাখা (৳)" /></Label><Input size="small" type="number" min={0} step={1} className="tabular-nums" value={fixing.carried} onChange={(e) => setFixing({ ...fixing, carried: e.target.value })} /></div>
+                        <div className="space-y-1"><Label size="xsmall"><T en="Cash counted (৳)" bn="গুনে পাওয়া নগদ (৳)" /></Label><Input autoFocus size="small" min={0} step={1} className="tabular-nums" value={fixing.counted} {...numberBox((e) => setFixing({ ...fixing, counted: e.target.value }))} /></div>
+                        <div className="space-y-1"><Label size="xsmall"><T en="Left in the drawer (৳)" bn="ড্রয়ারে রাখা (৳)" /></Label><Input size="small" min={0} step={1} className="tabular-nums" value={fixing.carried} {...numberBox((e) => setFixing({ ...fixing, carried: e.target.value }))} /></div>
                       </div>
                       <Input size="small" maxLength={200} placeholder={t("Note", "নোট")} aria-label={t("Note", "নোট")} value={fixing.note} onChange={(e) => setFixing({ ...fixing, note: e.target.value })} />
                       <div className="flex gap-2"><Button size="small" type="submit" disabled={whole(fixing.counted) === null} isLoading={fix.isPending}><T en="Save" bn="সেভ" /></Button><Button size="small" type="button" variant="secondary" onClick={() => setFixing(null)}><T en="Cancel" bn="বাতিল" /></Button></div>

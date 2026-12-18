@@ -2,6 +2,8 @@ import { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError } from "@medusajs/framework/utils"
 import { ContainerRegistrationKeys, QueryContext } from "@medusajs/framework/utils"
 import { regionFor } from "./bundles"
+import { graphAll } from "./read-all"
+import { soundsLike } from "./sound-alike"
 import { getTax, listProductTax } from "./tax"
 
 export type CounterItem = {
@@ -69,11 +71,25 @@ export async function findCounterItems(container: MedusaContainer, q: string) {
   const exact = await pricedVariants(container, { $or: [{ barcode: code }, { ean: code }, { upc: code }, { sku: code }] }, 5)
   if (exact.length) return { exact: true, more: false, items: exact }
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  // one more than shown, so the till can say there are more instead of silently showing the first 8 (a cashier could not find the 9th)
-  const { data: products } = await query.graph({ entity: "product", fields: ["id", "variants.id"], filters: { q: code, status: "published" } as any, pagination: { take: SEARCH_SHOWN + 1 } })
-  const { rows: shownProducts, more } = firstOf(products as any[], SEARCH_SHOWN)
+  // the ordinary search also reads descriptions, so ask for plenty and put the products whose NAME matches first
+  const { data: products } = await query.graph({ entity: "product", fields: ["id", "title", "variants.id"], filters: { q: code, status: "published" } as any, pagination: { take: 100 } })
+  const words = code.toLowerCase().split(/\s+/)
+  const named = (p: { title: string }) => words.every((w) => p.title.toLowerCase().includes(w))
+  let found = [...(products as any[])].sort((a, b) => Number(named(b)) - Number(named(a)))
+  // a name typed in Bangla, or nothing under that spelling: go by how the name sounds
+  if (!found.length || /[\u0980-\u09FF]/.test(code)) {
+    const { data: all } = await graphAll(query, { entity: "product", fields: ["id", "title", "variants.id"], filters: { status: "published" } })
+    const bySound = soundsLike(code, all as any[])
+    const first = new Set(bySound.map((p) => p.id))
+    found = [...bySound, ...found.filter((p) => !first.has(p.id))]
+  }
+  // one more than shown is kept, so the till can say there are more instead of silently showing the first 8 (a cashier could not find the 9th)
+  const { rows: shownProducts, more } = firstOf(found, SEARCH_SHOWN)
   const ids = shownProducts.flatMap((p) => (p.variants || []).map((v: any) => v.id))
-  return { exact: false, more, items: ids.length ? await pricedVariants(container, { id: ids }, 40) : [] }
+  const items = ids.length ? await pricedVariants(container, { id: ids }, 40) : []
+  // keep the order the products were found in (the closest sound first)
+  const at = new Map(shownProducts.map((p, i) => [p.id, i]))
+  return { exact: false, more, items: items.sort((a, b) => (at.get(a.product_id) ?? 0) - (at.get(b.product_id) ?? 0)) }
 }
 
 /** Products for the till's grid: one category (or all), alphabetical, a page at a time. */
