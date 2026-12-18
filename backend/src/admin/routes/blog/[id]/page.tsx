@@ -91,7 +91,7 @@ const BlogEditorPage = () => {
           placeholder="Post title"
           aria-label="Post title"
           lang={form.lang}
-          className="w-full resize-none overflow-hidden bg-transparent text-[34px] font-bold leading-tight text-ui-fg-base outline-none placeholder:text-ui-fg-disabled"
+          className="w-full resize-none overflow-hidden bg-transparent text-[34px] font-bold leading-tight text-ui-fg-base outline-hidden placeholder:text-ui-fg-disabled"
         />
         <div>
           <textarea
@@ -101,7 +101,7 @@ const BlogEditorPage = () => {
             placeholder="A short description: one or two sentences that make people want to read it"
             aria-label="Short description"
             lang={form.lang}
-            className="w-full resize-none rounded-lg border border-transparent bg-ui-bg-field px-3 py-2 text-[16px] leading-relaxed text-ui-fg-base outline-none placeholder:text-ui-fg-muted hover:bg-ui-bg-field-hover focus:border-ui-border-interactive focus:shadow-borders-focus"
+            className="w-full resize-none rounded-lg border border-transparent bg-ui-bg-field px-3 py-2 text-[16px] leading-relaxed text-ui-fg-base outline-hidden placeholder:text-ui-fg-muted hover:bg-ui-bg-field-hover focus:border-ui-border-interactive focus:shadow-borders-focus"
           />
           <Text size="xsmall" className={`mt-1 text-right ${form.excerpt.length > 200 ? "text-ui-fg-error" : "text-ui-fg-muted"}`}>
             {form.excerpt.length > 0 ? `${form.excerpt.length} characters · 80 to 200 reads best on the blog list` : "Shown under the title and on the blog list"}

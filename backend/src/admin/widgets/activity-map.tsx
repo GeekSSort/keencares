@@ -136,7 +136,7 @@ export const ActivityMap = () => {
               className="flex items-center gap-3 p-3 hover:bg-ui-bg-subtle transition-colors"
             >
               <span
-                className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                className="w-2.5 h-2.5 rounded-full shrink-0"
                 style={{ backgroundColor: TYPE_COLOR[e.type] || "#6B7280" }}
               />
               <Text size="xsmall" className="font-mono text-ui-fg-muted w-16">

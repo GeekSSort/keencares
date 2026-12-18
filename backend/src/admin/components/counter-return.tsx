@@ -15,7 +15,7 @@ type ReturnOrder = {
 const REFUND_BY: { key: Payment; label: string; bn: string }[] = [{ key: "cash", label: "Cash", bn: "নগদ" }, { key: "bkash", label: "bKash", bn: "বিকাশ" }, { key: "card", label: "Card", bn: "কার্ড" }]
 // the same formula as lineRefund() in backend/src/lib/finance.ts; the server works the real amount out again
 const lineRefund = (lineTotal: number, remaining: number, quantity: number) => (remaining <= 0 || quantity <= 0 ? 0 : Math.round(((lineTotal * Math.min(quantity, remaining)) / remaining) * 100) / 100)
-const tap = "outline-none transition-[background-color,transform] duration-150 focus-visible:shadow-borders-focus active:scale-[0.97]"
+const tap = "outline-hidden transition-[background-color,transform] duration-150 focus-visible:shadow-borders-focus active:scale-[0.97]"
 
 /**
  * A return at the counter. It opens when a receipt's barcode or QR code is scanned (or its number typed):

@@ -22,7 +22,7 @@ const TONE = {
   shipped: "bg-ui-bg-subtle border-ui-border-base",
   delivered: "bg-ui-tag-green-bg border-ui-tag-green-border",
 } as const
-const linkButton = "txt-compact-small-plus inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 outline-none transition-[background-color,transform] duration-200 focus-visible:shadow-borders-focus active:scale-[0.98]"
+const linkButton = "txt-compact-small-plus inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 outline-hidden transition-[background-color,transform] duration-200 focus-visible:shadow-borders-focus active:scale-[0.98]"
 const caption = "txt-compact-xsmall-plus text-ui-fg-muted"
 
 /**
@@ -353,7 +353,7 @@ const OrderCockpit = ({ data: order }: DetailWidgetProps<AdminOrder>) => {
         ))}
       </Container>
 
-      <button type="button" aria-expanded={advanced} onClick={() => setAdvanced((a) => !a)} className="txt-compact-small-plus self-start rounded-md px-3 py-1.5 text-ui-fg-subtle outline-none transition-colors duration-200 hover:bg-ui-bg-subtle-hover focus-visible:shadow-borders-focus">
+      <button type="button" aria-expanded={advanced} onClick={() => setAdvanced((a) => !a)} className="txt-compact-small-plus self-start rounded-md px-3 py-1.5 text-ui-fg-subtle outline-hidden transition-colors duration-200 hover:bg-ui-bg-subtle-hover focus-visible:shadow-borders-focus">
         {advanced ? "Hide advanced details" : "Show advanced details (payments, fulfilment, edits, JSON)"}
       </button>
     </div>

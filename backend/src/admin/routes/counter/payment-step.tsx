@@ -62,7 +62,7 @@ export function PaymentStep({ also, blocked, cash, change, customer, discount, d
                   )}
                   <Label htmlFor="c-received" size="small"><T en="Cash received" bn="নগদ পেলাম" /></Label>
                   <input id="c-received" type="number" min={0} inputMode="numeric" autoFocus={!touch} value={received} onChange={(e) => setReceived(e.target.value)} placeholder={String(payable)}
-                    className="h-14 w-full rounded-xl bg-ui-bg-field px-4 text-[24px] font-semibold tabular-nums text-ui-fg-base shadow-borders-base outline-none transition-shadow [appearance:textfield] placeholder:font-normal placeholder:text-ui-fg-disabled focus:shadow-borders-interactive-with-active [&::-webkit-inner-spin-button]:appearance-none" />
+                    className="h-14 w-full rounded-xl bg-ui-bg-field px-4 text-[24px] font-semibold tabular-nums text-ui-fg-base shadow-borders-base outline-hidden transition-shadow [appearance:textfield] placeholder:font-normal placeholder:text-ui-fg-disabled focus:shadow-borders-interactive-with-active [&::-webkit-inner-spin-button]:appearance-none" />
                   <div className="flex flex-wrap gap-1.5">
                     {quick.map((n) => <button key={n} type="button" onClick={() => setReceived(String(n))} className={`txt-compact-small-plus h-9 rounded-full bg-ui-bg-subtle px-3.5 tabular-nums text-ui-fg-base hover:bg-ui-bg-subtle-hover ${tap} ${n === payable && !received ? "max-md:hidden" : ""}`}>{n === payable ? tt("Exact", "ঠিক ঠিক") : taka(n)}</button>)}
                   </div>
@@ -84,7 +84,7 @@ export function PaymentStep({ also, blocked, cash, change, customer, discount, d
                   )}
                   {also?.method === "bkash" && (
                     <input autoComplete="off" spellCheck={false} placeholder={tt("bKash TrxID", "বিকাশ TrxID")} aria-label={tt("bKash transaction ID", "বিকাশ ট্রানজেকশন আইডি")} maxLength={12} value={trx} onChange={(e) => setTrx(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
-                      className="h-11 w-full rounded-xl bg-ui-bg-field px-4 font-mono text-[16px] font-semibold uppercase tracking-[0.12em] text-ui-fg-base shadow-borders-base outline-none placeholder:font-normal placeholder:text-ui-fg-disabled focus:shadow-borders-interactive-with-active" />
+                      className="h-11 w-full rounded-xl bg-ui-bg-field px-4 font-mono text-[16px] font-semibold uppercase tracking-[0.12em] text-ui-fg-base shadow-borders-base outline-hidden placeholder:font-normal placeholder:text-ui-fg-disabled focus:shadow-borders-interactive-with-active" />
                   )}
                 </div>
               ) : payment === "bkash" ? (
@@ -93,7 +93,7 @@ export function PaymentStep({ also, blocked, cash, change, customer, discount, d
                   {/* typed in capitals with no spaces, the way bKash prints it */}
                   <input id="c-trx" autoFocus={!touch} autoComplete="off" spellCheck={false} placeholder="AGK7X2L9QP" maxLength={12}
                     value={trx} onChange={(e) => setTrx(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
-                    className="h-14 w-full rounded-xl bg-ui-bg-field px-4 font-mono text-[20px] font-semibold uppercase tracking-[0.12em] text-ui-fg-base shadow-borders-base outline-none transition-shadow placeholder:font-normal placeholder:text-ui-fg-disabled focus:shadow-borders-interactive-with-active" />
+                    className="h-14 w-full rounded-xl bg-ui-bg-field px-4 font-mono text-[20px] font-semibold uppercase tracking-[0.12em] text-ui-fg-base shadow-borders-base outline-hidden transition-shadow placeholder:font-normal placeholder:text-ui-fg-disabled focus:shadow-borders-interactive-with-active" />
                   <Text size="xsmall" className="text-ui-fg-muted"><T en="The TrxID in the customer's bKash message for" bn="ক্রেতার বিকাশ মেসেজের TrxID লিখুন, টাকা" /> <span className="txt-compact-xsmall-plus tabular-nums text-ui-fg-base">{taka(payable)}</span><T en=". Each ID can pay for one sale only." bn="। একটি আইডি দিয়ে একটি বিক্রিই হবে।" /></Text>
                 </div>
               ) : payment === "due" ? (

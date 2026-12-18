@@ -128,7 +128,7 @@ const AdPagesPage = () => {
                 const rate = p.visits ? Math.round((p.orders / p.visits) * 1000) / 10 : 0
                 return (
                   <div key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-ui-border-base p-3">
-                    <button type="button" onClick={() => open(p)} className="shrink-0 rounded-md outline-none focus-visible:shadow-borders-focus" aria-label={`${t("Change", "বদলান")} ${p.title}`}>
+                    <button type="button" onClick={() => open(p)} className="shrink-0 rounded-md outline-hidden focus-visible:shadow-borders-focus" aria-label={`${t("Change", "বদলান")} ${p.title}`}>
                       {pic ? <img src={pic} alt="" className="h-16 w-16 rounded-md border border-ui-border-base bg-ui-bg-subtle object-contain" /> : <span className="block h-16 w-16 rounded-md bg-ui-bg-subtle" />}
                     </button>
                     <div className="min-w-0 flex-1 space-y-1">

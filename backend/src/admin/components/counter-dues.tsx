@@ -59,7 +59,7 @@ export function CounterDues({ open, onClose }: { open: boolean; onClose: () => v
                       <Input autoFocus type="number" min={1} max={c.owed} step="any" inputMode="decimal" aria-label={t("Amount received", "কত টাকা পেলেন")} className="w-28 tabular-nums" value={amount} onChange={(e) => setAmount(e.target.value)} onFocus={(e) => e.target.select()} />
                       <div role="radiogroup" aria-label={t("Paid by", "কীভাবে দিল")} className="inline-flex gap-1 rounded-lg bg-ui-bg-base p-1">
                         {BY.map((p) => <button key={p.key} type="button" role="radio" aria-checked={by === p.key} onClick={() => setBy(p.key)}
-                          className={`txt-compact-small-plus rounded-md px-3 py-1 outline-none focus-visible:shadow-borders-focus ${by === p.key ? "bg-[#10201A] text-white" : "text-ui-fg-subtle hover:text-ui-fg-base"}`}>{t(p.en, p.bn)}</button>)}
+                          className={`txt-compact-small-plus rounded-md px-3 py-1 outline-hidden focus-visible:shadow-borders-focus ${by === p.key ? "bg-[#10201A] text-white" : "text-ui-fg-subtle hover:text-ui-fg-base"}`}>{t(p.en, p.bn)}</button>)}
                       </div>
                       <Button size="small" type="submit" disabled={!ok} isLoading={pay.isPending}>{t("Save", "সেভ")}</Button>
                       <Button size="small" type="button" variant="secondary" onClick={() => setPaying(null)}>{t("Cancel", "বাতিল")}</Button>

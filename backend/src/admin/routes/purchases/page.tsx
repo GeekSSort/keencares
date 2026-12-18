@@ -22,7 +22,7 @@ type Paying = "all" | "none" | "part"
 
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" })
 const whole = (text: string) => { const n = Number(text); return text !== "" && Number.isInteger(n) && n >= 0 ? n : null }
-const tap = "outline-none transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
+const tap = "outline-hidden transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
 const choice = (on: boolean) => `rounded-xl px-4 py-3 text-left ${tap} ${on ? "border-2 border-ui-tag-green-icon bg-ui-tag-green-bg" : "border-2 border-transparent bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`
 const Step = ({ n, title, bn, children }: { n: number; title: string; bn: string; children: React.ReactNode }) => (
   <section className="space-y-3">
@@ -187,7 +187,7 @@ const PurchasesPage = () => {
       {/* ---------- what to buy: out or running low, by supplier ---------- */}
       {!!reorder.data?.count && (
         <Container className="divide-y p-0">
-          <button type="button" aria-expanded={showBuy} onClick={() => setShowBuy(!showBuy)} className="flex w-full items-baseline justify-between gap-3 px-6 py-3 text-left outline-none hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
+          <button type="button" aria-expanded={showBuy} onClick={() => setShowBuy(!showBuy)} className="flex w-full items-baseline justify-between gap-3 px-6 py-3 text-left outline-hidden hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
             <Text weight="plus" className="flex items-center gap-2"><IconChip tone="red" size={28}><ExclamationCircle /></IconChip><span><T en="What to buy" bn="কী কিনতে হবে" /> <span className="txt-compact-small text-ui-fg-subtle">{t(`· ${reorder.data.count} ${reorder.data.count === 1 ? "product is" : "products are"} out or running low`, `· ${reorder.data.count}টি পণ্য শেষ বা কমে গেছে`)}</span></span></Text>
             <Text size="small" className="text-ui-fg-interactive">{showBuy ? t("Hide", "লুকান") : t("Show", "দেখান")}</Text>
           </button>
@@ -300,7 +300,7 @@ const PurchasesPage = () => {
                             <Button size="small" variant="secondary" onClick={() => { setAdding(/\d{4,}/.test(q) && !/\s/.test(q.trim()) ? q.trim() : ""); setQ("") }}><T en="Add as a new product" bn="নতুন পণ্য হিসেবে যোগ করুন" /></Button>
                           </div>
                         ) : search.data.items.slice(0, 12).map((f) => (
-                          <button key={f.variant_id} type="button" onClick={() => pick(f)} className="flex w-full items-center gap-3 px-3 py-2 text-left outline-none hover:bg-ui-bg-base-hover focus-visible:bg-ui-bg-base-hover">
+                          <button key={f.variant_id} type="button" onClick={() => pick(f)} className="flex w-full items-center gap-3 px-3 py-2 text-left outline-hidden hover:bg-ui-bg-base-hover focus-visible:bg-ui-bg-base-hover">
                             {f.thumbnail ? <img src={f.thumbnail} alt="" className="h-8 w-8 shrink-0 rounded-md bg-white object-contain" /> : <span className="h-8 w-8 shrink-0 rounded-md bg-ui-bg-subtle" />}
                             <span className="txt-compact-small line-clamp-2">{f.title}{f.variant_title ? ` · ${f.variant_title}` : ""}</span>
                           </button>
@@ -367,7 +367,7 @@ const PurchasesPage = () => {
               </Step>
 
               {!more ? (
-                <Text size="small" className="text-ui-fg-subtle"><T en="Dated today." bn="আজকের তারিখে।" /> <button type="button" className="text-ui-fg-interactive outline-none hover:underline focus-visible:underline" onClick={() => setMore(true)}><T en="Another day, an invoice number, the VAT on their invoice, or a note" bn="অন্য দিন, ইনভয়েস নম্বর, ভ্যাট বা নোট দিন" /></button></Text>
+                <Text size="small" className="text-ui-fg-subtle"><T en="Dated today." bn="আজকের তারিখে।" /> <button type="button" className="text-ui-fg-interactive outline-hidden hover:underline focus-visible:underline" onClick={() => setMore(true)}><T en="Another day, an invoice number, the VAT on their invoice, or a note" bn="অন্য দিন, ইনভয়েস নম্বর, ভ্যাট বা নোট দিন" /></button></Text>
               ) : (
                 <div className="grid gap-3 sm:grid-cols-[160px_180px_180px_minmax(0,1fr)]">
                   <div className="space-y-1"><Label htmlFor="p-date" size="small"><T en="Day it arrived" bn="যেদিন এসেছে" /></Label><Input id="p-date" type="date" max={today()} value={extra.bought_on} onChange={(e) => setExtra({ ...extra, bought_on: e.target.value })} /></div>

@@ -19,8 +19,8 @@
     "@fontsource/asap-condensed": "5.2.6",
     "@fontsource/hind-siliguri": "^5.3.0",
     "@headlessui/react": "^2.2.10",
-    "@medusajs/icons": "2.22.2",
-    "@medusajs/js-sdk": "2.22.2",
+    "@medusajs/icons": "2.25.0",
+    "@medusajs/js-sdk": "2.25.0",
     "@medusajs/ui": "4.2.9",
     "lodash": "^4.18.1",
     "marked": "^18",
@@ -33,7 +33,7 @@
     "turndown": "^7.2.4"
   },
   "devDependencies": {
-    "@medusajs/types": "2.22.2",
+    "@medusajs/types": "2.25.0",
     "@medusajs/ui-preset": "2.22.2",
     "@types/lodash": "^4.17.27",
     "@types/node": "^22.0.0",
@@ -52,7 +52,9 @@
   },
   "resolutions": {
     "@types/react": "19.3.0",
-    "@types/react-dom": "19.3.0"
+    "@types/react-dom": "19.3.0",
+    "minimatch@npm:^10.2.2": "11.0.18",
+    "tar": "8.1.9"
   },
   "packageManager": "yarn@4.12.0",
   "engines": {

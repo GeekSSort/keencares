@@ -3,6 +3,7 @@ import { CheckCircle, DocumentText, PencilSquare, Plus } from "@medusajs/icons"
 import { Badge, Button, Container, Input, Table, Text } from "@medusajs/ui"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useState } from "react"
+import type { JSX } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { Empty, LoadError, RowsSkeleton } from "../../components/kc"
 import { Hero, StatCard, type Tone } from "../../components/visual"
@@ -43,7 +44,7 @@ const BlogListPage = () => {
       <div role="tablist" aria-label="Show posts" className="grid grid-cols-3 gap-3 px-6 pb-2 max-md:px-4">
         {FILTERS.map((f) => (
           <StatCard key={f.key} tone={f.tone} icon={f.icon} label={f.label} active={status === f.key}
-            value={status === f.key ? count : "View"} valueClass={status === f.key ? "" : "!text-base !font-medium !text-ui-fg-muted"}
+            value={status === f.key ? count : "View"} valueClass={status === f.key ? "" : "md:!text-base !font-medium !text-ui-fg-muted"}
             onClick={() => { setStatus(f.key); setPage(0) }} />
         ))}
       </div>

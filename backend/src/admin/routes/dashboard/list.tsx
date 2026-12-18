@@ -20,7 +20,7 @@ export function ListDashboard({ d, thisMonth, view, setView }: { d: Data; thisMo
       {/* the month's books as a spreadsheet, for the owner or the accountant */}
       <form className="flex flex-wrap items-center justify-end gap-2" onSubmit={(e) => { e.preventDefault(); const m = new FormData(e.currentTarget).get("month"); window.open(`${import.meta.env.VITE_BACKEND_URL || ""}/admin/kc/report?month=${m}`, "_blank", "noopener") }}>
         <label htmlFor="report-month" className="txt-compact-small text-ui-fg-subtle"><T en="Month report" bn="মাসের হিসাব" /></label>
-        <input id="report-month" name="month" type="month" defaultValue={thisMonth} max={thisMonth} required className="txt-compact-small h-8 rounded-md bg-ui-bg-field px-2 text-ui-fg-base shadow-borders-base outline-none focus:shadow-borders-interactive-with-active" />
+        <input id="report-month" name="month" type="month" defaultValue={thisMonth} max={thisMonth} required className="txt-compact-small h-8 rounded-md bg-ui-bg-field px-2 text-ui-fg-base shadow-borders-base outline-hidden focus:shadow-borders-interactive-with-active" />
         <Button size="small" variant="secondary" type="submit"><T en="Download Excel" bn="এক্সেল ডাউনলোড" /></Button>
         {/* the same figures as one plain CSV, for people who want raw rows */}
         <Button size="small" variant="transparent" type="button" onClick={() => window.open(`${import.meta.env.VITE_BACKEND_URL || ""}/admin/kc/report?month=${(document.getElementById("report-month") as HTMLInputElement).value}&format=csv`, "_blank", "noopener")}>CSV</Button>
@@ -188,7 +188,7 @@ export function ListDashboard({ d, thisMonth, view, setView }: { d: Data; thisMo
           ) : !d.stock.low.length ? (
             <Text size="small" className="px-5 py-6 text-ui-fg-muted"><T en="Nothing is running low." bn="কোনো পণ্য কমে যায়নি।" /></Text>
           ) : d.stock.low.map((p) => (
-            <Link key={p.product_id} to={`/products/${p.product_id}`} className="flex items-center gap-3 px-5 py-2.5 outline-none transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
+            <Link key={p.product_id} to={`/products/${p.product_id}`} className="flex items-center gap-3 px-5 py-2.5 outline-hidden transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
               <Thumb src={p.thumbnail} />
               <Text size="small" className="line-clamp-2 min-w-0 flex-1" title={p.title}>{p.title}</Text>
               <Badge size="2xsmall" color="orange" className="tabular-nums">{tt(`${p.available} left`, `${p.available}টি আছে`)}</Badge>

@@ -52,7 +52,7 @@ export function BentoDashboard({ d, thisMonth }: { d: Data; thisMonth: string })
             <Button size="small" asChild><Link to="/expenses?add=1"><PlusMini /><T en="Add expense" bn="খরচ যোগ করুন" /></Link></Button>
             <form className="flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); const m = new FormData(e.currentTarget).get("month"); window.open(`${import.meta.env.VITE_BACKEND_URL || ""}/admin/kc/report?month=${m}`, "_blank", "noopener") }}>
               <label htmlFor="report-month" className="sr-only"><T en="Month report" bn="মাসের হিসাব" /></label>
-              <input id="report-month" name="month" type="month" defaultValue={thisMonth} max={thisMonth} required className="txt-compact-small h-8 w-[9.5rem] rounded-md bg-ui-bg-field px-2 text-ui-fg-base shadow-borders-base outline-none focus:shadow-borders-interactive-with-active" />
+              <input id="report-month" name="month" type="month" defaultValue={thisMonth} max={thisMonth} required className="txt-compact-small h-8 w-[9.5rem] rounded-md bg-ui-bg-field px-2 text-ui-fg-base shadow-borders-base outline-hidden focus:shadow-borders-interactive-with-active" />
               <Button size="small" variant="secondary" type="submit"><T en="Excel" bn="এক্সেল" /></Button>
               <Button size="small" variant="transparent" type="button" onClick={() => window.open(`${import.meta.env.VITE_BACKEND_URL || ""}/admin/kc/report?month=${(document.getElementById("report-month") as HTMLInputElement).value}&format=csv`, "_blank", "noopener")}>CSV</Button>
             </form>
@@ -72,7 +72,7 @@ export function BentoDashboard({ d, thisMonth }: { d: Data; thisMonth: string })
               <div className="flex justify-between"><dt className="opacity-80">{tt("Last 30 days", "গত ৩০ দিন")}</dt><dd className="font-semibold tabular-nums">{taka(d.profit.month.profit)}</dd></div>
               <div className="flex justify-between"><dt className="opacity-80">{d.profit.net < 0 ? tt("Net loss", "খরচ বাদে লোকসান") : tt("Net profit", "খরচ বাদে লাভ")}</dt><dd className="font-semibold tabular-nums" style={{ color: d.profit.net < 0 ? "#FFC9C4" : undefined }}>{taka(Math.abs(d.profit.net))}</dd></div>
             </dl>
-            <Link to="/expenses" className="mt-4 rounded-2xl py-2.5 text-center text-[13px] font-semibold outline-none transition-transform active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-white" style={{ background: INK, color: LIME }}><T en="Expenses" bn="খরচ" /></Link>
+            <Link to="/expenses" className="mt-4 rounded-2xl py-2.5 text-center text-[13px] font-semibold outline-hidden transition-transform active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-white" style={{ background: INK, color: LIME }}><T en="Expenses" bn="খরচ" /></Link>
           </>
         ) : (
           <>
@@ -86,7 +86,7 @@ export function BentoDashboard({ d, thisMonth }: { d: Data; thisMonth: string })
 
       {/* ---- cash in the shop, and the money that is owed ---- */}
       <BTile>
-        <Link to="/counter" className="group block rounded-xl outline-none focus-visible:shadow-borders-focus">
+        <Link to="/counter" className="group block rounded-xl outline-hidden focus-visible:shadow-borders-focus">
           <div className="flex items-center justify-between"><Text size="small" className="text-ui-fg-subtle">{tt("Cash in the shop now", "এখন দোকানে নগদ টাকা")}</Text><ArrowRightMini aria-hidden className="text-ui-fg-muted transition-transform group-hover:translate-x-0.5" /></div>
           <p className="mt-1 text-[34px] font-semibold leading-none tracking-tight tabular-nums">{taka(d.money.drawer)}</p>
           <Text size="xsmall" className="mt-2 text-ui-fg-muted">{tt("Count it with Close the day", "“দিন শেষ” দিয়ে গুনে নিন")}</Text>
@@ -144,7 +144,7 @@ export function BentoDashboard({ d, thisMonth }: { d: Data; thisMonth: string })
       <BTile>
         <BHead>{tt("Waiting for you", "আপনার অপেক্ষায়")}</BHead>
         <div className="-mx-2">{todos.map((t) => (
-          <Link key={t.label} to={t.to} className="flex items-center justify-between gap-3 rounded-xl px-3 py-2 outline-none transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
+          <Link key={t.label} to={t.to} className="flex items-center justify-between gap-3 rounded-xl px-3 py-2 outline-hidden transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
             <Text size="small" className={t.count ? "" : "text-ui-fg-muted"}>{t.label}</Text>
             <Badge size="2xsmall" className="tabular-nums" color={!t.count ? "grey" : t.alert ? "red" : "orange"}>{t.count}</Badge>
           </Link>
@@ -208,7 +208,7 @@ export function BentoDashboard({ d, thisMonth }: { d: Data; thisMonth: string })
         ) : !d.stock.low.length ? (
           <Text size="small" className="py-4 text-ui-fg-muted"><T en="Nothing is running low." bn="কোনো পণ্য কমে যায়নি।" /></Text>
         ) : <div className="-mx-2">{d.stock.low.map((p) => (
-          <Link key={p.product_id} to={`/products/${p.product_id}`} className="flex items-center gap-3 rounded-xl px-3 py-2 outline-none transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
+          <Link key={p.product_id} to={`/products/${p.product_id}`} className="flex items-center gap-3 rounded-xl px-3 py-2 outline-hidden transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
             <Thumb src={p.thumbnail} />
             <Text size="small" className="line-clamp-2 min-w-0 flex-1" title={p.title}>{p.title}</Text>
             <Badge size="2xsmall" color="orange" className="tabular-nums">{tt(`${p.available} left`, `${p.available}টি আছে`)}</Badge>

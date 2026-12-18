@@ -31,7 +31,7 @@ type Data = { month: string; expenses: Expense[]; total: number; by_category: Re
 
 // today and this month as Dhaka calendar days, the same days the backend uses
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" })
-const tap = "outline-none transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
+const tap = "outline-hidden transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
 
 /**
  * The shop's running costs. Two things on the page, in the order they are used:
@@ -132,7 +132,7 @@ const ExpensesPage = () => {
                 <div className="relative">
                   <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[24px] font-semibold text-ui-fg-muted">৳</span>
                   <input id="x-amount" type="number" min={1} step={1} inputMode="numeric" aria-label={t("Amount in taka", "কত টাকা")} value={amount} onChange={(e) => setAmount(e.target.value)}
-                    className="h-14 w-56 rounded-xl bg-ui-bg-field pl-10 pr-4 text-[24px] font-semibold tabular-nums text-ui-fg-base shadow-borders-base outline-none transition-shadow [appearance:textfield] focus:shadow-borders-interactive-with-active [&::-webkit-inner-spin-button]:appearance-none" />
+                    className="h-14 w-56 rounded-xl bg-ui-bg-field pl-10 pr-4 text-[24px] font-semibold tabular-nums text-ui-fg-base shadow-borders-base outline-hidden transition-shadow [appearance:textfield] focus:shadow-borders-interactive-with-active [&::-webkit-inner-spin-button]:appearance-none" />
                 </div>
                 <Button type="submit" size="large" className="h-14 px-6" disabled={!ready} isLoading={add.isPending}><T en="Save" bn="সেভ" /> <Key>Enter</Key></Button>
                 {/* a regular cost is one tap: the same amount as the last time this kind was entered */}
@@ -140,7 +140,7 @@ const ExpensesPage = () => {
               </div>
               {amount !== "" && !(Number.isInteger(n) && n > 0) && <Text size="small" className="text-ui-fg-error"><T en="Type the amount in whole taka." bn="পুরো টাকায় লিখুন।" /></Text>}
               {!more ? (
-                <Text size="small" className="text-ui-fg-subtle"><T en="Saved for today." bn="আজকের তারিখে সেভ হবে।" /> <button type="button" className="text-ui-fg-interactive outline-none hover:underline focus-visible:underline" onClick={() => setMore(true)}><T en="Another day, or add a note" bn="অন্য দিন, অথবা নোট দিন" /></button></Text>
+                <Text size="small" className="text-ui-fg-subtle"><T en="Saved for today." bn="আজকের তারিখে সেভ হবে।" /> <button type="button" className="text-ui-fg-interactive outline-hidden hover:underline focus-visible:underline" onClick={() => setMore(true)}><T en="Another day, or add a note" bn="অন্য দিন, অথবা নোট দিন" /></button></Text>
               ) : (
                 <div className="flex flex-wrap items-end gap-3">
                   <div className="space-y-1"><Label htmlFor="x-date" size="small"><T en="Day it was paid" bn="যেদিন দেওয়া হয়েছে" /></Label><Input id="x-date" type="date" max={today()} value={date} onChange={(e) => setDate(e.target.value)} /></div>
@@ -162,7 +162,7 @@ const ExpensesPage = () => {
           <div className="grid grid-cols-3 gap-3 max-md:grid-cols-2">
             <StatCard className="max-md:min-w-[150px] max-md:snap-start" tone="orange" icon={<CurrencyDollar />} label={t("Spent", "খরচ")} value={data ? taka(data.total) : "–"} hint={t("this month, all kinds", "এই মাসে, সব মিলিয়ে")} />
             <StatCard className="max-md:min-w-[150px] max-md:snap-start" tone="blue" icon={<Receipt />} label={t("Entries", "এন্ট্রি")} value={data ? data.expenses.length : "–"} hint={t("lines entered", "তোলা লাইন")} />
-            <StatCard className="max-md:min-w-[150px] max-md:snap-start" tone={groups[0] ? toneOf(groups[0][0]) : "grey"} icon={<Tag />} label={t("Biggest", "সবচেয়ে বেশি")} value={groups[0] ? label(groups[0][0]) : "–"} valueClass="!text-xl" hint={groups[0] ? taka(groups[0][1]) : undefined} />
+            <StatCard className="max-md:min-w-[150px] max-md:snap-start" tone={groups[0] ? toneOf(groups[0][0]) : "grey"} icon={<Tag />} label={t("Biggest", "সবচেয়ে বেশি")} value={groups[0] ? label(groups[0][0]) : "–"} valueClass="md:!text-xl" hint={groups[0] ? taka(groups[0][1]) : undefined} />
           </div>
         </div>
         {isError ? (
@@ -177,20 +177,20 @@ const ExpensesPage = () => {
             <div className="space-y-2 px-6 py-4">
               {groups.map(([key, sum]) => (
                 <button type="button" key={key} aria-pressed={only === key} title={t("Show only this kind", "শুধু এই খরচ দেখান")} onClick={() => setOnly(only === key ? "" : key)}
-                  className={`flex w-full items-center gap-3 rounded-md px-1 py-0.5 text-left outline-none transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus ${only && only !== key ? "opacity-40" : ""}`}>
+                  className={`flex w-full items-center gap-3 rounded-md px-1 py-0.5 text-left outline-hidden transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus ${only && only !== key ? "opacity-40" : ""}`}>
                   <Text size="small" className="w-40 shrink-0 truncate max-md:w-24">{label(key)}</Text>
                   <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-ui-bg-subtle"><div className={`h-full rounded-full ${BAR[toneOf(key)]}`} style={{ width: `${Math.max(2, (sum / biggest) * 100)}%` }} /></div>
                   <Text size="small" weight="plus" className="w-24 shrink-0 text-right tabular-nums">{taka(sum)}</Text>
                 </button>
               ))}
-              <Text size="xsmall" className="px-1 text-ui-fg-muted">{only ? <button type="button" className="text-ui-fg-interactive outline-none focus-visible:shadow-borders-focus" onClick={() => setOnly("")}>{t(`Showing only ${label(only)}. Show everything`, `শুধু ${label(only)} দেখানো হচ্ছে। সব দেখান`)}</button> : t("Tap a line to see only that kind.", "শুধু একটি খরচ দেখতে লাইনে চাপুন।")}</Text>
+              <Text size="xsmall" className="px-1 text-ui-fg-muted">{only ? <button type="button" className="text-ui-fg-interactive outline-hidden focus-visible:shadow-borders-focus" onClick={() => setOnly("")}>{t(`Showing only ${label(only)}. Show everything`, `শুধু ${label(only)} দেখানো হচ্ছে। সব দেখান`)}</button> : t("Tap a line to see only that kind.", "শুধু একটি খরচ দেখতে লাইনে চাপুন।")}</Text>
             </div>
             {data.expenses.filter((e) => !only || e.category === only).map((e) => editing?.id === e.id ? (
               <form key={e.id} className="flex flex-wrap items-center gap-2 bg-ui-bg-subtle px-6 py-2.5" onSubmit={(ev) => { ev.preventDefault(); if (editOk) edit.mutate(editing) }}
                 onKeyDown={(ev) => { if (ev.key === "Escape") setEditing(null) }}>
                 <Input type="date" size="small" aria-label={t("Day it was paid", "যেদিন দেওয়া হয়েছে")} max={today()} className="w-40" value={editing.spent_on} onChange={(ev) => setEditing({ ...editing, spent_on: ev.target.value })} />
                 <select aria-label={t("What it was for", "কীসের খরচ")} value={editing.category} onChange={(ev) => setEditing({ ...editing, category: ev.target.value })}
-                  className="txt-compact-small h-8 rounded-md bg-ui-bg-field px-2 text-ui-fg-base shadow-borders-base outline-none focus:shadow-borders-interactive-with-active">
+                  className="txt-compact-small h-8 rounded-md bg-ui-bg-field px-2 text-ui-fg-base shadow-borders-base outline-hidden focus:shadow-borders-interactive-with-active">
                   {KINDS.map((k) => <option key={k.key} value={k.key}>{lang === "bn" ? k.bn : k.label}</option>)}
                 </select>
                 <Input autoFocus type="number" min={1} step={1} size="small" aria-label={t("Amount in taka", "কত টাকা")} className="w-28 tabular-nums" value={String(editing.amount)} onChange={(ev) => setEditing({ ...editing, amount: ev.target.value as any })} />

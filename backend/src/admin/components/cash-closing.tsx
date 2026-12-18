@@ -63,7 +63,7 @@ export function CashClosing({ open, onClose }: { open: boolean; onClose: () => v
               <div className="space-y-1">
                 <Label htmlFor="cc-counted" size="small"><T en="Cash you counted (৳)" bn="গুনে পাওয়া নগদ (৳)" /></Label>
                 <input id="cc-counted" type="number" min={0} step={1} inputMode="numeric" autoFocus value={counted} onChange={(e) => setCounted(e.target.value)}
-                  className="h-14 w-full rounded-xl bg-ui-bg-field px-4 text-[24px] font-semibold tabular-nums text-ui-fg-base shadow-borders-base outline-none transition-shadow [appearance:textfield] focus:shadow-borders-interactive-with-active [&::-webkit-inner-spin-button]:appearance-none" />
+                  className="h-14 w-full rounded-xl bg-ui-bg-field px-4 text-[24px] font-semibold tabular-nums text-ui-fg-base shadow-borders-base outline-hidden transition-shadow [appearance:textfield] focus:shadow-borders-interactive-with-active [&::-webkit-inner-spin-button]:appearance-none" />
               </div>
               {diff !== null && (
                 <div className={`flex items-center justify-between rounded-xl px-4 py-3 tabular-nums ${diff === 0 ? "bg-[#BDEB3B] text-[#10201A]" : diff < 0 ? "bg-ui-tag-red-bg text-ui-tag-red-text" : "bg-ui-tag-orange-bg text-ui-tag-orange-text"}`}>
@@ -97,7 +97,7 @@ export function CashClosing({ open, onClose }: { open: boolean; onClose: () => v
                       <span>{new Date(h.created_at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · {t(`counted ${taka(h.counted)}`, `গুনে ${taka(h.counted)}`)}</span>
                       <span className="flex items-baseline gap-2">
                         <span className={h.difference < 0 ? "text-ui-fg-error" : ""}>{h.difference === 0 ? t("matched", "মিলেছে") : t(`${taka(Math.abs(h.difference))} ${h.difference < 0 ? "short" : "over"}`, `${taka(Math.abs(h.difference))} ${h.difference < 0 ? "কম" : "বেশি"}`)}</span>
-                        {i === 0 && owner && <button type="button" className="text-ui-fg-interactive outline-none hover:underline focus-visible:underline" onClick={() => setFixing({ id: h.id, counted: String(h.counted), carried: String(h.carried), note: h.note || "" })}><T en="Correct" bn="ঠিক করুন" /></button>}
+                        {i === 0 && owner && <button type="button" className="text-ui-fg-interactive outline-hidden hover:underline focus-visible:underline" onClick={() => setFixing({ id: h.id, counted: String(h.counted), carried: String(h.carried), note: h.note || "" })}><T en="Correct" bn="ঠিক করুন" /></button>}
                       </span>
                     </div>
                   ))}

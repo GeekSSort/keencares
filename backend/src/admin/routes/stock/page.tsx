@@ -3,6 +3,7 @@ import { ArchiveBox, Check, ExclamationCircle, LightBulb, Minus, PencilSquare, P
 import { Badge, Button, Container, Input, Switch, Table, Text, toast, usePrompt } from "@medusajs/ui"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
+import type { JSX } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { AddProduct } from "../../components/add-product"
 import { ClearFilters, Empty, LoadError, Pager, Pick, RowsSkeleton } from "../../components/kc"
@@ -43,9 +44,9 @@ const REASONS = [{ key: "damaged", label: "Damaged", bn: "নষ্ট" }, { key
 const LABEL_SIZES = ["38x25", "50x30"] as const
 const mmYYYY = (ym: string) => `${ym.slice(5, 7)}/${ym.slice(0, 4)}`
 const daysTo = (ym: string) => Math.round((Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0) - Date.now()) / 86_400_000)
-const small = "txt-compact-xsmall rounded text-ui-fg-interactive outline-none hover:text-ui-fg-interactive-hover focus-visible:shadow-borders-focus disabled:text-ui-fg-disabled"
+const small = "txt-compact-xsmall rounded text-ui-fg-interactive outline-hidden hover:text-ui-fg-interactive-hover focus-visible:shadow-borders-focus disabled:text-ui-fg-disabled"
 const PAGE = 50
-const step = "flex h-8 w-8 items-center justify-center text-ui-fg-subtle outline-none transition-colors hover:bg-ui-bg-base-hover hover:text-ui-fg-base focus-visible:shadow-borders-focus disabled:opacity-40"
+const step = "flex h-8 w-8 items-center justify-center text-ui-fg-subtle outline-hidden transition-colors hover:bg-ui-bg-base-hover hover:text-ui-fg-base focus-visible:shadow-borders-focus disabled:opacity-40"
 
 /** One product. The quantity saves by itself: on Enter, on leaving the box, or on − / +. There is no Save button to find. */
 /** A tick beside a box once it saved. Icon-sized, so the columns stay narrow enough for a laptop screen. */
@@ -179,7 +180,7 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
           {row.thumbnail ? <img src={row.thumbnail} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-md border border-ui-border-base bg-white object-contain" /> : <div className="h-10 w-10 shrink-0 rounded-md bg-ui-bg-subtle" />}
           <div className="min-w-0">
             {/* the name opens the short edit panel (name, photo, category, barcode), not Medusa's product screen */}
-            <button type="button" onClick={onEdit} title={t("Edit the name, photo, category or barcode", "নাম, ছবি, ক্যাটাগরি বা বারকোড বদলান")} className="group flex items-start gap-1.5 text-left outline-none focus-visible:shadow-borders-focus">
+            <button type="button" onClick={onEdit} title={t("Edit the name, photo, category or barcode", "নাম, ছবি, ক্যাটাগরি বা বারকোড বদলান")} className="group flex items-start gap-1.5 text-left outline-hidden focus-visible:shadow-borders-focus">
               <span className="txt-compact-small-plus line-clamp-2 text-ui-fg-base group-hover:text-ui-fg-interactive">{row.title}{row.variant_title ? ` · ${row.variant_title}` : ""}</span>
               <PencilSquare className="mt-0.5 shrink-0 text-ui-fg-muted group-hover:text-ui-fg-interactive" />
             </button>
@@ -191,7 +192,7 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
             {/* expiry month from the pack: red once passed, orange inside 90 days. With none yet, a short link
                 instead of an empty month box (which the browser draws as "--------- ----") */}
             {!expiry && !addingExpiry ? (
-              <button type="button" onClick={() => setAddingExpiry(true)} className="txt-compact-xsmall mt-0.5 text-ui-fg-muted outline-none hover:text-ui-fg-interactive focus-visible:shadow-borders-focus max-md:mr-4 max-md:py-1.5">
+              <button type="button" onClick={() => setAddingExpiry(true)} className="txt-compact-xsmall mt-0.5 text-ui-fg-muted outline-hidden hover:text-ui-fg-interactive focus-visible:shadow-borders-focus max-md:mr-4 max-md:py-1.5">
                 + <T en="Add expiry" bn="মেয়াদ দিন" />
               </button>
             ) : (
@@ -199,12 +200,12 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
               {daysLeft === null || row.batches.length > 1 ? t("Expiry", "মেয়াদ") : daysLeft < 0 ? t("Expired", "মেয়াদ শেষ") : daysLeft <= 90 ? t(`Expires in ${daysLeft} days`, `মেয়াদ আর ${daysLeft} দিন`) : t("Expiry", "মেয়াদ")}
               <input type="month" autoFocus={addingExpiry} aria-label={t(`Expiry month: ${row.title}`, `মেয়াদের মাস: ${row.title}`)} value={expiry} onChange={(e) => { setExpiry(e.target.value); if (e.target.value !== (row.expiry || "")) saveExpiry.mutate(e.target.value || null) }}
                 onBlur={() => setAddingExpiry(false)}
-                className="h-6 rounded-md bg-ui-bg-field px-1.5 text-ui-fg-base shadow-borders-base outline-none focus:shadow-borders-interactive-with-active" />
+                className="h-6 rounded-md bg-ui-bg-field px-1.5 text-ui-fg-base shadow-borders-base outline-hidden focus:shadow-borders-interactive-with-active" />
             </label>
             )}
             {/* the product page still has empty details: a link to the screen where they are filled in */}
             {row.page_done < row.page_total && (
-              <Link to={`/products/${row.product_id}`} className="txt-compact-xsmall mt-0.5 block text-ui-fg-muted outline-none hover:text-ui-fg-interactive focus-visible:shadow-borders-focus max-md:inline-block max-md:py-1.5" title={t("Fill in the details the product page shows", "পণ্যের পেজে দেখানো তথ্য পূরণ করুন")}>
+              <Link to={`/products/${row.product_id}`} className="txt-compact-xsmall mt-0.5 block text-ui-fg-muted outline-hidden hover:text-ui-fg-interactive focus-visible:shadow-borders-focus max-md:inline-block max-md:py-1.5" title={t("Fill in the details the product page shows", "পণ্যের পেজে দেখানো তথ্য পূরণ করুন")}>
                 <T en={`Page ${row.page_done}/${row.page_total} · fill in`} bn={`পেজ ${row.page_done}/${row.page_total} · পূরণ করুন`} />
               </Link>
             )}
@@ -266,7 +267,7 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
           <form noValidate className="w-36 space-y-1.5 py-1" onSubmit={(e) => { e.preventDefault(); if (offOk) writeOff.mutate() }} onKeyDown={(e) => { if (e.key === "Escape") setMode(null) }}>
             <div className="space-y-1.5">
               <Input autoFocus type="number" min={1} max={row.stocked || 0} size="small" placeholder={t("How many", "কয়টি")} aria-label={t(`How many to write off: ${row.title}`, `কয়টি বাদ যাবে: ${row.title}`)} className="w-full tabular-nums" value={offN} onChange={(e) => setOffN(e.target.value)} />
-              <select aria-label={t("Why", "কেন")} value={reason} onChange={(e) => setReason(e.target.value as typeof reason)} className="txt-compact-small h-7 w-full rounded-md bg-ui-bg-field px-1.5 text-ui-fg-base shadow-borders-base outline-none focus:shadow-borders-interactive-with-active">
+              <select aria-label={t("Why", "কেন")} value={reason} onChange={(e) => setReason(e.target.value as typeof reason)} className="txt-compact-small h-7 w-full rounded-md bg-ui-bg-field px-1.5 text-ui-fg-base shadow-borders-base outline-hidden focus:shadow-borders-interactive-with-active">
                 {REASONS.map((r) => <option key={r.key} value={r.key}>{t(r.label, r.bn)}</option>)}
               </select>
             </div>
@@ -277,7 +278,7 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
           <form noValidate className="w-36 space-y-1.5 py-1" onSubmit={(e) => { e.preventDefault(); printLabels() }} onKeyDown={(e) => { if (e.key === "Escape") setMode(null) }}>
             <div className="space-y-1.5">
               <Input autoFocus type="number" min={1} max={500} size="small" placeholder={t("How many", "কয়টি")} aria-label={t(`How many labels: ${row.title}`, `কয়টি লেবেল: ${row.title}`)} className="w-full tabular-nums" value={labelN} onChange={(e) => setLabelN(e.target.value)} />
-              <select aria-label={t("Label size in mm", "লেবেলের মাপ (mm)")} value={size} onChange={(e) => setSize(e.target.value)} className="txt-compact-small h-7 w-full rounded-md bg-ui-bg-field px-1.5 text-ui-fg-base shadow-borders-base outline-none focus:shadow-borders-interactive-with-active">
+              <select aria-label={t("Label size in mm", "লেবেলের মাপ (mm)")} value={size} onChange={(e) => setSize(e.target.value)} className="txt-compact-small h-7 w-full rounded-md bg-ui-bg-field px-1.5 text-ui-fg-base shadow-borders-base outline-hidden focus:shadow-borders-interactive-with-active">
                 {LABEL_SIZES.map((z) => <option key={z} value={z}>{z.replace("x", " × ")} mm</option>)}
               </select>
             </div>
@@ -372,7 +373,7 @@ const StockPage = () => {
         <ScanButton onCode={(code) => { setQ(code); setPage(0); setScanned(code.trim()) }} />
         {scanner.supported && !scanner.on && <Button size="small" variant="secondary" className="max-md:hidden" onClick={scanner.connect}><T en="Connect scanner" bn="স্ক্যানার যুক্ত করুন" /></Button>}
         {!!offs.data?.items.length && <Button size="small" variant="secondary" aria-expanded={showOff} onClick={() => setShowOff(!showOff)}><span className="text-ui-tag-red-text"><T en="Written off" bn="বাদ দেওয়া মাল" /> · {taka(offs.data.loss)}</span></Button>}
-        <Link to="/inventory" className="txt-compact-small max-md:hidden ml-auto text-ui-fg-subtle outline-none hover:text-ui-fg-base focus-visible:shadow-borders-focus"><T en="Advanced settings" bn="আরও সেটিংস" /></Link>
+        <Link to="/inventory" className="txt-compact-small max-md:hidden ml-auto text-ui-fg-subtle outline-hidden hover:text-ui-fg-base focus-visible:shadow-borders-focus"><T en="Advanced settings" bn="আরও সেটিংস" /></Link>
       </div>
       {showOff && !!offs.data?.items.length && (
         <div className="border-y border-ui-tag-red-border bg-ui-tag-red-bg px-6 py-3">

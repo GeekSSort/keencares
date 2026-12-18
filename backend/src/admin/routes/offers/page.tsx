@@ -142,7 +142,7 @@ const OffersPage = () => {
                 )}
                 <div className="space-y-1.5">
                   <Label htmlFor="o-cat">{t("Or add a whole category too (optional)", "অথবা পুরো একটি ক্যাটাগরিও যোগ করুন (ঐচ্ছিক)")}</Label>
-                  <select id="o-cat" className="h-10 w-full max-w-[420px] rounded-lg border border-ui-border-base bg-ui-bg-field px-3 text-[14px] outline-none focus-visible:shadow-borders-focus" value={form.category_id} onChange={(e) => set("category_id", e.target.value)}>
+                  <select id="o-cat" className="h-10 w-full max-w-[420px] rounded-lg border border-ui-border-base bg-ui-bg-field px-3 text-[14px] outline-hidden focus-visible:shadow-borders-focus" value={form.category_id} onChange={(e) => set("category_id", e.target.value)}>
                     <option value="">{t("No category", "কোনো ক্যাটাগরি নয়")}</option>
                     {catList.map((c) => <option key={c.id} value={c.id}>{c.parent_category_id ? `— ${c.name}` : c.name}</option>)}
                   </select>
@@ -210,7 +210,7 @@ const OffersPage = () => {
             const link = `${shopUrl(data?.shop_url)}/offers/${o.handle}`
             return (
               <div key={o.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-ui-border-base p-3">
-                <button type="button" onClick={() => open(o)} className="shrink-0 rounded-md outline-none focus-visible:shadow-borders-focus" aria-label={`${t("Change", "বদলান")} ${o.title}`}>
+                <button type="button" onClick={() => open(o)} className="shrink-0 rounded-md outline-hidden focus-visible:shadow-borders-focus" aria-label={`${t("Change", "বদলান")} ${o.title}`}>
                   {o.image ? <img src={o.image} alt="" className="h-16 w-32 rounded-md border border-ui-border-base bg-ui-bg-subtle object-contain max-md:h-14 max-md:w-28" />
                     : <span className="flex h-16 w-32 items-center justify-center rounded-md bg-[#0D331D] px-2 text-center text-[13px] font-semibold text-[#E0FA58] max-md:h-14 max-md:w-28">{o.title}</span>}
                 </button>

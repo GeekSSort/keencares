@@ -4,6 +4,7 @@ import { Adjustments, ArrowPath, ArrowUturnLeft, InformationCircleSolid, Phone, 
 import { Badge, Button, Checkbox, Container, Input, Table, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
+import type { JSX } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { ClearFilters, Empty, LoadError, Pager, Pick, RowsSkeleton } from "../../components/kc"
 import { Avatar, Callout, Hero, StatCard, type Tone } from "../../components/visual"

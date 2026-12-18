@@ -75,7 +75,7 @@ export default function AdPageForm({ form, setForm, busy, setBusy }: { form: AdF
   const setPack = (i: number, patch: Partial<AdForm["packs"][number]>) => set("packs", form.packs.map((p, j) => (j === i ? { ...p, ...patch } : p)))
   const freeQty = [1, 2, 3, 4, 5, 6, 8, 10].find((n) => !form.packs.some((p) => p.qty === n)) ?? 1
   const address = form.handle || handleFor(form.title, "page")
-  const field = "h-10 rounded-lg border border-ui-border-base bg-ui-bg-field px-3 text-[14px] outline-none focus-visible:shadow-borders-focus"
+  const field = "h-10 rounded-lg border border-ui-border-base bg-ui-bg-field px-3 text-[14px] outline-hidden focus-visible:shadow-borders-focus"
 
   return (
     <Steps items={[
@@ -102,7 +102,7 @@ export default function AdPageForm({ form, setForm, busy, setBusy }: { form: AdF
                 <ul className="divide-y overflow-hidden rounded-xl border border-ui-border-base">
                   {found.map((p) => (
                     <li key={p.id}>
-                      <button type="button" onClick={() => choose(p.id)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-ui-bg-subtle focus-visible:bg-ui-bg-subtle focus-visible:outline-none">
+                      <button type="button" onClick={() => choose(p.id)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-ui-bg-subtle focus-visible:bg-ui-bg-subtle focus-visible:outline-hidden">
                         {p.thumbnail ? <img src={p.thumbnail} alt="" className="h-10 w-10 rounded-md bg-ui-bg-subtle object-contain" /> : <span className="h-10 w-10 rounded-md bg-ui-bg-subtle" />}
                         <Text size="small" className="truncate">{p.title}</Text>
                       </button>

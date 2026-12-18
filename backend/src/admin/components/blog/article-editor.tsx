@@ -137,7 +137,7 @@ export default function ArticleEditor({ value, onChange, lang = "en" }: { value:
 
   const run = editor?.chain().focus()
   const btn = (on: boolean) =>
-    `flex h-8 min-w-8 items-center justify-center rounded px-2 text-[13px] font-semibold outline-none focus-visible:shadow-borders-focus disabled:opacity-40 ${on ? "bg-ui-bg-base text-ui-fg-base shadow-sm" : "text-ui-fg-subtle hover:bg-ui-bg-base hover:text-ui-fg-base"}`
+    `flex h-8 min-w-8 items-center justify-center rounded px-2 text-[13px] font-semibold outline-hidden focus-visible:shadow-borders-focus disabled:opacity-40 ${on ? "bg-ui-bg-base text-ui-fg-base shadow-xs" : "text-ui-fg-subtle hover:bg-ui-bg-base hover:text-ui-fg-base"}`
 
   const setLink = () => {
     if (!editor) return
@@ -172,7 +172,7 @@ export default function ArticleEditor({ value, onChange, lang = "en" }: { value:
                 if (v === "p") run.setParagraph().run()
                 else run.setHeading({ level: v === "h2" ? 2 : 3 }).run()
               }}
-              className="h-8 rounded border border-ui-border-base bg-ui-bg-base px-2 text-[13px] font-semibold text-ui-fg-base outline-none focus-visible:shadow-borders-focus"
+              className="h-8 rounded border border-ui-border-base bg-ui-bg-base px-2 text-[13px] font-semibold text-ui-fg-base outline-hidden focus-visible:shadow-borders-focus"
             >
               <option value="p">Normal text</option>
               <option value="h2">Heading</option>
@@ -199,7 +199,7 @@ export default function ArticleEditor({ value, onChange, lang = "en" }: { value:
               key={m}
               type="button"
               onClick={() => setMode(m)}
-              className={`rounded px-2.5 py-1 text-xs font-medium ${mode === m ? "bg-ui-bg-component text-ui-fg-base shadow-sm" : "text-ui-fg-muted"}`}
+              className={`rounded px-2.5 py-1 text-xs font-medium ${mode === m ? "bg-ui-bg-component text-ui-fg-base shadow-xs" : "text-ui-fg-muted"}`}
             >
               {label}
             </button>

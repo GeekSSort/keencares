@@ -17,7 +17,7 @@ Context for AI coding assistants (and new developers) working in this repo. Read
 ## Stack (pinned on purpose — see "Version rules")
 | Part | Version |
 |---|---|
-| backend | **Medusa 2.22.2** (Node 22.22.0+), admin at `/app` |
+| backend | **Medusa 2.25.0** (Node 22.22.0+), admin at `/app` (React 19, Vite 8, Tailwind 4; see `docs/UPGRADING.md`) |
 | storefront | **Next.js 16.4** (App Router, Turbopack, `output: "standalone"`), **React 19.3** |
 | Styling | **Tailwind 3.4** + Medusa UI preset |
 | TypeScript | 5.9 |
@@ -652,6 +652,16 @@ Without keys, SMS and e-mail are **logged**, not sent. Look for `[sms:dev]`, `[e
 - **26 Nov 2026 follow-up:** Dependabot raised 8 high alerts in `backend/yarn.lock` (`fast-uri` 3.1.0, pulled in by `ajv`) and 4 in `storefront/yarn.lock` (`undici` 8.11.2, pulled in by a Next build tool). Both moved inside their parents' ranges with `yarn up -R` (`fast-uri` 3.1.9, `undici` 8.13.1; storefront `zod` 4.6.5 to 4.6.7 for a new high in the ESLint tooling). `fast-uri` is also in `resolutions` and `overrides` so the production install (no lockfile) takes it too. Checked: both `yarn npm audit` runs show 0 critical and 0 high, 53 backend unit suites pass, `medusa build` and `next build` pass, the built production `package.json` resolves `fast-uri` 3.1.9. Left for later: the app (`node-forge`, `zod`) and docs (`vite`) lockfiles.
 - **To re-check:** `node .yarn/releases/yarn-4.12.0.cjs npm audit --all --recursive` in `backend/` (the lockfile), and the `--omit=dev --package-lock-only` recipe above (what production gets). Not touched: the 22 moderate ones (`ajv`, `fast-xml-parser`, `glob`, `i18next`, `minimatch`, `qs`, `uuid`; `qs` is pinned by Express 4.22 with `~6.14.0`), the `app/`, `docs/`, `storefront/`, `mobile/` and `desktop/` lockfiles (50 alerts), and the Medusa 2.23 upgrade (`docs/UPGRADING.md`).
 - Tested: type-check, lint, 51 unit suites (411 tests), `yarn build`, and a second copy of the server started on port 9100 against the local database (health, admin login, a store route and `/docs` all answered, no errors). The e2e suite, the till and a payment gateway were not run, and nothing was deployed to staging.
+
+## Dependabot follow-up (18 Dec 2026)
+- 169 of 171 open alerts fixed across `backend/`, `storefront/`, `app/`, `desktop/`, `mobile/` and `docs/`. **Forced versions** (where the parent's range has no fixed release) are in `resolutions` (Yarn) and `overrides` (npm) of each `package.json`: `tar` 8, `minimatch` 11, `glob` 14, `uuid` 11, `unzipper` 0.12, `i18next` 26 and `react-router` 7.18.8 (both under Medusa's admin), and `vite` 6 plus `katex` 0.18 in `docs/`. After a Medusa upgrade, drop the ones it no longer needs. Keep the backend's two lists the same.
+- Left open on purpose: `glob` 7 in `backend` and `desktop` (old dev and packaging tools use its callback API, and no fixed 7.x exists).
+- Checked: `bash ci-local.sh`, `medusa build` with a click-through of the built admin, Expo export, docs build, `electron-builder --dir`, `cap add android`, the e2e suite without the visual snapshots (one checkout layout test read boxes one at a time while the page was still settling; it now reads them together with 1px of slack).
+
+## Medusa 2.25.0 (18 Dec 2026)
+- Upgraded from 2.22.2. **The admin is now Tailwind 4**, the storefront still Tailwind 3 (so it keeps `@medusajs/ui` 4.2.9 and `ui-preset` 2.22.2). In admin code use the v4 names (`outline-hidden`, `rounded-xs`, `shadow-xs`, `shrink-0`). In `keencares.css` a plain rule beats every utility, and an `!` utility beats the stylesheet's `!important` rules. `space-y-*` now puts the space under each child, so the stylesheet makes inline labels blocks.
+- `react-leaflet` is 5 (React 19). `tests/admin/cashier-guard.spec.ts` checks the cashier lock-out, because Express 5 changed how path rules match.
+- Overrides still needed are in `resolutions` and `overrides` of `backend/package.json` (keep them the same); the `i18next` and `react-router` ones went, as 2.25.0 ships fixed versions.
 
 ## Testing approach
 - **The SQA loop (`bash sqaloop.sh`, skill `.claude/skills/sqaloop`) is the gate to `main`.** After every new feature: build, smoke, unit, functional, quality, then the full e2e suite, stopping at the first failure; fix, re-run from that stage, and only a fully green run goes staging, then main. Use `--fix-stock` on a laptop (the checkout tests need a product with stock above 2; Medusa reads `raw_stocked_quantity`).

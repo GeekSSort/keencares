@@ -156,7 +156,7 @@ const BundleEditor = () => {
                 (p.variants || []).map((v: any) => (
                   <button key={v.id} disabled={items.some((i) => i.variant_id === v.id)}
                     onClick={() => { setItems((s) => [...s, { product_id: p.id, variant_id: v.id, quantity: 1, title: p.title, variant_title: v.title, thumbnail: p.thumbnail, price: priceOf(v) }]); setQ("") }}
-                    className="flex w-full items-center gap-3 px-3 py-2 text-left outline-none transition-colors duration-200 hover:bg-ui-bg-subtle-hover focus-visible:bg-ui-bg-subtle-hover disabled:opacity-40">
+                    className="flex w-full items-center gap-3 px-3 py-2 text-left outline-hidden transition-colors duration-200 hover:bg-ui-bg-subtle-hover focus-visible:bg-ui-bg-subtle-hover disabled:opacity-40">
                     {p.thumbnail ? <img src={p.thumbnail} alt="" className="h-8 w-8 rounded bg-white object-contain" /> : <div className="h-8 w-8" />}
                     <span className="txt-compact-small flex-1 truncate">{p.title}{p.variants.length > 1 ? ` — ${v.title}` : ""}</span>
                     <span className="txt-compact-small tabular-nums text-ui-fg-muted">{taka(priceOf(v))}</span>

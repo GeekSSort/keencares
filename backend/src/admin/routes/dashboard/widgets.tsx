@@ -23,7 +23,7 @@ export const Stat = ({ label, value, note, to, alert, bad, icon: Icon }: { label
     </>
   )
   return to
-    ? <Link to={to} className="group block rounded-lg bg-ui-bg-base p-5 shadow-elevation-card-rest outline-none transition-shadow hover:shadow-elevation-card-hover focus-visible:shadow-borders-focus">{body}</Link>
+    ? <Link to={to} className="group block rounded-lg bg-ui-bg-base p-5 shadow-elevation-card-rest outline-hidden transition-shadow hover:shadow-elevation-card-hover focus-visible:shadow-borders-focus">{body}</Link>
     : <Container className="p-5">{body}</Container>
 }
 
@@ -35,7 +35,7 @@ export function Watch({ title, bn, count, tone, empty, rows, right, to }: { titl
   return (
     <Container className="divide-y p-0">
       <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center justify-between gap-3 rounded-lg px-5 py-4 text-left outline-none transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
+        className="flex w-full items-center justify-between gap-3 rounded-lg px-5 py-4 text-left outline-hidden transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
         <span>
           <Text weight="plus"><T en={title} bn={bn} /></Text>
         </span>
@@ -45,7 +45,7 @@ export function Watch({ title, bn, count, tone, empty, rows, right, to }: { titl
         </span>
       </button>
       {open && (!rows.length ? <Text size="small" className="px-5 py-5 text-ui-fg-muted">{empty}</Text> : rows.map((p) => (
-        <Link key={p.product_id} to={to} className="flex items-center gap-3 px-5 py-2 outline-none transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
+        <Link key={p.product_id} to={to} className="flex items-center gap-3 px-5 py-2 outline-hidden transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
           <Thumb src={p.thumbnail} />
           {/* the name gets the full width; the reason sits under it, so long names stay readable in a narrow card */}
           <div className="min-w-0 flex-1">
@@ -91,7 +91,7 @@ export const List = ({ title, bn, rows }: { title: string; bn: string; rows: Row
           </>
         )
         return r.to
-          ? <Link key={r.label} to={r.to} className={`${cls} outline-none transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus`}>{body}</Link>
+          ? <Link key={r.label} to={r.to} className={`${cls} outline-hidden transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus`}>{body}</Link>
           : <div key={r.label} className={cls}>{body}</div>
       })}
       {rows.length % 2 === 1 && <div aria-hidden className="hidden bg-ui-bg-base sm:block" />}
@@ -101,7 +101,7 @@ export const List = ({ title, bn, rows }: { title: string; bn: string; rows: Row
 
 /** One thing waiting for staff: the count, what it is, and where to deal with it. */
 export const Todo = ({ count, label, to, alert }: { count: number; label: string; to: string; alert?: boolean }) => (
-  <Link to={to} className="flex items-center justify-between gap-3 px-5 py-3 outline-none transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
+  <Link to={to} className="flex items-center justify-between gap-3 px-5 py-3 outline-hidden transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
     <Text size="small" className={count ? "" : "text-ui-fg-muted"}>{label}</Text>
     <Badge size="2xsmall" className="tabular-nums" color={!count ? "grey" : alert ? "red" : "orange"}>{count}</Badge>
   </Link>

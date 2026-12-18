@@ -125,7 +125,7 @@ const ShopSettings = () => {
     <div className="grid gap-2 px-4 pb-2 md:grid-cols-2 md:px-6">
       {rows.map((x) => (
         <button key={x.key} type="button" onClick={() => setParams({ s: x.key }, { state: { fromList: true } })}
-          className="flex min-h-16 min-w-0 items-center gap-3 rounded-xl border border-ui-border-base bg-ui-bg-base p-3 text-left outline-none transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
+          className="flex min-h-16 min-w-0 items-center gap-3 rounded-xl border border-ui-border-base bg-ui-bg-base p-3 text-left outline-hidden transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
           <IconChip tone={x.tone}>{x.icon}</IconChip>
           <span className="min-w-0 flex-1">
             <span className="txt-compact-medium-plus block text-ui-fg-base">{x.title}</span>
@@ -153,7 +153,7 @@ const ShopSettings = () => {
         <Text size="small" weight="plus" className="px-4 pb-2 pt-4 text-ui-fg-subtle md:px-6">{t("Settings on their own pages", "আলাদা পেজের সেটিং")}</Text>
         <div className="flex flex-wrap gap-2 px-4 md:px-6">
           {pages.map(([to, icon, label]) => (
-            <Link key={to} to={to} className="txt-compact-small-plus flex min-h-11 items-center gap-2 rounded-full border border-ui-border-base bg-ui-bg-base px-4 text-ui-fg-base outline-none hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">{icon}{label}</Link>
+            <Link key={to} to={to} className="txt-compact-small-plus flex min-h-11 items-center gap-2 rounded-full border border-ui-border-base bg-ui-bg-base px-4 text-ui-fg-base outline-hidden hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">{icon}{label}</Link>
           ))}
         </div>
       </Container>

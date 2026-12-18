@@ -54,6 +54,11 @@
 .bg-ui-button-inverted:disabled { background-color: var(--bg-disabled) !important; color: var(--fg-disabled) !important; box-shadow: none !important; }
 .shadow-buttons-inverted { box-shadow: 0 0 0 1px rgba(0, 110, 52, 1), 0 1px 2px rgba(0, 70, 33, 0.4) !important; }
 
+/* Tailwind 4 spaces a stacked list (space-y-*) with a margin under each child, and an inline child such as a
+   field's Label ignores that margin, leaving its box stuck to it. Make those children blocks, keeping the line
+   height they had inline. */
+[class*="space-y-"] > :where(label, span, a):not(:last-child):not([class*="flex"], [class*="block"], [class*="grid"], [class*="hidden"], [class*="contents"]) { display: block; line-height: 1.5rem; }
+
 /* Checked checkboxes, switches and radios */
 [data-state="checked"].bg-ui-bg-interactive,
 button[role="switch"][data-state="checked"] { background-color: var(--kc-green) !important; }

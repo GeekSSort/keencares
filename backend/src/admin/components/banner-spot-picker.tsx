@@ -48,7 +48,7 @@ export function BannerSpotPicker({ value, onChange, image, title }: { value: Pla
   const t = useT()
   const quick = QUICK.includes(drawnAs(value) as any)
   const [all, setAll] = useState(!quick)
-  const card = (on: boolean) => `flex w-full items-start gap-3 rounded-xl px-4 py-3 text-left outline-none transition-[background-color,box-shadow,transform] duration-150 focus-visible:shadow-borders-focus active:scale-[0.99] ${on ? "bg-ui-bg-highlight shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`
+  const card = (on: boolean) => `flex w-full items-start gap-3 rounded-xl px-4 py-3 text-left outline-hidden transition-[background-color,box-shadow,transform] duration-150 focus-visible:shadow-borders-focus active:scale-[0.99] ${on ? "bg-ui-bg-highlight shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`
   const dot = (on: boolean) => <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-[#00873F]" : "border-ui-border-strong"}`}>{on && <span className="h-2.5 w-2.5 rounded-full bg-[#00873F]" />}</span>
   if (!all) {
     return (
@@ -96,7 +96,7 @@ function Drawing({ value, onChange, onBack }: { value: Place; onChange: (p: Plac
 
   return (
     <div className="space-y-4">
-      <button type="button" onClick={onBack} className="txt-compact-small-plus text-ui-fg-interactive outline-none hover:underline focus-visible:underline">← {t("Back to the usual places", "সাধারণ জায়গাগুলোতে ফিরুন")}</button>
+      <button type="button" onClick={onBack} className="txt-compact-small-plus text-ui-fg-interactive outline-hidden hover:underline focus-visible:underline">← {t("Back to the usual places", "সাধারণ জায়গাগুলোতে ফিরুন")}</button>
       {OFF_HOME.includes(value) && (
         <Text size="small" className="rounded-md bg-ui-tag-orange-bg px-3 py-2 text-ui-tag-orange-text">
           {t("This banner sits at a place that is no longer on the home page, so it shows nowhere. Choose a place below to show it.", "এই ব্যানারটি এমন জায়গায় আছে যা এখন হোম পেজে নেই, তাই কোথাও দেখাচ্ছে না। দেখাতে নিচে একটি জায়গা বেছে নিন।")}
@@ -118,7 +118,7 @@ function Drawing({ value, onChange, onBack }: { value: Place; onChange: (p: Plac
                   aria-label={label(SPOTS[b.place].name)}
                   title={label(SPOTS[b.place].name)}
                   onClick={() => pick(b.place)}
-                  className={`group flex w-full flex-col items-center gap-1 rounded-md px-2 py-1.5 text-left outline-none transition-[background-color,box-shadow] duration-150 focus-visible:shadow-borders-focus ${dash} ${chosen === b.place ? on : "hover:bg-[#00873F]/20"}`}
+                  className={`group flex w-full flex-col items-center gap-1 rounded-md px-2 py-1.5 text-left outline-hidden transition-[background-color,box-shadow] duration-150 focus-visible:shadow-borders-focus ${dash} ${chosen === b.place ? on : "hover:bg-[#00873F]/20"}`}
                 >
                   <span className="w-full truncate text-center text-[10px] font-semibold leading-none text-[#0D331D]">{label(SPOTS[b.place].name)}</span>
                   <Shape place={b.place} />
@@ -166,7 +166,7 @@ function Drawing({ value, onChange, onBack }: { value: Place; onChange: (p: Plac
             <Text size="xsmall" className="mb-1.5 uppercase tracking-wide text-ui-fg-muted"><span>{t("Not on the home page", "হোম পেজে নয়")}</span></Text>
             <div className="grid gap-2 sm:grid-cols-2">
               {OTHER_PLACES.map((p) => (
-                <button key={p} type="button" role="radio" aria-checked={value === p} onClick={() => onChange(p)} className={`rounded-xl px-4 py-3 text-left outline-none transition-[background-color,box-shadow] duration-150 focus-visible:shadow-borders-focus ${value === p ? "bg-ui-bg-highlight shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`}>
+                <button key={p} type="button" role="radio" aria-checked={value === p} onClick={() => onChange(p)} className={`rounded-xl px-4 py-3 text-left outline-hidden transition-[background-color,box-shadow] duration-150 focus-visible:shadow-borders-focus ${value === p ? "bg-ui-bg-highlight shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`}>
                   <span className="txt-compact-small-plus block text-ui-fg-base">{label(SPOTS[p].name)}</span>
                   <span className="txt-compact-small text-ui-fg-subtle">{label(SPOTS[p].what)}</span>
                 </button>

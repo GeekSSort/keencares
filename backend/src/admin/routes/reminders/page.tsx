@@ -84,7 +84,7 @@ function Lines({ rows, tab, onOpen }: { rows: Line[]; tab: Tab; onOpen: (phone: 
           <li key={l.phone + l.product_id}>
             {/* phone: a card */}
             <div className="flex flex-col gap-3 px-6 py-3 md:hidden">
-              <button type="button" onClick={() => onOpen(l.phone)} className="flex items-center gap-3 rounded-md text-left outline-none focus-visible:shadow-borders-focus">
+              <button type="button" onClick={() => onOpen(l.phone)} className="flex items-center gap-3 rounded-md text-left outline-hidden focus-visible:shadow-borders-focus">
                 <Avatar name={l.name || l.phone} />
                 <span className="min-w-0 flex-1"><Text size="small" weight="plus" className="truncate">{l.name || t("Customer", "ক্রেতা")}</Text><Text size="xsmall" className="tabular-nums text-ui-fg-muted">{l.phone}</Text></span>
                 <Left days={l.days_left} />
@@ -95,7 +95,7 @@ function Lines({ rows, tab, onOpen }: { rows: Line[]; tab: Tab; onOpen: (phone: 
             </div>
             {/* computer: a table row */}
             <div className={`hidden items-center gap-4 px-6 py-2 transition-colors hover:bg-ui-bg-base-hover md:grid ${LCOLS}`}>
-              <button type="button" onClick={() => onOpen(l.phone)} className="flex min-w-0 items-center gap-3 rounded-md text-left outline-none focus-visible:shadow-borders-focus">
+              <button type="button" onClick={() => onOpen(l.phone)} className="flex min-w-0 items-center gap-3 rounded-md text-left outline-hidden focus-visible:shadow-borders-focus">
                 <Avatar name={l.name || l.phone} />
                 <span className="min-w-0"><Text size="small" weight="plus" className="truncate">{l.name || t("Customer", "ক্রেতা")}</Text><Text size="xsmall" className="truncate tabular-nums text-ui-fg-muted">{l.phone}</Text></span>
               </button>
@@ -153,8 +153,8 @@ function CustomerCard({ phone, onClose }: { phone: string | null; onClose: () =>
               </div>
               <Text size="small" className="text-ui-fg-muted">{t(`Last bought ${day(c.last_at)}`, `শেষ কেনা ${day(c.last_at)}`)} · {c.last_contact ? t(`${said[c.last_contact.how]} ${day(c.last_contact.at)}`, `${said[c.last_contact.how]} ${day(c.last_contact.at)}`) : t("never contacted", "কখনও যোগাযোগ হয়নি")}</Text>
               <div className="flex flex-wrap items-center gap-2">
-                <a className="txt-compact-small-plus rounded-md bg-ui-bg-subtle px-3 py-1.5 text-ui-fg-base outline-none focus-visible:shadow-borders-focus" href={`tel:${c.phone}`}>{t("Call", "কল করুন")} {c.phone}</a>
-                <a className="txt-compact-small-plus rounded-md bg-ui-bg-subtle px-3 py-1.5 text-ui-fg-base outline-none focus-visible:shadow-borders-focus" href={`https://wa.me/88${c.phone}`} target="_blank" rel="noreferrer">WhatsApp</a>
+                <a className="txt-compact-small-plus rounded-md bg-ui-bg-subtle px-3 py-1.5 text-ui-fg-base outline-hidden focus-visible:shadow-borders-focus" href={`tel:${c.phone}`}>{t("Call", "কল করুন")} {c.phone}</a>
+                <a className="txt-compact-small-plus rounded-md bg-ui-bg-subtle px-3 py-1.5 text-ui-fg-base outline-hidden focus-visible:shadow-borders-focus" href={`https://wa.me/88${c.phone}`} target="_blank" rel="noreferrer">WhatsApp</a>
                 <Button size="small" variant="transparent" disabled={contact.isPending} onClick={() => contact.mutate({ phone: c.phone, how: c.stopped ? "resume" : "stop" })}>{c.stopped ? t("Remind again", "আবার মনে করান") : t("Stop reminders", "মনে করানো বন্ধ করুন")}</Button>
               </div>
               {c.stopped && <Text size="small" className="rounded-xl bg-ui-tag-orange-bg px-4 py-2 text-ui-tag-orange-text">{t("This customer asked not to be reminded.", "এই ক্রেতা মনে করাতে মানা করেছেন।")}</Text>}
@@ -270,7 +270,7 @@ function CustomersTable({ rows, onOpen }: { rows: Customer[]; onOpen: (phone: st
           return (
             <li key={c.phone} className="group relative">
               {/* phone: two lines */}
-              <button type="button" onClick={() => onOpen(c.phone)} className="flex w-full items-center gap-3 px-6 py-3 text-left outline-none focus-visible:shadow-borders-focus md:hidden">
+              <button type="button" onClick={() => onOpen(c.phone)} className="flex w-full items-center gap-3 px-6 py-3 text-left outline-hidden focus-visible:shadow-borders-focus md:hidden">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2"><Text size="small" weight="plus" className="truncate">{c.name || c.phone}</Text><Badge size="2xsmall" color={color}>{t(en, bn)}</Badge></div>
                   <Text size="small" className="tabular-nums text-ui-fg-muted">{c.phone} · {t(`${c.orders} order${c.orders === 1 ? "" : "s"} · ${c.pieces} pcs`, `${c.orders}টি অর্ডার · ${c.pieces} পিস`)}</Text>
@@ -281,7 +281,7 @@ function CustomersTable({ rows, onOpen }: { rows: Customer[]; onOpen: (phone: st
               <div className={`hidden items-center gap-4 px-6 py-2 transition-colors hover:bg-ui-bg-base-hover md:grid ${COLS} ${sel.has(c.phone) ? "bg-ui-bg-highlight" : ""}`}>
                 <div className="flex min-w-0 items-center gap-3">
                   <input type="checkbox" className={box} checked={sel.has(c.phone)} onChange={(e) => toggle(c.phone, e.target.checked)} aria-label={t(`Select ${c.name || c.phone}`, `${c.name || c.phone} বাছুন`)} />
-                  <button type="button" onClick={() => onOpen(c.phone)} className="flex min-w-0 items-center gap-3 text-left outline-none focus-visible:shadow-borders-focus">
+                  <button type="button" onClick={() => onOpen(c.phone)} className="flex min-w-0 items-center gap-3 text-left outline-hidden focus-visible:shadow-borders-focus">
                     <Avatar name={c.name || c.phone} />
                     <span className="min-w-0"><Text size="small" weight="plus" className="truncate">{c.name || t("Customer", "ক্রেতা")}</Text><Text size="xsmall" className="truncate tabular-nums text-ui-fg-muted">{c.phone}</Text></span>
                   </button>
@@ -293,7 +293,7 @@ function CustomersTable({ rows, onOpen }: { rows: Customer[]; onOpen: (phone: st
                 <div><Loyal orders={c.orders} /></div>
                 <div className="min-w-0">
                   <Text size="xsmall" className="tabular-nums text-ui-fg-muted group-focus-within:hidden group-hover:hidden">{c.follow_up ? t(`Call ${day(c.follow_up.due_on)}`, `কল ${day(c.follow_up.due_on)}`) : c.last_contact ? `${HOW(c.last_contact.how, t)} ${day(c.last_contact.at)}` : t("Never", "কখনও না")}</Text>
-                  <a href={`tel:${c.phone}`} className="hidden w-fit items-center gap-2 rounded-lg border border-ui-border-interactive bg-ui-bg-interactive/10 px-2 py-1 text-xs font-medium text-ui-fg-interactive outline-none focus-visible:shadow-borders-focus group-focus-within:flex group-hover:flex">{t("Call", "কল করুন")}<span className="font-normal tabular-nums">{c.phone}</span></a>
+                  <a href={`tel:${c.phone}`} className="hidden w-fit items-center gap-2 rounded-lg border border-ui-border-interactive bg-ui-bg-interactive/10 px-2 py-1 text-xs font-medium text-ui-fg-interactive outline-hidden focus-visible:shadow-borders-focus group-focus-within:flex group-hover:flex">{t("Call", "কল করুন")}<span className="font-normal tabular-nums">{c.phone}</span></a>
                 </div>
               </div>
             </li>

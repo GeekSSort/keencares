@@ -33,7 +33,7 @@ export const LOW = 5 // at or under this many, the tile warns that the product i
 export const PAGE = 40
 // a scanner types the digits and presses Enter; anything this shape is treated as a barcode, not a name
 export const looksLikeBarcode = (s: string) => /^\d{8,14}$/.test(s)
-export const tap = "outline-none transition-[background-color,box-shadow,transform] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
+export const tap = "outline-hidden transition-[background-color,box-shadow,transform] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
 
 // the rows of "Today's counter sales", as the server sends them
 export type SummaryOrder = Summary["recent"][number]

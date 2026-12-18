@@ -10,7 +10,7 @@ import { sdk } from "../lib/sdk"
 type Slide = { id: string; title: string; image: string; image_mobile: string | null; link: string | null; placement: string; active: boolean; rank: number }
 type Category = { name: string; handle: string }
 const MAX = 6
-const SELECT = "h-8 w-full rounded-md border border-ui-border-base bg-ui-bg-field px-2 text-[13px] outline-none focus-visible:shadow-borders-focus"
+const SELECT = "h-8 w-full rounded-md border border-ui-border-base bg-ui-bg-field px-2 text-[13px] outline-hidden focus-visible:shadow-borders-focus"
 const FILE_BTN = "inline-flex h-8 cursor-pointer items-center rounded-md bg-ui-button-neutral px-3 text-[13px] font-medium shadow-buttons-neutral hover:bg-ui-button-neutral-hover focus-within:shadow-borders-focus"
 const still = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
@@ -220,7 +220,7 @@ function SlideCard(p: {
           onPointerDown={p.onGrab}
           aria-label={t(`Drag picture ${n + 1} to change the order (or use the arrows)`, `ক্রম বদলাতে ছবি ${n + 1} টেনে নিন (বা তীর ব্যবহার করুন)`)}
           title={t("Drag to change the order", "ক্রম বদলাতে টেনে নিন")}
-          className="absolute right-2 top-2 flex h-8 w-8 cursor-grab touch-none select-none items-center justify-center rounded-md bg-white/90 text-[#0D331D] shadow-borders-base outline-none [-webkit-user-select:none] hover:bg-white focus-visible:shadow-borders-focus active:cursor-grabbing"
+          className="absolute right-2 top-2 flex h-8 w-8 cursor-grab touch-none select-none items-center justify-center rounded-md bg-white/90 text-[#0D331D] shadow-borders-base outline-hidden [-webkit-user-select:none] hover:bg-white focus-visible:shadow-borders-focus active:cursor-grabbing"
         ><DotsSix /></button>
         {drop.over && <span className="absolute inset-0 flex items-center justify-center border-2 border-dashed border-[#00873F] bg-[#00873F]/20 text-[13px] font-semibold text-[#0D331D]">{t("Let go to replace this picture", "ছেড়ে দিন, ছবিটি বদলে যাবে")}</span>}
         {busy === `${s.id}:image` && <span className="absolute inset-0 flex items-center justify-center bg-white/70 text-[13px] font-medium">{t("Uploading…", "আপলোড হচ্ছে…")}</span>}

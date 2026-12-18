@@ -87,7 +87,7 @@ const DiscountsPage = () => {
     <Container className={`divide-y p-0 ${phone && tab === "sales" ? "hidden" : ""}`}>
       <Hero icon={<ReceiptPercent />} title={t("Discount codes", "ছাড়ের কোড")} hint={phone ? undefined : t("A code the customer types at checkout to pay less. Switch a code off to pause it.", "ক্রেতা অর্ডারের সময় এই কোড লিখলে কম দাম দেয়। কোড কিছুদিন বন্ধ রাখতে চাইলে সুইচ বন্ধ করুন।")}>
         <Button size="small" variant="secondary" className="md:hidden" onClick={() => setShowForm(!showForm)}>{showForm ? t("Close", "বন্ধ") : t("New code", "নতুন কোড")}</Button>
-        <Link to="/promotions" className="txt-compact-small-plus text-white underline underline-offset-4 outline-none [text-shadow:0_1px_3px_rgba(0,0,0,.45)] hover:text-white focus-visible:shadow-borders-focus"><T en="More options" bn="আরও অপশন" /></Link>
+        <Link to="/promotions" className="txt-compact-small-plus text-white underline underline-offset-4 outline-hidden [text-shadow:0_1px_3px_rgba(0,0,0,.45)] hover:text-white focus-visible:shadow-borders-focus"><T en="More options" bn="আরও অপশন" /></Link>
       </Hero>
       <form className={`kc-form mx-6 my-4 flex flex-wrap items-end gap-3 rounded-2xl border border-ui-tag-green-border bg-ui-tag-green-bg px-5 py-4 max-md:mx-4 max-md:px-4 ${phone && !showForm ? "hidden" : ""}`} onSubmit={async (e) => { e.preventDefault(); if (!problem && (await takaMeant(kind, n))) add.mutate() }}>
         <div className="space-y-1"><Label htmlFor="d-code" size="small"><T en="Code" bn="কোড" /></Label><Input id="d-code" autoComplete="off" maxLength={30} placeholder="EID10" className="w-44 uppercase" value={code} onChange={(e) => setCode(e.target.value)} /></div>
@@ -98,7 +98,7 @@ const DiscountsPage = () => {
             <div role="radiogroup" aria-label={t("Percent or taka", "শতাংশ না টাকা")} className="inline-flex gap-1 rounded-lg bg-ui-bg-subtle p-1">
               {KINDS.map((k) => (
                 <button key={k.key} type="button" role="radio" aria-checked={kind === k.key} onClick={() => setKind(k.key)}
-                  className={`txt-compact-small-plus rounded-md px-3 py-1 outline-none transition-colors focus-visible:shadow-borders-focus ${kind === k.key ? "bg-ui-bg-base text-ui-fg-base shadow-elevation-card-rest" : "text-ui-fg-subtle hover:text-ui-fg-base"}`}>{t(k.label, k.bn)}</button>
+                  className={`txt-compact-small-plus rounded-md px-3 py-1 outline-hidden transition-colors focus-visible:shadow-borders-focus ${kind === k.key ? "bg-ui-bg-base text-ui-fg-base shadow-elevation-card-rest" : "text-ui-fg-subtle hover:text-ui-fg-base"}`}>{t(k.label, k.bn)}</button>
               ))}
             </div>
           </div>
@@ -122,7 +122,7 @@ const DiscountsPage = () => {
                 <Input autoFocus type="number" min={1} step={1} size="small" aria-label={t(`How much ${p.code} takes off`, `${p.code}-এ কত ছাড়`)} className="w-24 tabular-nums" value={editing.value} onChange={(e) => setEditing({ ...editing, value: e.target.value })} />
                 <div role="radiogroup" aria-label={t("Percent or taka", "শতাংশ না টাকা")} className="inline-flex gap-1 rounded-lg bg-ui-bg-subtle p-1">
                   {KINDS.map((k) => <button key={k.key} type="button" role="radio" aria-checked={editing.kind === k.key} onClick={() => setEditing({ ...editing, kind: k.key })}
-                    className={`txt-compact-small-plus rounded-md px-3 py-1 outline-none focus-visible:shadow-borders-focus ${editing.kind === k.key ? "bg-ui-bg-base text-ui-fg-base shadow-elevation-card-rest" : "text-ui-fg-subtle hover:text-ui-fg-base"}`}>{t(k.label, k.bn)}</button>)}
+                    className={`txt-compact-small-plus rounded-md px-3 py-1 outline-hidden focus-visible:shadow-borders-focus ${editing.kind === k.key ? "bg-ui-bg-base text-ui-fg-base shadow-elevation-card-rest" : "text-ui-fg-subtle hover:text-ui-fg-base"}`}>{t(k.label, k.bn)}</button>)}
                 </div>
                 <Button size="small" type="submit" disabled={!editOk} isLoading={edit.isPending}><T en="Save" bn="সেভ" /></Button>
                 <Button size="small" type="button" variant="secondary" onClick={() => setEditing(null)}><T en="Cancel" bn="বাতিল" /></Button>
@@ -222,7 +222,7 @@ function AutoSales() {
     products: s.scope === "products" ? s.ids.map((id, i) => ({ id, title: s.product_titles[i] })) : [], starts_at: toLocal(s.starts_at), ends_at: toLocal(s.ends_at),
   })
   const addProduct = (p: { id: string; title: string }) => { if (!form.products.some((x) => x.id === p.id)) set("products", [...form.products, p]); setQ("") }
-  const choice = (on: boolean) => `txt-compact-small-plus rounded-md px-3 py-1 outline-none transition-colors focus-visible:shadow-borders-focus ${on ? "bg-ui-bg-base text-ui-fg-base shadow-elevation-card-rest" : "text-ui-fg-subtle hover:text-ui-fg-base"}`
+  const choice = (on: boolean) => `txt-compact-small-plus rounded-md px-3 py-1 outline-hidden transition-colors focus-visible:shadow-borders-focus ${on ? "bg-ui-bg-base text-ui-fg-base shadow-elevation-card-rest" : "text-ui-fg-subtle hover:text-ui-fg-base"}`
   const off = (s: { kind: string; amount: number }) => (s.kind === "fixed" ? t(`${taka(s.amount)} off`, `${taka(s.amount)} ছাড়`) : t(`${s.amount}% off`, `${s.amount}% ছাড়`))
   const day = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "")
 
@@ -263,7 +263,7 @@ function AutoSales() {
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); const first = found.data?.products[0]; if (first) addProduct(first) } }} />
               {q.trim().length > 1 && found.data?.products.length ? (
                 <div className="absolute z-10 mt-1 w-full rounded-lg border bg-ui-bg-base p-1 shadow-elevation-flyout">
-                  {found.data.products.map((p) => <button key={p.id} type="button" onClick={() => addProduct(p)} className="txt-compact-small block w-full truncate rounded-md px-2 py-1.5 text-left outline-none hover:bg-ui-bg-base-hover focus-visible:bg-ui-bg-base-hover">{p.title}</button>)}
+                  {found.data.products.map((p) => <button key={p.id} type="button" onClick={() => addProduct(p)} className="txt-compact-small block w-full truncate rounded-md px-2 py-1.5 text-left outline-hidden hover:bg-ui-bg-base-hover focus-visible:bg-ui-bg-base-hover">{p.title}</button>)}
                 </div>
               ) : null}
             </div>

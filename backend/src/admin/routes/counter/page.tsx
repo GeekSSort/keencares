@@ -345,7 +345,7 @@ const CounterPage = () => {
               <label className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-xl bg-ui-bg-field px-4 shadow-borders-base transition-shadow focus-within:shadow-borders-interactive-with-active">
                 <MagnifyingGlass className="shrink-0 text-ui-fg-muted" />
                 <input ref={scan} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={tt("Scan a product or a receipt, or type a name and press Enter", "পণ্য বা রসিদ স্ক্যান করুন, অথবা নাম লিখে Enter চাপুন")} aria-label={tt("Scan a product or a receipt, or search for a product", "পণ্য বা রসিদ স্ক্যান করুন, অথবা পণ্য খুঁজুন")} autoComplete="off" tabIndex={picking ? 0 : -1}
-                  className="txt-medium h-full min-w-0 flex-1 bg-transparent text-ui-fg-base outline-none placeholder:text-ui-fg-muted" />
+                  className="txt-medium h-full min-w-0 flex-1 bg-transparent text-ui-fg-base outline-hidden placeholder:text-ui-fg-muted" />
               </label>
               {(search || typed) && <Button type="button" variant="secondary" className="h-12 rounded-xl px-4" onClick={backToGrid}><T en="Clear" bn="মুছুন" /></Button>}
               <ScanButton className="h-12 shrink-0 rounded-xl !border-0 !bg-[#00873F] px-4 !text-white hover:!bg-[#006E33]" onCode={scanned} />
