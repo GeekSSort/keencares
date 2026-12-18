@@ -64,7 +64,8 @@ export function searchBody(q: string, size: number) {
             should: [
               { multi_match: { query, type: "bool_prefix", operator: "and", fields: ["title^5", "title._2gram", "brand^2", "subtitle", "variants", "codes^3", "description^0.2"] } },
               // misspellings, in the short fields only: in a long description almost any word is one letter from another
-              { multi_match: { query, operator: "and", fields: ["title^3", "brand", "subtitle", "variants"], fuzziness: "AUTO", prefix_length: 1 } },
+              // the first letter may be the wrong one too ("codomo" for Kodomo)
+              { multi_match: { query, operator: "and", fields: ["title^3", "brand", "subtitle", "variants"], fuzziness: "AUTO", prefix_length: 0 } },
             ],
           },
         })),
