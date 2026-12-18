@@ -109,8 +109,8 @@ export const dueLeft = (due: number, collected: number, takenOffByReturns: numbe
 export const maxDiscount = (worth: number, percent: number | null) => (percent === null ? worth : Math.floor((worth * Math.max(0, percent)) / 100))
 
 /** What the cash drawer should hold, in whole taka, and how far the count is from it (negative = short). */
-export function drawer(opening: number, cashTaken: number, cashRefunded: number, counted?: number) {
-  const expected = Math.round(opening + cashTaken - cashRefunded)
+export function drawer(opening: number, cashTaken: number, cashRefunded: number, counted?: number, paidOut = 0) {
+  const expected = Math.round(opening + cashTaken - cashRefunded - paidOut)
   return { expected, difference: counted === undefined ? null : counted - expected }
 }
 

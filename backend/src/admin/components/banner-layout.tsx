@@ -72,7 +72,7 @@ export function BannerLayout({ banners, onMove, onOpen, onAddAt }: {
         title={b.title}
         aria-label={t(`${b.title}: drag to another place, or press to change it`, `${b.title}: অন্য জায়গায় টেনে নিন, বা চেপে বদলান`)}
         style={held ? { translate: `${drag!.dx}px ${drag!.dy}px`, zIndex: 30, pointerEvents: "none", boxShadow: "0 14px 30px -10px rgba(13,51,29,.45)", scale: "1.04" } : undefined}
-        className={`relative flex min-w-0 cursor-grab touch-none select-none items-center gap-2 rounded-md bg-ui-bg-base p-1 pr-2 text-left shadow-borders-base outline-none [-webkit-user-select:none] hover:shadow-borders-interactive-with-active focus-visible:shadow-borders-focus active:cursor-grabbing ${b.active ? "" : "opacity-60"}`}
+        className={`relative flex min-w-0 cursor-grab touch-none select-none items-center gap-2 rounded-md bg-ui-bg-base p-1 pr-2 text-left shadow-borders-base outline-hidden [-webkit-user-select:none] hover:shadow-borders-interactive-with-active focus-visible:shadow-borders-focus active:cursor-grabbing ${b.active ? "" : "opacity-60"}`}
       >
         {b.image
           ? <img src={b.image} alt="" draggable={false} className="h-7 w-14 shrink-0 rounded-[3px] object-cover" />
@@ -101,7 +101,7 @@ export function BannerLayout({ banners, onMove, onOpen, onAddAt }: {
         <div className="flex items-center gap-2">
           <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-[#0D331D] dark:text-ui-fg-base">{name}</span>
           {target && <span className="shrink-0 text-[10px] font-semibold text-[#00873F]">{ok ? t("Let go to move here", "ছেড়ে দিন, এখানে যাবে") : t("Not for this banner", "এই ব্যানারের জন্য নয়")}</span>}
-          {!target && !list.length && <button type="button" onClick={() => onAddAt(p)} className="shrink-0 rounded px-1 text-[11px] font-medium text-ui-fg-interactive outline-none hover:underline focus-visible:shadow-borders-focus">+ {t("Add", "যোগ")}</button>}
+          {!target && !list.length && <button type="button" onClick={() => onAddAt(p)} className="shrink-0 rounded px-1 text-[11px] font-medium text-ui-fg-interactive outline-hidden hover:underline focus-visible:shadow-borders-focus">+ {t("Add", "যোগ")}</button>}
         </div>
         {!!list.length && <div className="mt-1.5 grid gap-1.5">{list.map(chip)}</div>}
       </div>

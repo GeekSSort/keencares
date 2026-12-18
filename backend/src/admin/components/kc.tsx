@@ -36,7 +36,7 @@ export function Pills<K extends string>({ tabs, value, onChange, label, scroll }
     <div role="tablist" aria-label={label} className={`inline-flex gap-1 rounded-lg bg-ui-bg-subtle p-1 ${scroll ? "whitespace-nowrap" : "flex-wrap"}`}>
       {tabs.map((t) => (
         <button key={t.key} type="button" role="tab" aria-selected={value === t.key} onClick={() => onChange(t.key)}
-          className={`txt-compact-small-plus rounded-md px-3 py-1.5 outline-none transition-[background-color,color,transform] duration-200 focus-visible:shadow-borders-focus active:scale-[0.98] ${value === t.key ? "bg-ui-bg-base text-ui-fg-base shadow-elevation-card-rest" : "text-ui-fg-subtle hover:text-ui-fg-base"}`}>
+          className={`txt-compact-small-plus rounded-md px-3 py-1.5 outline-hidden transition-[background-color,color,transform] duration-200 focus-visible:shadow-borders-focus active:scale-[0.98] ${value === t.key ? "bg-ui-bg-base text-ui-fg-base shadow-elevation-card-rest" : "text-ui-fg-subtle hover:text-ui-fg-base"}`}>
           {t.label}
           {!!t.count && <span className={`ml-1.5 tabular-nums ${t.alert ? "text-ui-fg-error" : "text-ui-fg-muted"}`}>{t.count}</span>}
         </button>
@@ -52,7 +52,7 @@ export function Pills<K extends string>({ tabs, value, onChange, label, scroll }
 export function Pick({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: readonly { value: string; label: string }[] }) {
   return (
     <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}
-      className={`txt-compact-small h-8 max-w-[220px] cursor-pointer truncate rounded-md border bg-ui-bg-field px-2 outline-none transition-colors focus-visible:shadow-borders-focus ${value ? "border-ui-border-interactive text-ui-fg-interactive" : "border-ui-border-base text-ui-fg-subtle hover:bg-ui-bg-field-hover"}`}>
+      className={`txt-compact-small h-8 max-w-[220px] cursor-pointer truncate rounded-md border bg-ui-bg-field px-2 outline-hidden transition-colors focus-visible:shadow-borders-focus ${value ? "border-ui-border-interactive text-ui-fg-interactive" : "border-ui-border-base text-ui-fg-subtle hover:bg-ui-bg-field-hover"}`}>
       <option value="">{label}</option>
       {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>

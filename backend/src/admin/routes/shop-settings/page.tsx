@@ -1,5 +1,5 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { ArrowLeft, ArrowUpRightOnBox, BuildingStorefront, ChevronRight, Clock, CogSixTooth, Key as KeyIcon, DocumentText, GlobeEurope, MapPin, Phone, Photo, ReceiptPercent, Share, ShieldCheck, Tag, TruckFast, Users, Window } from "@medusajs/icons"
+import { ArrowLeft, ArrowUpRightOnBox, BuildingStorefront, ChevronRight, Clock, CogSixTooth, Key as KeyIcon, DocumentText, GlobeEurope, Phone, Photo, ReceiptPercent, Share, ShieldCheck, Tag, TruckFast, Users, Window } from "@medusajs/icons"
 import { Button, Container, Heading, Text } from "@medusajs/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useRef } from "react"
@@ -19,11 +19,11 @@ import { Hero, IconChip, type Tone } from "../../components/visual"
 import { useLang, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
-type Key = "staff" | "customer" | "delivery" | "contact" | "hours" | "location" | "social" | "words" | "window" | "product" | "rules" | "language"
+type Key = "staff" | "customer" | "delivery" | "contact" | "hours" | "social" | "words" | "window" | "product" | "rules" | "language"
 type Row = { key: Key; icon: ReactNode; tone: Tone; title: string; now: string; see?: string; body: ReactNode }
 
 /**
- * One place for the settings the owner changes: delivery charge, phone, hours, address, social links and the rest. The first screen lists
+ * One place for the settings the owner changes: delivery charge, phone, hours, social links and the rest. The first screen lists
  * them with what each says now; a tap opens just that one. The open one is in the address (?s=delivery), so Back works.
  */
 const ShopSettings = () => {
@@ -57,7 +57,6 @@ const ShopSettings = () => {
     { key: "contact", icon: <Phone />, tone: "blue", title: t("Phone, WhatsApp, e-mail", "ফোন, WhatsApp, ই-মেইল"), see: "/contact", body: group("contact"), now: typed("phone", "whatsapp", "email") },
     { key: "social", icon: <Share />, tone: "purple", title: t("Social media", "সোশ্যাল মিডিয়া"), see: "/", body: group("social"), now: details.data ? socials || t("The shop's own is showing", "আগের তথ্যই চলছে") : "…" },
     { key: "hours", icon: <Clock />, tone: "orange", title: t("Opening hours", "খোলার সময়"), see: "/contact", body: group("hours"), now: typed(lang === "bn" ? "hours_bn" : "hours_en") },
-    { key: "location", icon: <MapPin />, tone: "red", title: t("Address and map", "ঠিকানা ও ম্যাপ"), see: "/contact", body: group("location"), now: typed("address") },
     { key: "words", icon: <DocumentText />, tone: "grey", title: t("Words at the bottom of the shop", "দোকানের নিচের লেখা"), see: "/", body: group("words"), now: typed(lang === "bn" ? "tagline_bn" : "tagline_en") },
   ]
   const more: Row[] = [
@@ -125,7 +124,7 @@ const ShopSettings = () => {
     <div className="grid gap-2 px-4 pb-2 md:grid-cols-2 md:px-6">
       {rows.map((x) => (
         <button key={x.key} type="button" onClick={() => setParams({ s: x.key }, { state: { fromList: true } })}
-          className="flex min-h-16 min-w-0 items-center gap-3 rounded-xl border border-ui-border-base bg-ui-bg-base p-3 text-left outline-none transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
+          className="flex min-h-16 min-w-0 items-center gap-3 rounded-xl border border-ui-border-base bg-ui-bg-base p-3 text-left outline-hidden transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
           <IconChip tone={x.tone}>{x.icon}</IconChip>
           <span className="min-w-0 flex-1">
             <span className="txt-compact-medium-plus block text-ui-fg-base">{x.title}</span>
@@ -153,7 +152,7 @@ const ShopSettings = () => {
         <Text size="small" weight="plus" className="px-4 pb-2 pt-4 text-ui-fg-subtle md:px-6">{t("Settings on their own pages", "আলাদা পেজের সেটিং")}</Text>
         <div className="flex flex-wrap gap-2 px-4 md:px-6">
           {pages.map(([to, icon, label]) => (
-            <Link key={to} to={to} className="txt-compact-small-plus flex min-h-11 items-center gap-2 rounded-full border border-ui-border-base bg-ui-bg-base px-4 text-ui-fg-base outline-none hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">{icon}{label}</Link>
+            <Link key={to} to={to} className="txt-compact-small-plus flex min-h-11 items-center gap-2 rounded-full border border-ui-border-base bg-ui-bg-base px-4 text-ui-fg-base outline-hidden hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">{icon}{label}</Link>
           ))}
         </div>
       </Container>

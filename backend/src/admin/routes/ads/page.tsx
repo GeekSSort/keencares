@@ -8,6 +8,7 @@ import { Callout, HeadStrip, Hero, SectionTitle, StatCard, Steps, type Tone } fr
 import { taka } from "../../lib/kc"
 import { useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
+import { numberBox } from "../../lib/number-box.js"
 
 type Row = { orders: number; kept: number; cancelled: number; sales: number; cancel_rate: number; average: number; label: string }
 type Channel = Row & { channel: string; paid: boolean }
@@ -65,7 +66,7 @@ function ConnectForm({ connected, onDone }: { connected: boolean; onDone: () => 
       <div className="grid gap-3 md:grid-cols-3">
         <label className="flex flex-col gap-1"><Text size="xsmall" className="text-ui-fg-muted">{t("Ad account id", "অ্যাড অ্যাকাউন্ট আইডি")}</Text><Input inputMode="numeric" placeholder="act_1234567890" value={acc} onChange={(e) => setAccount(e.target.value)} /></label>
         <label className="flex flex-col gap-1"><Text size="xsmall" className="text-ui-fg-muted">{t("Access token", "অ্যাক্সেস টোকেন")}</Text><Input type="password" autoComplete="off" placeholder={cur?.token_source === "none" || !cur ? t("Paste it here", "এখানে পেস্ট করুন") : t("Saved (leave blank to keep)", "সেভ করা আছে (বদলাতে না চাইলে ফাঁকা রাখুন)")} value={token} onChange={(e) => setToken(e.target.value)} /></label>
-        <label className="flex flex-col gap-1"><Text size="xsmall" className="text-ui-fg-muted">{t("Taka per 1 USD (if billed in dollars)", "১ ডলারে কত টাকা (ডলারে বিল হলে)")}</Text><Input inputMode="decimal" placeholder="122" value={rt} onChange={(e) => setRate(e.target.value)} /></label>
+        <label className="flex flex-col gap-1"><Text size="xsmall" className="text-ui-fg-muted">{t("Taka per 1 USD (if billed in dollars)", "১ ডলারে কত টাকা (ডলারে বিল হলে)")}</Text><Input placeholder="122" value={rt} {...numberBox((e) => setRate(e.target.value), { decimal: true })} /></label>
       </div>
       <div className="flex flex-wrap gap-2">
         <Button size="small" type="submit" isLoading={save.isPending} disabled={!acc}>{t("Save and test", "সেভ করে টেস্ট করুন")}</Button>

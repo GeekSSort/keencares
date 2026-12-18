@@ -1,6 +1,6 @@
 import { defineWidgetConfig } from "@medusajs/admin-sdk"
 import type { AdminUser, DetailWidgetProps } from "@medusajs/framework/types"
-import { Container, Heading, Select, Text, toast } from "@medusajs/ui"
+import { Container, Heading, Select, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { T, useT } from "../lib/lang"
 import { sdk } from "../lib/sdk"
@@ -20,6 +20,12 @@ const StaffRole = ({ data: user }: DetailWidgetProps<AdminUser>) => {
     onSuccess: (_r, next) => { toast.success(t(`${user.email} is now ${next === "cashier" ? "a cashier" : "an owner"}`, `${user.email} এখন ${next === "cashier" ? "ক্যাশিয়ার" : "মালিক"}`), { description: t("It takes effect within a minute.", "এক মিনিটের মধ্যে চালু হবে।") }); qc.invalidateQueries() },
     onError: (e: any) => toast.error(t("Role not changed", "রোল বদলানো যায়নি"), { description: e.message }),
   })
+  const prompt = usePrompt()
+  const change = async (next: string) => {
+    if (next === role) return
+    const yes = await prompt({ title: next === "owner" ? t(`Make ${user.email} an owner?`, `${user.email}-কে মালিক করবেন?`) : t(`Make ${user.email} a cashier?`, `${user.email}-কে ক্যাশিয়ার করবেন?`), description: ROLES.find((r) => r.key === next)!.label === "Owner" ? t("An owner sees all the money and can change or delete anything.", "মালিক সব টাকার হিসাব দেখতে, বদলাতে ও মুছতে পারে।") : t("A cashier only gets the counter.", "ক্যাশিয়ার শুধু কাউন্টার পায়।"), confirmText: t("Yes", "হ্যাঁ"), cancelText: t("No", "না") })
+    if (yes) save.mutate(next)
+  }
   return (
     <Container className="divide-y p-0">
       <div className="flex flex-wrap items-center justify-between gap-4 px-6 py-4">
@@ -28,7 +34,7 @@ const StaffRole = ({ data: user }: DetailWidgetProps<AdminUser>) => {
           <Text size="small" className="mt-0.5 max-w-[65ch] text-ui-fg-subtle">{t(ROLES.find((r) => r.key === role)!.hint, ROLES.find((r) => r.key === role)!.hintBn)}</Text>
         </div>
         <div className="w-44">
-          <Select value={role} onValueChange={(next) => next !== role && save.mutate(next)} disabled={save.isPending}>
+          <Select value={role} onValueChange={change} disabled={save.isPending}>
             <Select.Trigger aria-label={t("Role", "রোল")}><Select.Value /></Select.Trigger>
             <Select.Content>{ROLES.map((r) => <Select.Item key={r.key} value={r.key}>{t(r.label, r.bn)}</Select.Item>)}</Select.Content>
           </Select>

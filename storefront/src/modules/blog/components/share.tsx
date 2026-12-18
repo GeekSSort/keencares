@@ -18,7 +18,12 @@ export default function Share({ title, url, layout = "row" }: { title: string; u
   const [copied, setCopied] = useState(false)
   const enc = encodeURIComponent
   const copy = async () => {
-    await navigator.clipboard.writeText(url)
+    try {
+      await navigator.clipboard.writeText(url)
+    } catch {
+      window.prompt(t("Copy link", "লিংক কপি করুন"), url) // copying is not allowed here: show the link to copy by hand
+      return
+    }
     setCopied(true)
     setTimeout(() => setCopied(false), 1800)
   }

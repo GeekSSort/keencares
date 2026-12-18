@@ -36,7 +36,7 @@ export default function CoverPicker({ value, onChange }: { value: string; onChan
           onClick={() => input.current?.click()}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => { e.preventDefault(); void upload(e.dataTransfer.files?.[0]) }}
-          className="flex w-full items-center gap-3 rounded-xl border border-dashed border-ui-border-strong px-4 py-3 text-left text-ui-fg-subtle outline-none transition-colors hover:bg-ui-bg-subtle focus-visible:shadow-borders-focus"
+          className="flex w-full items-center gap-3 rounded-xl border border-dashed border-ui-border-strong px-4 py-3 text-left text-ui-fg-subtle outline-hidden transition-colors hover:bg-ui-bg-subtle focus-visible:shadow-borders-focus"
         >
           <Photo />
           <span>

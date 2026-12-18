@@ -25,7 +25,7 @@ export async function offlineCatalog(container: MedusaContainer) {
   const s = store()
   return {
     fetched_at: new Date().toISOString(),
-    store: { name: s.name, address: s.address, phone: s.phone, web: s.web },
+    store: { name: s.name, phone: s.phone, web: s.web },
     tax: { on: tax.on, name: tax.name, included: tax.included, number: tax.number },
     items: items.map((i) => ({ variant_id: i.variant_id, title: i.title, variant_title: i.variant_title, barcode: i.barcode, sku: i.sku, price: i.price, tax_rate: i.tax_rate, thumbnail: i.thumbnail })),
   }

@@ -60,7 +60,7 @@ export function PhoneDashboard({ d, thisMonth }: { d: Data; thisMonth: string })
           )}
         </BTile>
         <BTile className="!p-4">
-          <Link to="/counter" className="block rounded-xl outline-none focus-visible:shadow-borders-focus">
+          <Link to="/counter" className="block rounded-xl outline-hidden focus-visible:shadow-borders-focus">
             <Text size="small" className="text-ui-fg-subtle"><T en="Cash in the shop" bn="দোকানে নগদ" /></Text>
             <p className="mt-2 text-[30px] font-semibold leading-none tracking-tight tabular-nums">{taka(d.money.drawer)}</p>
             <Text size="xsmall" className="mt-2 text-ui-fg-muted"><T en="Counted when you close the day" bn="“দিন শেষ” করার সময় গুনে নেওয়া হয়" /></Text>
@@ -75,7 +75,7 @@ export function PhoneDashboard({ d, thisMonth }: { d: Data; thisMonth: string })
         {needs.length ? (
           <div className="flex flex-wrap gap-2">
             {needs.map((x) => (
-              <Link key={x.label} to={x.to} className="flex h-14 min-w-[44%] grow items-center gap-2.5 rounded-2xl bg-ui-bg-base px-4 shadow-elevation-card-rest outline-none focus-visible:shadow-borders-focus">
+              <Link key={x.label} to={x.to} className="flex h-14 min-w-[44%] grow items-center gap-2.5 rounded-2xl bg-ui-bg-base px-4 shadow-elevation-card-rest outline-hidden focus-visible:shadow-borders-focus">
                 <span className={`text-[24px] font-semibold tabular-nums ${x.bad ? "text-ui-fg-error" : "text-ui-tag-orange-text"}`}>{x.n}</span>
                 <Text size="small">{x.label}</Text>
               </Link>
@@ -88,7 +88,7 @@ export function PhoneDashboard({ d, thisMonth }: { d: Data; thisMonth: string })
         <BHead>{tt("Website orders, 30 days", "ওয়েবসাইটের অর্ডার, ৩০ দিন")}</BHead>
         <div className="grid grid-cols-3 gap-2">
           {rates.map(([label, v, to, alert]) => (
-            <Link key={label} to={to} className="rounded-2xl bg-ui-bg-subtle p-3 outline-none focus-visible:shadow-borders-focus">
+            <Link key={label} to={to} className="rounded-2xl bg-ui-bg-subtle p-3 outline-hidden focus-visible:shadow-borders-focus">
               <p className={`text-[24px] font-semibold leading-none tabular-nums ${alert ? "text-ui-tag-orange-text" : "text-ui-fg-base"}`}>{rate(v)}</p>
               <Text size="xsmall" className="mt-1.5 text-ui-fg-subtle">{label}</Text>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ui-bg-base" aria-hidden><div className="h-full rounded-full" style={{ width: `${v ?? 0}%`, background: alert ? "#E8890C" : GREEN }} /></div>
@@ -162,7 +162,7 @@ export function PhoneDashboard({ d, thisMonth }: { d: Data; thisMonth: string })
         <summary className="txt-compact-small-plus cursor-pointer list-none text-ui-fg-subtle"><T en="Month report (Excel or CSV)" bn="মাসের হিসাব (এক্সেল বা সিএসভি)" /></summary>
         <form className="mt-3 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); const m = new FormData(e.currentTarget).get("month"); window.open(`${import.meta.env.VITE_BACKEND_URL || ""}/admin/kc/report?month=${m}`, "_blank", "noopener") }}>
           <label htmlFor="report-month" className="sr-only"><T en="Month report" bn="মাসের হিসাব" /></label>
-          <input id="report-month" name="month" type="month" defaultValue={thisMonth} max={thisMonth} required className="txt-compact-small h-11 min-w-0 flex-1 rounded-md bg-ui-bg-field px-3 text-ui-fg-base shadow-borders-base outline-none" />
+          <input id="report-month" name="month" type="month" defaultValue={thisMonth} max={thisMonth} required className="txt-compact-small h-11 min-w-0 flex-1 rounded-md bg-ui-bg-field px-3 text-ui-fg-base shadow-borders-base outline-hidden" />
           <Button variant="secondary" type="submit"><T en="Excel" bn="এক্সেল" /></Button>
           <Button variant="transparent" type="button" onClick={() => window.open(`${import.meta.env.VITE_BACKEND_URL || ""}/admin/kc/report?month=${(document.getElementById("report-month") as HTMLInputElement).value}&format=csv`, "_blank", "noopener")}>CSV</Button>
         </form>

@@ -22,7 +22,7 @@ export default async function TermsPage(props: { params: Promise<{ countryCode: 
       id: "about",
       title: t("About these terms", "এই শর্তাবলি সম্পর্কে"),
       body: (
-        <p>These terms apply when you use keencares.com or buy from KeenCares ({shop.address}). By placing an order you agree to them, together with our <LocalizedClientLink href="/privacy">Privacy policy</LocalizedClientLink>, <LocalizedClientLink href="/delivery">Delivery information</LocalizedClientLink> and <LocalizedClientLink href="/returns">Return &amp; refund policy</LocalizedClientLink>.</p>
+        <p>These terms apply when you use keencares.com or buy from KeenCares. By placing an order you agree to them, together with our <LocalizedClientLink href="/privacy">Privacy policy</LocalizedClientLink>, <LocalizedClientLink href="/delivery">Delivery information</LocalizedClientLink> and <LocalizedClientLink href="/returns">Return &amp; refund policy</LocalizedClientLink>.</p>
       ),
     },
     {

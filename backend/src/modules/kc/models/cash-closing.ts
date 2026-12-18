@@ -10,7 +10,9 @@ const CashClosing = model.define("kc_cash_closing", {
   opening: model.number().default(0),
   cash_sales: model.number().default(0),
   cash_refunds: model.number().default(0),
-  // opening + cash_sales - cash_refunds
+  // cash paid out of the drawer (suppliers, expenses)
+  paid_out: model.number().default(0),
+  // opening + cash_sales - cash_refunds - paid_out
   expected: model.number().default(0),
   // what the cashier actually counted; difference = counted - expected (negative = short)
   counted: model.number(),

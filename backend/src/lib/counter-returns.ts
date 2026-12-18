@@ -7,11 +7,12 @@ import { getOrder, setOrderMeta } from "./orders"
 import { readOrders } from "./order-feed"
 import { reversePointsForReturn } from "./loyalty"
 import { withKeyLock } from "./key-lock"
+import { writeOff } from "./writeoffs"
 import { SalePayment, dueLeftOn, isCounterOrder, receiptNumber } from "./counter-rules"
 
 const RETURN_FIELDS = [
   "id", "display_id", "created_at", "status", "total", "metadata", "shipping_address.first_name", "shipping_address.last_name", "shipping_address.phone",
-  "items.id", "items.title", "items.product_title", "items.variant_title", "items.thumbnail", "items.quantity", "items.total",
+  "items.id", "items.variant_id", "items.title", "items.product_title", "items.variant_title", "items.thumbnail", "items.quantity", "items.total",
   "items.detail.delivered_quantity", "items.detail.return_requested_quantity", "items.detail.return_received_quantity",
   "payment_collections.payments.id", "payment_collections.payments.amount", "payment_collections.payments.captured_at",
   "payment_collections.payments.refunds.amount",
@@ -58,6 +59,7 @@ export async function findReturnOrder(container: MedusaContainer, code: string) 
       const back = Number(d.return_requested_quantity || 0) + Number(d.return_received_quantity || 0)
       return {
         id: i.id as string,
+        variant_id: (i.variant_id || null) as string | null,
         title: (i.product_title || i.title) as string,
         variant_title: i.variant_title && i.variant_title !== "Default Title" && i.variant_title !== (i.product_title || i.title) ? (i.variant_title as string) : null,
         thumbnail: (i.thumbnail || null) as string | null,
@@ -75,7 +77,7 @@ export async function findReturnOrder(container: MedusaContainer, code: string) 
   }
 }
 
-export type CounterReturnInput = { order_id: string; items: { id: string; quantity: number }[]; refund_by: SalePayment; note?: string | null }
+export type CounterReturnInput = { order_id: string; items: { id: string; quantity: number; damaged?: boolean }[]; refund_by: SalePayment; note?: string | null }
 
 /**
  * Takes items back over the counter: the return is recorded on the order, the items go back on the shelf
@@ -138,11 +140,26 @@ async function returnNow(container: MedusaContainer, input: CounterReturnInput, 
       container.resolve(ContainerRegistrationKeys.LOGGER).error(`[counter] return ${order.id}: ${e.message}`)
     }
   }
+  // a damaged piece must not be sold again: it comes straight off the shelf as a write-off, so its cost is counted as a loss
+  const unwritten: string[] = []
+  let damaged = 0
+  for (const line of input.items.filter((i) => i.damaged)) {
+    const item = order.items.find((i) => i.id === line.id)!
+    try {
+      if (!item.variant_id) throw new Error("the product is gone")
+      await writeOff(container, { variant_id: item.variant_id, quantity: line.quantity, reason: "damaged", note: `Returned damaged on KC-${order.display_id}` }, staffId)
+      damaged += line.quantity
+    } catch (e: any) {
+      unwritten.push(item.title)
+      container.resolve(ContainerRegistrationKeys.LOGGER).warn(`[counter] return ${order.id}, damaged ${item.title}: ${e.message}`)
+    }
+  }
+  if (unwritten.length) warning = [warning, `Not written off as damaged (their stock is not counted): ${unwritten.join(", ")}. Keep them away from the shelf.`].filter(Boolean).join(" ")
   const full = await getOrder(container, order.id)
   await setOrderMeta(container, full!, {
     kc_returns: [...((full!.metadata?.kc_returns as any[]) || []), { at: new Date().toISOString(), amount, by: input.refund_by, staff: staffId || null, note: input.note || null, items: input.items }],
   })
   // the points the sale earned: the refunded share goes back (the customer could turn them into a voucher)
   const pointsBack = await reversePointsForReturn(container, { phone: (full!.metadata?.kc_phone as string) || full!.shipping_address?.phone, order_id: order.id, display_id: order.display_id, refundTaka: amount, actor: staffId || null }).catch(() => 0)
-  return { order_id: order.id, display_id: order.display_id, refunded: amount, refund_by: input.refund_by, warning, points_taken_back: pointsBack }
+  return { order_id: order.id, display_id: order.display_id, refunded: amount, refund_by: input.refund_by, warning, damaged, points_taken_back: pointsBack }
 }

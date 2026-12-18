@@ -4,7 +4,7 @@ import { mergeShopDetails, telOf, waOf, type ShopInfo } from "./shop-details.ts"
 
 const base: ShopInfo = {
   phone: "+8801621020044", phoneDisplay: "+88 016210-20044", ownPhone: false, altPhone: "", altPhoneDisplay: "", whatsapp: "", email: "a@b.com",
-  hours: "9 to 9", hoursBn: "৯টা-৯টা", ownHours: false, address: "Old road", area: "Azimpur, Dhaka", areaBn: "আজিমপুর, ঢাকা", mapUrl: "https://m.example",
+  hours: "9 to 9", hoursBn: "৯টা-৯টা", ownHours: false,
   facebook: "https://f.example", instagram: "https://i.example", youtube: "", tiktok: "", tagline: "Right product", taglineBn: "সঠিক পণ্য", about: "About", aboutBn: "পরিচিতি",
 }
 

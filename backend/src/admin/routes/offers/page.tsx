@@ -6,7 +6,8 @@ import { useMemo, useState } from "react"
 import { useShopProducts } from "../../components/category-products"
 import { Empty, LoadError, RowsSkeleton } from "../../components/kc"
 import OfferProducts from "../../components/offer-products"
-import { Hero, Steps } from "../../components/visual"
+import { Callout, Hero, Steps } from "../../components/visual"
+import { Link } from "react-router-dom"
 import { uploadImage } from "../../lib/blog"
 import { imageFiles, useFileDrop } from "../../lib/file-drop"
 import { handleFor } from "../../lib/handle"
@@ -111,6 +112,10 @@ const OffersPage = () => {
 
       {form && (
         <div className="space-y-7 px-6 py-6 max-md:px-4">
+          {/* the commonest mistake: expecting the page itself to make things cheaper */}
+          <Callout tone="orange" icon={<ReceiptPercent />} title={t("This page does not lower any price", "এই পেজ কোনো দাম কমায় না")}>
+            {t("It only shows the products together. To make them cheaper, add an automatic sale on ", "এটি শুধু পণ্যগুলো একসাথে দেখায়। দাম কমাতে অটোমেটিক সেল যোগ করুন: ")}<Link to="/discounts" className="text-ui-fg-interactive underline">{t("Discount codes", "ডিসকাউন্ট কোড")}</Link>
+          </Callout>
           <Steps items={[
             { title: <T en="Name the page" bn="পেজের নাম দিন" />, body: (
               <div className="grid max-w-[640px] gap-3">
@@ -142,7 +147,7 @@ const OffersPage = () => {
                 )}
                 <div className="space-y-1.5">
                   <Label htmlFor="o-cat">{t("Or add a whole category too (optional)", "অথবা পুরো একটি ক্যাটাগরিও যোগ করুন (ঐচ্ছিক)")}</Label>
-                  <select id="o-cat" className="h-10 w-full max-w-[420px] rounded-lg border border-ui-border-base bg-ui-bg-field px-3 text-[14px] outline-none focus-visible:shadow-borders-focus" value={form.category_id} onChange={(e) => set("category_id", e.target.value)}>
+                  <select id="o-cat" className="h-10 w-full max-w-[420px] rounded-lg border border-ui-border-base bg-ui-bg-field px-3 text-[14px] outline-hidden focus-visible:shadow-borders-focus" value={form.category_id} onChange={(e) => set("category_id", e.target.value)}>
                     <option value="">{t("No category", "কোনো ক্যাটাগরি নয়")}</option>
                     {catList.map((c) => <option key={c.id} value={c.id}>{c.parent_category_id ? `— ${c.name}` : c.name}</option>)}
                   </select>
@@ -210,7 +215,7 @@ const OffersPage = () => {
             const link = `${shopUrl(data?.shop_url)}/offers/${o.handle}`
             return (
               <div key={o.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-ui-border-base p-3">
-                <button type="button" onClick={() => open(o)} className="shrink-0 rounded-md outline-none focus-visible:shadow-borders-focus" aria-label={`${t("Change", "বদলান")} ${o.title}`}>
+                <button type="button" onClick={() => open(o)} className="shrink-0 rounded-md outline-hidden focus-visible:shadow-borders-focus" aria-label={`${t("Change", "বদলান")} ${o.title}`}>
                   {o.image ? <img src={o.image} alt="" className="h-16 w-32 rounded-md border border-ui-border-base bg-ui-bg-subtle object-contain max-md:h-14 max-md:w-28" />
                     : <span className="flex h-16 w-32 items-center justify-center rounded-md bg-[#0D331D] px-2 text-center text-[13px] font-semibold text-[#E0FA58] max-md:h-14 max-md:w-28">{o.title}</span>}
                 </button>

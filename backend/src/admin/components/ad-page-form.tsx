@@ -1,4 +1,5 @@
 import { ArrowUpTray, MagnifyingGlass, Trash } from "@medusajs/icons"
+import { digitsOnly } from "../lib/digits.js"
 import { Button, Input, Label, Switch, Text, Textarea, toast } from "@medusajs/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
@@ -75,7 +76,7 @@ export default function AdPageForm({ form, setForm, busy, setBusy }: { form: AdF
   const setPack = (i: number, patch: Partial<AdForm["packs"][number]>) => set("packs", form.packs.map((p, j) => (j === i ? { ...p, ...patch } : p)))
   const freeQty = [1, 2, 3, 4, 5, 6, 8, 10].find((n) => !form.packs.some((p) => p.qty === n)) ?? 1
   const address = form.handle || handleFor(form.title, "page")
-  const field = "h-10 rounded-lg border border-ui-border-base bg-ui-bg-field px-3 text-[14px] outline-none focus-visible:shadow-borders-focus"
+  const field = "h-10 rounded-lg border border-ui-border-base bg-ui-bg-field px-3 text-[14px] outline-hidden focus-visible:shadow-borders-focus"
 
   return (
     <Steps items={[
@@ -102,7 +103,7 @@ export default function AdPageForm({ form, setForm, busy, setBusy }: { form: AdF
                 <ul className="divide-y overflow-hidden rounded-xl border border-ui-border-base">
                   {found.map((p) => (
                     <li key={p.id}>
-                      <button type="button" onClick={() => choose(p.id)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-ui-bg-subtle focus-visible:bg-ui-bg-subtle focus-visible:outline-none">
+                      <button type="button" onClick={() => choose(p.id)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-ui-bg-subtle focus-visible:bg-ui-bg-subtle focus-visible:outline-hidden">
                         {p.thumbnail ? <img src={p.thumbnail} alt="" className="h-10 w-10 rounded-md bg-ui-bg-subtle object-contain" /> : <span className="h-10 w-10 rounded-md bg-ui-bg-subtle" />}
                         <Text size="small" className="truncate">{p.title}</Text>
                       </button>
@@ -165,7 +166,7 @@ export default function AdPageForm({ form, setForm, busy, setBusy }: { form: AdF
                 </div>
                 <div className="space-y-1">
                   {i === 0 && <Label htmlFor={`ad-price-${i}`} className="text-[12px]">{t("Pack price, ৳", "প্যাকের দাম, ৳")}</Label>}
-                  <Input id={`ad-price-${i}`} aria-label={t("Pack price", "প্যাকের দাম")} inputMode="numeric" value={p.price} onChange={(e) => setPack(i, { price: e.target.value.replace(/[^0-9]/g, "") })} placeholder={normal ? `${normal}` : t("Normal price", "সাধারণ দাম")} />
+                  <Input id={`ad-price-${i}`} aria-label={t("Pack price", "প্যাকের দাম")} inputMode="numeric" value={p.price} onChange={(e) => setPack(i, { price: digitsOnly(e.target.value) })} placeholder={normal ? `${normal}` : t("Normal price", "সাধারণ দাম")} />
                 </div>
                 <div className="space-y-1 max-md:col-span-2 max-md:col-start-1 max-md:row-start-2">
                   {i === 0 && <Label htmlFor={`ad-label-${i}`} className="text-[12px] max-md:hidden">{t("Tag (optional)", "ট্যাগ (ঐচ্ছিক)")}</Label>}

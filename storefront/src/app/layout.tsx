@@ -71,7 +71,7 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
         <LangProvider lang={lang}>
           <main id="main" tabIndex={-1} className="relative outline-none">{props.children}</main>
           <LazyPwa />
-          <Analytics />
+          <Analytics umamiSrc={process.env.UMAMI_SRC} umamiId={process.env.UMAMI_WEBSITE_ID} />
           <LazyWebMcp />
         </LangProvider>
       </body>

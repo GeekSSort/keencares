@@ -31,6 +31,32 @@ Do this once for **each** stack (production and staging), each with its **own** 
 
 Rules: it is a secret (anyone with it could read the values Next encrypts into a page), so it lives only in Dokploy's environment, never in the repository, a chat or an issue (the repository is public). Never change it on a whim: a new value works like having none for one deploy. If it leaks, make a new one the same way and deploy. A value that is not base64 of 16, 24 or 32 bytes stops the build with a message saying so (`next.config.js`). Laptops and CI build without it.
 
+## Visitor statistics (Umami)
+
+Who is on the shop now, which pages they look at, and how many reach the bag, the checkout and an order. It runs on the same server, sets no cookies, and is off until you switch it on. For each stack that should have it:
+
+1. **DNS** (Cloudflare): add an `A` record for `stats` (for example `stats.keencares.com`) with the server's address, like the other records.
+2. **Dokploy > the stack > Environment**, add and Save:
+   - `COMPOSE_PROFILES=stats` (where `docs` is already there: `docs,stats`)
+   - `STATS_DOMAIN=stats.keencares.com`
+   - `UMAMI_SECRET=<a random value, from: openssl rand -base64 32>`
+3. Deploy the stack, open `https://stats.keencares.com`, sign in as `admin` / `umami` and **change that password at once** (Profile > Change password): anyone who finds the address can try it.
+4. In Umami: **Websites > Add website**, name it, give the shop's address. Open it and copy the **Website ID**.
+5. Add `UMAMI_WEBSITE_ID=<the ID>` to the same Environment, Save, deploy again.
+
+Where to look: **Realtime** (who is on the shop now), the website's overview (visitors and pages), and **Reports > Funnel** for how far people get. Make two funnels once: `view-product`, `checkout`, `order`; and `add-to-bag`, `checkout`, `order`. One four-step funnel would miss people: "Buy now" on a phone and the ad pages go to the checkout without the bag, and "+ Add" on a product card fills the bag without a product page.
+
+Order ids and everything in an address except where the visitor came from (`utm_*`, `fbclid`, `gclid`) are removed before Umami sees it. Its database is its own and is not part of the shop's backups.
+
+## Search with Elasticsearch (optional)
+
+It lets the shop's search find a product when a word is misspelt. It takes about 1.2 GB of the server's memory, so look at **Dokploy > the stack > Monitoring** (and `free -h` on the server) first. In **Dokploy > the stack > Environment** add and Save, then deploy:
+
+- `COMPOSE_PROFILES=search` (with the others: `docs,stats,search`)
+- `ELASTICSEARCH_URL=http://search-es:9200`
+
+The index builds itself within a few minutes of the start (`[search] index rebuilt` in the backend log) and again after a product changes. To switch it off, remove both lines and deploy: the shop goes back to searching the database. Elasticsearch has no address on the internet and no login, so never give it a port or a domain.
+
 ## Automatic deploys (promote and it updates)
 
 The branch flow is `dev` → `staging` → `main` (see CLAUDE.md, "Git"). Nothing deploys from `dev`.

@@ -25,7 +25,7 @@ export default function PhotoStrip({ photos, busy, onAdd, onChange, max = 6 }: {
                 <T en="Make main" bn="মূল করুন" />
               </button>
             )}
-            <button type="button" aria-label={t("Remove this photo", "ছবিটি সরান")} onClick={() => onChange(photos.filter((x) => x !== url))} className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-ui-bg-base/90 text-ui-fg-subtle shadow-sm opacity-0 transition-opacity hover:text-ui-fg-error focus-visible:opacity-100 group-hover:opacity-100">
+            <button type="button" aria-label={t("Remove this photo", "ছবিটি সরান")} onClick={() => onChange(photos.filter((x) => x !== url))} className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-ui-bg-base/90 text-ui-fg-subtle shadow-xs opacity-0 transition-opacity hover:text-ui-fg-error focus-visible:opacity-100 group-hover:opacity-100">
               <Trash className="h-3 w-3" />
             </button>
           </div>
@@ -36,7 +36,7 @@ export default function PhotoStrip({ photos, busy, onAdd, onChange, max = 6 }: {
             onClick={() => input.current?.click()}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => { e.preventDefault(); onAdd(Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith("image/")).slice(0, room)) }}
-            className="flex h-20 w-20 flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-ui-border-strong px-1 text-center text-ui-fg-subtle outline-none hover:bg-ui-bg-subtle focus-visible:shadow-borders-focus"
+            className="flex h-20 w-20 flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-ui-border-strong px-1 text-center text-ui-fg-subtle outline-hidden hover:bg-ui-bg-subtle focus-visible:shadow-borders-focus"
           >
             <span className="text-[20px] leading-none">+</span>
             <span className="text-[11px] leading-tight">{busy ? t("Uploading", "আপলোড হচ্ছে") : photos.length ? t("Add more", "আরও দিন") : t("Add photos", "ছবি দিন")}</span>

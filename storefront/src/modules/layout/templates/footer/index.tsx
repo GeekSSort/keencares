@@ -40,7 +40,6 @@ export default async function Footer() {
     { icon: "phone" as const, label: tr("Call us", "কল করুন"), value: shop.phoneDisplay, sub: tr(shop.hours, shop.hoursBn), href: `tel:${shop.phone}`, bg: "bg-blk-lime" },
     ...(shop.whatsapp ? [{ icon: "chat" as const, label: "WhatsApp", value: tr("Chat with us", "মেসেজ দিন"), sub: tr("Replies within the day", "দিনের মধ্যেই উত্তর পাবেন"), href: `https://wa.me/${shop.whatsapp}`, bg: "bg-[#25D366]" }] : []),
     { icon: "mail" as const, email: true, label: tr("Email", "ইমেইল"), value: shop.email, sub: tr("We reply within 24 hours", "24 ঘণ্টার মধ্যে উত্তর দিই"), href: `mailto:${shop.email}`, bg: "bg-blk-green text-white" },
-    { icon: "pin" as const, label: tr("Visit our shop", "দোকানে আসুন"), value: tr(shop.area, shop.areaBn), sub: shop.address, href: shop.mapUrl, bg: "bg-blk-ink text-white" },
   ]
 
   const rest = contact.filter((c) => !("email" in c))
@@ -54,7 +53,7 @@ export default async function Footer() {
       <div className="content-container"><div className="border-t border-blk-ink/15" /></div>
       {/* contact cards */}
       <div className="content-container w-full pt-6 small:pt-5">
-        <ul className={`grid grid-cols-2 ${contact.length === 4 ? "max-small:grid-cols-4" : "max-small:grid-cols-3"} max-small:gap-2 gap-2.5 small:gap-3 ${contact.length === 4 ? "small:grid-cols-4" : "small:grid-cols-3"}`}>
+        <ul className={`grid grid-cols-2 max-small:gap-2 gap-2.5 small:gap-3 ${contact.length === 3 ? "max-small:grid-cols-3 small:grid-cols-3" : "max-small:grid-cols-2 small:grid-cols-2"}`}>
           {contact.map((c, i) => (
             // phones: the long e-mail address gets its own full-width row; the rest pair up (an odd one out spans both columns)
             <li key={c.label} className={`small:order-none small:col-span-1 max-small:!col-span-1 max-small:!order-none ${"email" in c ? "order-last col-span-2" : i === lastOfRest && restCount % 2 === 1 ? "col-span-2" : ""}`}>

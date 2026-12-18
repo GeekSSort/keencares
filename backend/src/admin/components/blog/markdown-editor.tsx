@@ -121,7 +121,7 @@ export default function MarkdownEditor({ value, onChange, lang = "en", embedded 
             type="button"
             title={t.title}
             onClick={t.run}
-            className="flex h-8 min-w-8 items-center justify-center rounded px-2 text-[13px] font-semibold text-ui-fg-subtle outline-none hover:bg-ui-bg-base hover:text-ui-fg-base focus-visible:shadow-borders-focus"
+            className="flex h-8 min-w-8 items-center justify-center rounded px-2 text-[13px] font-semibold text-ui-fg-subtle outline-hidden hover:bg-ui-bg-base hover:text-ui-fg-base focus-visible:shadow-borders-focus"
           >
             {t.label}
           </button>
@@ -133,7 +133,7 @@ export default function MarkdownEditor({ value, onChange, lang = "en", embedded 
           type="button"
           title="Fix headings and lists pasted from Word or Google Docs"
           onClick={tidyAll}
-          className="flex h-8 items-center rounded px-2 text-[13px] font-semibold text-ui-fg-subtle outline-none hover:bg-ui-bg-base hover:text-ui-fg-base focus-visible:shadow-borders-focus"
+          className="flex h-8 items-center rounded px-2 text-[13px] font-semibold text-ui-fg-subtle outline-hidden hover:bg-ui-bg-base hover:text-ui-fg-base focus-visible:shadow-borders-focus"
         >
           Tidy
         </button>
@@ -144,7 +144,7 @@ export default function MarkdownEditor({ value, onChange, lang = "en", embedded 
               key={m}
               type="button"
               onClick={() => setMode(m)}
-              className={`rounded px-2.5 py-1 text-xs font-medium capitalize ${mode === m ? "bg-ui-bg-component text-ui-fg-base shadow-sm" : "text-ui-fg-muted"}`}
+              className={`rounded px-2.5 py-1 text-xs font-medium capitalize ${mode === m ? "bg-ui-bg-component text-ui-fg-base shadow-xs" : "text-ui-fg-muted"}`}
             >
               {m}
             </button>
@@ -172,7 +172,7 @@ export default function MarkdownEditor({ value, onChange, lang = "en", embedded 
               if (file) { e.preventDefault(); onImage(file) }
             }}
             placeholder={"Write your post here, like an e-mail.\n\nTo make a heading, bold text, a list or a link, select the words and press a button above.\n\nPaste text from Word or Google Docs and the headings and lists are fixed for you. Paste or drop pictures straight in."}
-            className="min-h-[520px] w-full resize-y bg-ui-bg-base p-4 font-mono text-[13px] leading-relaxed text-ui-fg-base outline-none"
+            className="min-h-[520px] w-full resize-y bg-ui-bg-base p-4 font-mono text-[13px] leading-relaxed text-ui-fg-base outline-hidden"
           />
         )}
         {mode !== "write" && (

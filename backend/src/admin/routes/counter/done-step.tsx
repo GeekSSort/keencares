@@ -2,13 +2,15 @@ import { Check } from "@medusajs/icons"
 import { Key } from "../../components/kc"
 import { T, useT } from "../../lib/lang"
 import { Text } from "@medusajs/ui"
-import { openPrint, taka } from "../../lib/kc"
+import { taka } from "../../lib/kc"
 import { type Done, SALE_PAYMENTS, tap } from "./types"
+import { useRef } from "react"
 
-type Props = { done: Done | null; nextCustomer: () => void; setReturning: (code: string) => void; step: 0 | 1 | 2 }
+type Props = { done: Done | null; printReceipt: (orderId: string) => void; nextCustomer: () => void; setReturning: (code: string) => void; step: 0 | 1 | 2 }
 
-export function DoneStep({ done, nextCustomer, setReturning, step }: Props) {
+export function DoneStep({ done, printReceipt, nextCustomer, setReturning, step }: Props) {
   const tt = useT()
+  const next = useRef<HTMLButtonElement>(null) // after printing, Enter must start the next customer, not print again
   return (
     <>
           {step === 2 && done && (
@@ -27,8 +29,8 @@ export function DoneStep({ done, nextCustomer, setReturning, step }: Props) {
               )}
               {done.warning && <Text size="small" className="rounded-xl bg-ui-tag-orange-bg px-4 py-3 text-left">{done.warning}</Text>}
               <div className="space-y-2">
-                <button type="button" autoFocus onClick={nextCustomer} className={`flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#00873F] text-[17px] font-semibold text-white hover:bg-[#006E33] ${tap}`}><T en="Next customer" bn="পরের ক্রেতা" /> <Key>Enter</Key></button>
-                <button type="button" onClick={() => openPrint("receipt", [done.order_id])} className={`txt-compact-medium-plus h-12 w-full rounded-xl bg-ui-bg-subtle text-ui-fg-base hover:bg-ui-bg-subtle-hover ${tap}`}><T en="Print receipt" bn="রসিদ ছাপুন" /> <Key>P</Key></button>
+                <button ref={next} type="button" autoFocus onClick={nextCustomer} className={`flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#00873F] text-[17px] font-semibold text-white hover:bg-[#006E33] ${tap}`}><T en="Next customer" bn="পরের ক্রেতা" /> <Key>Enter</Key></button>
+                <button type="button" onClick={() => { next.current?.focus(); printReceipt(done.order_id) }} className={`txt-compact-medium-plus h-12 w-full rounded-xl bg-ui-bg-subtle text-ui-fg-base hover:bg-ui-bg-subtle-hover ${tap}`}><T en="Print receipt" bn="রসিদ ছাপুন" /> <Key>P</Key></button>
                 {!!done.display_id && <button type="button" onClick={() => setReturning(`KC${done.display_id}`)} className={`txt-compact-small w-full rounded-md py-1 text-ui-fg-subtle hover:text-ui-fg-base ${tap}`}><T en="Made a mistake? Undo this sale" bn="ভুল হয়েছে? এই বিক্রি ফেরত নিন" /></button>}
               </div>
             </div>

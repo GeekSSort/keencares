@@ -123,7 +123,7 @@ const CategoriesPage = () => {
     <Container className="divide-y p-0">
       {pickCat && <CategoryProducts key={pickCat.id} cat={pickCat} hasSubs={kidsOf(pickCat.id).length > 0} onClose={() => setPicking(null)} onSaved={refresh} />}
       <Hero icon={<Tag />} title={t("Categories", "ক্যাটাগরি")} hint={t("The groups your products go in, like Supplements or Beauty. Put a sub category inside one when it helps, for example Vitamins inside Supplements.", "যে ভাগে আপনার পণ্য থাকে, যেমন সাপ্লিমেন্টস বা বিউটি। দরকার হলে এর ভেতরে সাব ক্যাটাগরি রাখুন, যেমন সাপ্লিমেন্টসের ভেতরে ভিটামিন।")}>
-        <Link to="/categories" className="txt-compact-small-plus text-white underline underline-offset-4 outline-none [text-shadow:0_1px_3px_rgba(0,0,0,.45)] hover:text-white focus-visible:shadow-borders-focus"><T en="More options" bn="আরও অপশন" /></Link>
+        <Link to="/categories" className="txt-compact-small-plus text-white underline underline-offset-4 outline-hidden [text-shadow:0_1px_3px_rgba(0,0,0,.45)] hover:text-white focus-visible:shadow-borders-focus"><T en="More options" bn="আরও অপশন" /></Link>
       </Hero>
       <button type="button" data-kc-fab className="md:hidden" onClick={() => setNewOpen(!newOpen)}>{newOpen ? t("Close", "বন্ধ") : t("+ New category", "+ নতুন ক্যাটাগরি")}</button>
       <form className={`kc-form mx-6 my-4 flex flex-wrap items-end gap-3 rounded-2xl border border-ui-tag-green-border bg-ui-tag-green-bg px-5 py-4 max-md:mx-4 max-md:px-4 ${newOpen ? "" : "max-md:hidden"}`} onSubmit={(e) => { e.preventDefault(); const n = clean(name); if (n && !taken(n, null)) add.mutate({ n, parent: null }) }}>

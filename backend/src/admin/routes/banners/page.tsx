@@ -14,6 +14,7 @@ import { imageFiles, useFileDrop } from "../../lib/file-drop"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 import { usePhoneStep } from "../../lib/phone-step"
+import { numberBox } from "../../lib/number-box.js"
 
 type Banner = {
   id: string; title: string; image: string; image_mobile: string | null; link: string | null; button_label: string | null
@@ -23,7 +24,7 @@ type Form = Omit<Banner, "id" | "starts_at" | "ends_at"> & { id?: string; starts
 
 // where a banner can go, in plain words, and the picture size each place wants: admin/lib/banner-places.ts (the same list as the API validator)
 const sizeHint = (p: Place) => { const { w, h } = sizeOf(p); return `${w === h ? "A square" : "A wide"} picture works best: make it about ${w} wide and ${h} tall.` }
-const tap = "outline-none transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
+const tap = "outline-hidden transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
 const EMPTY: Form = { title: "", image: "", image_mobile: null, link: "", button_label: "", placement: "after_hero", active: true, starts_at: "", ends_at: "", rank: 0 }
 
 // <input type="datetime-local"> works in local time; the API stores UTC
@@ -209,7 +210,7 @@ const BannersPage = () => {
             ) },
             { title: slide ? <T en="Where does the button take the shopper?" bn="বোতামে ক্লিক করলে কোথায় যাবে?" /> : <T en="Where does a tap take the shopper?" bn="ট্যাপ করলে কোথায় যাবে?" />, body: (
               <div className="space-y-3">
-            <select aria-label={tt("Where a tap goes", "ট্যাপ করলে কোথায় যাবে")} className="h-10 w-full max-w-[420px] rounded-lg border border-ui-border-base bg-ui-bg-field px-3 text-[14px] outline-none focus-visible:shadow-borders-focus"
+            <select aria-label={tt("Where a tap goes", "ট্যাপ করলে কোথায় যাবে")} className="h-10 w-full max-w-[420px] rounded-lg border border-ui-border-base bg-ui-bg-field px-3 text-[14px] outline-hidden focus-visible:shadow-borders-focus"
               value={goes === "other" ? "__other" : form.link || ""}
               onChange={(e) => set("link", e.target.value === "__other" ? "/products/" : e.target.value)}>
               <option value="">{tt("Nothing (just a picture)", "কিছু না (শুধু ছবি)")}</option>
@@ -229,13 +230,13 @@ const BannersPage = () => {
 
 {/* the rest is rarely needed: dates, a separate phone picture, the order among banners in the same place */}
           {!more ? (
-            <Callout tone="blue" icon={<InformationCircleSolid />}>Shows from now until you switch it off. <button type="button" className="text-ui-fg-interactive outline-none hover:underline focus-visible:underline" onClick={() => setMore(true)}>Set dates{hasPhonePicture(form.placement) ? " or add a phone picture" : ""}</button></Callout>
+            <Callout tone="blue" icon={<InformationCircleSolid />}>Shows from now until you switch it off. <button type="button" className="text-ui-fg-interactive outline-hidden hover:underline focus-visible:underline" onClick={() => setMore(true)}>Set dates{hasPhonePicture(form.placement) ? " or add a phone picture" : ""}</button></Callout>
           ) : (
             <section className="space-y-4 rounded-2xl border border-ui-tag-blue-border bg-ui-tag-blue-bg p-4">
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="space-y-1.5"><Label htmlFor="b-start">Start showing on</Label><Input id="b-start" type="datetime-local" size="small" value={form.starts_at} onChange={(e) => set("starts_at", e.target.value)} /></div>
                 <div className="space-y-1.5"><Label htmlFor="b-end">Stop showing on</Label><Input id="b-end" type="datetime-local" size="small" value={form.ends_at} onChange={(e) => set("ends_at", e.target.value)} /></div>
-                <div className="space-y-1.5"><Label htmlFor="b-rank">Position among banners here</Label><Input id="b-rank" type="number" size="small" value={form.rank} onChange={(e) => set("rank", Number(e.target.value))} /><Text size="xsmall" className="text-ui-fg-muted">1 shows first.</Text></div>
+                <div className="space-y-1.5"><Label htmlFor="b-rank">Position among banners here</Label><Input id="b-rank" size="small" value={form.rank} {...numberBox((e) => set("rank", Number(e.target.value)))} /><Text size="xsmall" className="text-ui-fg-muted">1 shows first.</Text></div>
               </div>
               {badDates && <Text size="small" className="text-ui-fg-error">The stop time must be after the start time.</Text>}
               {hasPhonePicture(form.placement) && <div className="max-w-[320px]">{picker("image_mobile", "A different picture for phones (optional)", "About 800 × 400. Without it, phones show the wide picture, smaller.")}</div>}
@@ -284,7 +285,7 @@ const BannersPage = () => {
 
           {!!resting.length && (
             <details className="group rounded-xl bg-ui-bg-subtle">
-              <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-[13px] font-medium text-ui-fg-subtle outline-none focus-visible:shadow-borders-focus [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-[13px] font-medium text-ui-fg-subtle outline-hidden focus-visible:shadow-borders-focus [&::-webkit-details-marker]:hidden">
                 <span className="transition-transform group-open:rotate-90">›</span>
                 {tt(`Switched off or finished (${resting.length})`, `বন্ধ বা শেষ (${resting.length})`)}
                 <span className="font-normal text-ui-fg-muted max-md:hidden">{tt("· not on the shop; switch one on to show it again", "· দোকানে নেই; আবার দেখাতে চালু করুন")}</span>

@@ -5,7 +5,7 @@ import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
 export type Details = Record<string, string>
-export type DetailGroup = "contact" | "hours" | "location" | "social" | "words"
+export type DetailGroup = "contact" | "hours" | "social" | "words"
 // key, English label, Bangla label, an example shown grey, long text
 type Box = [string, string, string, string, boolean?]
 
@@ -20,12 +20,6 @@ const GROUPS: Record<DetailGroup, { note: [string, string]; boxes: Box[] }> = {
   hours: { note: KEEP, boxes: [
     ["hours_en", "Hours (English)", "সময় (ইংরেজি)", "9 AM – 9 PM, every day"],
     ["hours_bn", "Hours (Bangla)", "সময় (বাংলা)", "সকাল 9টা – রাত 9টা, প্রতিদিন"],
-  ] },
-  location: { note: KEEP, boxes: [
-    ["address", "Full address", "পুরো ঠিকানা", "Azimpur Adhunik Nagar Market, Shop No-4, 1st Floor, Dhaka-1212", true],
-    ["area_en", "Short place name (English)", "এলাকার নাম (ইংরেজি)", "Azimpur, Dhaka"],
-    ["area_bn", "Short place name (Bangla)", "এলাকার নাম (বাংলা)", "আজিমপুর, ঢাকা"],
-    ["map_url", "Google Maps link", "Google Maps লিংক", "https://maps.google.com/…"],
   ] },
   social: { note: ["Paste your page's link. An empty Facebook or Instagram box keeps today's link; an empty YouTube or TikTok box shows no button.", "আপনার পেজের লিংক পেস্ট করুন। Facebook বা Instagram খালি রাখলে এখনকার লিংকই থাকবে; YouTube বা TikTok খালি রাখলে বোতাম দেখাবে না।"], boxes: [
     ["facebook", "Facebook", "Facebook", "facebook.com/keencares", true],
@@ -44,7 +38,7 @@ const GROUPS: Record<DetailGroup, { note: [string, string]; boxes: Box[] }> = {
 export const useShopDetails = () => useQuery({ queryKey: ["kc-shop-details"], queryFn: () => sdk.client.fetch<{ shop_details: Details }>("/admin/kc/shop-details") })
 
 /**
- * Shop settings: one group of the shop's own details (phone and e-mail, hours, address, social links or footer words).
+ * Shop settings: one group of the shop's own details (phone and e-mail, hours, social links or footer words).
  * An empty box keeps what the shop already shows, so only what changes has to be typed. Only changed boxes are sent.
  */
 const ShopDetails = ({ group }: { group: DetailGroup }) => {

@@ -24,7 +24,7 @@ export default function PublishDrawer({
     }
   }, [open]) // the choice is made again each time the panel opens
 
-  const choice = "flex-1 rounded-lg border px-3 py-2 text-left outline-none focus-visible:shadow-borders-focus"
+  const choice = "flex-1 rounded-lg border px-3 py-2 text-left outline-hidden focus-visible:shadow-borders-focus"
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <Drawer.Content>

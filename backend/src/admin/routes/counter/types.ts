@@ -19,6 +19,20 @@ export type Held = { id: string; at: number; lines: Line[]; phone: string; disco
 export const HELD_KEY = "kc-held-sales"
 export const RECENT_KEY = "kc-recent-items" // the last products sold on this till, for the "Recent" tab
 export const VIEW_KEY = "kc-counter-view"
+// the sale being rung up, so a refresh (or a closed tab) does not empty the bag. The sale's key is kept with it: if the answer to
+// "Confirm" was lost and the page reloaded, confirming the same sale again gets the sale already made, not a second one
+export type SavedSale = { at: number; lines: Line[]; phone: string; discount: string; promo: { code: string; taka: number } | null; saleKey: { sig: string; key: string } | null }
+export const SALE_KEY = "kc-till-sale"
+const SALE_HOURS = 12
+export const readSale = (): SavedSale | null => {
+  try {
+    const s = JSON.parse(localStorage.getItem(SALE_KEY) || "null") as SavedSale | null
+    return s && Array.isArray(s.lines) && s.lines.length && Date.now() - s.at < SALE_HOURS * 3600_000 ? s : null
+  } catch { return null }
+}
+export const writeSale = (s: Omit<SavedSale, "at"> | null) => {
+  try { if (s?.lines.length) localStorage.setItem(SALE_KEY, JSON.stringify({ ...s, at: Date.now() })); else localStorage.removeItem(SALE_KEY) } catch { /* kept for this visit only */ }
+}
 export const readRecent = (): string[] => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]") } catch { return [] } }
 export const readHeld = (): Held[] => { try { return JSON.parse(localStorage.getItem(HELD_KEY) || "[]") } catch { return [] } }
 export const STEPS = ["Products", "Payment", "Done"] as const
@@ -33,7 +47,7 @@ export const LOW = 5 // at or under this many, the tile warns that the product i
 export const PAGE = 40
 // a scanner types the digits and presses Enter; anything this shape is treated as a barcode, not a name
 export const looksLikeBarcode = (s: string) => /^\d{8,14}$/.test(s)
-export const tap = "outline-none transition-[background-color,box-shadow,transform] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
+export const tap = "outline-hidden transition-[background-color,box-shadow,transform] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
 
 // the rows of "Today's counter sales", as the server sends them
 export type SummaryOrder = Summary["recent"][number]
