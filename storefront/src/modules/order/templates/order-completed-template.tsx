@@ -47,7 +47,7 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
   const countryCode = order.shipping_address?.country_code || "bd"
 
   return (
-    <div className="small:pb-16" data-testid="order-complete-container">
+    <div className="small:pb-16" data-testid="order-complete-container" data-private>
       {/* one Purchase per order, even if this page is reloaded; the backend sends the same event with the same id */}
       <Track name="Purchase" value={Number(order.total)} ids={(order.items || []).map((i) => i.product_id || "").filter(Boolean)} id={order.id} once={`kc-purchase-${order.id}`} stats={{ payment: cod ? "cod" : "online", delivery: isInsideDhaka(order.shipping_address?.city || "") ? "inside-dhaka" : "outside-dhaka" }} />
       {/* phones: one calm screen with a single celebratory moment (the check) */}

@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation"
 import { useEffect } from "react"
 import { statsUrl } from "@lib/util/stats-url"
 import { stat, statsReady } from "@lib/util/stats"
-import { clickStat } from "@lib/util/stats-event"
+import { clickStat, recordable } from "@lib/util/stats-event"
 
 // Literal process.env.NEXT_PUBLIC_* references so Next can inline them in the client bundle.
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID || ""
@@ -73,6 +73,14 @@ export default function Analytics({ umamiSrc, umamiId }: { umamiSrc?: string; um
       s.dataset.performance = "true" // real page speed from visitors' own devices
       s.onload = statsReady
       document.head.appendChild(s)
+      // session replays and heatmaps: what is recorded, how much is hidden and whether at all is set in Umami (website > Settings)
+      if (recordable(location.pathname)) {
+        const r = document.createElement("script")
+        r.async = true
+        r.src = umamiSrc.replace(/script\.js$/, "recorder.js")
+        r.dataset.websiteId = umamiId
+        document.head.appendChild(r)
+      }
     }
     const added = () => track("AddToCart")
     // calls, WhatsApp and shares are plain links all over the shop: heard here, not wired one by one
