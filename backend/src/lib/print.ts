@@ -113,6 +113,7 @@ function slip(o: any) {
   const note = o.metadata?.kc_note
   return `<section class="page a4">
     <header class="slip-head">
+      <div class="logo">${LOGO_SVG}</div>
       <div><div class="doc-title">PACKING SLIP</div><div class="muted">${date(o.created_at)} · ${units} unit${units === 1 ? "" : "s"}</div></div>
       <div class="order-no">#${o.display_id}</div>
       <div>${code128Svg(`KC${o.display_id}`, { height: 46, module: 1.8 })}</div>
@@ -184,7 +185,7 @@ function receipt(o: any) {
     .map((i: any) => `<tr><td>${e(i.product_title || i.title)}${variantLabel(i) ? ` <span class="muted">${e(variantLabel(i))}</span>` : ""}<div class="muted">${i.quantity} × ${taka(i.unit_price)}</div></td><td class="r">${taka(Number(i.unit_price) * Number(i.quantity))}</td></tr>`)
     .join("")
   return `<section class="page receipt">
-    <div class="rc-head"><div class="rc-name">${e(s.name)}</div><div>${e(s.address)}</div>${s.phone ? `<div>${e(s.phone)}</div>` : ""}${taxNo(o, s.bin) ? `<div>${e(taxNo(o, s.bin))}</div>` : ""}</div>
+    <div class="rc-head"><div class="rc-logo" role="img" aria-label="${e(s.name)}">${LOGO_SVG}</div><div>${e(s.address)}</div>${s.phone ? `<div>${e(s.phone)}</div>` : ""}${taxNo(o, s.bin) ? `<div>${e(taxNo(o, s.bin))}</div>` : ""}</div>
     <div class="rc-row"><span>Receipt KC-${o.display_id}</span><span>${new Date(o.created_at).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dhaka" })}</span></div>
     ${name(o) && name(o) !== "Walk-in customer" ? `<div>${e(name(o))}${o.shipping_address?.phone ? ` · ${e(o.shipping_address.phone)}` : ""}</div>` : ""}
     <table class="rc-items"><tbody>${rows}</tbody></table>
@@ -227,7 +228,7 @@ table.items tbody tr:nth-child(even) td{background:#f5f8f6}
 .barcode{margin-top:18px;display:flex;align-items:center;gap:16px}.barcode svg{height:52px;width:auto}.barcode svg[shape-rendering]{height:72px}
 .inv-foot{position:absolute;left:14mm;right:14mm;bottom:12mm;border-top:2px solid #10201A;padding-top:8px;display:grid;gap:4px}
 .slip-head{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:3px solid #10201A;padding-bottom:10px}
-.order-no{font-size:44px;font-weight:900}.slip-head svg{height:62px;width:auto}
+.order-no{font-size:44px;font-weight:900}.slip-head svg{height:62px;width:auto}.slip-head .logo svg{height:34px}
 .note{margin:8px 0;padding:8px 10px;border-radius:8px;background:#FFF4C2;font-weight:700}
 table.check td.box{font-size:20px;width:28px}.qty{font-size:20px;font-weight:900}
 .sign{display:flex;justify-content:space-between;margin-top:26px;font-weight:700}
@@ -241,7 +242,7 @@ table.check td.box{font-size:20px;width:28px}.qty{font-size:20px;font-weight:900
 .lab-meta{display:flex;justify-content:space-between;font-size:12px}.lab-note{font-size:12px;font-weight:700}
 .lab-from{border-top:1px dashed #000;padding-top:1.5mm;font-size:10px}
 .receipt{width:80mm;padding:4mm 4mm 8mm;font-size:12px;line-height:1.35}
-.rc-head{text-align:center;border-bottom:1px dashed #000;padding-bottom:2mm;margin-bottom:2mm}.rc-name{font-size:18px;font-weight:900}
+.rc-head{text-align:center;border-bottom:1px dashed #000;padding-bottom:2mm;margin-bottom:2mm}.rc-logo svg{height:40px;width:auto;max-width:100%;filter:brightness(0)}
 .rc-row{display:flex;justify-content:space-between;gap:8px}.rc-total{font-size:16px;font-weight:900;border-top:1px dashed #000;border-bottom:1px dashed #000;padding:1.5mm 0;margin:1.5mm 0}
 .rc-items{width:100%;border-collapse:collapse;margin:2mm 0;border-top:1px dashed #000;border-bottom:1px dashed #000}.rc-items td{padding:1.2mm 0;vertical-align:top}
 .rc-bar{text-align:center;margin-top:3mm}.rc-bar svg{height:36px;width:auto;max-width:100%}.rc-qr{text-align:center;margin-top:2mm}.rc-foot{text-align:center;margin-top:2mm}
