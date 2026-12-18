@@ -37,7 +37,7 @@ export default function TrackForm({ initial }: { initial?: { phone?: string; ord
   }, [])
 
   return (
-    <div className="grid gap-7 small:gap-8 medium:grid-cols-[420px_1fr]">
+    <div data-private className="grid gap-7 small:gap-8 medium:grid-cols-[420px_1fr]">
       <form
         className="self-start small:rounded-[28px] small:border-2 small:border-blk-ink small:bg-white small:p-6 small:shadow-[6px_6px_0_rgb(var(--kc-shadow))]"
         onSubmit={(e) => {
