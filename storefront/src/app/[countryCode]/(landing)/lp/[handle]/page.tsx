@@ -5,13 +5,14 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { publicPath } from "@lib/util/country-path"
 import { getBaseURL } from "@lib/util/env"
 import { OG_IMAGE, ogCommon } from "@lib/util/seo"
+import { shareImage } from "@lib/util/share-image"
 import { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 type Props = { params: Promise<{ countryCode: string; handle: string }> }
 
 // Ad pages are for ads, not search engines: never indexed. The link preview (Facebook, WhatsApp, Messenger) shows the
-// product, not the shop's general picture: the page's own square picture when the owner added one, else the product's photo.
+// product, not the shop's general picture: the page's own picture when the owner added one, else the product's photo.
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { countryCode, handle } = await params
   const page = await getAdPage(handle)
@@ -22,13 +23,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ? (await listProducts({ countryCode, queryParams: { id: [page.product_id], limit: 1 } }).catch(() => null))?.response.products[0]
     : undefined
   const picture = (page.active && page.image) || product?.thumbnail || null
-  const images = picture ? [{ url: picture, alt: page.title }] : [OG_IMAGE]
+  const shared = picture ? shareImage(picture, page.title) : OG_IMAGE
   return {
     title: page.title,
     description,
     robots: { index: false, follow: false },
-    openGraph: { ...ogCommon(url), type: "website", title: page.title, description, images },
-    twitter: { card: "summary_large_image", title: page.title, description, images: [picture || OG_IMAGE.url] },
+    openGraph: { ...ogCommon(url), type: "website", title: page.title, description, images: [shared] },
+    twitter: { card: "summary_large_image", title: page.title, description, images: [shared.url] },
   }
 }
 

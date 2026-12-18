@@ -85,9 +85,11 @@ export const taka = (n: number) => {
   return "৳" + v.toLocaleString("en-IN", Number.isInteger(v) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-/** Opens the printable page in a new tab (admin session cookie authorises it). */
-export const openPrint = (doc: "invoice" | "slip" | "label" | "receipt", ids: string[]) =>
-  window.open(`${import.meta.env.VITE_BACKEND_URL || ""}/admin/kc/print?doc=${doc}&ids=${ids.join(",")}&auto=1`, "_blank", "noopener")
+/** The printable page of one or more orders (the admin session cookie authorises it); with `auto` it opens the printer dialog by itself. */
+export const printUrl = (doc: "invoice" | "slip" | "label" | "receipt", ids: string[], auto = true) =>
+  `${import.meta.env.VITE_BACKEND_URL || ""}/admin/kc/print?doc=${doc}&ids=${ids.join(",")}${auto ? "&auto=1" : ""}`
+/** Opens the printable page in a new tab. */
+export const openPrint = (doc: "invoice" | "slip" | "label" | "receipt", ids: string[]) => window.open(printUrl(doc, ids), "_blank", "noopener")
 
 /** A calendar day typed as YYYY-MM-DD (an expense, a purchase), shown as "3 Oct". It has no time of day, so no time zone is applied. */
 export const shortDay = (ymd: string) => new Date(ymd + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })

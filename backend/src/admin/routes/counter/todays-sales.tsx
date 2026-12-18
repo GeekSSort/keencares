@@ -1,12 +1,12 @@
 import { Badge, Button, Container, Input, Text } from "@medusajs/ui"
 import { Link } from "react-router-dom"
 import { T, useT } from "../../lib/lang"
-import { openPrint, taka } from "../../lib/kc"
+import { taka } from "../../lib/kc"
 import { type Fixable, type Fixing, type Summary, type SummaryOrder, PAYMENTS } from "./types"
 
-type Props = { fix: { isPending: boolean; mutate: () => void }; fixing: Fixing | null; owner: boolean; paidLabel: (o: SummaryOrder) => string; paidOneWay: (o: SummaryOrder) => boolean; review: boolean; s: Summary | undefined; setFixing: (f: Fixing | null) => void; setReturning: (code: string) => void }
+type Props = { printReceipt: (orderId: string) => void; fix: { isPending: boolean; mutate: () => void }; fixing: Fixing | null; owner: boolean; paidLabel: (o: SummaryOrder) => string; paidOneWay: (o: SummaryOrder) => boolean; review: boolean; s: Summary | undefined; setFixing: (f: Fixing | null) => void; setReturning: (code: string) => void }
 
-export function TodaysSales({ fix, fixing, owner, paidLabel, paidOneWay, review, s, setFixing, setReturning }: Props) {
+export function TodaysSales({ printReceipt, fix, fixing, owner, paidLabel, paidOneWay, review, s, setFixing, setReturning }: Props) {
   const tt = useT()
   return (
     <>
@@ -36,7 +36,7 @@ export function TodaysSales({ fix, fixing, owner, paidLabel, paidOneWay, review,
               <Text size="small" className="flex-1 truncate text-ui-fg-muted">{[o.transaction_id && `TrxID ${o.transaction_id}`, o.phone].filter(Boolean).join(" · ")}</Text>
               <Text size="small" weight="plus">{taka(o.total)}</Text>
               <Button size="small" variant="transparent" onClick={() => setReturning(`KC${o.display_id}`)}><T en="Return" bn="ফেরত" /></Button>
-              <Button size="small" variant="transparent" onClick={() => openPrint("receipt", [o.id])}><T en="Receipt" bn="রসিদ" /></Button>
+              <Button size="small" variant="transparent" onClick={() => printReceipt(o.id)}><T en="Receipt" bn="রসিদ" /></Button>
             </div>
           ))}
         </Container>

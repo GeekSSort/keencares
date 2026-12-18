@@ -942,7 +942,7 @@
      "Shop content"
     ],
     "summary": "Contact details and footer words the owner typed",
-    "description": "Every value is a string; empty means the app should show its own built-in value. Also: alt_phone, whatsapp, hours_bn, area_en, area_bn, map_url, facebook, instagram, youtube, tiktok (both: no button when empty), tagline_en, tagline_bn, about_en, about_bn.\n\n**Returns:** `{ \"shop_details\": { \"phone\": \"\", \"email\": \"\", \"hours_en\": \"\", \"address\": \"\" } }`",
+    "description": "Every value is a string; empty means the app should show its own built-in value. Also: alt_phone, whatsapp, hours_bn, facebook, instagram, youtube, tiktok (both: no button when empty), tagline_en, tagline_bn, about_en, about_bn.\n\n**Returns:** `{ \"shop_details\": { \"phone\": \"\", \"email\": \"\", \"hours_en\": \"\" } }`",
     "responses": {
      "200": {
       "description": "OK"

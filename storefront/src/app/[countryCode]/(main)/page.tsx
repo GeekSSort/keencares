@@ -162,8 +162,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
   const ld = [
     {
       "@context": "https://schema.org",
-      // a shop with a street address and opening hours: a Store is an Organization that search engines can show as a local business
-      "@type": ["Organization", "Store"],
+      "@type": "Organization",
       "@id": `${base}/#org`,
       name: SITE.name,
       url: base,
@@ -173,10 +172,8 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       currenciesAccepted: "BDT",
       paymentAccepted: "Cash on delivery, bKash, Nagad, card",
       areaServed: { "@type": "Country", name: "Bangladesh" },
-      ...(shop.ownHours ? {} : { openingHoursSpecification: [{ "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], opens: SITE.openingHours.opens, closes: SITE.openingHours.closes }] }),
       sameAs: [shop.facebook, shop.instagram, shop.youtube, shop.tiktok].filter(Boolean),
       contactPoint: [{ "@type": "ContactPoint", telephone: shop.phone, email: shop.email, contactType: "customer service", areaServed: "BD", availableLanguage: ["en", "bn"] }],
-      address: { "@type": "PostalAddress", streetAddress: shop.address, addressLocality: "Dhaka", addressCountry: "BD" },
     },
     {
       "@context": "https://schema.org",
