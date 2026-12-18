@@ -8,6 +8,7 @@ import { Avatar, Callout, HeadStrip, Hero, StatCard, type Tone } from "../../com
 import { taka } from "../../lib/kc"
 import { useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
+import { numberBox } from "../../lib/number-box.js"
 
 type Contacted = { how: string; at: string; actor: string } | null
 type Line = {
@@ -84,7 +85,7 @@ function Lines({ rows, tab, onOpen }: { rows: Line[]; tab: Tab; onOpen: (phone: 
           <li key={l.phone + l.product_id}>
             {/* phone: a card */}
             <div className="flex flex-col gap-3 px-6 py-3 md:hidden">
-              <button type="button" onClick={() => onOpen(l.phone)} className="flex items-center gap-3 rounded-md text-left outline-none focus-visible:shadow-borders-focus">
+              <button type="button" onClick={() => onOpen(l.phone)} className="flex items-center gap-3 rounded-md text-left outline-hidden focus-visible:shadow-borders-focus">
                 <Avatar name={l.name || l.phone} />
                 <span className="min-w-0 flex-1"><Text size="small" weight="plus" className="truncate">{l.name || t("Customer", "ক্রেতা")}</Text><Text size="xsmall" className="tabular-nums text-ui-fg-muted">{l.phone}</Text></span>
                 <Left days={l.days_left} />
@@ -95,7 +96,7 @@ function Lines({ rows, tab, onOpen }: { rows: Line[]; tab: Tab; onOpen: (phone: 
             </div>
             {/* computer: a table row */}
             <div className={`hidden items-center gap-4 px-6 py-2 transition-colors hover:bg-ui-bg-base-hover md:grid ${LCOLS}`}>
-              <button type="button" onClick={() => onOpen(l.phone)} className="flex min-w-0 items-center gap-3 rounded-md text-left outline-none focus-visible:shadow-borders-focus">
+              <button type="button" onClick={() => onOpen(l.phone)} className="flex min-w-0 items-center gap-3 rounded-md text-left outline-hidden focus-visible:shadow-borders-focus">
                 <Avatar name={l.name || l.phone} />
                 <span className="min-w-0"><Text size="small" weight="plus" className="truncate">{l.name || t("Customer", "ক্রেতা")}</Text><Text size="xsmall" className="truncate tabular-nums text-ui-fg-muted">{l.phone}</Text></span>
               </button>
@@ -153,8 +154,8 @@ function CustomerCard({ phone, onClose }: { phone: string | null; onClose: () =>
               </div>
               <Text size="small" className="text-ui-fg-muted">{t(`Last bought ${day(c.last_at)}`, `শেষ কেনা ${day(c.last_at)}`)} · {c.last_contact ? t(`${said[c.last_contact.how]} ${day(c.last_contact.at)}`, `${said[c.last_contact.how]} ${day(c.last_contact.at)}`) : t("never contacted", "কখনও যোগাযোগ হয়নি")}</Text>
               <div className="flex flex-wrap items-center gap-2">
-                <a className="txt-compact-small-plus rounded-md bg-ui-bg-subtle px-3 py-1.5 text-ui-fg-base outline-none focus-visible:shadow-borders-focus" href={`tel:${c.phone}`}>{t("Call", "কল করুন")} {c.phone}</a>
-                <a className="txt-compact-small-plus rounded-md bg-ui-bg-subtle px-3 py-1.5 text-ui-fg-base outline-none focus-visible:shadow-borders-focus" href={`https://wa.me/88${c.phone}`} target="_blank" rel="noreferrer">WhatsApp</a>
+                <a className="txt-compact-small-plus rounded-md bg-ui-bg-subtle px-3 py-1.5 text-ui-fg-base outline-hidden focus-visible:shadow-borders-focus" href={`tel:${c.phone}`}>{t("Call", "কল করুন")} {c.phone}</a>
+                <a className="txt-compact-small-plus rounded-md bg-ui-bg-subtle px-3 py-1.5 text-ui-fg-base outline-hidden focus-visible:shadow-borders-focus" href={`https://wa.me/88${c.phone}`} target="_blank" rel="noreferrer">WhatsApp</a>
                 <Button size="small" variant="transparent" disabled={contact.isPending} onClick={() => contact.mutate({ phone: c.phone, how: c.stopped ? "resume" : "stop" })}>{c.stopped ? t("Remind again", "আবার মনে করান") : t("Stop reminders", "মনে করানো বন্ধ করুন")}</Button>
               </div>
               {c.stopped && <Text size="small" className="rounded-xl bg-ui-tag-orange-bg px-4 py-2 text-ui-tag-orange-text">{t("This customer asked not to be reminded.", "এই ক্রেতা মনে করাতে মানা করেছেন।")}</Text>}
@@ -270,7 +271,7 @@ function CustomersTable({ rows, onOpen }: { rows: Customer[]; onOpen: (phone: st
           return (
             <li key={c.phone} className="group relative">
               {/* phone: two lines */}
-              <button type="button" onClick={() => onOpen(c.phone)} className="flex w-full items-center gap-3 px-6 py-3 text-left outline-none focus-visible:shadow-borders-focus md:hidden">
+              <button type="button" onClick={() => onOpen(c.phone)} className="flex w-full items-center gap-3 px-6 py-3 text-left outline-hidden focus-visible:shadow-borders-focus md:hidden">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2"><Text size="small" weight="plus" className="truncate">{c.name || c.phone}</Text><Badge size="2xsmall" color={color}>{t(en, bn)}</Badge></div>
                   <Text size="small" className="tabular-nums text-ui-fg-muted">{c.phone} · {t(`${c.orders} order${c.orders === 1 ? "" : "s"} · ${c.pieces} pcs`, `${c.orders}টি অর্ডার · ${c.pieces} পিস`)}</Text>
@@ -281,7 +282,7 @@ function CustomersTable({ rows, onOpen }: { rows: Customer[]; onOpen: (phone: st
               <div className={`hidden items-center gap-4 px-6 py-2 transition-colors hover:bg-ui-bg-base-hover md:grid ${COLS} ${sel.has(c.phone) ? "bg-ui-bg-highlight" : ""}`}>
                 <div className="flex min-w-0 items-center gap-3">
                   <input type="checkbox" className={box} checked={sel.has(c.phone)} onChange={(e) => toggle(c.phone, e.target.checked)} aria-label={t(`Select ${c.name || c.phone}`, `${c.name || c.phone} বাছুন`)} />
-                  <button type="button" onClick={() => onOpen(c.phone)} className="flex min-w-0 items-center gap-3 text-left outline-none focus-visible:shadow-borders-focus">
+                  <button type="button" onClick={() => onOpen(c.phone)} className="flex min-w-0 items-center gap-3 text-left outline-hidden focus-visible:shadow-borders-focus">
                     <Avatar name={c.name || c.phone} />
                     <span className="min-w-0"><Text size="small" weight="plus" className="truncate">{c.name || t("Customer", "ক্রেতা")}</Text><Text size="xsmall" className="truncate tabular-nums text-ui-fg-muted">{c.phone}</Text></span>
                   </button>
@@ -293,7 +294,7 @@ function CustomersTable({ rows, onOpen }: { rows: Customer[]; onOpen: (phone: st
                 <div><Loyal orders={c.orders} /></div>
                 <div className="min-w-0">
                   <Text size="xsmall" className="tabular-nums text-ui-fg-muted group-focus-within:hidden group-hover:hidden">{c.follow_up ? t(`Call ${day(c.follow_up.due_on)}`, `কল ${day(c.follow_up.due_on)}`) : c.last_contact ? `${HOW(c.last_contact.how, t)} ${day(c.last_contact.at)}` : t("Never", "কখনও না")}</Text>
-                  <a href={`tel:${c.phone}`} className="hidden w-fit items-center gap-2 rounded-lg border border-ui-border-interactive bg-ui-bg-interactive/10 px-2 py-1 text-xs font-medium text-ui-fg-interactive outline-none focus-visible:shadow-borders-focus group-focus-within:flex group-hover:flex">{t("Call", "কল করুন")}<span className="font-normal tabular-nums">{c.phone}</span></a>
+                  <a href={`tel:${c.phone}`} className="hidden w-fit items-center gap-2 rounded-lg border border-ui-border-interactive bg-ui-bg-interactive/10 px-2 py-1 text-xs font-medium text-ui-fg-interactive outline-hidden focus-visible:shadow-borders-focus group-focus-within:flex group-hover:flex">{t("Call", "কল করুন")}<span className="font-normal tabular-nums">{c.phone}</span></a>
                 </div>
               </div>
             </li>
@@ -335,7 +336,7 @@ function Lasts({ q }: { q: string }) {
             <div className="flex min-w-0 items-center gap-3"><Thumb src={p.thumbnail} />
               <div className="min-w-0"><Text size="small" className="truncate">{p.title}</Text><Text size="xsmall" className="tabular-nums text-ui-fg-muted md:hidden">{t(`${p.sold} sold`, `${p.sold}টি বিক্রি`)}</Text></div></div>
             <Text size="small" className="hidden tabular-nums md:block">{p.sold}</Text>
-            <Input type="number" min={1} max={730} inputMode="numeric" className="w-24 tabular-nums" placeholder={t("days", "দিন")} aria-label={`${p.title}: ${t("days one pack lasts", "এক প্যাক কত দিন চলে")}`} defaultValue={p.days ?? ""}
+            <Input {...numberBox(() => {})} className="w-24 tabular-nums" placeholder={t("days", "দিন")} aria-label={`${p.title}: ${t("days one pack lasts", "এক প্যাক কত দিন চলে")}`} defaultValue={p.days ?? ""}
               onFocus={(e) => e.target.select()}
               onBlur={(e) => { const n = e.target.value === "" ? null : Math.round(Number(e.target.value)); if (n !== p.days && (n === null || (n >= 1 && n <= 730))) { p.days = n; save.mutate({ product_id: p.id, days: n }) } }} />
           </li>
@@ -359,7 +360,7 @@ function SettingsPanel({ value, onDone }: { value: Settings; onDone: () => void 
   return (
     <form className="mx-6 mb-4 flex flex-col gap-4 rounded-2xl border border-ui-tag-orange-border bg-ui-bg-base p-5 shadow-elevation-card-rest" onSubmit={(e) => { e.preventDefault(); if (ok) save.mutate() }}>
       <label className="flex items-center justify-between gap-4"><span><Text size="small" weight="plus">{t("Send the SMS automatically", "এসএমএস নিজে থেকে যাবে")}</Text><Text size="small" className="text-ui-fg-subtle">{t("Every day at 11 am, to customers who agreed to SMS. Off: you send each one from this page.", "প্রতিদিন সকাল ১১টায়, যারা এসএমএসে রাজি। বন্ধ থাকলে এই পাতা থেকে নিজে পাঠাবেন।")}</Text></span><Switch checked={s.auto} onCheckedChange={(auto) => setS({ ...s, auto })} /></label>
-      <label className="flex items-center justify-between gap-4"><span><Text size="small" weight="plus">{t("Remind how many days before it runs out", "শেষ হওয়ার কত দিন আগে মনে করাবেন")}</Text><Text size="small" className="text-ui-fg-subtle">{t("Long enough for the delivery to arrive.", "ডেলিভারি পৌঁছাতে যত দিন লাগে।")}</Text></span><Input type="number" min={0} max={30} inputMode="numeric" className="w-20 tabular-nums" aria-label={t("Days before", "কত দিন আগে")} value={s.days_before} onChange={(e) => setS({ ...s, days_before: e.target.value })} /></label>
+      <label className="flex items-center justify-between gap-4"><span><Text size="small" weight="plus">{t("Remind how many days before it runs out", "শেষ হওয়ার কত দিন আগে মনে করাবেন")}</Text><Text size="small" className="text-ui-fg-subtle">{t("Long enough for the delivery to arrive.", "ডেলিভারি পৌঁছাতে যত দিন লাগে।")}</Text></span><Input min={0} max={30} className="w-20 tabular-nums" aria-label={t("Days before", "কত দিন আগে")} value={s.days_before} {...numberBox((e) => setS({ ...s, days_before: e.target.value }))} /></label>
       <label className="flex items-center justify-between gap-4"><span><Text size="small" weight="plus">{t("Also text customers from the counter", "কাউন্টারের ক্রেতাকেও এসএমএস")}</Text><Text size="small" className="text-ui-fg-subtle">{t("They gave their number at the shop but ticked nothing. Off: they stay on this page for a call or WhatsApp.", "তারা দোকানে নম্বর দিয়েছেন, কিন্তু সম্মতি দেননি। বন্ধ থাকলে কল বা WhatsApp-এর জন্য এই পাতায় থাকবেন।")}</Text></span><Switch checked={s.counter_sms} onCheckedChange={(counter_sms) => setS({ ...s, counter_sms })} /></label>
       <div className="flex gap-2"><Button size="small" type="submit" disabled={!ok} isLoading={save.isPending}>{t("Save", "সেভ করুন")}</Button><Button size="small" type="button" variant="secondary" onClick={onDone}>{t("Cancel", "বাতিল")}</Button></div>
     </form>

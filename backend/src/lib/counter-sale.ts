@@ -44,6 +44,27 @@ async function counterOption(container: MedusaContainer, regionId: string) {
 
 const phoneForms = (p: string) => [p, "+88" + p, "88" + p]
 
+/** The sales made to a mobile number, newest first, for a customer who has no receipt with them. */
+export async function salesOfPhone(container: MedusaContainer, raw: string) {
+  const phone = normalizeBdPhone(raw)
+  if (!phone) throw new MedusaError(MedusaError.Types.INVALID_DATA, "That is not a mobile number (01XXXXXXXXX)")
+  const found = await container.resolve(Modules.ORDER).listOrders({ shipping_address: { phone: phoneForms(phone) } } as any, { select: ["id"], take: 20, order: { created_at: "DESC" } })
+  if (!found.length) return { phone, sales: [] }
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data } = await query.graph({ entity: "order", fields: ["id", "display_id", "created_at", "status", "total", "metadata", "items.title", "items.product_title", "items.quantity"], filters: { id: found.map((o) => o.id) } })
+  const sales = (data as any[])
+    .filter((o) => o.status !== "canceled")
+    .sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))
+    .map((o) => ({
+      display_id: o.display_id as number,
+      created_at: o.created_at as string,
+      total: Number(o.total),
+      counter: isCounterOrder(o),
+      items: ((o.items || []) as any[]).map((i) => `${i.product_title || i.title}${Number(i.quantity) > 1 ? ` ×${Number(i.quantity)}` : ""}`).join(", "),
+    }))
+  return { phone, sales }
+}
+
 /**
  * Who a mobile number belongs to, for the till. The number is the customer's ID: no name is asked for.
  * Returns their name if they have an account, and how many orders (website or counter) carry this number.

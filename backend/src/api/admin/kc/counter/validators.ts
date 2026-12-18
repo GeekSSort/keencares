@@ -27,7 +27,7 @@ export type BarcodeBodyType = z.infer<typeof BarcodeBody>
 
 export const CounterReturnBody = z.object({
   order_id: z.string().min(1),
-  items: z.array(z.object({ id: z.string().min(1), quantity: z.number().int().min(1).max(999) })).min(1, "Choose at least one product to return").max(100),
+  items: z.array(z.object({ id: z.string().min(1), quantity: z.number().int().min(1).max(999), damaged: z.boolean().optional() })).min(1, "Choose at least one product to return").max(100),
   // how the money goes back to the customer
   // "due" takes it off what the customer owes instead of handing money back
   refund_by: z.enum(SALE_PAYMENTS),
@@ -67,7 +67,7 @@ export const CashClosingEditBody = z.object({ counted: z.number().int("Use whole
 export type CashClosingEditBodyType = z.infer<typeof CashClosingEditBody>
 
 // money a customer pays towards what they owe
-export const DueCollectBody = z.object({ phone: z.string().trim().min(6).max(20), amount: z.number().positive("Enter the amount").max(100000000), by: z.enum(COUNTER_PAYMENTS) })
+export const DueCollectBody = z.object({ phone: z.string().trim().min(6).max(20), amount: z.number().positive("Enter the amount").max(100000000), by: z.enum(COUNTER_PAYMENTS), request_key: z.string().max(80).optional() })
 export type DueCollectBodyType = z.infer<typeof DueCollectBody>
 
 // sales made at the counter while the internet was down, sent by the desktop app when it is back

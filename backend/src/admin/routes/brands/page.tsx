@@ -84,7 +84,7 @@ const BrandsPage = () => {
     <Container className="divide-y p-0">
       {pickBrand && <BrandProducts key={pickBrand.id} brand={pickBrand} names={names} onClose={() => setPicking(null)} onSaved={refresh} />}
       <Hero icon={<BuildingStorefront />} title={t("Brands", "ব্র্যান্ড")} hint={t("Who makes each product, like NOW Foods or Himalaya. The shop shows the brand on the product page and lists each brand's products on its own page.", "কোন কোম্পানির পণ্য, যেমন NOW Foods বা Himalaya। দোকান পণ্যের পেজে ব্র্যান্ড দেখায় আর প্রতিটি ব্র্যান্ডের পণ্য আলাদা পেজে দেখায়।")}>
-        <Link to="/collections" className="txt-compact-small-plus text-white underline underline-offset-4 outline-none [text-shadow:0_1px_3px_rgba(0,0,0,.45)] hover:text-white focus-visible:shadow-borders-focus"><T en="More options" bn="আরও অপশন" /></Link>
+        <Link to="/collections" className="txt-compact-small-plus text-white underline underline-offset-4 outline-hidden [text-shadow:0_1px_3px_rgba(0,0,0,.45)] hover:text-white focus-visible:shadow-borders-focus"><T en="More options" bn="আরও অপশন" /></Link>
       </Hero>
       <button type="button" data-kc-fab className="md:hidden" onClick={() => setNewOpen(!newOpen)}>{newOpen ? t("Close", "বন্ধ") : t("+ New brand", "+ নতুন ব্র্যান্ড")}</button>
       <form className={`kc-form mx-6 my-4 flex flex-wrap items-end gap-3 rounded-2xl border border-ui-tag-green-border bg-ui-tag-green-bg px-5 py-4 max-md:mx-4 max-md:px-4 ${newOpen ? "" : "max-md:hidden"}`} onSubmit={(e) => { e.preventDefault(); const n = clean(name); if (n && !taken(n)) add.mutate(n) }}>

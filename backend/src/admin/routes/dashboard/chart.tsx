@@ -65,7 +65,7 @@ export function SalesChart({ days }: { days: Day[] }) {
           <Text size="xsmall" weight="plus">{dayLabel(d.date, true)}</Text>
           {SERIES.map((s) => (
             <div key={s.key} className="mt-1 flex items-center gap-2 tabular-nums">
-              <span className="h-2.5 w-2.5 rounded-sm" style={{ background: s.color }} />
+              <span className="h-2.5 w-2.5 rounded-xs" style={{ background: s.color }} />
               <Text size="xsmall" className="flex-1 text-ui-fg-subtle">{tt(s.label, s.bn)}</Text>
               <Text size="xsmall" weight="plus">{taka(d[s.key])}</Text>
             </div>
@@ -78,7 +78,7 @@ export function SalesChart({ days }: { days: Day[] }) {
       )}
       <div className="mt-2 flex gap-4">
         {SERIES.map((s) => (
-          <span key={s.key} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: s.color }} /><Text size="xsmall" className="text-ui-fg-subtle">{tt(s.label, s.bn)}</Text></span>
+          <span key={s.key} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-xs" style={{ background: s.color }} /><Text size="xsmall" className="text-ui-fg-subtle">{tt(s.label, s.bn)}</Text></span>
         ))}
       </div>
     </div>

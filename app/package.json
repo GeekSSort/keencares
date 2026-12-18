@@ -48,5 +48,9 @@
     "test:e2e:ios": "node ../e2e/mobile/run.mjs ios",
     "test:e2e:setup": "bash ../e2e/mobile/setup-maestro.sh"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "glob@^13.0.0": "14.0.9",
+    "minimatch@^10.2.2": "11.0.18"
+  }
 }

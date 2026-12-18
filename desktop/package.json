@@ -55,5 +55,10 @@
       "perMachine": false,
       "shortcutName": "KeenCares"
     }
+  },
+  "overrides": {
+    "minimatch@^10.2.5": "11.0.18",
+    "minimatch@^9.0.3": "11.0.18",
+    "tar": "8.1.9"
   }
 }

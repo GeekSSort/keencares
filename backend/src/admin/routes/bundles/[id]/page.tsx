@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { Bundle, BundleItem, deleteBundle, getBundle, saveBundle, taka } from "../../../lib/bundles"
 import { sdk } from "../../../lib/sdk"
+import { numberBox } from "../../../lib/number-box.js"
 
 type Picked = BundleItem & { title: string; variant_title?: string; thumbnail?: string | null; price: number }
 // the shop uses four colours, so only these blocks are offered; a bundle saved with an older colour keeps it until changed
@@ -111,7 +112,7 @@ const BundleEditor = () => {
               </Select.Content>
             </Select>
           </div>
-          <div className="flex flex-col gap-1"><Label size="small" htmlFor="b-value">{form.discount_type === "percent" ? "% off" : "Bundle price (৳)"}</Label><Input id="b-value" type="number" min={1} value={String(form.discount_value ?? "")} onChange={set("discount_value")} /></div>
+          <div className="flex flex-col gap-1"><Label size="small" htmlFor="b-value">{form.discount_type === "percent" ? "% off" : "Bundle price (৳)"}</Label><Input id="b-value" min={1} value={String(form.discount_value ?? "")} {...numberBox(set("discount_value"))} /></div>
           <div className="flex flex-col gap-1"><Label size="small" htmlFor="b-badge">Badge (optional)</Label><Input id="b-badge" value={form.badge || ""} onChange={set("badge")} placeholder="Best value" /></div>
           <div className="flex flex-col gap-1">
             <Label size="small">Colour</Label>
@@ -144,7 +145,7 @@ const BundleEditor = () => {
               <Text size="small" weight="plus" className="truncate">{i.title}</Text>
               <Text size="xsmall" className="text-ui-fg-muted">{i.variant_title && !["Default variant", "Default", i.title].includes(i.variant_title) ? `${i.variant_title} · ` : ""}{taka(i.price)} each</Text>
             </div>
-            <Input type="number" min={1} max={20} className="w-20 tabular-nums" aria-label={`Quantity of ${i.title}`} value={String(i.quantity)} onChange={(e) => setItems((s) => s.map((x, j) => (j === n ? { ...x, quantity: Math.max(1, Number(e.target.value) || 1) } : x)))} />
+            <Input min={1} max={20} className="w-20 tabular-nums" aria-label={`Quantity of ${i.title}`} value={String(i.quantity)} {...numberBox((e) => setItems((s) => s.map((x, j) => (j === n ? { ...x, quantity: Math.max(1, Number(e.target.value) || 1) } : x))))} />
             <Button size="small" variant="transparent" aria-label={`Remove ${i.title}`} onClick={() => setItems((s) => s.filter((_, j) => j !== n))}><Trash /></Button>
           </div>
         ))}
@@ -156,7 +157,7 @@ const BundleEditor = () => {
                 (p.variants || []).map((v: any) => (
                   <button key={v.id} disabled={items.some((i) => i.variant_id === v.id)}
                     onClick={() => { setItems((s) => [...s, { product_id: p.id, variant_id: v.id, quantity: 1, title: p.title, variant_title: v.title, thumbnail: p.thumbnail, price: priceOf(v) }]); setQ("") }}
-                    className="flex w-full items-center gap-3 px-3 py-2 text-left outline-none transition-colors duration-200 hover:bg-ui-bg-subtle-hover focus-visible:bg-ui-bg-subtle-hover disabled:opacity-40">
+                    className="flex w-full items-center gap-3 px-3 py-2 text-left outline-hidden transition-colors duration-200 hover:bg-ui-bg-subtle-hover focus-visible:bg-ui-bg-subtle-hover disabled:opacity-40">
                     {p.thumbnail ? <img src={p.thumbnail} alt="" className="h-8 w-8 rounded bg-white object-contain" /> : <div className="h-8 w-8" />}
                     <span className="txt-compact-small flex-1 truncate">{p.title}{p.variants.length > 1 ? ` — ${v.title}` : ""}</span>
                     <span className="txt-compact-small tabular-nums text-ui-fg-muted">{taka(priceOf(v))}</span>

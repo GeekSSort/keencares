@@ -18,7 +18,7 @@ type Job = {
 }
 
 const seconds = (ms: number) => (ms < 60_000 ? `${Math.max(0, Math.round(ms / 1000))}s` : `${Math.floor(ms / 60_000)}m ${Math.round((ms % 60_000) / 1000)}s`)
-const tap = "outline-none transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
+const tap = "outline-hidden transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
 // the moving stripes on a running bar and the slide-in of each product as it is added; both off for reduced motion
 const CSS = `
 @media (prefers-reduced-motion: no-preference) {

@@ -39,7 +39,7 @@ export function DayStrip({ days }: { days: Day[] }) {
         {totals.map((t, i) => (
           <button key={days[i].date} type="button" onMouseEnter={() => setAt(i)} onFocus={() => setAt(i)} onBlur={() => setAt(null)}
             aria-label={`${dayLabel(days[i].date, true)}: ${taka(t)}`}
-            className="flex-1 rounded-[6px] outline-none focus-visible:shadow-borders-focus"
+            className="flex-1 rounded-[6px] outline-hidden focus-visible:shadow-borders-focus"
             style={{ height: mounted ? `${14 + (t / max) * 86}%` : "6%", background: i === days.length - 1 ? GREEN : LIME, opacity: at === null ? (i === days.length - 1 ? 1 : 0.55 + (t / max) * 0.45) : at === i ? 1 : 0.3, transition: `height 900ms ${EASE} ${i * 35}ms, opacity 200ms ease` }} />
         ))}
       </div>
@@ -56,7 +56,7 @@ export function DayStrip({ days }: { days: Day[] }) {
 export const RateRow = ({ label, value, note, to, alert, pct }: { label: string; value: string; note: string; to: string; alert?: boolean; pct: number | null }) => {
   const mounted = useMounted()
   return (
-    <Link to={to} className="group block rounded-2xl px-3 py-3 outline-none transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
+    <Link to={to} className="group block rounded-2xl px-3 py-3 outline-hidden transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
         <Text size="small">{label}</Text>
         <p className={`col-start-2 row-span-2 row-start-1 text-[26px] font-semibold leading-none tracking-tight tabular-nums ${alert ? "text-ui-tag-orange-text" : "text-ui-fg-base"}`}>{value}</p>
@@ -76,10 +76,10 @@ export const MiniRow = ({ label, value, note, to, alert }: Row) => {
       {note && <Text size="xsmall" className="tabular-nums text-ui-fg-muted">{note}</Text>}
     </div>
   )
-  return to ? <Link to={to} className="block rounded-2xl outline-none transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">{body}</Link> : body
+  return to ? <Link to={to} className="block rounded-2xl outline-hidden transition-colors hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">{body}</Link> : body
 }
 export const Count = ({ n, label, to, tone }: { n: number; label: string; to: string; tone: "red" | "orange" | "grey" }) => (
-  <Link to={to} className="flex flex-col justify-between rounded-2xl bg-ui-bg-subtle p-4 outline-none transition-colors hover:bg-ui-bg-subtle-hover focus-visible:shadow-borders-focus">
+  <Link to={to} className="flex flex-col justify-between rounded-2xl bg-ui-bg-subtle p-4 outline-hidden transition-colors hover:bg-ui-bg-subtle-hover focus-visible:shadow-borders-focus">
     <Text size="small" className="text-ui-fg-subtle">{label}</Text>
     <p className={`mt-3 text-[34px] font-semibold leading-none tabular-nums ${!n ? "text-ui-fg-muted" : tone === "red" ? "text-ui-fg-error" : tone === "orange" ? "text-ui-tag-orange-text" : "text-ui-fg-base"}`}>{n}</p>
   </Link>

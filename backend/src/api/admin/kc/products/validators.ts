@@ -1,6 +1,8 @@
 import { z } from "@medusajs/framework/zod"
 
 export const QuickProductBody = z.object({
+  // the admin form sends this: a new product with no photo stays off the website until one is added (it sells at the till at once)
+  hide_without_photo: z.boolean().optional(),
   title: z.string().trim().min(2, "Enter the product's name").max(200),
   price: z.number().int("Use whole taka").min(1, "Enter the selling price").max(10000000),
   cost: z.number().min(0).max(10000000).nullish(),

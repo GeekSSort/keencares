@@ -4,6 +4,7 @@ import { Adjustments, ArrowPath, ArrowUturnLeft, InformationCircleSolid, Phone, 
 import { Badge, Button, Checkbox, Container, Input, Table, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
+import type { JSX } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { ClearFilters, Empty, LoadError, Pager, Pick, RowsSkeleton } from "../../components/kc"
 import { Avatar, Callout, Hero, StatCard, type Tone } from "../../components/visual"
@@ -13,7 +14,7 @@ const TABS = [
   { key: "to_confirm", label: "To confirm", bn: "নিশ্চিত করতে হবে", hint: "Call these customers, or wait for them to tap the SMS link.", hintBn: "এই ক্রেতাদের কল করুন, অথবা তারা SMS-এর লিংকে চাপা পর্যন্ত অপেক্ষা করুন।", empty: "No orders are waiting for a call.", emptyBn: "কল করার মতো কোনো অর্ডার নেই।" },
   { key: "to_ship", label: "To ship", bn: "পাঠাতে হবে", hint: "Confirmed and ready to pack. Book the courier from the row.", hintBn: "নিশ্চিত হয়েছে, প্যাক করার জন্য তৈরি। সারি থেকেই কুরিয়ার বুক করুন।", empty: "Every confirmed order has a courier.", emptyBn: "নিশ্চিত হওয়া সব অর্ডার কুরিয়ারে দেওয়া হয়েছে।" },
   { key: "in_transit", label: "With courier", bn: "কুরিয়ারে", hint: "Status is checked every 30 minutes.", hintBn: "প্রতি 30 মিনিটে অবস্থা দেখা হয়।", empty: "No parcels are on the way.", emptyBn: "পথে কোনো পার্সেল নেই।" },
-  { key: "returned", label: "Returned", bn: "ফেরত", hint: "The courier cancelled or returned these parcels. When a parcel is really back, press Goods are back and its pieces return to stock. If the customer got it after all, open the order and press Delivered by hand.", hintBn: "কুরিয়ার এই পার্সেলগুলো বাতিল বা ফেরত দিয়েছে। পার্সেল সত্যিই হাতে ফিরলে “মাল ফেরত এসেছে” চাপুন, পণ্য stock-এ ফিরে যাবে। ক্রেতা পেয়ে থাকলে অর্ডার খুলে “Delivered by hand” চাপুন।", empty: "No parcel has come back.", emptyBn: "কোনো পার্সেল ফেরত আসেনি।" },
+  { key: "returned", label: "Returned", bn: "ফেরত", hint: "The courier cancelled or returned these parcels. When a parcel is really back, press Goods are back and its pieces return to stock. If the customer got it after all, open the order and press Delivered by hand.", hintBn: "কুরিয়ার এই পার্সেলগুলো বাতিল বা ফেরত দিয়েছে। পার্সেল সত্যিই হাতে ফিরলে “মাল ফেরত এসেছে” চাপুন, পণ্য stock-এ ফিরে যাবে। ক্রেতা পেয়ে থাকলে অর্ডার খুলে “নিজে পৌঁছে দিয়েছি” চাপুন।", empty: "No parcel has come back.", emptyBn: "কোনো পার্সেল ফেরত আসেনি।" },
   { key: "cancelled", label: "Cancelled", bn: "বাতিল", hint: "Cancelled in the last 30 days, on this desk or on the order page.", hintBn: "গত 30 দিনে বাতিল হওয়া অর্ডার, এই ডেস্কে বা অর্ডারের পাতায়।", empty: "No order was cancelled in the last 30 days.", emptyBn: "গত 30 দিনে কোনো অর্ডার বাতিল হয়নি।" },
 ] as const
 const SOURCE = { web: { label: "Website", bn: "ওয়েবসাইট" }, app: { label: "App", bn: "অ্যাপ" } } as const
@@ -199,6 +200,7 @@ const CodQueuePage = () => {
                           {ready.map((c, i) => <Button key={c} size="small" variant={i ? "secondary" : "primary"} disabled={book.isPending} onClick={() => book.mutate({ id: r.id, courier: c, display_id: r.display_id })}>{COURIER_NAMES[c]}</Button>)}
                         </div>
                       ) : <Link to="/couriers" className="txt-compact-xsmall text-ui-fg-interactive hover:text-ui-fg-interactive-hover"><T en="No courier is connected yet: set one up" bn="এখনো কোনো কুরিয়ার যুক্ত হয়নি: সেট করুন" /></Link>}
+                      <Button size="small" variant="transparent" className="mt-1 !text-ui-tag-red-text" disabled={answer.isPending} onClick={() => cancel(r)}><T en="Cancel order" bn="অর্ডার বাতিল" /></Button>
                     </Table.Cell>
                   )}
                   {tab === "returned" && (

@@ -68,7 +68,12 @@ const StaffSettings = () => {
                 ) : (
                   <>
                     <div className="w-52">
-                      <Select value={s.role} onValueChange={(next) => next !== s.role && role.mutate({ id: s.id, role: next as Role })} disabled={role.isPending}>
+                      <Select value={s.role} onValueChange={async (next) => {
+                        if (next === s.role) return
+                        const yes = await ask(next === "owner" ? t(`Make ${s.name || s.email} an owner?`, `${s.name || s.email}-কে মালিক করবেন?`) : t(`Make ${s.name || s.email} a cashier?`, `${s.name || s.email}-কে ক্যাশিয়ার করবেন?`),
+                          next === "owner" ? t("An owner sees all the money and can change or delete anything.", "মালিক সব টাকার হিসাব দেখতে, বদলাতে ও মুছতে পারে।") : t("A cashier only gets the counter.", "ক্যাশিয়ার শুধু কাউন্টার পায়।"), t("Yes", "হ্যাঁ"))
+                        if (yes) role.mutate({ id: s.id, role: next as Role })
+                      }} disabled={role.isPending}>
                         <Select.Trigger aria-label={t(`What ${s.email} may do`, `${s.email} কী করতে পারবে`)}><Select.Value /></Select.Trigger>
                         <Select.Content>{(["cashier", "owner"] as const).map((r) => <Select.Item key={r} value={r}>{roleName(r)}</Select.Item>)}</Select.Content>
                       </Select>

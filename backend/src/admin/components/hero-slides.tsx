@@ -5,12 +5,13 @@ import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 
 import { uploadImage } from "../lib/blog"
 import { imageFiles, useFileDrop } from "../lib/file-drop"
 import { useT } from "../lib/lang"
+import { tooTallForSlider } from "../lib/checks.js"
 import { sdk } from "../lib/sdk"
 
 type Slide = { id: string; title: string; image: string; image_mobile: string | null; link: string | null; placement: string; active: boolean; rank: number }
 type Category = { name: string; handle: string }
 const MAX = 6
-const SELECT = "h-8 w-full rounded-md border border-ui-border-base bg-ui-bg-field px-2 text-[13px] outline-none focus-visible:shadow-borders-focus"
+const SELECT = "h-8 w-full rounded-md border border-ui-border-base bg-ui-bg-field px-2 text-[13px] outline-hidden focus-visible:shadow-borders-focus"
 const FILE_BTN = "inline-flex h-8 cursor-pointer items-center rounded-md bg-ui-button-neutral px-3 text-[13px] font-medium shadow-buttons-neutral hover:bg-ui-button-neutral-hover focus-within:shadow-borders-focus"
 const still = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
@@ -36,6 +37,13 @@ export function HeroSlides() {
   const saved = (data?.banners ?? []).filter((b) => b.placement === "hero")
   const slides = order ? order.flatMap((id) => saved.filter((s) => s.id === id)) : saved
   const refresh = () => qc.invalidateQueries({ queryKey: ["kc-banners"] })
+  const ask = usePrompt()
+  /** a square or tall picture is cut badly by the wide slider, so say so before it goes on the shop */
+  const fits = async (file: File) => {
+    const picture = await createImageBitmap(file).catch(() => null)
+    if (!picture || !tooTallForSlider(picture.width, picture.height)) return true
+    return ask({ title: t("This picture is not wide", "ছবিটি চওড়া নয়"), description: t(`It is ${picture.width} x ${picture.height}. The slider is wide (about 1600 x 600), so much of it will be cut off or left empty. Use it anyway?`, `ছবিটি ${picture.width} x ${picture.height}। স্লাইডার চওড়া (প্রায় 1600 x 600), তাই অনেকটা কাটা বা ফাঁকা থাকবে। তবু দেবেন?`), confirmText: t("Use it", "হ্যাঁ, দিন"), cancelText: t("No", "না") })
+  }
   const fail = (e: any) => toast.error(e?.message || t("Something went wrong", "কিছু ভুল হয়েছে"))
 
   const patch = (id: string, body: Record<string, unknown>) => sdk.client.fetch(`/admin/kc/banners/${id}`, { method: "POST", body })
@@ -48,6 +56,9 @@ export function HeroSlides() {
     const room = MAX - saved.length
     const take = files.slice(0, room)
     if (files.length > room) toast.warning(t(`Only ${room} more fit (the slider takes ${MAX}). The first ${room} are added.`, `আর ${room}টি জায়গা আছে (স্লাইডারে ${MAX}টি)। প্রথম ${room}টি যোগ হচ্ছে।`))
+    // the first picture takes over the whole slider: the shop's own slides stop showing
+    if (!saved.some((s) => s.active) && !(await ask({ title: t("Replace the whole slider?", "পুরো স্লাইডার বদলাবেন?"), description: t("Your picture will be shown instead of the shop's own slides (the categories and offers). Remove or switch off your pictures to get them back.", "দোকানের নিজের স্লাইডের (ক্যাটাগরি ও অফার) জায়গায় আপনার ছবি দেখাবে। ফিরে পেতে আপনার ছবি বন্ধ করুন বা সরান।"), confirmText: t("Yes, show my picture", "হ্যাঁ, আমার ছবি দেখান"), cancelText: t("No", "না") }))) return
+    for (const file of take) if (!(await fits(file))) return
     setBusy("new")
     let done = 0
     try {
@@ -69,6 +80,7 @@ export function HeroSlides() {
   /** a new picture for one slide (its picture or its phone picture) */
   const replace = async (id: string, field: "image" | "image_mobile", file?: File) => {
     if (!file) return toast.error(t("That is not a picture. Use a JPG, PNG or WebP file.", "এটি ছবি নয়। JPG, PNG বা WebP ফাইল দিন।"))
+    if (field === "image" && !(await fits(file))) return
     setBusy(`${id}:${field}`)
     try {
       await patch(id, { [field]: await uploadImage(file) })
@@ -220,7 +232,7 @@ function SlideCard(p: {
           onPointerDown={p.onGrab}
           aria-label={t(`Drag picture ${n + 1} to change the order (or use the arrows)`, `ক্রম বদলাতে ছবি ${n + 1} টেনে নিন (বা তীর ব্যবহার করুন)`)}
           title={t("Drag to change the order", "ক্রম বদলাতে টেনে নিন")}
-          className="absolute right-2 top-2 flex h-8 w-8 cursor-grab touch-none select-none items-center justify-center rounded-md bg-white/90 text-[#0D331D] shadow-borders-base outline-none [-webkit-user-select:none] hover:bg-white focus-visible:shadow-borders-focus active:cursor-grabbing"
+          className="absolute right-2 top-2 flex h-8 w-8 cursor-grab touch-none select-none items-center justify-center rounded-md bg-white/90 text-[#0D331D] shadow-borders-base outline-hidden [-webkit-user-select:none] hover:bg-white focus-visible:shadow-borders-focus active:cursor-grabbing"
         ><DotsSix /></button>
         {drop.over && <span className="absolute inset-0 flex items-center justify-center border-2 border-dashed border-[#00873F] bg-[#00873F]/20 text-[13px] font-semibold text-[#0D331D]">{t("Let go to replace this picture", "ছেড়ে দিন, ছবিটি বদলে যাবে")}</span>}
         {busy === `${s.id}:image` && <span className="absolute inset-0 flex items-center justify-center bg-white/70 text-[13px] font-medium">{t("Uploading…", "আপলোড হচ্ছে…")}</span>}

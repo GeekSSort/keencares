@@ -7,11 +7,12 @@ import { drawer } from "./finance"
 import { kc } from "./kc-service"
 import { readOrders } from "./order-feed"
 import { withKeyLock } from "./key-lock"
+import { paidOutSince } from "./drawer-payouts"
 
 /**
  * What should be in the cash drawer right now: what the last closing left in it, plus cash taken at the counter
  * since then (the cash part of each sale, plus cash collected from customers who owed), minus cash refunds given
- * since then. The first closing ever starts from this morning with ৳0.
+ * since then and cash paid out of the drawer (suppliers, expenses). The first closing ever starts from this morning with ৳0.
  */
 export async function cashState(container: MedusaContainer, until?: Date) {
   const service = kc(container)
@@ -30,7 +31,8 @@ export async function cashState(container: MedusaContainer, until?: Date) {
   const cash_sales = Math.round(sales.reduce((s, o) => s + cashOf(o), 0) * 100) / 100
   const cash_refunds = Math.round((moves.refunds.cash || 0) * 100) / 100
   const opening = Number(last?.carried || 0)
-  return { since, opening, cash_sales, sales: sales.length, cash_collected, cash_refunds, expected: drawer(opening, cash_sales + cash_collected, cash_refunds).expected, last_closed_at: last?.created_at || null }
+  const paid_out = await paidOutSince(container, since, until)
+  return { since, opening, cash_sales, sales: sales.length, cash_collected, cash_refunds, paid_out, expected: drawer(opening, cash_sales + cash_collected, cash_refunds, undefined, paid_out).expected, last_closed_at: last?.created_at || null }
 }
 
 /**
@@ -53,8 +55,8 @@ export function closeCashDetailed(container: MedusaContainer, input: { counted: 
     const s = await cashState(container, cutoff)
     const closing = await service.createCashClosings({
       // the record is in whole taka, like the count itself; the exact figures stay on the orders
-      day: dhakaDay(cutoff), opening: Math.round(s.opening), cash_sales: Math.round(s.cash_sales + s.cash_collected), cash_refunds: Math.round(s.cash_refunds), expected: s.expected,
-      counted: input.counted, difference: drawer(s.opening, s.cash_sales + s.cash_collected, s.cash_refunds, input.counted).difference as number, carried: Math.min(input.carried, input.counted),
+      day: dhakaDay(cutoff), opening: Math.round(s.opening), cash_sales: Math.round(s.cash_sales + s.cash_collected), cash_refunds: Math.round(s.cash_refunds), paid_out: Math.round(s.paid_out), expected: s.expected,
+      counted: input.counted, difference: drawer(s.opening, s.cash_sales + s.cash_collected, s.cash_refunds, input.counted, s.paid_out).difference as number, carried: Math.min(input.carried, input.counted),
       note: input.note || null, closed_by: staffId || null, created_at: cutoff,
     } as any)
     return { closing, again: false }

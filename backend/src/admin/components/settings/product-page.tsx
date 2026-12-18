@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
+import { asciiDigits } from "../../lib/digits.js"
 
 type Pair = { en: string; bn: string }
 type Row = { q: Pair; us: Pair; them: Pair }
@@ -139,7 +140,7 @@ const ProductPageSettings = () => {
       <Block id="pp-packs" on={s.packs.on} setOn={(on) => set({ packs: { ...s.packs, on } })} title={<T en="Choose a pack" bn="প্যাক বেছে নিন" />} help={<T en="Radio rows (1, 2, 3 packs) under the price that set the quantity and show the plain total. There is no discount: a saving needs a pricing rule in the cart." bn="দামের নিচে রেডিও সারি (১, ২, ৩ প্যাক): পরিমাণ ঠিক করে ও মোট দাম দেখায়। কোনো ছাড় নেই: ছাড় দিতে হলে কার্টে আলাদা মূল্যের নিয়ম লাগবে।" />}>
         <div className="max-w-[280px] space-y-1.5">
           <Label size="small" htmlFor="pp-packs-list"><T en="Packs offered (numbers 1 to 10, up to 5)" bn="কোন কোন প্যাক দেখাবে (১ থেকে ১০, সর্বোচ্চ ৫টি)" /></Label>
-          <Input id="pp-packs-list" size="small" inputMode="numeric" placeholder="1, 2, 3" value={packText} onChange={(e) => setPackText(e.target.value)} />
+          <Input id="pp-packs-list" size="small" inputMode="numeric" placeholder="1, 2, 3" value={packText} onChange={(e) => setPackText(asciiDigits(e.target.value))} />
         </div>
       </Block>
 

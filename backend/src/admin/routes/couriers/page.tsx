@@ -3,6 +3,7 @@ import { BellAlert, CheckCircle, ExclamationCircle, InformationCircleSolid, Key 
 import { Button, Container, Heading, Input, Label, Text, toast, usePrompt } from "@medusajs/ui"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
+import type { JSX } from "react"
 import type { ReactNode } from "react"
 import { enterNext, Key, LoadError, RowsSkeleton, usePhone } from "../../components/kc"
 import { Callout, Hero, IconChip, Steps, type Tone } from "../../components/visual"

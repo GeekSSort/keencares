@@ -48,7 +48,7 @@ export default function DetailsDrawer({
           <Section title="Topics" hint="Words that group posts together. Readers can click one to see every post about it.">
             <div className="flex flex-wrap gap-1.5">
               {form.tags.map((t) => (
-                <button key={t} type="button" onClick={() => set("tags", form.tags.filter((x) => x !== t))} title="Remove this topic" className="outline-none focus-visible:shadow-borders-focus">
+                <button key={t} type="button" onClick={() => set("tags", form.tags.filter((x) => x !== t))} title="Remove this topic" className="outline-hidden focus-visible:shadow-borders-focus">
                   <Badge size="2xsmall">{t} ×</Badge>
                 </button>
               ))}
@@ -66,7 +66,7 @@ export default function DetailsDrawer({
               <div className="flex flex-wrap items-center gap-1.5">
                 <Text size="xsmall" className="text-ui-fg-muted">Used on other posts:</Text>
                 {suggestions.map((t) => (
-                  <button key={t} type="button" onClick={() => add(t)} className="rounded-full border border-ui-border-base px-2 py-0.5 text-xs text-ui-fg-subtle outline-none hover:bg-ui-bg-subtle focus-visible:shadow-borders-focus">
+                  <button key={t} type="button" onClick={() => add(t)} className="rounded-full border border-ui-border-base px-2 py-0.5 text-xs text-ui-fg-subtle outline-hidden hover:bg-ui-bg-subtle focus-visible:shadow-borders-focus">
                     + {t}
                   </button>
                 ))}

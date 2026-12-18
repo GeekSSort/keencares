@@ -3,6 +3,7 @@ import { ChatBubble, CheckCircle, Clock, EyeSlash, Star, ThumbUp } from "@medusa
 import { Badge, Button, Container, Input, Text, Textarea, toast } from "@medusajs/ui"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
+import type { JSX } from "react"
 import { Link } from "react-router-dom"
 import { Empty, LoadError, Pager, Pick, RowsSkeleton } from "../../components/kc"
 import { Avatar, Callout, Hero, StatCard, type Tone } from "../../components/visual"
@@ -61,7 +62,7 @@ const ReviewsPage = () => {
         {TABS.map((t) => {
           const known = t === "pending" ? data?.pending_count : tab === t ? count : undefined
           return <StatCard key={t} className="max-md:min-w-[140px] max-md:snap-start" tone={LOOK[t].tone} icon={LOOK[t].icon} label={LABEL[t]} active={tab === t}
-            value={known ?? "View"} valueClass={known === undefined ? "!text-base !font-medium !text-ui-fg-muted" : ""} onClick={() => { setTab(t); setPage(0) }} />
+            value={known ?? "View"} valueClass={known === undefined ? "md:!text-base !font-medium !text-ui-fg-muted" : ""} onClick={() => { setTab(t); setPage(0) }} />
         })}
       </div>
       <div className="flex flex-wrap items-center gap-3 px-6 py-3">
@@ -92,7 +93,7 @@ const ReviewsPage = () => {
             <Text size="small" className="max-w-[70ch] whitespace-pre-line">{r.body}</Text>
             {!!r.images?.length && (
               <div className="flex gap-2 pt-1">
-                {r.images.map((u, n) => <a key={u} href={u} target="_blank" rel="noreferrer" className="rounded-md outline-none focus-visible:shadow-borders-focus"><img src={u} alt={`Customer photo ${n + 1}`} className="h-16 w-16 rounded-md border border-ui-border-base object-cover transition-opacity duration-200 hover:opacity-80" /></a>)}
+                {r.images.map((u, n) => <a key={u} href={u} target="_blank" rel="noreferrer" className="rounded-md outline-hidden focus-visible:shadow-borders-focus"><img src={u} alt={`Customer photo ${n + 1}`} className="h-16 w-16 rounded-md border border-ui-border-base object-cover transition-opacity duration-200 hover:opacity-80" /></a>)}
               </div>
             )}
             {r.reply && replying !== r.id && <Callout tone="green" icon={<ChatBubble />} title="KeenCares replied:" className="mt-1 !p-3">{r.reply}</Callout>}

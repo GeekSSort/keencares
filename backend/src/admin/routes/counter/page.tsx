@@ -22,7 +22,7 @@ import { SaleLines } from "./sale-lines"
 import { SaleTotal } from "./sale-total"
 import { TodaysSales } from "./todays-sales"
 import { Toolbar } from "./toolbar"
-import { type Item, type Line, type Summary, type Done, PAYMENTS, SALE_PAYMENTS, type Payment, type Held, HELD_KEY, RECENT_KEY, VIEW_KEY, readRecent, readHeld, STEPS, STEPS_BN, RECEIPT, PAGE, looksLikeBarcode, tap, type Fixable } from "./types"
+import { type Item, type Line, type Summary, type Done, PAYMENTS, SALE_PAYMENTS, type Payment, type Held, HELD_KEY, RECENT_KEY, VIEW_KEY, readRecent, readHeld, STEPS, STEPS_BN, RECEIPT, PAGE, looksLikeBarcode, tap, type Fixable, readSale, writeSale } from "./types"
 
 /**
  * The till, as three steps a cashier follows in order:
@@ -38,6 +38,7 @@ const CounterPage = () => {
   // on a touch screen focusing the scan box pops the keyboard up over the products: leave that to a tap
   const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches
   const focusScan = () => { if (!touch) scan.current?.focus() }
+  const [saved] = useState(readSale) // the sale that was on the till when the page was last closed or refreshed
   const [step, setStep] = useState<0 | 1 | 2>(0)
   const [review, setReview] = useState(false) // phones: the bag is a screen of its own, opened from the pay bar
   const [menu, setMenu] = useState(false) // phones: Return / Dues / Close the day / totals sit behind the "…" button
@@ -46,15 +47,15 @@ const CounterPage = () => {
   const [typed, setTyped] = useState("")
   const [search, setSearch] = useState("") // a name search in progress; empty shows the category grid
   const [unknown, setUnknown] = useState("") // a scanned barcode no product has yet
-  const [lines, setLines] = useState<Line[]>([])
+  const [lines, setLines] = useState<Line[]>(saved?.lines || [])
   const [payment, setPayment] = useState<Payment>("cash")
   const [received, setReceived] = useState("")
   const [trx, setTrx] = useState("") // bKash transaction ID
-  const [discount, setDiscount] = useState("") // taka taken off at the till
+  const [discount, setDiscount] = useState(saved?.discount || "") // taka taken off at the till
   // a loyalty voucher issued for this sale (points turned into a code). The points are spent when
   // it is issued, so there is no undo here; a mistake is corrected on the Loyalty page.
-  const [promo, setPromo] = useState<{ code: string; taka: number } | null>(null)
-  const [phone, setPhone] = useState("")
+  const [promo, setPromo] = useState<{ code: string; taka: number } | null>(saved?.promo || null)
+  const [phone, setPhone] = useState(saved?.phone || "")
   const [done, setDone] = useState<Done | null>(null)
   const [returning, setReturning] = useState("") // the receipt code of a return in progress
   const [closing, setClosing] = useState(false) // the "Close the day" drawer
@@ -196,18 +197,20 @@ const CounterPage = () => {
 
   // One key per sale attempt, kept while the sale is the same: if the answer is lost (Wi-Fi, a timeout) and Confirm is pressed again, the server
   // returns the sale it already made instead of making a second one (stock taken twice, cash counted twice). A different sale gets a new key.
-  const saleKey = useRef<{ sig: string; key: string } | null>(null)
+  const saleKey = useRef<{ sig: string; key: string } | null>(saved?.saleKey || null)
   const sell = useMutation({
     mutationFn: () => {
       const body = { items: lines.map((l) => ({ variant_id: l.variant_id, quantity: l.quantity })), payment, also, phone: phone || null, transaction_id: usesBkash ? trx : null, discount: off || null, promo_code: promo?.code || null }
       const sig = JSON.stringify(body)
       if (saleKey.current?.sig !== sig) saleKey.current = { sig, key: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `k${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}` }
+      writeSale({ lines, phone, discount, promo, saleKey: saleKey.current }) // before asking, so a reload now cannot make a second sale
       return sdk.client.fetch<{ order_id: string; display_id?: number; total: number; parts?: Record<string, number>; warning?: string }>("/admin/kc/counter/sales", {
         method: "POST",
         body: { ...body, sale_key: saleKey.current.key },
       })
     },
     onSuccess: (r) => {
+      writeSale(null)
       navigator.vibrate?.([18, 40, 18])
       play("sale")
       setDone({ ...r, total: r.total ?? payable, payment, trx: usesBkash ? trx : "", discount: off, change: cash && received && !also ? Math.round((Number(received) - (r.total ?? payable)) * 100) / 100 : null })
@@ -220,6 +223,27 @@ const CounterPage = () => {
     },
     onError: (e: any) => { play("error"); toast.error(tt("Sale not completed", "বিক্রি হয়নি"), { description: e.message }) },
   })
+  // keep the sale on this computer as it is built; once it is made (step 2) there is nothing left to keep
+  useEffect(() => { if (step < 2) writeSale({ lines, phone, discount, promo, saleKey: saleKey.current }) }, [lines, phone, discount, promo, step])
+  // a sale brought back after a reload is priced again: the price or the count may have changed since
+  useEffect(() => {
+    const ids = (saved?.lines || []).map((l) => l.variant_id)
+    if (!ids.length) return
+    const parts = Array.from({ length: Math.ceil(ids.length / 24) }, (_, i) => ids.slice(i * 24, i * 24 + 24))
+    Promise.all(parts.map((p) => sdk.client.fetch<{ items: Item[] }>("/admin/kc/counter/items", { query: { ids: p.join(",") } }))).then((rs) => {
+      const now = new Map(rs.flatMap((r) => r.items).map((i) => [i.variant_id, i]))
+      setLines((ls) => ls.flatMap((l) => { const i = now.get(l.variant_id); return !i ? [l] : i.available !== null && i.available <= 0 ? [] : [{ ...i, quantity: Math.min(l.quantity, i.available ?? l.quantity) }] }))
+    }, () => { /* offline: the prices kept with the sale are used, and the server checks them again */ })
+  }, [])
+  // the products appear while the name is typed; digits (a barcode) and receipt codes still wait for Enter or the scanner
+  const live = useRef(false) // the list on screen came from typing, so emptying the box puts the categories back
+  useEffect(() => {
+    const text = typed.trim()
+    if (!text) { if (live.current) { live.current = false; setSearch("") } return }
+    if (text.length < 2 || /^[\d০-৯ ]+$/.test(text) || /^kc-?\d*$/i.test(text)) return
+    const later = setTimeout(() => { live.current = true; setUnknown(""); setSearch(text) }, 350)
+    return () => clearTimeout(later)
+  }, [typed])
   const nextCustomer = () => {
     setLines([]); setReceived(""); setTrx(""); setDiscount(""); setPromo(null); setPhone(""); setPayment("cash"); setRest(null); setDone(null); setStep(0); setReview(false); saleKey.current = null; backToGrid()
     if (flowEntry.current) { flowEntry.current = false; history.back() } // the payment screen's history entry
@@ -344,8 +368,8 @@ const CounterPage = () => {
               onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); document.querySelector<HTMLButtonElement>("#kc-tiles button:not([disabled])")?.focus() } }}>
               <label className="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-xl bg-ui-bg-field px-4 shadow-borders-base transition-shadow focus-within:shadow-borders-interactive-with-active">
                 <MagnifyingGlass className="shrink-0 text-ui-fg-muted" />
-                <input ref={scan} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={tt("Scan a product or a receipt, or type a name and press Enter", "পণ্য বা রসিদ স্ক্যান করুন, অথবা নাম লিখে Enter চাপুন")} aria-label={tt("Scan a product or a receipt, or search for a product", "পণ্য বা রসিদ স্ক্যান করুন, অথবা পণ্য খুঁজুন")} autoComplete="off" tabIndex={picking ? 0 : -1}
-                  className="txt-medium h-full min-w-0 flex-1 bg-transparent text-ui-fg-base outline-none placeholder:text-ui-fg-muted" />
+                <input ref={scan} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={tt("Scan a product or a receipt, or type a name", "পণ্য বা রসিদ স্ক্যান করুন, অথবা নাম লিখুন")} aria-label={tt("Scan a product or a receipt, or search for a product", "পণ্য বা রসিদ স্ক্যান করুন, অথবা পণ্য খুঁজুন")} autoComplete="off" tabIndex={picking ? 0 : -1}
+                  className="txt-medium h-full min-w-0 flex-1 bg-transparent text-ui-fg-base outline-hidden placeholder:text-ui-fg-muted" />
               </label>
               {(search || typed) && <Button type="button" variant="secondary" className="h-12 rounded-xl px-4" onClick={backToGrid}><T en="Clear" bn="মুছুন" /></Button>}
               <ScanButton className="h-12 shrink-0 rounded-xl !border-0 !bg-[#00873F] px-4 !text-white hover:!bg-[#006E33]" onCode={scanned} />

@@ -33,7 +33,7 @@ export function ProductGrid({ add, backToGrid, grid, items, lines, link, picking
                     {view === "list" ? (<>
                       <div className={`h-10 w-10 shrink-0 overflow-hidden rounded-lg ${out ? "opacity-50" : ""}`} style={{ background: TINTS[n % TINTS.length] }}>{item.thumbnail && <Photo src={item.thumbnail} />}</div>
                       <div className="min-w-0 flex-1 space-y-1">
-                        <p className={`txt-compact-small-plus truncate text-ui-fg-base ${out ? "opacity-50" : ""}`} title={item.title}>{item.title}{item.variant_title ? ` · ${item.variant_title}` : ""}</p>
+                        <p className={`txt-compact-small-plus line-clamp-2 md:line-clamp-1 text-ui-fg-base ${out ? "opacity-50" : ""}`} title={item.title}>{item.title}{item.variant_title ? ` · ${item.variant_title}` : ""}</p>
                         <StockPill available={item.available} />
                       </div>
                       {!!inSale && <span className="txt-compact-small-plus flex h-6 min-w-6 items-center justify-center rounded-full bg-[#00873F] px-1.5 tabular-nums text-white">×{inSale}</span>}
