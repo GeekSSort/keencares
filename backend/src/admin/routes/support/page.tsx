@@ -3,6 +3,7 @@ import { ChatBubbleLeftRight, CheckCircle, Clock, ExclamationCircle, PencilSquar
 import { Badge, Button, Container, Input, Text, Textarea, toast } from "@medusajs/ui"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
+import type { JSX } from "react"
 import { Link } from "react-router-dom"
 import { Empty, LoadError, Pager, RowsSkeleton } from "../../components/kc"
 import { Avatar, Callout, Hero, StatCard, type Tone } from "../../components/visual"

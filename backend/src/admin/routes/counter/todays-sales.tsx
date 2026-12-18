@@ -18,7 +18,7 @@ export function TodaysSales({ fix, fixing, owner, paidLabel, paidOneWay, review,
               <Text size="small" weight="plus" className="w-16">#{o.display_id}</Text>
               <div role="radiogroup" aria-label={tt("Paid by", "কীভাবে দিয়েছে")} className="inline-flex gap-1 rounded-lg bg-ui-bg-base p-1">
                 {PAYMENTS.map((p) => <button key={p.key} type="button" role="radio" aria-checked={fixing.payment === p.key} onClick={() => setFixing({ ...fixing, payment: p.key })}
-                  className={`txt-compact-small-plus rounded-md px-3 py-1 outline-none focus-visible:shadow-borders-focus ${fixing.payment === p.key ? "bg-[#10201A] text-white" : "text-ui-fg-subtle hover:text-ui-fg-base"}`}><T en={p.label} bn={p.bn} /></button>)}
+                  className={`txt-compact-small-plus rounded-md px-3 py-1 outline-hidden focus-visible:shadow-borders-focus ${fixing.payment === p.key ? "bg-[#10201A] text-white" : "text-ui-fg-subtle hover:text-ui-fg-base"}`}><T en={p.label} bn={p.bn} /></button>)}
               </div>
               {fixing.payment === "bkash" && <Input autoFocus size="small" maxLength={12} placeholder="TrxID" aria-label={tt("bKash transaction ID", "বিকাশ ট্রানজেকশন আইডি")} className="w-36 font-mono uppercase" value={fixing.trx} onChange={(e) => setFixing({ ...fixing, trx: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "") })} />}
               <Button size="small" type="submit" isLoading={fix.isPending} disabled={fixing.payment === "bkash" && !/^[A-Z0-9]{8,12}$/.test(fixing.trx)}><T en="Save" bn="সেভ" /></Button>
@@ -31,7 +31,7 @@ export function TodaysSales({ fix, fixing, owner, paidLabel, paidOneWay, review,
               {/* owner: tap the payment badge to correct a sale rung up under the wrong method */}
               {/* a sale paid in two parts or on credit shows each part and cannot be changed here */}
               {owner && paidOneWay(o)
-                ? <button type="button" title={tt("Change how this sale was paid", "কীভাবে দিয়েছে তা বদলান")} onClick={() => setFixing({ id: o.id, display_id: o.display_id, payment: o.payment as Fixable, trx: o.transaction_id || "" })} className="rounded-md outline-none focus-visible:shadow-borders-focus"><Badge size="2xsmall">{paidLabel(o)} ✎</Badge></button>
+                ? <button type="button" title={tt("Change how this sale was paid", "কীভাবে দিয়েছে তা বদলান")} onClick={() => setFixing({ id: o.id, display_id: o.display_id, payment: o.payment as Fixable, trx: o.transaction_id || "" })} className="rounded-md outline-hidden focus-visible:shadow-borders-focus"><Badge size="2xsmall">{paidLabel(o)} ✎</Badge></button>
                 : <Badge size="2xsmall" color={o.parts?.due ? "orange" : "grey"}>{paidLabel(o)}</Badge>}
               <Text size="small" className="flex-1 truncate text-ui-fg-muted">{[o.transaction_id && `TrxID ${o.transaction_id}`, o.phone].filter(Boolean).join(" · ")}</Text>
               <Text size="small" weight="plus">{taka(o.total)}</Text>

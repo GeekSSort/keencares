@@ -95,7 +95,7 @@ export default function OrderMapView() {
       {q.isLoading ? <div className="p-6"><RowsSkeleton /></div> : q.isError || !data ? <LoadError what={t("the order map", "অর্ডার ম্যাপ")} onRetry={() => q.refetch()} /> : (<>
         <div className="grid grid-cols-2 gap-3 px-6 md:grid-cols-4">
           <StatCard tone="blue" icon={<ShoppingCart />} label={view === "dhaka" ? t("Orders in Dhaka city", "ঢাকা সিটিতে অর্ডার") : t("Orders", "অর্ডার")} value={total?.orders ?? 0} hint={t(`${total?.kept ?? 0} stayed`, `${total?.kept ?? 0}টি টিকেছে`)} />
-          <StatCard tone="green" icon={<CurrencyDollar />} valueClass="max-md:!text-2xl" label={t("Sales", "বিক্রি")} value={taka(total?.sales ?? 0)} hint={total?.average ? t(`about ${taka(total.average)} an order`, `অর্ডারপ্রতি প্রায় ${taka(total.average)}`) : undefined} />
+          <StatCard tone="green" icon={<CurrencyDollar />} label={t("Sales", "বিক্রি")} value={taka(total?.sales ?? 0)} hint={total?.average ? t(`about ${taka(total.average)} an order`, `অর্ডারপ্রতি প্রায় ${taka(total.average)}`) : undefined} />
           <StatCard tone="orange" icon={<XCircle />} label={t("Cancelled before shipping", "পাঠানোর আগে বাতিল")} value={`${total?.cancel_rate ?? 0}%`} hint={t(`${total?.cancelled ?? 0} orders`, `${total?.cancelled ?? 0}টি অর্ডার`)} />
           <StatCard tone="red" icon={<ArrowUturnLeft />} label={t("Returned by the courier", "কুরিয়ার থেকে ফেরত")} value={`${total?.return_rate ?? 0}%`} hint={t(`${total?.returned ?? 0} of ${(total?.delivered ?? 0) + (total?.returned ?? 0)} parcels that ended`, `শেষ হওয়া ${(total?.delivered ?? 0) + (total?.returned ?? 0)}টির ${total?.returned ?? 0}টি`)} />
         </div>
@@ -143,7 +143,7 @@ export default function OrderMapView() {
                   <Text weight="plus" className="shrink-0 tabular-nums">{taka(p.sales)}</Text>
                 </div>
                 <div className={`hidden items-center gap-4 md:grid ${TABLE}`}>
-                  <span className="flex min-w-0 items-center gap-2"><span aria-hidden className="h-3 w-3 shrink-0 rounded-sm" style={{ background: colourOf(valueOf(p, metric), metric, steps) }} /><Text size="small" weight="plus" className="truncate">{p.name}</Text></span>
+                  <span className="flex min-w-0 items-center gap-2"><span aria-hidden className="h-3 w-3 shrink-0 rounded-xs" style={{ background: colourOf(valueOf(p, metric), metric, steps) }} /><Text size="small" weight="plus" className="truncate">{p.name}</Text></span>
                   <Text size="small" className="tabular-nums">{p.orders}</Text>
                   <Text size="small" className="tabular-nums">{taka(p.sales)}</Text>
                   <Rate n={p.cancelled} pct={p.cancel_rate} ok={p.orders >= MIN_ORDERS} />
@@ -180,8 +180,8 @@ function Legend({ metric, steps, show }: { metric: Metric; steps: number[]; show
   const flat = !isRate(metric) && !steps[3]
   return (
     <div className="pointer-events-none absolute bottom-6 left-3 z-[500] rounded-xl bg-white/95 px-3 py-2 text-[11px] leading-4 text-[#0E281A] shadow-elevation-card-rest">
-      {!flat && ramp.map((c, i) => <div key={c} className="flex items-center gap-2"><span className="h-3 w-4 rounded-sm" style={{ background: c }} />{label(i)}</div>)}
-      <div className="flex items-center gap-2"><span className="h-3 w-4 rounded-sm" style={{ background: EMPTY }} />{isRate(metric) || metric === "average" ? t("No orders / too few", "অর্ডার নেই / খুব কম") : t("No orders", "অর্ডার নেই")}</div>
+      {!flat && ramp.map((c, i) => <div key={c} className="flex items-center gap-2"><span className="h-3 w-4 rounded-xs" style={{ background: c }} />{label(i)}</div>)}
+      <div className="flex items-center gap-2"><span className="h-3 w-4 rounded-xs" style={{ background: EMPTY }} />{isRate(metric) || metric === "average" ? t("No orders / too few", "অর্ডার নেই / খুব কম") : t("No orders", "অর্ডার নেই")}</div>
     </div>
   )
 }

@@ -23,14 +23,14 @@ weeks; you do not need each one. Never upgrade during a busy week, and never on 
 6. Run the full suite (`bash e2e/run.sh`), then merge and deploy. The deploy keeps the previous images and goes
    back to them if the new one does not start.
 
-## 2.22.2 compatibility and rollback
-- Medusa packages, icons and UI preset are pinned to `2.22.2`; `@medusajs/ui` is `4.2.9`, matching the dashboard.
-- 2.22.2 disables a payment provider whose keys are no longer in the config (it stays in the table, `is_enabled = false`), and a region cannot take a disabled one: `sync-settings` lists only enabled providers for that reason.
-- Node.js must be `22.22.0` or newer. Docker and CI use Node 22; ensure existing hosts meet the minimum before upgrading.
-- Keep the original database and a dump. Run migrations and test orders on a separate restored database, selected
-  through the local `DATABASE_URL`. No live database or deployment is part of local verification.
-- To roll back locally, stop the servers, unapply the upgrade branch with GitButler, reinstall from the previous
-  lockfiles, and point `DATABASE_URL` back to the original database. Do not run older code against the migrated copy.
+## 2.25.0 compatibility and rollback
+- Backend Medusa packages are pinned to `2.25.0`; the admin it builds is React 19, Vite 8, Tailwind 4 and Express 5.
+- The storefront takes the JS SDK, types and icons at `2.25.0` but stays on `@medusajs/ui` `4.2.9` and `@medusajs/ui-preset` `2.22.2`: the newer UI kit is written for Tailwind 4 and the shop site is on Tailwind 3.
+- Admin code and `keencares.css` follow Tailwind 4: an `!` utility now beats the stylesheet's own `!important` rules (put a breakpoint on it, such as `md:!text-base`, where the phone rule must win), a plain rule in the stylesheet now beats every utility, and `space-y-*` puts its space under each child (the stylesheet makes inline labels blocks for that).
+- 2.22.2 and later disable a payment provider whose keys are no longer in the config (it stays in the table, `is_enabled = false`), and a region cannot take a disabled one: `sync-settings` lists only enabled providers for that reason.
+- Node.js must be `22.22.0` or newer. Docker and CI use Node 22.
+- The database migrations and the newer job queue (BullMQ 6) only go forward. The deploy's automatic rollback restores the old images, not the old database: if the old images do not behave after a failed deploy, restore the pre-deploy dump (`deploy/restore-dokploy.sh`) and empty the stack's job-queue Redis.
+- Locally, keep a dump before migrating; to go back, stop the servers, check out the previous branch, reinstall from its lockfiles and restore the dump.
 
 ## What can break, and what catches it
 | What | Why it is fragile | Caught by |

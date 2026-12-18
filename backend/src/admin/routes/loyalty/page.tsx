@@ -8,6 +8,7 @@ import { Avatar, Hero, SectionTitle, StatCard } from "../../components/visual"
 import { taka } from "../../lib/kc"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
+import { numberBox } from "../../lib/number-box.js"
 
 /*
  * Loyalty points (Admin > Loyalty): the rules of the programme, every customer's balance, and a
@@ -48,18 +49,18 @@ function SettingsForm({ initial }: { initial: Settings }) {
       </div>
       <div className="grid grid-cols-2 gap-4 small:grid-cols-4 max-md:grid-cols-1">
         <div className="space-y-1">
-          <Label size="small"><T en="Spend per point (৳)" bn="১ পয়েন্টে কত টাকা" /></Label>
-          <Input type="number" min={1} value={s.earn_per_taka} onChange={(e) => setS({ ...s, earn_per_taka: num(e.target.value) })} />
-          <Text size="xsmall" className="text-ui-fg-subtle"><T en="One point for every ৳100 of products" bn="প্রতি ৳১০০ কেনাকাটায় ১ পয়েন্ট" /></Text>
+          <Label size="small"><T en="Buy this much (৳) to get 1 point" bn="কত টাকা কিনলে ১ পয়েন্ট (৳)" /></Label>
+          <Input min={1} value={s.earn_per_taka} {...numberBox((e) => setS({ ...s, earn_per_taka: num(e.target.value) }))} />
+          <Text size="xsmall" className="text-ui-fg-subtle"><T en="100 means one point for every ৳100 bought" bn="১০০ মানে প্রতি ৳১০০ কেনাকাটায় ১ পয়েন্ট" /></Text>
         </div>
         <div className="space-y-1">
-          <Label size="small"><T en="Point worth (৳)" bn="পয়েন্টের মূল্য (৳)" /></Label>
-          <Input type="number" min={1} value={s.point_taka} onChange={(e) => setS({ ...s, point_taka: num(e.target.value) })} />
-          <Text size="xsmall" className="text-ui-fg-subtle"><T en="When redeemed: 500 points = ৳500 at 1" bn="খরচের সময়: ১ হলে ৫০০ পয়েন্ট = ৳৫০০" /></Text>
+          <Label size="small"><T en="1 point takes off (৳)" bn="১ পয়েন্টে কত টাকা ছাড় (৳)" /></Label>
+          <Input min={1} value={s.point_taka} {...numberBox((e) => setS({ ...s, point_taka: num(e.target.value) }))} />
+          <Text size="xsmall" className="text-ui-fg-subtle"><T en="1 means 500 points become a ৳500 voucher" bn="১ হলে ৫০০ পয়েন্ট = ৳৫০০ ভাউচার" /></Text>
         </div>
         <div className="space-y-1">
           <Label size="small"><T en="Minimum to redeem" bn="খরচের সর্বনিম্ন পয়েন্ট" /></Label>
-          <Input type="number" min={0} value={s.min_redeem} onChange={(e) => setS({ ...s, min_redeem: num(e.target.value) })} />
+          <Input min={0} value={s.min_redeem} {...numberBox((e) => setS({ ...s, min_redeem: num(e.target.value) }))} />
           <Text size="xsmall" className="text-ui-fg-subtle"><T en="The milestone a balance must reach" bn="এই পয়েন্ট হলেই ভাউচার নেওয়া যাবে" /></Text>
         </div>
         <div className="space-y-1">
@@ -68,6 +69,10 @@ function SettingsForm({ initial }: { initial: Settings }) {
           <Text size="xsmall" className="text-ui-fg-subtle"><T en="Orders delivered before this earn nothing" bn="এর আগে ডেলিভারি হওয়া অর্ডারে পয়েন্ট নয়" /></Text>
         </div>
       </div>
+      {s.earn_per_taka > 0 && s.point_taka > 0 && s.min_redeem > 0 && (
+        // the three boxes as one sentence, so a wrong number is seen before it is saved
+        <Text size="small" weight="plus" className="rounded-xl bg-ui-bg-subtle px-4 py-3">{tt(`So: a customer who buys ${taka(s.earn_per_taka * s.min_redeem)} of products gets a ${taka(s.point_taka * s.min_redeem)} voucher.`, `মানে: একজন ক্রেতা ${taka(s.earn_per_taka * s.min_redeem)}-এর পণ্য কিনলে ${taka(s.point_taka * s.min_redeem)}-এর ভাউচার পাবে।`)}</Text>
+      )}
       <Button size="small" className="max-md:h-12 max-md:w-full" disabled={save.isPending || !Number.isFinite(s.earn_per_taka) || !Number.isFinite(s.point_taka) || !Number.isFinite(s.min_redeem)} onClick={() => save.mutate()}>
         {save.isPending ? tt("Saving", "সেভ হচ্ছে") : <T en="Save" bn="সেভ" />}
       </Button>
@@ -95,7 +100,7 @@ function AdjustForm({ customer, onDone }: { customer: Customer; onDone: () => vo
     <div className="kc-form flex flex-wrap items-end gap-2 rounded-2xl border border-ui-tag-orange-border bg-ui-tag-orange-bg p-3">
       <div className="space-y-1">
         <Label size="small"><T en="Points (+ to give, − to take)" bn="পয়েন্ট (+ দিন, − নিন)" /></Label>
-        <Input type="number" autoFocus value={points} onChange={(e) => setPoints(e.target.value)} placeholder="+50" className="w-28 tabular-nums" />
+        <Input autoFocus value={points} {...numberBox((e) => setPoints(e.target.value), { signed: true })} placeholder="+50" className="w-28 tabular-nums" />
       </div>
       <div className="min-w-48 flex-1 space-y-1">
         <Label size="small"><T en="Why" bn="কারণ" /></Label>

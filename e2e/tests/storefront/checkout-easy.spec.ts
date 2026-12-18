@@ -80,17 +80,12 @@ test("on a computer Enter follows the same order and does not place the order", 
 test("the form reads top to bottom: name, mobile, address, area, district, charge, payment", async ({ productInBag, checkout }) => {
   expect(productInBag.handle).toBeTruthy()
   await checkout.goto()
-  const top = async (sel: string) => (await checkout.page.locator(sel).first().boundingBox())!.y
-  const ys = [
-    await top("#co-name"),
-    await top("#co-phone"),
-    await top("#co-address"),
-    await top("#co-area"),
-    await top("#co-district"),
-    await top("[data-zone]"),
-    await top("[data-testid=radio-button]"),
-  ]
-  expect(ys, "each box starts below the one before it").toEqual([...ys].sort((a, b) => a - b))
+  const boxes = ["#co-name", "#co-phone", "#co-address", "#co-area", "#co-district", "[data-zone]", "[data-testid=radio-button]"]
+  await expect(checkout.page.locator(boxes[boxes.length - 1]).first()).toBeVisible()
+  // all read in the same instant: one by one, the page could still be moving into place between two reads
+  const ys = await checkout.page.evaluate((list) => list.map((sel) => document.querySelector(sel)!.getBoundingClientRect().top), boxes)
+  // boxes in one row can differ by a fraction of a pixel
+  expect(ys.every((y, i) => i === 0 || y >= ys[i - 1] - 1), `each box starts below the one before it: ${ys.map(Math.round)}`).toBe(true)
   // name and mobile sit side by side on a computer: name on the left
   expect((await checkout.nameInput.boundingBox())!.x).toBeLessThan((await checkout.phoneInput.boundingBox())!.x)
 })

@@ -4,6 +4,10 @@ import { ContainerRegistrationKeys, MedusaError, Modules, ProductStatus } from "
 import { createProductsWorkflow, deleteProductsWorkflow, updateProductsWorkflow } from "@medusajs/medusa/core-flows"
 import { setCost, setStock } from "./counter-stock"
 import { detailsOf, editedContent, productContent, type Details } from "./product-content"
+import { setOnWebsite } from "./website"
+
+/** Set on a product that was kept off the website only because it had no photo; adding one shows it. */
+export const NO_PHOTO_FLAG = "kc_hidden_no_photo"
 
 export type QuickProductInput = {
   title: string
@@ -23,6 +27,8 @@ export type QuickProductInput = {
   description?: string | null
   details?: Details | null
   expiry?: string | null
+  /** keep it off the website until it has a photo */
+  hide_without_photo?: boolean
 }
 
 /** The sales channel and shipping profile every product the shop adds goes into (the first of each, made by the store setup). */
@@ -52,6 +58,7 @@ export async function addProduct(container: MedusaContainer, input: QuickProduct
   }
   const defaults = await storeDefaults(container)
   const photos = (input.images?.length ? input.images : input.image ? [input.image] : []).filter(Boolean)
+  const unseen = !!input.hide_without_photo && !photos.length
   const content = productContent({ price: input.price, mrp: input.mrp, description: input.description, details: input.details, expiry: input.expiry })
 
   // the web address: the name in lower-case words, plus a short suffix so two products never clash
@@ -69,7 +76,7 @@ export async function addProduct(container: MedusaContainer, input: QuickProduct
         ...(input.collection_id ? { collection_id: input.collection_id } : {}),
         thumbnail: photos[0] || undefined,
         description: content.description,
-        metadata: content.metadata,
+        metadata: unseen ? { ...content.metadata, [NO_PHOTO_FLAG]: true } : content.metadata,
         images: photos.map((url) => ({ url })),
         options: [{ title: "Pack", values: ["Default"] }],
         variants: [{
@@ -89,6 +96,7 @@ export async function addProduct(container: MedusaContainer, input: QuickProduct
   try {
     if (input.cost != null) await setCost(container, variantId, input.cost)
     if (input.quantity != null) await setStock(container, variantId, input.quantity)
+    if (unseen) await setOnWebsite(container, product.id, false)
   } catch (e) {
     // the product is already live and sells without a limit until it is counted: if its cost or count could not be saved, do not leave it
     // behind (staff were told "failed", pressed Save again and made a second copy, with the first one still selling)
@@ -96,7 +104,7 @@ export async function addProduct(container: MedusaContainer, input: QuickProduct
     throw e
   }
   await bumpCatalogVersion("addProduct")
-  return { product_id: product.id as string, variant_id: variantId, title, handle: product.handle as string, organised: content.organised }
+  return { product_id: product.id as string, variant_id: variantId, title, handle: product.handle as string, organised: content.organised, hidden_no_photo: unseen }
 }
 
 /** What the "Edit product" panel starts from. */
@@ -126,6 +134,12 @@ export type QuickProductEdit = {
   details?: Details | null
 }
 
+/** Once someone shows or hides the product themselves, a photo added later must not change their choice. */
+export async function clearNoPhotoFlag(container: MedusaContainer, productId: string) {
+  // Medusa merges metadata, and deletes a key set to an empty string
+  await updateProductsWorkflow(container).run({ input: { selector: { id: productId }, update: { metadata: { [NO_PHOTO_FLAG]: "" } } } as any })
+}
+
 /**
  * Changes a product's name, photos, category, brand, barcode, old price and text (description and the page's sections) from the form.
  * Prices, stock and expiry are edited in the Inventory row.
@@ -146,6 +160,8 @@ export async function editProduct(container: MedusaContainer, productId: string,
     ? editedContent((data[0] as any)?.metadata, { mrp: input.mrp === undefined ? before.mrp : input.mrp, description: input.description === undefined ? before.description : input.description, details: input.details || before.details })
     : null
   const photos = input.images ? input.images.filter(Boolean) : null
+  // kept off the website only for want of a photo, and now it has one
+  const show = !!(data[0] as any)?.metadata?.[NO_PHOTO_FLAG] && !!(photos?.length || input.image)
   await updateProductsWorkflow(container).run({
     input: {
       selector: { id: productId },
@@ -162,6 +178,10 @@ export async function editProduct(container: MedusaContainer, productId: string,
   })
   // a single-variant product's variant carries the product's name (the till and receipts print it)
   if (variants.length === 1) await products.updateProductVariants(variants[0].id, { ...(variants[0].title === before.title ? { title } : {}), barcode })
+  if (show) {
+    await setOnWebsite(container, productId, true)
+    await clearNoPhotoFlag(container, productId)
+  }
   await bumpCatalogVersion("editProduct")
   return productForEdit(container, productId)
 }

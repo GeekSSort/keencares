@@ -12,6 +12,10 @@ import { ScanButton } from "../../components/scan-button"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 import { usePhoneStep } from "../../lib/phone-step"
+import { numberBox } from "../../lib/number-box.js"
+import { DrawerTick } from "../../components/drawer-tick.js"
+import { bigPriceChange } from "../../lib/checks.js"
+import { useRequestKey } from "../../lib/request-key.js"
 
 type Found = { variant_id: string; title: string; variant_title: string | null; thumbnail: string | null; price: number }
 // stocked / costNow: what is on the shelf and what it cost last time (null = not counted / not known yet)
@@ -22,7 +26,7 @@ type Paying = "all" | "none" | "part"
 
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" })
 const whole = (text: string) => { const n = Number(text); return text !== "" && Number.isInteger(n) && n >= 0 ? n : null }
-const tap = "outline-none transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
+const tap = "outline-hidden transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
 const choice = (on: boolean) => `rounded-xl px-4 py-3 text-left ${tap} ${on ? "border-2 border-ui-tag-green-icon bg-ui-tag-green-bg" : "border-2 border-transparent bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`
 const Step = ({ n, title, bn, children }: { n: number; title: string; bn: string; children: React.ReactNode }) => (
   <section className="space-y-3">
@@ -36,8 +40,10 @@ function Due({ supplier, due, onPaid }: { supplier: string; due: number; onPaid:
   const t = useT()
   const [open, setOpen] = useState(false)
   const [amount, setAmount] = useState("")
+  const [drawer, setDrawer] = useState(false)
+  const requestKey = useRequestKey(supplier, open, amount, drawer)
   const pay = useMutation({
-    mutationFn: (n: number) => sdk.client.fetch("/admin/kc/purchases/pay-supplier", { method: "POST", body: { supplier, amount: n } }),
+    mutationFn: (n: number) => sdk.client.fetch("/admin/kc/purchases/pay-supplier", { method: "POST", body: { supplier, amount: n, from_drawer: drawer, request_key: `${requestKey}-${n}` } }),
     onSuccess: (_r, n) => { toast.success(t(`${taka(n)} paid to ${supplier}`, `${supplier}-কে ${taka(n)} দেওয়া হয়েছে`), { description: n < due ? t(`You still owe ${taka(due - n)}.`, `এখনো বাকি ${taka(due - n)}।`) : t("Nothing more is owed.", "আর কোনো বাকি নেই।") }); setOpen(false); setAmount(""); onPaid() },
     onError: (e: any) => toast.error(t("Payment not saved", "টাকা দেওয়া সেভ হয়নি"), { description: e.message }),
   })
@@ -49,11 +55,12 @@ function Due({ supplier, due, onPaid }: { supplier: string; due: number; onPaid:
       {!open ? (
         <Button size="small" variant="secondary" onClick={() => setOpen(true)}><T en="Pay" bn="টাকা দিন" /></Button>
       ) : (
-        <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (n && n <= due) pay.mutate(n) }}>
-          <Input autoFocus size="small" type="number" min={1} max={due} step={1} placeholder={t("Amount ৳", "কত ৳")} aria-label={t(`Amount paid to ${supplier}`, `${supplier}-কে কত দিলেন`)} className="w-28 tabular-nums" value={amount} onChange={(e) => setAmount(e.target.value)} />
+        <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (n && n <= due) pay.mutate(n) }}>
+          <Input autoFocus size="small" min={1} max={due} step={1} placeholder={t("Amount ৳", "কত ৳")} aria-label={t(`Amount paid to ${supplier}`, `${supplier}-কে কত দিলেন`)} className="w-28 tabular-nums" value={amount} {...numberBox((e) => setAmount(e.target.value))} />
           <Button size="small" type="submit" disabled={!n || n > due} isLoading={pay.isPending}><T en="Save" bn="সেভ" /></Button>
           <Button size="small" type="button" variant="secondary" disabled={pay.isPending} onClick={() => pay.mutate(due)}>{t(`Pay all ${taka(due)}`, `পুরো ${taka(due)} দিন`)}</Button>
           <Button size="small" type="button" variant="transparent" onClick={() => setOpen(false)}><T en="Cancel" bn="বাতিল" /></Button>
+          <DrawerTick id={`drawer-${supplier}`} checked={drawer} onChange={setDrawer} />
         </form>
       )}
     </div>
@@ -82,6 +89,8 @@ const PurchasesPage = () => {
   const [more, setMore] = useState(false) // date, invoice number and note: rarely needed, so tucked away
   const [extra, setExtra] = useState({ bought_on: today(), invoice_no: "", note: "", tax: "" })
   const [adding, setAdding] = useState<string | null>(null) // a new product being added from this page, with its barcode
+  const [drawer, setDrawer] = useState(false) // what was paid came out of the till
+  const requestKey = useRequestKey(open, supplier, lines.map((l) => [l.variant_id, l.quantity, l.cost, l.sell]), paying, part, drawer)
   useScanner((code) => { if (open) setQ(code) }) // a scanned pack goes into the product search
   const { data, isLoading, isError, refetch } = useQuery({ queryKey: ["kc-purchases", month], queryFn: () => sdk.client.fetch<Data>("/admin/kc/purchases", { query: { month } }) })
   // what is running out, grouped by who it was last bought from; closed until asked for
@@ -91,7 +100,7 @@ const PurchasesPage = () => {
     navigator.clipboard.writeText(`${g.supplier || t("Order", "অর্ডার")}\n${g.items.map((i) => `${i.suggest} × ${i.title}`).join("\n")}`).then(() => toast.success(t("List copied", "লিস্ট কপি হয়েছে"), { description: t("Paste it into a message to the supplier.", "সাপ্লায়ারকে মেসেজে পেস্ট করে পাঠান।") }), () => toast.error(t("Could not copy the list", "লিস্ট কপি হয়নি")))
   const search = useQuery({ queryKey: ["kc-purchase-find", q], queryFn: () => sdk.client.fetch<{ exact?: boolean; items: Found[] }>("/admin/kc/counter/items", { query: { q } }), enabled: open && q.trim().length >= 2 })
   const refresh = () => { for (const key of ["kc-purchases", "kc-stock", "kc-counter-items", "kc-dashboard"]) qc.invalidateQueries({ queryKey: [key] }) }
-  const start = () => { setSupplier(""); setLines([]); setQ(""); setPaying("all"); setPart(""); setMore(false); setExtra({ bought_on: today(), invoice_no: "", note: "", tax: "" }); setOpen(true) }
+  const start = () => { setSupplier(""); setLines([]); setQ(""); setPaying("all"); setPart(""); setMore(false); setDrawer(false); setExtra({ bought_on: today(), invoice_no: "", note: "", tax: "" }); setOpen(true) }
 
   const owed = (data?.dues || []).reduce((s, d) => s + d.due, 0)
   const total = Math.round(lines.reduce((s, l) => s + (Number(l.quantity) || 0) * (Number(l.cost) || 0), 0))
@@ -106,6 +115,7 @@ const PurchasesPage = () => {
     : ""
   const save = useMutation({
     mutationFn: () => sdk.client.fetch("/admin/kc/purchases", { method: "POST", body: {
+      from_drawer: drawer && !!paid, request_key: requestKey,
       supplier: supplier.trim(), bought_on: extra.bought_on, invoice_no: extra.invoice_no.trim() || null, paid, note: extra.note.trim() || null, tax: Number(extra.tax) > 0 ? Number(extra.tax) : null,
       // the selling price goes along only when it was changed on the line
       items: lines.map((l) => ({ variant_id: l.variant_id, quantity: Number(l.quantity), cost: Number(l.cost), price: Number(l.sell) !== l.price ? Number(l.sell) : null, expiry: l.expiry || null })),
@@ -148,9 +158,19 @@ const PurchasesPage = () => {
   const confirmRemove = async (p: Purchase) => {
     if (await prompt({ title: t("Delete this purchase?", "এই কেনা মুছবেন?"), description: t(`${p.supplier} · ${taka(p.total)} on ${day(p.bought_on)}. Its quantities come back off your stock. Use this only for a purchase entered by mistake.`, `${p.supplier} · ${taka(p.total)}, ${day(p.bought_on)}। এর মাল স্টক থেকে কমে যাবে। শুধু ভুল করে তোলা কেনা হলে মুছুন।`), confirmText: t("Delete", "মুছুন"), cancelText: t("Keep", "রাখুন") })) removePurchase.mutate(p.id)
   }
+  // a selling price typed far from what it was is checked first: 7900 for 790 would be on the shelf and the website at once
+  const asking = useRef(false)
+  const saveChecked = async () => {
+    if (asking.current || save.isPending) return
+    const odd = lines.filter((l) => Number(l.sell) !== l.price && bigPriceChange(l.price, Number(l.sell)))
+    asking.current = true
+    const yes = !odd.length || await prompt({ title: t("Check the selling price", "বিক্রি দাম দেখে নিন"), description: odd.map((l) => `${l.title}: ${taka(l.price)} → ${taka(Number(l.sell))}`).join(" · "), confirmText: t("Yes, it is right", "হ্যাঁ, ঠিক আছে"), cancelText: t("No, go back", "না, ফিরে যাই") })
+    asking.current = false
+    if (yes) save.mutate()
+  }
   // F2: open a new purchase from the page, save it from inside. Kept in a ref so the listener always sees today's state.
   const f2 = useRef(() => {})
-  f2.current = () => { if (adding !== null) return; if (!open) start(); else if (!missing && !save.isPending) save.mutate() }
+  f2.current = () => { if (adding !== null) return; if (!open) start(); else if (!missing) saveChecked() }
   useEffect(() => {
     const on = (e: KeyboardEvent) => { if (e.key === "F2") { e.preventDefault(); f2.current() } }
     window.addEventListener("keydown", on)
@@ -187,7 +207,7 @@ const PurchasesPage = () => {
       {/* ---------- what to buy: out or running low, by supplier ---------- */}
       {!!reorder.data?.count && (
         <Container className="divide-y p-0">
-          <button type="button" aria-expanded={showBuy} onClick={() => setShowBuy(!showBuy)} className="flex w-full items-baseline justify-between gap-3 px-6 py-3 text-left outline-none hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
+          <button type="button" aria-expanded={showBuy} onClick={() => setShowBuy(!showBuy)} className="flex w-full items-baseline justify-between gap-3 px-6 py-3 text-left outline-hidden hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
             <Text weight="plus" className="flex items-center gap-2"><IconChip tone="red" size={28}><ExclamationCircle /></IconChip><span><T en="What to buy" bn="কী কিনতে হবে" /> <span className="txt-compact-small text-ui-fg-subtle">{t(`· ${reorder.data.count} ${reorder.data.count === 1 ? "product is" : "products are"} out or running low`, `· ${reorder.data.count}টি পণ্য শেষ বা কমে গেছে`)}</span></span></Text>
             <Text size="small" className="text-ui-fg-interactive">{showBuy ? t("Hide", "লুকান") : t("Show", "দেখান")}</Text>
           </button>
@@ -242,7 +262,7 @@ const PurchasesPage = () => {
               <div className="space-y-1"><Label size="small"><T en="Day it arrived" bn="যেদিন এসেছে" /></Label><Input size="small" type="date" max={today()} value={editing.bought_on} onChange={(e) => setEditing({ ...editing, bought_on: e.target.value })} /></div>
               <div className="space-y-1"><Label size="small"><T en="Their invoice number" bn="তাদের ইনভয়েস নম্বর" /></Label><Input size="small" maxLength={60} value={editing.invoice_no} onChange={(e) => setEditing({ ...editing, invoice_no: e.target.value })} /></div>
               <div className="space-y-1"><Label size="small"><T en="Note" bn="নোট" /></Label><Input size="small" maxLength={200} value={editing.note} onChange={(e) => setEditing({ ...editing, note: e.target.value })} /></div>
-              <div className="space-y-1"><Label size="small"><T en="VAT / GST on their invoice (৳)" bn="তাদের ইনভয়েসের ভ্যাট (৳)" /></Label><Input size="small" type="number" min={0} step="any" className="tabular-nums" value={editing.tax} onChange={(e) => setEditing({ ...editing, tax: e.target.value })} /></div>
+              <div className="space-y-1"><Label size="small"><T en="VAT / GST on their invoice (৳)" bn="তাদের ইনভয়েসের ভ্যাট (৳)" /></Label><Input size="small" min={0} step="any" className="tabular-nums" value={editing.tax} {...numberBox((e) => setEditing({ ...editing, tax: e.target.value }), { decimal: true })} /></div>
               <div className="flex items-end gap-2">
                 <Button size="small" type="submit" disabled={!editing.supplier.trim() || !editing.bought_on} isLoading={editSave.isPending}><T en="Save" bn="সেভ" /> <Key>Enter</Key></Button>
                 <Button size="small" type="button" variant="secondary" onClick={() => setEditing(null)}><T en="Cancel" bn="বাতিল" /></Button>
@@ -300,7 +320,7 @@ const PurchasesPage = () => {
                             <Button size="small" variant="secondary" onClick={() => { setAdding(/\d{4,}/.test(q) && !/\s/.test(q.trim()) ? q.trim() : ""); setQ("") }}><T en="Add as a new product" bn="নতুন পণ্য হিসেবে যোগ করুন" /></Button>
                           </div>
                         ) : search.data.items.slice(0, 12).map((f) => (
-                          <button key={f.variant_id} type="button" onClick={() => pick(f)} className="flex w-full items-center gap-3 px-3 py-2 text-left outline-none hover:bg-ui-bg-base-hover focus-visible:bg-ui-bg-base-hover">
+                          <button key={f.variant_id} type="button" onClick={() => pick(f)} className="flex w-full items-center gap-3 px-3 py-2 text-left outline-hidden hover:bg-ui-bg-base-hover focus-visible:bg-ui-bg-base-hover">
                             {f.thumbnail ? <img src={f.thumbnail} alt="" className="h-8 w-8 shrink-0 rounded-md bg-white object-contain" /> : <span className="h-8 w-8 shrink-0 rounded-md bg-ui-bg-subtle" />}
                             <span className="txt-compact-small line-clamp-2">{f.title}{f.variant_title ? ` · ${f.variant_title}` : ""}</span>
                           </button>
@@ -330,9 +350,9 @@ const PurchasesPage = () => {
                                 {gain !== null && gain < 0 ? <span className="text-ui-fg-error">{t(` · costs ${taka(-gain)} more than it sells for`, ` · বিক্রি দামের চেয়ে কেনা দাম ${taka(-gain)} বেশি`)}</span> : null}
                               </Text>
                             </div>
-                            <Input id={`p-qty-${l.variant_id}`} type="number" min={1} step={1} size="small" placeholder={t("How many", "কয়টি")} aria-label={t(`Quantity bought: ${l.title}`, `কয়টি কেনা: ${l.title}`)} className="w-24 tabular-nums" value={l.quantity} onChange={(e) => edit(l.variant_id, { quantity: e.target.value })} />
-                            <Input type="number" min={0} step="any" size="small" placeholder={t("Cost each", "কেনা দাম")} aria-label={t(`Cost of one unit in taka: ${l.title}`, `একটির কেনা দাম (টাকা): ${l.title}`)} className="w-28 tabular-nums" value={l.cost} onChange={(e) => edit(l.variant_id, { cost: e.target.value })} />
-                            <Input type="number" min={1} step={1} size="small" placeholder={t("Sell at", "বিক্রি দাম")} aria-label={t(`Selling price in taka: ${l.title}`, `বিক্রি দাম (টাকা): ${l.title}`)} className="w-28 tabular-nums" value={l.sell} onChange={(e) => edit(l.variant_id, { sell: e.target.value })} />
+                            <Input id={`p-qty-${l.variant_id}`} min={1} step={1} size="small" placeholder={t("How many", "কয়টি")} aria-label={t(`Quantity bought: ${l.title}`, `কয়টি কেনা: ${l.title}`)} className="w-24 tabular-nums" value={l.quantity} {...numberBox((e) => edit(l.variant_id, { quantity: e.target.value }))} />
+                            <Input min={0} step="any" size="small" placeholder={t("Cost each", "কেনা দাম")} aria-label={t(`Cost of one unit in taka: ${l.title}`, `একটির কেনা দাম (টাকা): ${l.title}`)} className="w-28 tabular-nums" value={l.cost} {...numberBox((e) => edit(l.variant_id, { cost: e.target.value }), { decimal: true })} />
+                            <Input min={1} step={1} size="small" placeholder={t("Sell at", "বিক্রি দাম")} aria-label={t(`Selling price in taka: ${l.title}`, `বিক্রি দাম (টাকা): ${l.title}`)} className="w-28 tabular-nums" value={l.sell} {...numberBox((e) => edit(l.variant_id, { sell: e.target.value }))} />
                             <Input type="month" size="small" aria-label={t(`Expiry month on the pack: ${l.title}`, `প্যাকেটে লেখা মেয়াদের মাস: ${l.title}`)} className="w-36" value={l.expiry} onChange={(e) => edit(l.variant_id, { expiry: e.target.value })} />
                             <Text size="small" weight="plus" className="w-24 text-right tabular-nums">{taka((Number(l.quantity) || 0) * (Number(l.cost) || 0))}</Text>
                             <IconButton size="small" variant="transparent" aria-label={t(`Remove ${l.title}`, `${l.title} বাদ দিন`)} onClick={() => setLines((ls) => ls.filter((x) => x.variant_id !== l.variant_id))}><Trash /></IconButton>
@@ -359,20 +379,21 @@ const PurchasesPage = () => {
                 </div>
                 {paying === "part" && (
                   <div className="flex flex-wrap items-center gap-3">
-                    <Input id="p-paid" type="number" min={0} max={total} step={1} placeholder={t("Paid ৳", "দিলাম ৳")} aria-label={t("Amount paid in taka", "কত টাকা দেওয়া হয়েছে")} className="w-40 tabular-nums" value={part} onChange={(e) => setPart(e.target.value)} />
+                    <Input id="p-paid" min={0} max={total} step={1} placeholder={t("Paid ৳", "দিলাম ৳")} aria-label={t("Amount paid in taka", "কত টাকা দেওয়া হয়েছে")} className="w-40 tabular-nums" value={part} {...numberBox((e) => setPart(e.target.value))} />
                     {paid !== null && paid <= total && <Text size="small" className="tabular-nums text-ui-fg-subtle">{t(`You will owe ${taka(total - paid)}`, `বাকি থাকবে ${taka(total - paid)}`)}</Text>}
                     {paid !== null && paid > total && <Text size="small" className="text-ui-fg-error"><T en="That is more than the total." bn="এটা মোটের চেয়ে বেশি।" /></Text>}
                   </div>
                 )}
+                {paying !== "none" && <DrawerTick id="p-drawer" checked={drawer} onChange={setDrawer} />}
               </Step>
 
               {!more ? (
-                <Text size="small" className="text-ui-fg-subtle"><T en="Dated today." bn="আজকের তারিখে।" /> <button type="button" className="text-ui-fg-interactive outline-none hover:underline focus-visible:underline" onClick={() => setMore(true)}><T en="Another day, an invoice number, the VAT on their invoice, or a note" bn="অন্য দিন, ইনভয়েস নম্বর, ভ্যাট বা নোট দিন" /></button></Text>
+                <Text size="small" className="text-ui-fg-subtle"><T en="Dated today." bn="আজকের তারিখে।" /> <button type="button" className="text-ui-fg-interactive outline-hidden hover:underline focus-visible:underline" onClick={() => setMore(true)}><T en="Another day, an invoice number, the VAT on their invoice, or a note" bn="অন্য দিন, ইনভয়েস নম্বর, ভ্যাট বা নোট দিন" /></button></Text>
               ) : (
                 <div className="grid gap-3 sm:grid-cols-[160px_180px_180px_minmax(0,1fr)]">
                   <div className="space-y-1"><Label htmlFor="p-date" size="small"><T en="Day it arrived" bn="যেদিন এসেছে" /></Label><Input id="p-date" type="date" max={today()} value={extra.bought_on} onChange={(e) => setExtra({ ...extra, bought_on: e.target.value })} /></div>
                   <div className="space-y-1"><Label htmlFor="p-inv" size="small"><T en="Their invoice number" bn="তাদের ইনভয়েস নম্বর" /></Label><Input id="p-inv" maxLength={60} value={extra.invoice_no} onChange={(e) => setExtra({ ...extra, invoice_no: e.target.value })} /></div>
-                  <div className="space-y-1"><Label htmlFor="p-tax" size="small"><T en="VAT / GST on their invoice (৳)" bn="তাদের ইনভয়েসের ভ্যাট (৳)" /></Label><Input id="p-tax" type="number" min={0} step="any" placeholder="0" className="tabular-nums" value={extra.tax} onChange={(e) => setExtra({ ...extra, tax: e.target.value })} /></div>
+                  <div className="space-y-1"><Label htmlFor="p-tax" size="small"><T en="VAT / GST on their invoice (৳)" bn="তাদের ইনভয়েসের ভ্যাট (৳)" /></Label><Input id="p-tax" min={0} step="any" placeholder="0" className="tabular-nums" value={extra.tax} {...numberBox((e) => setExtra({ ...extra, tax: e.target.value }), { decimal: true })} /></div>
                   <div className="space-y-1"><Label htmlFor="p-note" size="small"><T en="Note" bn="নোট" /></Label><Input id="p-note" maxLength={200} value={extra.note} onChange={(e) => setExtra({ ...extra, note: e.target.value })} /></div>
                 </div>
               )}
@@ -381,7 +402,7 @@ const PurchasesPage = () => {
           <FocusModal.Footer>
             <Text size="small" className={`mr-auto tabular-nums ${missing ? "text-ui-tag-orange-text" : "text-ui-fg-subtle"}`}>{missing || t(`${lines.length} product${lines.length === 1 ? "" : "s"} · ${pieces} pieces · ${taka(total)}`, `${lines.length}টি পণ্য · ${pieces} পিস · ${taka(total)}`)}</Text>
             <Button variant="secondary" disabled={save.isPending} onClick={() => setOpen(false)}><T en="Cancel" bn="বাতিল" /></Button>
-            <Button disabled={!!missing} isLoading={save.isPending} onClick={() => save.mutate()}><T en="Save purchase" bn="সেভ" /> <Key>F2</Key></Button>
+            <Button disabled={!!missing} isLoading={save.isPending} onClick={saveChecked}><T en="Save purchase" bn="সেভ" /> <Key>F2</Key></Button>
           </FocusModal.Footer>
         </FocusModal.Content>
       </FocusModal>

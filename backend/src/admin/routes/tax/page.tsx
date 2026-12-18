@@ -8,6 +8,7 @@ import { Callout, Hero, IconChip, StatCard } from "../../components/visual"
 import { taka } from "../../lib/kc"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
+import { numberBox } from "../../lib/number-box.js"
 
 type Settings = { on: boolean; country: string; name: string; rate: number; included: boolean; number: string }
 type Period = { month: string; orders: number; sales: number; collected: number; paid: number; to_pay: number; credit: number }
@@ -30,7 +31,7 @@ const COUNTRIES = [
   { key: "sg", label: "Singapore", bn: "সিঙ্গাপুর", name: "GST", rate: 9, included: true, number: "GST number" },
   { key: "other", label: "Another country", bn: "অন্য দেশ", name: "VAT", rate: 0, included: true, number: "Tax number" },
 ] as const
-const tap = "outline-none transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
+const tap = "outline-hidden transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
 const choice = (on: boolean) => `rounded-xl px-4 py-3 text-left ${tap} ${on ? "border-2 border-ui-tag-green-icon bg-ui-tag-green-bg" : "border-2 border-transparent bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`
 const chip = (on: boolean) => `txt-compact-small-plus h-10 rounded-full px-4 ${tap} ${on ? "bg-ui-bg-interactive text-ui-fg-on-color" : "bg-ui-tag-purple-bg text-ui-tag-purple-text hover:bg-ui-bg-subtle-hover"}`
 const monthName = (ym: string) => new Date(ym + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })
@@ -154,11 +155,11 @@ const TaxPage = () => {
             <Step n={1} title="How much is it?" bn="কত শতাংশ?">
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-2">
-                  <Input id="t-rate" autoFocus type="number" min={0} max={50} step="any" inputMode="decimal" aria-label={t("Tax rate in percent", "ট্যাক্স কত শতাংশ")} className="h-12 w-28 text-[20px] font-semibold tabular-nums" value={rate} onChange={(e) => setRate(e.target.value)} />
+                  <Input id="t-rate" autoFocus min={0} max={50} step="any" aria-label={t("Tax rate in percent", "ট্যাক্স কত শতাংশ")} className="h-12 w-28 text-[20px] font-semibold tabular-nums" value={rate} {...numberBox((e) => setRate(e.target.value), { decimal: true })} />
                   <Text weight="plus">%</Text>
                 </div>
                 <label className="txt-compact-small flex items-center gap-2 text-ui-fg-subtle"><T en="Usual rate in" bn="যে দেশের চলতি হার" />
-                  <select aria-label={t("Country", "দেশ")} value={f.country} className="txt-compact-small h-8 rounded-md bg-ui-bg-field px-2 text-ui-fg-base shadow-borders-base outline-none focus:shadow-borders-interactive-with-active"
+                  <select aria-label={t("Country", "দেশ")} value={f.country} className="txt-compact-small h-8 rounded-md bg-ui-bg-field px-2 text-ui-fg-base shadow-borders-base outline-hidden focus:shadow-borders-interactive-with-active"
                     onChange={(e) => { const c = COUNTRIES.find((x) => x.key === e.target.value)!; setF({ ...f, country: c.key, name: c.name, included: c.included }); setRate(c.rate ? String(c.rate) : "") }}>
                     {COUNTRIES.map((c) => <option key={c.key} value={c.key}>{t(c.label, c.bn)}{c.rate ? ` (${c.name} ${c.rate}%)` : ""}</option>)}
                   </select>
@@ -181,7 +182,7 @@ const TaxPage = () => {
 
             {/* rarely needed: closed until asked for */}
             <details className="group">
-              <summary className="txt-compact-small-plus cursor-pointer rounded text-ui-fg-interactive outline-none focus-visible:shadow-borders-focus"><T en="Name on receipts and your registration number (optional)" bn="রসিদে যে নাম থাকবে ও আপনার নিবন্ধন নম্বর (চাইলে)" /></summary>
+              <summary className="txt-compact-small-plus cursor-pointer rounded text-ui-fg-interactive outline-hidden focus-visible:shadow-borders-focus"><T en="Name on receipts and your registration number (optional)" bn="রসিদে যে নাম থাকবে ও আপনার নিবন্ধন নম্বর (চাইলে)" /></summary>
               <div className="mt-3 flex flex-wrap items-end gap-3">
                 <div className="space-y-1"><Label htmlFor="t-name" size="small"><T en="Name on receipts" bn="রসিদে নাম" /></Label><Input id="t-name" maxLength={20} className="w-40" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
                 <div className="space-y-1"><Label htmlFor="t-no" size="small">{t(`Your ${country.number}`, `আপনার ${country.number}`)}</Label><Input id="t-no" maxLength={40} className="w-56" placeholder={t("Printed on receipts and invoices", "রসিদ ও ইনভয়েসে ছাপা হবে")} value={f.number} onChange={(e) => setF({ ...f, number: e.target.value })} /></div>
@@ -208,7 +209,7 @@ const TaxPage = () => {
               <StatCard tone="blue" icon={<Receipt />} label={t("Paid on purchases", "মাল কেনায় দেওয়া")} value={taka(due.paid)} />
             </div>
             <details>
-              <summary className="txt-compact-small-plus cursor-pointer rounded text-ui-fg-interactive outline-none focus-visible:shadow-borders-focus"><T en="Show the working, and last month" bn="হিসাব ও গত মাস দেখুন" /></summary>
+              <summary className="txt-compact-small-plus cursor-pointer rounded text-ui-fg-interactive outline-hidden focus-visible:shadow-borders-focus"><T en="Show the working, and last month" bn="হিসাব ও গত মাস দেখুন" /></summary>
               <div className="mt-3 grid gap-3 md:grid-cols-2"><Month p={data.report.this_month} name={saved.name} /><Month p={data.report.last_month} name={saved.name} /></div>
               <Callout tone="blue" icon={<InformationCircleSolid />} className="mt-3">{t(`Counted from orders made after tax was switched on. ${saved.name} paid on purchases is the amount you type on each New purchase. Give these figures to your accountant; they are not a filed return. The Dashboard's month report has the same numbers as a spreadsheet.`, `ট্যাক্স চালু করার পরের অর্ডার থেকে হিসাব করা। মাল কেনায় দেওয়া ${saved.name} হলো প্রতিবার “মাল এসেছে”-তে যে অঙ্ক লেখেন। এই হিসাব আপনার হিসাবরক্ষককে দিন; এটা জমা দেওয়া রিটার্ন নয়। ড্যাশবোর্ডের “মাসের হিসাব”-এ একই সংখ্যা এক্সেল ফাইলে পাবেন।`)}</Callout>
             </details>
@@ -216,7 +217,7 @@ const TaxPage = () => {
 
           <Container className="p-0">
             <details>
-              <summary className="flex cursor-pointer items-baseline justify-between gap-3 px-6 py-4 outline-none hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
+              <summary className="flex cursor-pointer items-baseline justify-between gap-3 px-6 py-4 outline-hidden hover:bg-ui-bg-base-hover focus-visible:shadow-borders-focus">
                 <Text weight="plus" className="flex items-center gap-3"><IconChip tone="purple" size={32}><Receipt /></IconChip><span><T en="Products with a different rate" bn="আলাদা হারের পণ্য" /> <span className="txt-compact-small text-ui-fg-subtle">· {own.data?.products.length ? t(`${own.data.products.length} product${own.data.products.length === 1 ? "" : "s"}`, `${own.data.products.length}টি পণ্য`) : t(`none: everything is ${saved.rate}%`, `নেই: সব পণ্যে ${saved.rate}%`)}</span></span></Text>
                 <Text size="small" className="text-ui-fg-interactive"><T en="Open" bn="খুলুন" /></Text>
               </summary>
@@ -230,7 +231,7 @@ const TaxPage = () => {
                         {search.isLoading ? <Text size="small" className="px-3 py-2 text-ui-fg-muted"><T en="Searching" bn="খোঁজা হচ্ছে" /></Text>
                           : !search.data?.items.length ? <Text size="small" className="px-3 py-2 text-ui-fg-muted"><T en="No product found" bn="কোনো পণ্য পাওয়া যায়নি" /></Text>
                           : search.data.items.slice(0, 12).map((p) => (
-                            <button key={p.product_id} type="button" onClick={() => { setOwn.mutate({ product_id: p.product_id, rate: 0 }); setQ("") }} className="flex w-full items-center gap-3 px-3 py-2 text-left outline-none hover:bg-ui-bg-base-hover focus-visible:bg-ui-bg-base-hover">
+                            <button key={p.product_id} type="button" onClick={() => { setOwn.mutate({ product_id: p.product_id, rate: 0 }); setQ("") }} className="flex w-full items-center gap-3 px-3 py-2 text-left outline-hidden hover:bg-ui-bg-base-hover focus-visible:bg-ui-bg-base-hover">
                               {p.thumbnail ? <img src={p.thumbnail} alt="" className="h-8 w-8 shrink-0 rounded-md bg-white object-contain" /> : <span className="h-8 w-8 shrink-0 rounded-md bg-ui-bg-subtle" />}
                               <span className="txt-compact-small line-clamp-2">{p.title}</span>
                             </button>
@@ -246,7 +247,7 @@ const TaxPage = () => {
                   </div>
                   {cat && (
                     <div className="flex flex-wrap items-center gap-2">
-                      <Input type="number" min={0} max={50} step="any" aria-label={t("Rate for the category", "ক্যাটাগরির হার")} placeholder={t("Rate %", "হার %")} className="w-28 tabular-nums" value={catRate} onChange={(e) => setCatRate(e.target.value)} />
+                      <Input min={0} max={50} step="any" aria-label={t("Rate for the category", "ক্যাটাগরির হার")} placeholder={t("Rate %", "হার %")} className="w-28 tabular-nums" value={catRate} {...numberBox((e) => setCatRate(e.target.value), { decimal: true })} />
                       <Button disabled={catRate === "" || !(Number(catRate) >= 0) || Number(catRate) > 50 || bulk.isPending} isLoading={bulk.isPending} onClick={() => applyCategory(Number(catRate))}><T en="Apply to every product in it" bn="এর সব পণ্যে বসান" /></Button>
                       <Button variant="secondary" disabled={bulk.isPending} onClick={() => applyCategory(null)}><T en="Back to the shop's rate" bn="আবার দোকানের হারে" /></Button>
                       {bulk.isPending && <Text size="small" className="text-ui-fg-muted"><T en="Working through the products. This can take a minute." bn="পণ্যগুলোতে বসানো হচ্ছে। এক মিনিট লাগতে পারে।" /></Text>}
@@ -276,7 +277,7 @@ function OwnRate({ p, name, onSave }: { p: Own; name: string; onSave: (rate: num
       {p.thumbnail ? <img src={p.thumbnail} alt="" className="h-9 w-9 shrink-0 rounded-md border border-ui-border-base bg-white object-contain" /> : <span className="h-9 w-9 shrink-0 rounded-md bg-ui-bg-subtle" />}
       <Text size="small" className="line-clamp-2 min-w-0 flex-1">{p.title}</Text>
       <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); commit() }}>
-        <Input type="number" min={0} max={50} step="any" size="small" aria-label={t(`${name} rate for ${p.title}`, `${p.title}-এর ${name} হার`)} className="w-20 tabular-nums" value={v} onChange={(e) => setV(e.target.value)} onBlur={commit} />
+        <Input min={0} max={50} step="any" size="small" aria-label={t(`${name} rate for ${p.title}`, `${p.title}-এর ${name} হার`)} className="w-20 tabular-nums" value={v} {...numberBox((e) => setV(e.target.value), { decimal: true })} onBlur={commit} />
         <Text size="small" className="w-24 text-ui-fg-subtle">{Number(v) === 0 ? t(`% · no ${name}`, `% · ${name} নেই`) : "%"}</Text>
       </form>
       <IconButton size="small" variant="transparent" aria-label={t(`Put ${p.title} back on the shop's rate`, `${p.title} আবার দোকানের হারে নিন`)} onClick={() => onSave(null)}><Trash /></IconButton>

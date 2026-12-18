@@ -10,6 +10,7 @@ import { uploadImage } from "../../lib/blog"
 import { T } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 import { usePhoneStep } from "../../lib/phone-step"
+import { numberBox } from "../../lib/number-box.js"
 
 const TRIGGERS = { delay: "After a wait on the page", exit_intent: "When the visitor is about to leave", after_order: "On the thank-you page after an order" } as const
 const PAGES = { all: "Every page", home: "Home page", product: "Product pages", category: "Category and shop pages", blog: "Blog" } as const
@@ -55,7 +56,7 @@ function state(p: Popup): { label: string; color: "green" | "orange" | "grey" | 
   return { label: "Live", color: "green" }
 }
 
-const tap = "outline-none transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
+const tap = "outline-hidden transition-[background-color,transform,box-shadow] duration-150 focus-visible:shadow-borders-focus active:scale-[0.98]"
 const choice = (on: boolean) => `rounded-xl px-4 py-3 text-left ${tap} ${on ? "bg-ui-bg-highlight shadow-[0_0_0_2px_#00873F]" : "bg-ui-bg-subtle hover:bg-ui-bg-subtle-hover"}`
 const chip = (on: boolean) => `txt-compact-small-plus h-9 rounded-full px-4 ${tap} ${on ? "bg-[#10201A] text-white" : "bg-ui-bg-subtle text-ui-fg-base hover:bg-ui-bg-subtle-hover"}`
 const Pick = ({ label, value, options, onChange }: { label: string; value: string; options: Record<string, string>; onChange: (v: string) => void }) => (
@@ -217,7 +218,7 @@ const PopupsPage = () => {
 
 {/* everything else has a sensible answer already */}
             {!more ? (
-              <Callout tone="blue" icon={<InformationCircleSolid />}>The button says "{form.cta_label || "Shop now"}" and opens the shop. <button type="button" className="text-ui-fg-interactive outline-none hover:underline focus-visible:underline" onClick={() => setMore(true)}>Change the button, add a picture, set dates or pages</button></Callout>
+              <Callout tone="blue" icon={<InformationCircleSolid />}>The button says "{form.cta_label || "Shop now"}" and opens the shop. <button type="button" className="text-ui-fg-interactive outline-hidden hover:underline focus-visible:underline" onClick={() => setMore(true)}>Change the button, add a picture, set dates or pages</button></Callout>
             ) : (
               <section className="space-y-4 rounded-2xl border border-ui-tag-blue-border bg-ui-tag-blue-bg p-4">
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -232,7 +233,7 @@ const PopupsPage = () => {
                   </div>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-3">
-                  {form.trigger === "delay" && <div className="space-y-1.5"><Label htmlFor="p-delay">Wait this many seconds</Label><Input id="p-delay" type="number" min={0} size="small" value={form.delay_seconds} onChange={(e) => set("delay_seconds", Number(e.target.value))} /></div>}
+                  {form.trigger === "delay" && <div className="space-y-1.5"><Label htmlFor="p-delay">Wait this many seconds</Label><Input id="p-delay" min={0} size="small" value={form.delay_seconds} {...numberBox((e) => set("delay_seconds", Number(e.target.value)))} /></div>}
                   {form.trigger !== "after_order" && (
                     <div className="space-y-1.5">
                       <Label>Show it on</Label>
@@ -242,7 +243,7 @@ const PopupsPage = () => {
                       </Select>
                     </div>
                   )}
-                  <div className="space-y-1.5"><Label htmlFor="p-freq">After closing, stay away (days)</Label><Input id="p-freq" type="number" min={0} size="small" value={form.frequency_days} onChange={(e) => set("frequency_days", Number(e.target.value))} /></div>
+                  <div className="space-y-1.5"><Label htmlFor="p-freq">After closing, stay away (days)</Label><Input id="p-freq" min={0} size="small" value={form.frequency_days} {...numberBox((e) => set("frequency_days", Number(e.target.value)))} /></div>
                 </div>
                 {form.trigger === "delay" && form.delay_seconds < 20 && <Callout tone="orange" icon={<ExclamationCircle />}>Under 20 seconds interrupts people who have only just arrived. 30 or more works better.</Callout>}
                 <div className="grid gap-3 sm:grid-cols-2">

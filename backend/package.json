@@ -30,10 +30,10 @@
     "lint": "eslint src medusa-config.ts --quiet"
   },
   "dependencies": {
-    "@medusajs/admin-sdk": "2.22.2",
-    "@medusajs/cli": "2.22.2",
-    "@medusajs/framework": "2.22.2",
-    "@medusajs/medusa": "2.22.2",
+    "@medusajs/admin-sdk": "2.25.0",
+    "@medusajs/cli": "2.25.0",
+    "@medusajs/framework": "2.25.0",
+    "@medusajs/medusa": "2.25.0",
     "@tiptap/extension-image": "^3.32.2",
     "@tiptap/extension-table": "^3.32.2",
     "@tiptap/markdown": "^3.32.2",
@@ -46,11 +46,11 @@
     "multer": "^2.5.0",
     "nodemailer": "^10",
     "qrcode": "1.5.4",
-    "react-leaflet": "^4.2.1"
+    "react-leaflet": "^5.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^9",
-    "@medusajs/test-utils": "2.22.2",
+    "@medusajs/test-utils": "2.25.0",
     "@swc/core": "^1.16.20",
     "@swc/jest": "^0.2.39",
     "@types/jest": "^30",
@@ -58,17 +58,17 @@
     "@types/node": "^22.0.0",
     "@types/nodemailer": "^8.0.2",
     "@types/qrcode": "^1",
-    "@types/react": "^18.3.2",
-    "@types/react-dom": "^18.2.25",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "eslint": "^9",
     "jest": "^30",
     "prop-types": "^15.8.1",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8",
-    "vite": "^7.3.7",
+    "vite": "^8.3.8",
     "yalc": "^1.0.0-pre.53"
   },
   "engines": {
@@ -76,14 +76,36 @@
   },
   "resolutions": {
     "@graphql-tools/utils": "12.0.2",
+    "ajv@npm:~8.13.0": "8.20.0",
     "fast-uri": "3.1.9",
+    "fast-xml-parser": "5.12.1",
+    "glob@npm:^10.4.1": "14.0.9",
+    "glob@npm:^13.0.0": "14.0.9",
+    "glob@npm:^13.0.6": "14.0.9",
     "immutable": "3.8.4",
-    "lodash": "4.18.1"
+    "lodash": "4.18.1",
+    "minimatch@npm:^10.2.2": "11.0.18",
+    "minimatch@npm:^9.0.4": "11.0.18",
+    "semver@npm:~7.5.4": "7.8.6",
+    "tar": "8.1.9",
+    "unzipper": "0.12.5",
+    "uuid": "11.1.1"
   },
   "overrides": {
     "@graphql-tools/utils": "12.0.2",
+    "ajv@~8.13.0": "8.20.0",
     "fast-uri": "3.1.9",
+    "fast-xml-parser": "5.12.1",
+    "glob@^10.4.1": "14.0.9",
+    "glob@^13.0.0": "14.0.9",
+    "glob@^13.0.6": "14.0.9",
     "immutable": "3.8.4",
-    "lodash": "4.18.1"
+    "lodash": "4.18.1",
+    "minimatch@^10.2.2": "11.0.18",
+    "minimatch@^9.0.4": "11.0.18",
+    "semver@~7.5.4": "7.8.6",
+    "tar": "8.1.9",
+    "unzipper": "0.12.5",
+    "uuid": "11.1.1"
   }
 }

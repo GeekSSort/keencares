@@ -2,6 +2,7 @@ import { defineRouteConfig } from "@medusajs/admin-sdk"
 import { CheckCircle, Envelope, ExclamationCircle, ShoppingCart, Sparkles, TruckFast } from "@medusajs/icons"
 import { Container } from "@medusajs/ui"
 import { useState } from "react"
+import type { JSX } from "react"
 import { Pills } from "../../components/kc"
 import { Callout, Hero, IconChip, TONE, type Tone } from "../../components/visual"
 
@@ -28,7 +29,7 @@ const EmailsPage = () => {
         <div role="tablist" aria-label="E-mail" className="grid grid-cols-4 gap-3 max-md:grid-cols-2">
           {TEMPLATES.map((m) => (
             <button key={m.key} type="button" role="tab" aria-selected={t === m.key} onClick={() => setT(m.key)}
-              className={`flex min-w-0 items-center gap-3 rounded-2xl border p-3 text-left outline-none transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-elevation-card-hover focus-visible:shadow-borders-focus ${TONE[m.tone].box} ${t === m.key ? "ring-2 ring-ui-border-interactive" : ""}`}>
+              className={`flex min-w-0 items-center gap-3 rounded-2xl border p-3 text-left outline-hidden transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-elevation-card-hover focus-visible:shadow-borders-focus ${TONE[m.tone].box} ${t === m.key ? "ring-2 ring-ui-border-interactive" : ""}`}>
               <IconChip tone={m.tone} size={32}>{m.icon}</IconChip>
               <span className="txt-compact-small-plus text-ui-fg-base">{m.label}</span>
             </button>

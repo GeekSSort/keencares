@@ -20,7 +20,7 @@ export default function PostTopbar({
   const st = postState(form)
   const live = st !== "draft"
   return (
-    <div className="sticky top-0 z-[1] -mx-4 flex flex-wrap items-center justify-between gap-3 border-b border-ui-border-base bg-ui-bg-subtle/95 px-4 py-3 backdrop-blur">
+    <div className="sticky top-0 z-[1] -mx-4 flex flex-wrap items-center justify-between gap-3 border-b border-ui-border-base bg-ui-bg-subtle/95 px-4 py-3 backdrop-blur-sm">
       <div className="flex min-w-0 items-center gap-3">
         <IconButton asChild size="small" variant="transparent">
           <Link to="/blog" aria-label="Back to all posts"><ArrowLeft /></Link>

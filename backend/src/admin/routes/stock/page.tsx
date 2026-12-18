@@ -2,7 +2,8 @@ import { defineRouteConfig } from "@medusajs/admin-sdk"
 import { ArchiveBox, Check, ExclamationCircle, LightBulb, Minus, PencilSquare, Plus, XCircle } from "@medusajs/icons"
 import { Badge, Button, Container, Input, Switch, Table, Text, toast, usePrompt } from "@medusajs/ui"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
+import type { JSX } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { AddProduct } from "../../components/add-product"
 import { ClearFilters, Empty, LoadError, Pager, Pick, RowsSkeleton } from "../../components/kc"
@@ -12,6 +13,9 @@ import { T, useT } from "../../lib/lang"
 import { useScanner } from "../../lib/scanner"
 import { ScanButton } from "../../components/scan-button"
 import { sdk } from "../../lib/sdk"
+import { numberBox } from "../../lib/number-box.js"
+import { bigPriceChange } from "../../lib/checks.js"
+import { useRequestKey } from "../../lib/request-key.js"
 
 type Status = "in" | "low" | "out" | "uncounted"
 type Row = {
@@ -43,9 +47,9 @@ const REASONS = [{ key: "damaged", label: "Damaged", bn: "নষ্ট" }, { key
 const LABEL_SIZES = ["38x25", "50x30"] as const
 const mmYYYY = (ym: string) => `${ym.slice(5, 7)}/${ym.slice(0, 4)}`
 const daysTo = (ym: string) => Math.round((Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0) - Date.now()) / 86_400_000)
-const small = "txt-compact-xsmall rounded text-ui-fg-interactive outline-none hover:text-ui-fg-interactive-hover focus-visible:shadow-borders-focus disabled:text-ui-fg-disabled"
+const small = "txt-compact-xsmall rounded text-ui-fg-interactive outline-hidden hover:text-ui-fg-interactive-hover focus-visible:shadow-borders-focus disabled:text-ui-fg-disabled"
 const PAGE = 50
-const step = "flex h-8 w-8 items-center justify-center text-ui-fg-subtle outline-none transition-colors hover:bg-ui-bg-base-hover hover:text-ui-fg-base focus-visible:shadow-borders-focus disabled:opacity-40"
+const step = "flex h-8 w-8 items-center justify-center text-ui-fg-subtle outline-hidden transition-colors hover:bg-ui-bg-base-hover hover:text-ui-fg-base focus-visible:shadow-borders-focus disabled:opacity-40"
 
 /** One product. The quantity saves by itself: on Enter, on leaving the box, or on − / +. There is no Save button to find. */
 /** A tick beside a box once it saved. Icon-sized, so the columns stay narrow enough for a laptop screen. */
@@ -107,7 +111,19 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
     const n = Number(text)
     if (text === "" || n === row.price) return setPrice(row.price === null ? "" : String(row.price))
     if (!Number.isInteger(n) || n < 1) { toast.error(t("The selling price is whole taka, 1 or more", "বিক্রি দাম পুরো টাকায় লিখুন, 1 বা তার বেশি"), { description: row.title }); return setPrice(row.price === null ? "" : String(row.price)) }
-    savePrice.mutate(n)
+    askThenSave(n)
+  }
+  // a price far from the old one is asked about first. The box also saves on leaving it, and the question takes the cursor away,
+  // so a second call while asking is ignored.
+  const prompt = usePrompt()
+  const asking = useRef(false)
+  const askThenSave = async (n: number) => {
+    if (asking.current) return
+    asking.current = true
+    const yes = !bigPriceChange(row.price, n) || await prompt({ title: t("Is this price right?", "দামটা কি ঠিক?"), description: `${row.title}: ${taka(row.price!)} → ${taka(n)}`, confirmText: t("Yes, save", "হ্যাঁ, সেভ করুন"), cancelText: t("No", "না") })
+    asking.current = false
+    if (yes) savePrice.mutate(n)
+    else setPrice(row.price === null ? "" : String(row.price))
   }
   // the old price: the higher, crossed-out price the website shows beside the selling price
   const [was, setWas] = useState(row.was === null ? "" : String(row.was))
@@ -140,8 +156,9 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
   const [offN, setOffN] = useState("")
   const [reason, setReason] = useState<(typeof REASONS)[number]["key"]>("damaged")
   const offOk = Number.isInteger(Number(offN)) && Number(offN) >= 1 && Number(offN) <= (row.stocked || 0)
+  const requestKey = useRequestKey(row.variant_id, mode, offN, reason)
   const writeOff = useMutation({
-    mutationFn: () => sdk.client.fetch<{ writeoff: { loss: number } }>("/admin/kc/writeoffs", { method: "POST", body: { variant_id: row.variant_id, quantity: Number(offN), reason } }),
+    mutationFn: () => sdk.client.fetch<{ writeoff: { loss: number } }>("/admin/kc/writeoffs", { method: "POST", body: { variant_id: row.variant_id, quantity: Number(offN), reason, request_key: requestKey } }),
     onSuccess: (r) => { toast.success(t(`${offN} written off`, `${offN}টি স্টক থেকে বাদ গেল`), { description: `${row.title} · ${t("loss", "লোকসান")} ${taka(r.writeoff.loss)}` }); setMode(null); setOffN(""); onSaved() },
     onError: (e: any) => toast.error(t("Not written off", "বাদ দেওয়া যায়নি"), { description: e.message }),
   })
@@ -179,7 +196,7 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
           {row.thumbnail ? <img src={row.thumbnail} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-md border border-ui-border-base bg-white object-contain" /> : <div className="h-10 w-10 shrink-0 rounded-md bg-ui-bg-subtle" />}
           <div className="min-w-0">
             {/* the name opens the short edit panel (name, photo, category, barcode), not Medusa's product screen */}
-            <button type="button" onClick={onEdit} title={t("Edit the name, photo, category or barcode", "নাম, ছবি, ক্যাটাগরি বা বারকোড বদলান")} className="group flex items-start gap-1.5 text-left outline-none focus-visible:shadow-borders-focus">
+            <button type="button" onClick={onEdit} title={t("Edit the name, photo, category or barcode", "নাম, ছবি, ক্যাটাগরি বা বারকোড বদলান")} className="group flex items-start gap-1.5 text-left outline-hidden focus-visible:shadow-borders-focus">
               <span className="txt-compact-small-plus line-clamp-2 text-ui-fg-base group-hover:text-ui-fg-interactive">{row.title}{row.variant_title ? ` · ${row.variant_title}` : ""}</span>
               <PencilSquare className="mt-0.5 shrink-0 text-ui-fg-muted group-hover:text-ui-fg-interactive" />
             </button>
@@ -191,7 +208,7 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
             {/* expiry month from the pack: red once passed, orange inside 90 days. With none yet, a short link
                 instead of an empty month box (which the browser draws as "--------- ----") */}
             {!expiry && !addingExpiry ? (
-              <button type="button" onClick={() => setAddingExpiry(true)} className="txt-compact-xsmall mt-0.5 text-ui-fg-muted outline-none hover:text-ui-fg-interactive focus-visible:shadow-borders-focus max-md:mr-4 max-md:py-1.5">
+              <button type="button" onClick={() => setAddingExpiry(true)} className="txt-compact-xsmall mt-0.5 text-ui-fg-muted outline-hidden hover:text-ui-fg-interactive focus-visible:shadow-borders-focus max-md:mr-4 max-md:py-1.5">
                 + <T en="Add expiry" bn="মেয়াদ দিন" />
               </button>
             ) : (
@@ -199,12 +216,12 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
               {daysLeft === null || row.batches.length > 1 ? t("Expiry", "মেয়াদ") : daysLeft < 0 ? t("Expired", "মেয়াদ শেষ") : daysLeft <= 90 ? t(`Expires in ${daysLeft} days`, `মেয়াদ আর ${daysLeft} দিন`) : t("Expiry", "মেয়াদ")}
               <input type="month" autoFocus={addingExpiry} aria-label={t(`Expiry month: ${row.title}`, `মেয়াদের মাস: ${row.title}`)} value={expiry} onChange={(e) => { setExpiry(e.target.value); if (e.target.value !== (row.expiry || "")) saveExpiry.mutate(e.target.value || null) }}
                 onBlur={() => setAddingExpiry(false)}
-                className="h-6 rounded-md bg-ui-bg-field px-1.5 text-ui-fg-base shadow-borders-base outline-none focus:shadow-borders-interactive-with-active" />
+                className="h-6 rounded-md bg-ui-bg-field px-1.5 text-ui-fg-base shadow-borders-base outline-hidden focus:shadow-borders-interactive-with-active" />
             </label>
             )}
             {/* the product page still has empty details: a link to the screen where they are filled in */}
             {row.page_done < row.page_total && (
-              <Link to={`/products/${row.product_id}`} className="txt-compact-xsmall mt-0.5 block text-ui-fg-muted outline-none hover:text-ui-fg-interactive focus-visible:shadow-borders-focus max-md:inline-block max-md:py-1.5" title={t("Fill in the details the product page shows", "পণ্যের পেজে দেখানো তথ্য পূরণ করুন")}>
+              <Link to={`/products/${row.product_id}`} className="txt-compact-xsmall mt-0.5 block text-ui-fg-muted outline-hidden hover:text-ui-fg-interactive focus-visible:shadow-borders-focus max-md:inline-block max-md:py-1.5" title={t("Fill in the details the product page shows", "পণ্যের পেজে দেখানো তথ্য পূরণ করুন")}>
                 <T en={`Page ${row.page_done}/${row.page_total} · fill in`} bn={`পেজ ${row.page_done}/${row.page_total} · পূরণ করুন`} />
               </Link>
             )}
@@ -221,9 +238,9 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
         <div className="flex items-center gap-2">
           <form noValidate className="flex items-center rounded-md shadow-borders-base" onSubmit={(e) => { e.preventDefault(); commit(value); down(e, "qty") }}>
             <button type="button" className={`${step} rounded-l-md`} aria-label={t(`One fewer: ${row.title}`, `একটি কম: ${row.title}`)} disabled={save.isPending || !(Number(value) > 0)} onClick={() => bump(-1)}><Minus /></button>
-            <Input data-col="qty" type="number" min={0} size="small" placeholder="–" aria-label={t(`Quantity in stock: ${row.title}`, `স্টকে কয়টি: ${row.title}`)} value={value}
+            <Input data-col="qty" min={0} size="small" placeholder="–" aria-label={t(`Quantity in stock: ${row.title}`, `স্টকে কয়টি: ${row.title}`)} value={value}
               className="w-16 rounded-none text-center tabular-nums shadow-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-              onChange={(e) => setValue(e.target.value)} onBlur={() => commit(value)} />
+              {...numberBox((e) => setValue(e.target.value))} onBlur={() => commit(value)} />
             <button type="button" className={`${step} rounded-r-md`} aria-label={t(`One more: ${row.title}`, `আরও একটি: ${row.title}`)} disabled={save.isPending} onClick={() => bump(1)}><Plus /></button>
           </form>
           <SaveMark pending={save.isPending} saved={justSaved} />
@@ -231,9 +248,9 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
       </Table.Cell>
       <Table.Cell data-label={t("Cost price (৳)", "কেনা দাম (৳)")}>
         <form noValidate className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); commitCost(cost); down(e, "cost") }}>
-          <Input data-col="cost" type="number" min={0} step="any" size="small" placeholder="–" aria-label={t(`Cost price in taka: ${row.title}`, `কেনা দাম (টাকা): ${row.title}`)} value={cost}
+          <Input data-col="cost" min={0} step="any" size="small" placeholder="–" aria-label={t(`Cost price in taka: ${row.title}`, `কেনা দাম (টাকা): ${row.title}`)} value={cost}
             className="w-20 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-            onChange={(e) => setCost(e.target.value)} onBlur={() => commitCost(cost)} />
+            {...numberBox((e) => setCost(e.target.value), { decimal: true })} onBlur={() => commitCost(cost)} />
           <SaveMark pending={saveCost.isPending} saved={costSaved} />
         </form>
         {/* profit on one piece sits under the cost it comes from, instead of a column of its own (the table has to fit a laptop) */}
@@ -245,18 +262,18 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
       </Table.Cell>
       <Table.Cell className="py-2" data-label={t("Selling price (৳)", "বিক্রি দাম (৳)")}>
         <form noValidate className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); commitPrice(price); down(e, "price") }}>
-          <Input data-col="price" type="number" min={1} step={1} size="small" placeholder="–" aria-label={t(`Selling price in taka: ${row.title}`, `বিক্রি দাম (টাকা): ${row.title}`)} value={price}
+          <Input data-col="price" min={1} step={1} size="small" placeholder="–" aria-label={t(`Selling price in taka: ${row.title}`, `বিক্রি দাম (টাকা): ${row.title}`)} value={price}
             className="w-20 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-            onChange={(e) => setPrice(e.target.value)} onBlur={() => commitPrice(price)} />
+            {...numberBox((e) => setPrice(e.target.value))} onBlur={() => commitPrice(price)} />
           <SaveMark pending={savePrice.isPending} saved={priceSaved} />
         </form>
         {/* shown crossed out on the website next to the selling price; only products that have one */}
         {row.was !== null && row.price !== null && row.was > row.price && (
           // the box sits right under the selling price box, the same width, so the two numbers line up
           <form noValidate className="kc-was mt-1 flex items-center gap-1.5" onSubmit={(e) => { e.preventDefault(); commitWas(was); down(e, "was") }}>
-            <Input id={`was-${row.variant_id}`} data-col="was" type="number" min={1} step={1} size="small" aria-label={t(`Old price, shown crossed out on the website: ${row.title}`, `আগের দাম, ওয়েবসাইটে কাটা দাগ দিয়ে দেখায়: ${row.title}`)} value={was}
+            <Input id={`was-${row.variant_id}`} data-col="was" min={1} step={1} size="small" aria-label={t(`Old price, shown crossed out on the website: ${row.title}`, `আগের দাম, ওয়েবসাইটে কাটা দাগ দিয়ে দেখায়: ${row.title}`)} value={was}
               className="h-7 w-20 text-ui-fg-subtle tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
-              onChange={(e) => setWas(e.target.value)} onBlur={() => commitWas(was)} />
+              {...numberBox((e) => setWas(e.target.value))} onBlur={() => commitWas(was)} />
             <label htmlFor={`was-${row.variant_id}`} className="txt-compact-xsmall whitespace-nowrap text-ui-fg-muted" title={t("The higher price shown crossed out on the website", "ওয়েবসাইটে কাটা দাগ দিয়ে দেখানো বেশি দাম")}><T en="Old price" bn="আগের দাম" /></label>
           </form>
         )}
@@ -265,8 +282,8 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
         {mode === "off" ? (
           <form noValidate className="w-36 space-y-1.5 py-1" onSubmit={(e) => { e.preventDefault(); if (offOk) writeOff.mutate() }} onKeyDown={(e) => { if (e.key === "Escape") setMode(null) }}>
             <div className="space-y-1.5">
-              <Input autoFocus type="number" min={1} max={row.stocked || 0} size="small" placeholder={t("How many", "কয়টি")} aria-label={t(`How many to write off: ${row.title}`, `কয়টি বাদ যাবে: ${row.title}`)} className="w-full tabular-nums" value={offN} onChange={(e) => setOffN(e.target.value)} />
-              <select aria-label={t("Why", "কেন")} value={reason} onChange={(e) => setReason(e.target.value as typeof reason)} className="txt-compact-small h-7 w-full rounded-md bg-ui-bg-field px-1.5 text-ui-fg-base shadow-borders-base outline-none focus:shadow-borders-interactive-with-active">
+              <Input autoFocus min={1} max={row.stocked || 0} size="small" placeholder={t("How many", "কয়টি")} aria-label={t(`How many to write off: ${row.title}`, `কয়টি বাদ যাবে: ${row.title}`)} className="w-full tabular-nums" value={offN} {...numberBox((e) => setOffN(e.target.value))} />
+              <select aria-label={t("Why", "কেন")} value={reason} onChange={(e) => setReason(e.target.value as typeof reason)} className="txt-compact-small h-7 w-full rounded-md bg-ui-bg-field px-1.5 text-ui-fg-base shadow-borders-base outline-hidden focus:shadow-borders-interactive-with-active">
                 {REASONS.map((r) => <option key={r.key} value={r.key}>{t(r.label, r.bn)}</option>)}
               </select>
             </div>
@@ -276,8 +293,8 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
         ) : mode === "labels" ? (
           <form noValidate className="w-36 space-y-1.5 py-1" onSubmit={(e) => { e.preventDefault(); printLabels() }} onKeyDown={(e) => { if (e.key === "Escape") setMode(null) }}>
             <div className="space-y-1.5">
-              <Input autoFocus type="number" min={1} max={500} size="small" placeholder={t("How many", "কয়টি")} aria-label={t(`How many labels: ${row.title}`, `কয়টি লেবেল: ${row.title}`)} className="w-full tabular-nums" value={labelN} onChange={(e) => setLabelN(e.target.value)} />
-              <select aria-label={t("Label size in mm", "লেবেলের মাপ (mm)")} value={size} onChange={(e) => setSize(e.target.value)} className="txt-compact-small h-7 w-full rounded-md bg-ui-bg-field px-1.5 text-ui-fg-base shadow-borders-base outline-none focus:shadow-borders-interactive-with-active">
+              <Input autoFocus min={1} max={500} size="small" placeholder={t("How many", "কয়টি")} aria-label={t(`How many labels: ${row.title}`, `কয়টি লেবেল: ${row.title}`)} className="w-full tabular-nums" value={labelN} {...numberBox((e) => setLabelN(e.target.value))} />
+              <select aria-label={t("Label size in mm", "লেবেলের মাপ (mm)")} value={size} onChange={(e) => setSize(e.target.value)} className="txt-compact-small h-7 w-full rounded-md bg-ui-bg-field px-1.5 text-ui-fg-base shadow-borders-base outline-hidden focus:shadow-borders-interactive-with-active">
                 {LABEL_SIZES.map((z) => <option key={z} value={z}>{z.replace("x", " × ")} mm</option>)}
               </select>
             </div>
@@ -372,7 +389,7 @@ const StockPage = () => {
         <ScanButton onCode={(code) => { setQ(code); setPage(0); setScanned(code.trim()) }} />
         {scanner.supported && !scanner.on && <Button size="small" variant="secondary" className="max-md:hidden" onClick={scanner.connect}><T en="Connect scanner" bn="স্ক্যানার যুক্ত করুন" /></Button>}
         {!!offs.data?.items.length && <Button size="small" variant="secondary" aria-expanded={showOff} onClick={() => setShowOff(!showOff)}><span className="text-ui-tag-red-text"><T en="Written off" bn="বাদ দেওয়া মাল" /> · {taka(offs.data.loss)}</span></Button>}
-        <Link to="/inventory" className="txt-compact-small max-md:hidden ml-auto text-ui-fg-subtle outline-none hover:text-ui-fg-base focus-visible:shadow-borders-focus"><T en="Advanced settings" bn="আরও সেটিংস" /></Link>
+        <Link to="/inventory" className="txt-compact-small max-md:hidden ml-auto text-ui-fg-subtle outline-hidden hover:text-ui-fg-base focus-visible:shadow-borders-focus"><T en="Advanced settings" bn="আরও সেটিংস" /></Link>
       </div>
       {showOff && !!offs.data?.items.length && (
         <div className="border-y border-ui-tag-red-border bg-ui-tag-red-bg px-6 py-3">

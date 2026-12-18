@@ -18,13 +18,17 @@ export const PurchaseBody = z.object({
   // the tax shown on the supplier's invoice, if any
   tax: z.number().min(0).max(1000000000).nullish(),
   note: z.string().trim().max(200).nullish(),
+  // `paid` was taken from the till drawer
+  from_drawer: z.boolean().optional(),
+  request_key: z.string().max(80).optional(),
 })
 export type PurchaseBodyType = z.infer<typeof PurchaseBody>
 
-export const PurchasePayBody = z.object({ amount: z.number().int("Use whole taka").min(1).max(1000000000) })
+const paying = { from_drawer: z.boolean().optional(), request_key: z.string().max(80).optional() }
+export const PurchasePayBody = z.object({ amount: z.number().int("Use whole taka").min(1).max(1000000000), ...paying })
 export type PurchasePayBodyType = z.infer<typeof PurchasePayBody>
 
-export const SupplierPayBody = z.object({ supplier: z.string().trim().min(1).max(120), amount: z.number().int("Use whole taka").min(1).max(1000000000) })
+export const SupplierPayBody = z.object({ supplier: z.string().trim().min(1).max(120), amount: z.number().int("Use whole taka").min(1).max(1000000000), ...paying })
 export type SupplierPayBodyType = z.infer<typeof SupplierPayBody>
 
 export const PurchaseEditBody = z.object({

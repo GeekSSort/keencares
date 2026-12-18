@@ -60,7 +60,7 @@ export function StatCard({ tone, icon, label, value, hint, active, onClick, valu
   )
   const cls = `kc-stat ${onClick ? "kc-stat-tab" : ""} ${className} flex min-w-0 flex-col gap-2 rounded-2xl border p-4 text-left transition-[box-shadow,transform] duration-200 ${TONE[tone].box} ${active ? "ring-2 ring-ui-border-interactive" : ""}`
   return onClick
-    ? <button type="button" role="tab" aria-selected={!!active} onClick={onClick} className={`${cls} outline-none hover:-translate-y-0.5 hover:shadow-elevation-card-hover focus-visible:shadow-borders-focus active:translate-y-0`}>{body}</button>
+    ? <button type="button" role="tab" aria-selected={!!active} onClick={onClick} className={`${cls} outline-hidden hover:-translate-y-0.5 hover:shadow-elevation-card-hover focus-visible:shadow-borders-focus active:translate-y-0`}>{body}</button>
     : <div className={cls}>{body}</div>
 }
 

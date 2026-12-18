@@ -41,7 +41,7 @@ export function StockPill({ available }: { available: number | null }) {
   if (available === null) return <span className="txt-compact-xsmall whitespace-nowrap text-ui-fg-muted"><T en="Not counted" bn="গোনা হয়নি" /></span>
   const tone = available <= 0 ? "bg-[#D92D20] text-white" : available <= LOW ? "bg-[#F5A524] text-[#10201A]" : "bg-[#00873F] text-white"
   return (
-    <span className={`txt-compact-small-plus inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 tabular-nums shadow-sm ${tone}`}>
+    <span className={`txt-compact-small-plus inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 tabular-nums shadow-xs ${tone}`}>
       {available <= 0 ? <T en="Out of stock" bn="স্টক শেষ" /> : available <= LOW ? <T en={`Only ${available} left`} bn={`মাত্র ${available}টি বাকি`} /> : <T en={`${available} in stock`} bn={`${available}টি আছে`} />}
     </span>
   )
