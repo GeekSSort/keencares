@@ -32,7 +32,7 @@ export type FastParams = {
 
 export type ParseResult = { ok: true; value: FastParams } | { ok: false; error: string }
 
-const MAX_LIMIT = 100
+export const MAX_LIMIT = 100
 const HANDLE = /^[^\s/?#%\\]{1,200}$/
 const SLUG = /^[a-z0-9][a-z0-9-]{0,99}$/
 const PRODUCT_ID = /^prod_[A-Za-z0-9]{10,40}$/
@@ -272,7 +272,7 @@ export type FastProduct = {
   showable_intimate: boolean
 }
 
-export type FastList = { products: FastProduct[]; count: number; limit: number; offset: number }
+export type FastList = { products: FastProduct[]; count: number; limit: number; offset: number; engine?: boolean }
 
 /** One variant is in stock when it does not count its pieces, may be sold without any, or has some. The storefront's own test. */
 export function variantInStock(v: { manage_inventory?: boolean | null; allow_backorder?: boolean | null; quantity?: number | string | null }): boolean {

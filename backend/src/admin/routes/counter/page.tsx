@@ -9,7 +9,7 @@ import { CounterDues } from "../../components/counter-dues"
 import { CounterReturn } from "../../components/counter-return"
 import { Pager } from "../../components/kc"
 import { ScanButton } from "../../components/scan-button"
-import { openPrint } from "../../lib/kc"
+import { openReceiptPage, ReceiptPopup, receiptNeedsOwnPage } from "./receipt-popup"
 import { useScanner } from "../../lib/scanner"
 import { play, soundOn } from "../../lib/sound"
 import { T, useT } from "../../lib/lang"
@@ -244,7 +244,10 @@ const CounterPage = () => {
     const later = setTimeout(() => { live.current = true; setUnknown(""); setSearch(text) }, 350)
     return () => clearTimeout(later)
   }, [typed])
+  const [receipt, setReceipt] = useState<string | null>(null) // the order whose receipt is up in the popup
+  const printReceipt = (id: string) => (receiptNeedsOwnPage(id) ? openReceiptPage(id) : setReceipt(id))
   const nextCustomer = () => {
+    setReceipt(null)
     setLines([]); setReceived(""); setTrx(""); setDiscount(""); setPromo(null); setPhone(""); setPayment("cash"); setRest(null); setDone(null); setStep(0); setReview(false); saleKey.current = null; backToGrid()
     if (flowEntry.current) { flowEntry.current = false; history.back() } // the payment screen's history entry
   }
@@ -313,7 +316,7 @@ const CounterPage = () => {
    */
   const keys = useRef<(e: KeyboardEvent) => void>(() => {})
   keys.current = (e) => {
-    if (returning || closing || dues || adding !== null || fixing) return // a panel or a correction is open and has the keyboard
+    if (returning || closing || dues || receipt || adding !== null || fixing) return // a panel or a correction is open and has the keyboard
     const inBox = e.target instanceof HTMLInputElement
     if (e.key === "F2") {
       e.preventDefault()
@@ -328,7 +331,7 @@ const CounterPage = () => {
       e.preventDefault()
       const last = lines[lines.length - 1]
       setQty(last.variant_id, last.quantity + (e.key === "-" ? -1 : 1))
-    } else if (step === 2 && !inBox && e.key.toLowerCase() === "p" && done) openPrint("receipt", [done.order_id])
+    } else if (step === 2 && !inBox && e.key.toLowerCase() === "p" && done) printReceipt(done.order_id)
     else if (step === 0 && !inBox && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) focusScan() // typing anywhere goes to the scan box
   }
   useEffect(() => {
@@ -357,6 +360,7 @@ const CounterPage = () => {
         onAdded={(p) => { qc.invalidateQueries({ queryKey: ["kc-counter-items"] }); add({ variant_id: p.variant_id, product_id: p.product_id, title: p.title, variant_title: null, sku: null, barcode: adding || null, thumbnail: p.thumbnail, price: p.price, was: p.price, available: null }) }} />
       <CashClosing open={closing} onClose={() => setClosing(false)} />
       <CounterDues open={dues} onClose={() => { setDues(false); backToGrid() }} />
+      {receipt && <ReceiptPopup orderId={receipt} onClose={() => setReceipt(null)} />}
       <CounterReturn code={returning} onClose={() => { setReturning(""); backToGrid() }} />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* ---------- products (step 1) ---------- */}
@@ -436,14 +440,14 @@ const CounterPage = () => {
 
           <PaymentStep also={also} blocked={blocked} cash={cash} change={change} customer={customer} discount={discount} discountOk={discountOk} leavePayment={leavePayment} limit={limit} maxOff={maxOff} off={off} onCredit={onCredit} payable={payable} payment={payment} phone={phone} phoneOk={phoneOk} promo={promo} quick={quick} received={received} redeem={redeem} rest={rest} sell={sell} setDiscount={setDiscount} setPayment={setPayment} setPhone={setPhone} setReceived={setReceived} setRest={setRest} setTrx={setTrx} short={short} step={step} tax={tax} taxInfo={taxInfo} total={total} touch={touch} trx={trx} />
 
-          <DoneStep done={done} nextCustomer={nextCustomer} setReturning={setReturning} step={step} />
+          <DoneStep done={done} nextCustomer={nextCustomer} printReceipt={printReceipt} setReturning={setReturning} step={step} />
         </section>
       </div>
 
       {/* On a phone the sale sits below the whole product grid. This bar keeps the total in reach: tap the total to review the sale, or Pay. */}
       <PayBar lines={lines} openPayment={openPayment} openReview={openReview} picking={picking} review={review} total={total} units={units} />
 
-      <TodaysSales fix={fix} fixing={fixing} owner={owner} paidLabel={paidLabel} paidOneWay={paidOneWay} review={review} s={s} setFixing={setFixing} setReturning={setReturning} />
+      <TodaysSales printReceipt={printReceipt} fix={fix} fixing={fixing} owner={owner} paidLabel={paidLabel} paidOneWay={paidOneWay} review={review} s={s} setFixing={setFixing} setReturning={setReturning} />
     </div>
   )
 }

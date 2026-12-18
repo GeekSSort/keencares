@@ -204,6 +204,9 @@ services:
       NEXT_PUBLIC_BASE_URL: https://${SHOP_DOMAIN}
       NEXT_PUBLIC_DEFAULT_REGION: ${DEFAULT_REGION:-bd}
       REVALIDATE_SECRET: ${REVALIDATE_SECRET}
+      # visitor statistics (the `umami` service below): off until the website ID from Umami is set
+      UMAMI_WEBSITE_ID: ${UMAMI_WEBSITE_ID:-}
+      UMAMI_SRC: https://${STATS_DOMAIN:-stats.invalid}/script.js
     labels:
       - traefik.enable=true
       - traefik.docker.network=dokploy-network
@@ -265,6 +268,78 @@ services:
       - traefik.http.services.${STACK:-kc}-docs.loadbalancer.server.port=80
     networks: [default, dokploy-network]
 
+  # Visitor statistics (Umami): who is on the shop now and how far they get. Off unless COMPOSE_PROFILES includes stats. It has its own
+  # database, so nothing it does can touch the shop's. Its first login is admin / umami: change that password as soon as it starts.
+  umami:
+    profiles: [stats]
+    image: ghcr.io/umami-software/umami:3.5.1
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    depends_on:
+      umami-db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://umami:${POSTGRES_PASSWORD}@umami-db:5432/umami
+      APP_SECRET: ${UMAMI_SECRET:-}
+      DISABLE_TELEMETRY: "1"
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=dokploy-network
+      - traefik.http.routers.${STACK:-kc}-stats-http.rule=Host(`${STATS_DOMAIN:-stats.invalid}`) && !PathPrefix(`/.well-known/acme-challenge/`)
+      - traefik.http.routers.${STACK:-kc}-stats-http.entrypoints=web
+      - traefik.http.routers.${STACK:-kc}-stats-http.middlewares=${STACK:-kc}-https
+      - traefik.http.routers.${STACK:-kc}-stats-http.priority=10
+      - traefik.http.routers.${STACK:-kc}-stats-http.service=${STACK:-kc}-stats
+      - traefik.http.routers.${STACK:-kc}-stats.rule=Host(`${STATS_DOMAIN:-stats.invalid}`)
+      - traefik.http.routers.${STACK:-kc}-stats.entrypoints=websecure
+      - traefik.http.routers.${STACK:-kc}-stats.tls.certresolver=letsencrypt
+      - traefik.http.routers.${STACK:-kc}-stats.middlewares=${STACK:-kc}-robots
+      - traefik.http.routers.${STACK:-kc}-stats.service=${STACK:-kc}-stats
+      - traefik.http.services.${STACK:-kc}-stats.loadbalancer.server.port=3000
+    networks: [default, dokploy-network]
+
+  umami-db:
+    profiles: [stats]
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    environment:
+      POSTGRES_USER: umami
+      POSTGRES_DB: umami
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - umamidata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U umami"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Search that forgives misspelt words. Off unless COMPOSE_PROFILES includes search and ELASTICSEARCH_URL is set (the backend reads it);
+  # without it, or while it is down, the shop searches the database. Takes about 1.2 GB of memory. Private: no port, no Traefik route, so it
+  # needs no login. Its data is only a copy of the product names and is rebuilt by itself, so it is not backed up.
+  search-es:
+    profiles: [search]
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.2.0
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      xpack.ml.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+      # on one small disk the default watermarks would lock the index long before the disk is full (the shop watches the disk itself)
+      cluster.routing.allocation.disk.threshold_enabled: "false"
+      node.store.allow_mmap: "false"
+    mem_limit: 1200m
+    volumes:
+      - esdata:/usr/share/elasticsearch/data
+
   # What visitors see while the shop restarts after a deploy instead of Traefik's bare "404 page not found" (issue #202). Priority 1 is the lowest, so
   # the real routers (priority = their rule length, or 10) always win and this answers only when they are missing. It answers 503 with Retry-After.
   maintenance:
@@ -292,6 +367,8 @@ volumes:
   redisdata:
   uploads:
   nextimages:
+  umamidata:
+  esdata:
 
 # Only backend and storefront join Dokploy's shared network (Traefik needs to reach them). Postgres and Redis stay
 # on this stack's private default network: on the shared one, a service named "postgres" or "redis" would also

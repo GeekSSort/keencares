@@ -7,6 +7,7 @@ import { HttpTypes } from "@medusajs/types"
 import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 import { getAuthHeaders, getCacheOptions } from "./cookies"
 import { getRegion, retrieveRegion } from "./regions"
+import { engineMatches } from "./search-matches"
 
 /**
  * What Medusa is asked for. A list of 100 products with `*categories`, `*collection`, the variants' images and the tags was 479 KB and about
@@ -136,16 +137,26 @@ export const listProductsWithSort = async ({
   const MAX_LISTED = 1000
   let products: HttpTypes.StoreProduct[] = []
   let count = 0
+
+  // a shop with Elasticsearch: the results page lists what the search box does, misspellings forgiven. Without it, Medusa's `q` as before.
+  const q = (queryParams as { q?: string } | undefined)?.q
+  const matches = q ? await engineMatches(q, countryCode) : null
+  let asked = queryParams as Record<string, unknown> | undefined
+  if (matches) {
+    const { q: _words, ...rest } = asked || {}
+    asked = { ...rest, id: matches }
+  }
+
   for (let batch = 1; products.length < MAX_LISTED; batch++) {
-    const r = await listProducts({ pageParam: batch, queryParams: { ...queryParams, limit: BATCH }, countryCode })
+    const r = await listProducts({ pageParam: batch, queryParams: { ...asked, limit: BATCH }, countryCode })
     products = products.concat(r.response.products)
     count = r.response.count
     if (!r.response.products.length || products.length >= count) break
   }
 
   // a search keeps the shopper's price sort, but "Latest" (the default) gives way to the best match
-  const sorted = sortProducts(products, sortBy)
-  const q = (queryParams as { q?: string } | undefined)?.q
+  if (matches) products.sort((a, b) => matches.indexOf(a.id) - matches.indexOf(b.id))
+  const sorted = matches && sortBy === "created_at" ? products : sortProducts(products, sortBy)
   const sortedProducts = q && sortBy === "created_at" ? rankBySearch(sorted, q) : sorted
 
   const pageParam = (page - 1) * limit
