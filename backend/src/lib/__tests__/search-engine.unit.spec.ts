@@ -17,6 +17,11 @@ test("every word has to be found, and punctuation alone is not a word", () => {
   expect(searchBody(" - ? ", 10)).toBeNull()
 })
 
+test("a misspelt first letter is forgiven (codomo finds Kodomo)", () => {
+  const fuzzy = (searchBody("codomo", 10)!.query.bool.must[0].bool.should[1] as { multi_match: { prefix_length: number } }).multi_match
+  expect(fuzzy.prefix_length).toBe(0)
+})
+
 test("the engine's matches come first, then what SQL adds, each once", () => {
   expect(mergeIds(["b", "a"], ["a", "c", "d"], 3)).toEqual(["b", "a", "c"])
 })
