@@ -18,3 +18,11 @@ export function clickStat(href: string): "call-shop" | "whatsapp" | "share" | nu
   if (/^https:\/\/(wa\.me\/\+?\d|api\.whatsapp\.com\/send)/.test(href)) return "whatsapp"
   return null
 }
+
+/**
+ * Whether session recording may start on this address. Not on pages that are about one person (their order, account, tracking or confirm
+ * link). A visitor who walks into one of those later is covered by `data-private` on the page, which the recorder is told to leave out.
+ */
+export function recordable(path: string): boolean {
+  return !/^\/(?:[a-z]{2}\/)?(order|account|confirm|track)(\/|$)/.test(path)
+}

@@ -71,7 +71,7 @@ export default async function PrivacyPage(props: { params: Promise<{ countryCode
     {
       id: "cookies",
       title: t("Cookies", "কুকি"),
-      body: <p>We use essential cookies for your bag, sign-in and region. We may also use analytics or advertising tools to understand how the site is used and to measure our ads. You can block cookies in your browser, but the bag and login may stop working.</p>,
+      body: <p>We use essential cookies for your bag, sign-in and region. We may also use analytics or advertising tools to understand how the site is used and to measure our ads. Our own statistics, on our own server, record how pages are used (clicks, scrolling and replays of a visit), with what you type hidden. You can block cookies in your browser, but the bag and login may stop working.</p>,
     },
     {
       id: "rights",
