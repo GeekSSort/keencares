@@ -9,7 +9,7 @@ export default async function OrderStory() {
   const t = await getT()
   const title = t("From our shelf to your door", "আমাদের শেলফ থেকে আপনার দরজায়")
   const STEPS = [
-    { title: t("Picked & packed", "বাছাই ও প্যাক"), text: t("Taken from our shelf in Azimpur, expiry checked, sealed in a box.", "আজিমপুরের দোকান থেকে নিয়ে, মেয়াদ দেখে, বাক্সে সিল করা হয়।") },
+    { title: t("Picked & packed", "বাছাই ও প্যাক"), text: t("Taken from our shelf, expiry checked, sealed in a box.", "আমাদের দোকান থেকে নিয়ে, মেয়াদ দেখে, বাক্সে সিল করা হয়।") },
     { title: t("On the way", "পথে আছে"), text: t(`${daysLabel(D.insideDays)} inside Dhaka City, ${daysLabel(D.outsideDays)} outside. We SMS you the tracking code.`, `ঢাকার ভিতরে ${daysLabel(D.insideDays, "bn")}, বাইরে ${daysLabel(D.outsideDays, "bn")}। ট্র্যাকিং কোড SMS-এ পাঠাই।`) },
     { title: t("Handed to you", "আপনার হাতে"), text: t("Open the parcel in front of the rider. Happy with it? Then you pay.", "রাইডারের সামনে পার্সেল খুলে দেখুন। ঠিক থাকলে তবেই টাকা দিন।") },
   ]

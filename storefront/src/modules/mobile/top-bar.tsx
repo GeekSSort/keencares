@@ -10,6 +10,7 @@ import { useParams, usePathname, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { publicPath, relPath } from "@lib/util/country-path"
 import { useBagCount } from "@lib/util/bag-store"
+import dynamic from "next/dynamic"
 
 /** Tab roots: no back button there. */
 const ROOTS = ["", "/categories", "/store", "/cart", "/account"]
@@ -20,6 +21,10 @@ const pageTitle = () =>
   // pages without a <main> (the bag): the first heading that is actually shown
   Array.from(document.querySelectorAll<HTMLElement>("h1")).find((h) => h.offsetParent !== null) ||
   null
+
+const titleNow = () => (pageTitle()?.innerText || document.title.split(" | ")[0]).replace(/\s+/g, " ").trim()
+
+const ShareSheet = dynamic(() => import("./share-sheet"))
 
 /**
  * Phones only. One app-style top bar that adapts to the route:
@@ -165,19 +170,27 @@ function ProductBar({ bagCount: serverCount }: { bagCount: number }) {
   const t = useT()
   const [solid, setSolid] = useState(false)
   const [title, setTitle] = useState("")
+  const [sheet, setSheet] = useState<{ title: string; url: string } | null>(null)
+  // read when the bar turns solid, not when it is mounted: after a tap from a list the page is not there yet
   useEffect(() => {
-    setTitle((pageTitle()?.innerText || document.title.split(" | ")[0]).replace(/\s+/g, " ").trim())
+    if (solid) setTitle(titleNow())
+  }, [solid])
+  useEffect(() => {
     const onScroll = () => setSolid(window.scrollY > window.innerWidth * 0.85)
     onScroll()
     window.addEventListener("scroll", onScroll, { passive: true })
     return () => window.removeEventListener("scroll", onScroll)
   }, [])
   const share = async () => {
-    const data = { title, url: window.location.href }
-    try {
-      if (navigator.share) await navigator.share(data)
-      else await navigator.clipboard.writeText(data.url)
-    } catch {}
+    const data = { title: titleNow(), url: window.location.href }
+    if (navigator.share) {
+      try {
+        return await navigator.share(data)
+      } catch (e) {
+        if ((e as Error).name === "AbortError") return // the shopper closed the phone's share menu
+      }
+    }
+    setSheet(data)
   }
   // over the photo the buttons are fixed white discs with ink icons: the photo well stays white in dark mode too
   const round = `flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
@@ -208,6 +221,7 @@ function ProductBar({ bagCount: serverCount }: { bagCount: number }) {
           )}
         </LocalizedClientLink>
       </div>
+      {sheet && <ShareSheet {...sheet} onClose={() => setSheet(null)} />}
     </header>
   )
 }

@@ -176,7 +176,7 @@ function receiptHtml(sale) {
     .r{display:flex;justify-content:space-between;gap:8px}.t{font-size:16px;font-weight:900;border-top:1px dashed #000;border-bottom:1px dashed #000;padding:1.5mm 0;margin:1.5mm 0}
     table{width:100%;border-collapse:collapse;margin:2mm 0;border-top:1px dashed #000;border-bottom:1px dashed #000}td{padding:1.2mm 0;vertical-align:top}.m{color:#333}.f{text-align:center;margin-top:3mm}@page{margin:0}
   </style></head><body><section class="page">
-    <div class="h"><div class="n">${e(store.name)}</div><div>${e(store.address || "")}</div>${store.phone ? `<div>${e(store.phone)}</div>` : ""}${tax.on && tax.number ? `<div>${e(tax.name)} no. ${e(tax.number)}</div>` : ""}</div>
+    <div class="h"><div class="n">${e(store.name)}</div>${store.phone ? `<div>${e(store.phone)}</div>` : ""}${tax.on && tax.number ? `<div>${e(tax.name)} no. ${e(tax.number)}</div>` : ""}</div>
     ${row(`Receipt ${e(sale.receipt_no)}`, e(when))}
     <table><tbody>${sale.items.map((i) => `<tr><td>${e(i.title)}<div class="m">${i.quantity} × ${money(i.unit_price)}</div></td><td style="text-align:right">${money(i.unit_price * i.quantity)}</td></tr>`).join("")}</tbody></table>
     ${row("Items", money(t.items))}

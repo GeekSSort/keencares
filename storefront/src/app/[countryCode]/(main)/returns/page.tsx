@@ -64,7 +64,7 @@ export default async function ReturnsPage(props: { params: Promise<{ countryCode
       body: (
         <ol>
           <li>Send a message on the <LocalizedClientLink href="/contact">Contact page</LocalizedClientLink> (topic &ldquo;Return / refund&rdquo;) or call {shop.phoneDisplay}. You&apos;ll get a ticket number by SMS.</li>
-          <li>We&apos;ll confirm whether the item can be returned and how to send it - by courier or drop-off at our shop ({shop.area}).</li>
+          <li>We&apos;ll confirm whether the item can be returned and how to send it.</li>
           <li>Pack it securely with the order number inside.</li>
           <li>Once we receive and check it, we&apos;ll tell you by SMS and start the refund or exchange.</li>
         </ol>

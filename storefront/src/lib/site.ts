@@ -20,11 +20,8 @@ export const SITE = {
   altPhone: or(process.env.NEXT_PUBLIC_STORE_ALT_PHONE, "+8801886298005"),
   altPhoneDisplay: or(process.env.NEXT_PUBLIC_STORE_ALT_PHONE_DISPLAY, "+88 018862-98005"),
   email: or(process.env.NEXT_PUBLIC_STORE_EMAIL, "contact@keencares.com"),
-  address: or(process.env.NEXT_PUBLIC_STORE_ADDRESS, "Azimpur Adhunik Nagar Market, Shop No-4, 1st Floor, Dhaka-1212"),
   // where staff sign in to the admin; the shop shows "Staff login" to it only inside the phone app
   adminUrl: or(process.env.NEXT_PUBLIC_ADMIN_URL, "https://api.keencares.com/app"),
-  mapUrl: or(process.env.NEXT_PUBLIC_STORE_MAP_URL, "https://www.google.com/maps/search/?api=1&query=Azimpur+Adhunik+Nagar+Market+Dhaka"
-  ),
   whatsapp: or(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER),
   facebook: or(process.env.NEXT_PUBLIC_FACEBOOK_URL, "https://www.facebook.com/keencares"),
   instagram: or(process.env.NEXT_PUBLIC_INSTAGRAM_URL, "https://www.instagram.com/keencares/"),
@@ -66,7 +63,7 @@ export const daysRange = ([a, b]: [number, number]) => (a === b ? `${a}` : `${a}
 export const SHOP_BASE: ShopInfo = {
   phone: SITE.phone, phoneDisplay: SITE.phoneDisplay, ownPhone: false, altPhone: SITE.altPhone, altPhoneDisplay: SITE.altPhoneDisplay,
   whatsapp: SITE.whatsapp, email: SITE.email, hours: SITE.hours, hoursBn: SITE.hoursBn, ownHours: false,
-  address: SITE.address, area: "Azimpur, Dhaka", areaBn: "আজিমপুর, ঢাকা", mapUrl: SITE.mapUrl, facebook: SITE.facebook, instagram: SITE.instagram, youtube: "", tiktok: "",
+  facebook: SITE.facebook, instagram: SITE.instagram, youtube: "", tiktok: "",
   tagline: "Right product, right care", taglineBn: "সঠিক পণ্য, সঠিক যত্ন",
   about: "Original supplements, health care, beauty and baby care - imported, checked and delivered across Bangladesh with cash on delivery.",
   aboutBn: "অরিজিনাল সাপ্লিমেন্ট, হেলথকেয়ার, বিউটি ও বেবি কেয়ার পণ্য - ইমপোর্ট করা, যাচাই করা, সারা দেশে ক্যাশ অন ডেলিভারিতে।",

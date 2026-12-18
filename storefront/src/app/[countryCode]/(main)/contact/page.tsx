@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: "Contact us",
     alternates: { canonical: "/contact" },
-    description: `Call ${shop.phoneDisplay} (${shop.hours}), e-mail ${shop.email} or visit our shop in ${shop.area}.`,
+    description: `Call ${shop.phoneDisplay} (${shop.hours}) or e-mail ${shop.email}.`,
   }
 }
 
@@ -27,7 +27,6 @@ export default async function ContactPage(props: { params: Promise<{ countryCode
     ...(shop.altPhone ? [{ icon: "phone" as IconName, tint: "bg-blk-lime text-blk-ink", label: t("Second line", "দ্বিতীয় নম্বর"), value: shop.altPhoneDisplay, sub: t("If the main line is busy", "প্রথম নম্বর ব্যস্ত থাকলে"), href: `tel:${shop.altPhone}`, bg: "bg-blk-paper" }] : []),
     ...(shop.whatsapp ? [{ icon: "chat" as IconName, tint: "bg-[#25D366] text-[#fff]", label: "WhatsApp", value: t("Chat with us", "চ্যাট করুন"), sub: t("Photos of prescriptions welcome", "প্রেসক্রিপশনের ছবি পাঠাতে পারেন"), href: `https://wa.me/${shop.whatsapp}`, bg: "bg-[#25D366]" }] : []),
     { icon: "mail" as IconName, tint: "bg-blk-green text-white", label: t("E-mail", "ই-মেইল"), value: shop.email, sub: t("We reply within 24 hours", "24 ঘণ্টার মধ্যে উত্তর দিই"), href: `mailto:${shop.email}`, bg: "bg-blk-green text-white" },
-    { icon: "pin" as IconName, tint: "bg-blk-ink text-white", label: t("Visit our shop", "দোকানে আসুন"), value: t(shop.area, shop.areaBn), sub: shop.address, href: shop.mapUrl, bg: "bg-blk-ink text-white" },
   ]
   const quick = [
     { href: "/track", icon: "box" as IconName, tint: "bg-blk-lime text-blk-ink", t: t("Where is my order?", "আমার অর্ডার কোথায়?"), d: t("Track it with your phone + order number", "মোবাইল নম্বর ও অর্ডার নম্বর দিয়ে দেখুন") },

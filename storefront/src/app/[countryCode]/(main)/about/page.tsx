@@ -92,8 +92,7 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
             ))}
           </ol>
         </section>
-        <ListGroup title={t("Come and see us", "দোকানে আসুন")} footer={hours} className="[&>div]:bg-blk-paper">
-          <ListRow title={t("Open in Maps", "ম্যাপে দেখুন")} subtitle={shop.address} icon="pin" tint="bg-blk-ink text-white" href={shop.mapUrl} external />
+        <ListGroup title={t("Talk to us", "কথা বলুন")} footer={hours} className="[&>div]:bg-blk-paper">
           <ListRow title={t("Contact us", "যোগাযোগ")} icon="chat" tint="bg-blk-green text-white" href="/contact" />
         </ListGroup>
       </div>
@@ -130,11 +129,10 @@ export default async function AboutPage(props: { params: Promise<{ countryCode: 
 
         <section className="grid gap-4 rounded-[24px] border-2 border-blk-ink bg-blk-paper p-5 small:grid-cols-[1fr_auto] small:items-center small:p-7">
           <div>
-            <h2 className="text-[28px] font-black leading-tight">{t("Come and see us", "দোকানে আসুন")}</h2>
-            <p className="mt-1 text-[16px]">{shop.address} · {hours}</p>
+            <h2 className="text-[28px] font-black leading-tight">{t("Talk to us", "কথা বলুন")}</h2>
+            <p className="mt-1 text-[16px]">{hours}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <a href={shop.mapUrl} target="_blank" rel="noreferrer" className={pillClass({ variant: "white", size: "btn-sm", className: "shadow-[3px_3px_0_rgb(var(--kc-shadow))] transition-transform hover:-translate-y-0.5" })}>{t("Open map", "ম্যাপে দেখুন")}</a>
             <LocalizedClientLink href="/contact" className="inline-flex h-12 items-center rounded-full border-2 border-blk-ink bg-blk-ink px-5 text-[16px] font-bold text-white transition-transform hover:-translate-y-0.5">{t("Contact us", "যোগাযোগ")}</LocalizedClientLink>
           </div>
         </section>
