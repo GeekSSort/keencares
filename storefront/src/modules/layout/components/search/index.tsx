@@ -2,6 +2,7 @@
 
 import { useShop } from "@modules/common/components/shop-details"
 import { answerMemory, searchable, searchUrl, SEARCH_DELAY_MS, type SearchHit } from "@lib/util/search-hits"
+import { statSearch } from "@lib/util/stats"
 import Image from "next/image"
 import { useParams, useRouter, usePathname } from "next/navigation"
 import { useCallback, useEffect, useId, useRef, useState } from "react"
@@ -42,6 +43,7 @@ function useSearchRequest(countryCode: string) {
       if (known) {
         ctrl.current = null
         setPending(false)
+        statSearch(value, known.length)
         done(known)
         return
       }
@@ -49,14 +51,17 @@ function useSearchRequest(countryCode: string) {
       ctrl.current = mine
       setPending(true)
       fetch(searchUrl(value, countryCode), { signal: mine.signal })
-        .then((r) => (r.ok ? r.json() : { hits: [] }))
-        .catch(() => (mine.signal.aborted ? null : { hits: [] }))
-        .then((body: { hits?: SearchHit[] } | null) => {
+        .then((r) => (r.ok ? r.json() : { hits: [], error: true }))
+        .catch(() => (mine.signal.aborted ? null : { hits: [], error: true }))
+        .then((body: { hits?: SearchHit[]; error?: boolean } | null) => {
           if (!body || ctrl.current !== mine) return // called off, or a newer word is on its way
           ctrl.current = null
           setPending(false)
           const hits = Array.isArray(body.hits) ? body.hits : []
-          if (!("error" in body && body.error)) answers.set(value, hits)
+          if (!body.error) {
+            answers.set(value, hits)
+            statSearch(value, hits.length)
+          }
           done(hits)
         })
     },

@@ -1,3 +1,4 @@
+import { isInsideDhaka } from "@lib/util/bd-districts"
 import { getT } from "@lib/i18n/server"
 import { shelfSubtotal } from "@lib/util/tax"
 import { convertToLocale } from "@lib/util/money"
@@ -48,7 +49,7 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
   return (
     <div className="small:pb-16" data-testid="order-complete-container">
       {/* one Purchase per order, even if this page is reloaded; the backend sends the same event with the same id */}
-      <Track name="Purchase" value={Number(order.total)} ids={(order.items || []).map((i) => i.product_id || "").filter(Boolean)} id={order.id} once={`kc-purchase-${order.id}`} />
+      <Track name="Purchase" value={Number(order.total)} ids={(order.items || []).map((i) => i.product_id || "").filter(Boolean)} id={order.id} once={`kc-purchase-${order.id}`} stats={{ payment: cod ? "cod" : "online", delivery: isInsideDhaka(order.shipping_address?.city || "") ? "inside-dhaka" : "outside-dhaka" }} />
       {/* phones: one calm screen with a single celebratory moment (the check) */}
       <div className="grid gap-7 bg-blk-paper px-4 pb-10 pt-4 dark:bg-transparent small:hidden">
         <div className="flex flex-col items-center px-2 pt-2 text-center">

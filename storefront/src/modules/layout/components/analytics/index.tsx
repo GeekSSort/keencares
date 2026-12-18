@@ -3,43 +3,37 @@
 import { usePathname } from "next/navigation"
 import { useEffect } from "react"
 import { statsUrl } from "@lib/util/stats-url"
+import { stat, statsReady } from "@lib/util/stats"
+import { clickStat } from "@lib/util/stats-event"
 
 // Literal process.env.NEXT_PUBLIC_* references so Next can inline them in the client bundle.
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID || ""
 const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || ""
 
-type Umami = { track: (name: string, data?: Record<string, unknown>) => void }
-type W = Window & { umami?: Umami; kcStatsClean?: (type: string, payload: { url?: string; referrer?: string }) => unknown; dataLayer?: unknown[]; gtag?: (...a: unknown[]) => void; fbq?: ((...a: unknown[]) => void) & { queue?: unknown[]; loaded?: boolean; version?: string; callMethod?: (...a: unknown[]) => void; push?: unknown } }
+type W = Window & { kcStatsClean?: (type: string, payload: { url?: string; referrer?: string }) => unknown; dataLayer?: unknown[]; gtag?: (...a: unknown[]) => void; fbq?: ((...a: unknown[]) => void) & { queue?: unknown[]; loaded?: boolean; version?: string; callMethod?: (...a: unknown[]) => void; push?: unknown } }
 const GA_NAMES: Record<string, string> = { ViewContent: "view_item", AddToCart: "add_to_cart", InitiateCheckout: "begin_checkout", Purchase: "purchase" }
 
 // Umami (the shop's own visitor statistics) counts page views by itself; these are the steps of its funnel
 const UMAMI_NAMES: Record<string, string> = { ViewContent: "view-product", AddToCart: "add-to-bag", InitiateCheckout: "checkout", Purchase: "order" }
-// its script has no queue of its own, so a step taken before it has arrived waits here
-const waiting: [string, Record<string, unknown> | undefined][] = []
-const toUmami = (name: string, data?: Record<string, unknown>) => {
-  const w = window as W
-  if (w.umami) w.umami.track(name, data)
-  else if (waiting.length < 20) waiting.push([name, data])
-}
-
 /**
  * One shop event to Umami, Google Analytics 4 and the Meta Pixel (whichever is switched on). Names are Meta's
  * standard ones. `id` de-duplicates: the backend sends the same Purchase from the server (Conversions API) with
  * the order id, and Meta counts the pair once.
  */
-export function track(name: "ViewContent" | "AddToCart" | "InitiateCheckout" | "Purchase", params: { value?: number; content_ids?: string[]; transaction_id?: string } = {}, id?: string) {
+export function track(name: "ViewContent" | "AddToCart" | "InitiateCheckout" | "Purchase", params: { value?: number; content_ids?: string[]; transaction_id?: string; stats?: Record<string, string> } = {}, id?: string) {
   const w = window as W
   const money = params.value == null ? {} : { value: params.value, currency: "BDT" }
-  toUmami(UMAMI_NAMES[name], params.value != null && name === "Purchase" ? { revenue: params.value, currency: "BDT" } : undefined)
+  // `stats` is for Umami alone: how an order is paid, where it goes
+  stat(UMAMI_NAMES[name], name === "Purchase" ? { ...(params.value != null ? { revenue: params.value, currency: "BDT" } : {}), ...params.stats } : undefined)
   w.fbq?.("track", name, { ...money, ...(params.content_ids ? { content_ids: params.content_ids, content_type: "product" } : {}) }, id ? { eventID: id } : undefined)
   w.gtag?.("event", GA_NAMES[name], { ...money, ...(params.transaction_id ? { transaction_id: params.transaction_id } : {}), ...(params.content_ids ? { items: params.content_ids.map((item_id) => ({ item_id })) } : {}) })
 }
 
 /** Sends one event when the page it sits on is shown. With `once`, never twice for the same key (a reloaded thank-you page). */
-export function Track({ name, value, ids, id, once }: { name: Parameters<typeof track>[0]; value?: number; ids?: string[]; id?: string; once?: string }) {
+export function Track({ name, value, ids, id, once, stats }: { name: Parameters<typeof track>[0]; value?: number; ids?: string[]; id?: string; once?: string; stats?: Record<string, string> }) {
   useEffect(() => {
     try { if (once) { if (sessionStorage.getItem(once)) return; sessionStorage.setItem(once, "1") } } catch { /* private mode: send it */ }
-    track(name, { value, content_ids: ids, transaction_id: id }, id)
+    track(name, { value, content_ids: ids, transaction_id: id, stats }, id)
   }, [name, id, once]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }
@@ -76,12 +70,23 @@ export default function Analytics({ umamiSrc, umamiId }: { umamiSrc?: string; um
       s.src = umamiSrc
       s.dataset.websiteId = umamiId
       s.dataset.beforeSend = "kcStatsClean"
-      s.onload = () => waiting.splice(0).forEach(([name, data]) => w.umami?.track(name, data))
+      s.dataset.performance = "true" // real page speed from visitors' own devices
+      s.onload = statsReady
       document.head.appendChild(s)
     }
     const added = () => track("AddToCart")
+    // calls, WhatsApp and shares are plain links all over the shop: heard here, not wired one by one
+    const clicked = (e: MouseEvent) => {
+      const link = (e.target as Element | null)?.closest?.("a[href]")
+      const name = link && clickStat(link.getAttribute("href") || "")
+      if (name) stat(name)
+    }
     window.addEventListener("kc:cart-added", added)
-    return () => window.removeEventListener("kc:cart-added", added)
+    document.addEventListener("click", clicked, true)
+    return () => {
+      window.removeEventListener("kc:cart-added", added)
+      document.removeEventListener("click", clicked, true)
+    }
   }, [umamiId, umamiSrc])
   useEffect(() => {
     const w = window as W

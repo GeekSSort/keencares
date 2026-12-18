@@ -11,6 +11,7 @@ import { arrival } from "@lib/util/arrival"
 import { shelfSubtotal } from "@lib/util/tax"
 import { estimatedTotal } from "@lib/util/delivery"
 import { dhakaAreaIn } from "@lib/util/dhaka-areas"
+import { stat } from "@lib/util/stats"
 import type { T } from "@lib/i18n"
 import { useLang, useT } from "@lib/i18n/client"
 import { HttpTypes } from "@medusajs/types"
@@ -205,6 +206,7 @@ export default function CheckoutForm({
     if (!f.district) er.district = t("Choose your district", "জেলা বেছে নিন")
     setErrors(er)
     const first = Object.keys(er)[0]
+    if (first) stat("checkout-error", { field: first })
     // focus the visible control (phones use a sheet row for the district)
     if (first) [`co-${first}-m`, `co-${first}`].map((id) => document.getElementById(id)).find((el) => el && el.offsetParent !== null)?.focus()
     return !first
@@ -271,6 +273,7 @@ export default function CheckoutForm({
         return
       }
       if (!r.ok) {
+        stat("order-refused", { field: r.field || "other" })
         setFormError(r.error || t("Something went wrong", "কিছু একটা সমস্যা হয়েছে"))
         if (r.field) setErrors((er) => ({ ...er, [r.field!]: r.error || "" }))
         return
