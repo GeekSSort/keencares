@@ -747,6 +747,7 @@ Staff here are not technical. From a usability test on the admin and the till:
 
 ## Visitor statistics (Umami, the owner's choice, 18 Dec 2026)
 - Live visitors and the funnel (view product, add to bag, checkout, order) are Umami's, self-hosted: services `umami` + `umami-db` (profile `stats`) in `docker-compose.dokploy.yml`, steps for the owner in `deploy/DOKPLOY.md`. The storefront loads its script only when `UMAMI_WEBSITE_ID` is set (read at run time); the events are sent by `track()` in `modules/layout/components/analytics`, and `lib/util/stats-url.ts` removes order ids and query values before anything is stored. The shop's own visitor table and `/app/analytics` page are unused (nothing sends them events).
+- **Events:** `view-product`, `add-to-bag`, `checkout`, `order` (revenue, payment, inside or outside Dhaka), `search` / `search-no-result` (the word stopped on, long numbers and e-mails left out), `call-shop`, `whatsapp`, `share` (heard from any link in the page), `checkout-error` (first wrong box) and `order-refused`; web vitals are on (`data-performance`). Send a new one with `stat()` from `lib/util/stats.ts`; rules in `lib/util/stats-event.ts` (+ check). Never send a name, phone, address or order id.
 
 ## Reminders and analytics
 - Jobs: `abandoned-cart` (every 30 min; carts with `metadata.kc_sms_ok`, untouched 1-24 h, once per cart) and `refill-reminder` (daily; see "Reminders" below). Counter sales carry no consent, so they get a refill text only if the owner turns on texting counter customers in Reminders.

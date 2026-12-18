@@ -1,5 +1,6 @@
 "use client"
 
+import { stat } from "@lib/util/stats"
 import { placeQuickOrder } from "@lib/data/quick-order"
 import { useLang, useT } from "@lib/i18n/client"
 import { deliveryFor } from "@lib/util/ad-page"
@@ -125,6 +126,7 @@ export default function QuickOrderSheet({
             ? ["address", t("House, road and area", "বাসা, রোড ও এলাকা লিখুন")]
             : null
     if (bad) {
+      stat("checkout-error", { field: bad[0], where: "quick-order" })
       setError({ field: bad[0], text: bad[1] })
       document.getElementById(`qo-${bad[0]}`)?.focus()
       return

@@ -70,7 +70,7 @@ export default function AdOrderForm(p: Props) {
       if (r.ok) {
         setDuplicate(null)
         setDone({ no: r.order.display_id, total: r.order.total })
-        track("Purchase", { value: r.order.total, content_ids: r.order.product_ids, transaction_id: r.order.id }, r.order.id)
+        track("Purchase", { value: r.order.total, content_ids: r.order.product_ids, transaction_id: r.order.id, stats: { payment: "cod", from: "ad-page" } }, r.order.id)
         requestAnimationFrame(() => doneRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }))
         return
       }
