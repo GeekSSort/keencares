@@ -28,5 +28,9 @@ export default async function ConfirmPage(props: {
       </section>
     )
   }
-  return <ConfirmOrder initial={order} token={t} />
+  return (
+    <div data-private>
+      <ConfirmOrder initial={order} token={t} />
+    </div>
+  )
 }

@@ -2,15 +2,15 @@
 
 import { usePathname } from "next/navigation"
 import { useEffect } from "react"
-import { statsUrl } from "@lib/util/stats-url"
+import { cleanRecording, statsUrl } from "@lib/util/stats-url"
 import { stat, statsReady } from "@lib/util/stats"
-import { clickStat } from "@lib/util/stats-event"
+import { clickStat, recordable } from "@lib/util/stats-event"
 
 // Literal process.env.NEXT_PUBLIC_* references so Next can inline them in the client bundle.
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID || ""
 const PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || ""
 
-type W = Window & { kcStatsClean?: (type: string, payload: { url?: string; referrer?: string }) => unknown; dataLayer?: unknown[]; gtag?: (...a: unknown[]) => void; fbq?: ((...a: unknown[]) => void) & { queue?: unknown[]; loaded?: boolean; version?: string; callMethod?: (...a: unknown[]) => void; push?: unknown } }
+type W = Window & { kcStatsClean?: (type: string, payload: { url?: string; referrer?: string }) => unknown; kcRecordingGuard?: boolean; dataLayer?: unknown[]; gtag?: (...a: unknown[]) => void; fbq?: ((...a: unknown[]) => void) & { queue?: unknown[]; loaded?: boolean; version?: string; callMethod?: (...a: unknown[]) => void; push?: unknown } }
 const GA_NAMES: Record<string, string> = { ViewContent: "view_item", AddToCart: "add_to_cart", InitiateCheckout: "begin_checkout", Purchase: "purchase" }
 
 // Umami (the shop's own visitor statistics) counts page views by itself; these are the steps of its funnel
@@ -36,6 +36,16 @@ export function Track({ name, value, ids, id, once, stats }: { name: Parameters<
     track(name, { value, content_ids: ids, transaction_id: id, stats }, id)
   }, [name, id, once]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
+}
+
+/** The recorder cannot be told to clean page addresses, so its own requests are cleaned as they leave. */
+function guardRecording() {
+  const w = window as W
+  if (w.kcRecordingGuard) return
+  w.kcRecordingGuard = true
+  const send = window.fetch
+  window.fetch = (input, init) =>
+    send.call(window, input, typeof input === "string" && input.endsWith("/api/record") && typeof init?.body === "string" ? { ...init, body: cleanRecording(init.body) } : init)
 }
 
 /**
@@ -73,6 +83,15 @@ export default function Analytics({ umamiSrc, umamiId }: { umamiSrc?: string; um
       s.dataset.performance = "true" // real page speed from visitors' own devices
       s.onload = statsReady
       document.head.appendChild(s)
+      // session replays and heatmaps: what is recorded, how much is hidden and whether at all is set in Umami (website > Settings)
+      if (recordable(location.pathname)) {
+        guardRecording()
+        const r = document.createElement("script")
+        r.async = true
+        r.src = umamiSrc.replace(/script\.js$/, "recorder.js")
+        r.dataset.websiteId = umamiId
+        document.head.appendChild(r)
+      }
     }
     const added = () => track("AddToCart")
     // calls, WhatsApp and shares are plain links all over the shop: heard here, not wired one by one
