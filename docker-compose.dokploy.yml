@@ -336,7 +336,10 @@ services:
       # on one small disk the default watermarks would lock the index long before the disk is full (the shop watches the disk itself)
       cluster.routing.allocation.disk.threshold_enabled: "false"
       node.store.allow_mmap: "false"
-    mem_limit: 1200m
+    # Never on swap (memory + swap limit = memory limit). The server swaps out idle pages during builds; with 400 MB of the engine on disk
+    # a search took up to 1.7 s, past the shop's 1.5 s limit, and misspellings stopped being forgiven. It uses about 1 GB.
+    mem_limit: 1536m
+    memswap_limit: 1536m
     volumes:
       - esdata:/usr/share/elasticsearch/data
 
