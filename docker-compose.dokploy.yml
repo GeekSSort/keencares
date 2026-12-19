@@ -186,6 +186,8 @@ services:
         NEXT_PUBLIC_DBID: ${STORE_DBID:-}
         # fixed per stack so server action ids survive a deploy (a secret, set in Dokploy only; empty = a new key each build)
         NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: ${NEXT_SERVER_ACTIONS_ENCRYPTION_KEY:-}
+        # Umami may frame the shop to draw its heatmaps (baked into the build's headers)
+        STATS_DOMAIN: ${STATS_DOMAIN:-}
     restart: unless-stopped
     # logs are kept at 3 files of 10 MB per container: Docker's default is unlimited, so a busy shop's logs slowly filled the one disk that also holds
     # the database, the uploads and the backups

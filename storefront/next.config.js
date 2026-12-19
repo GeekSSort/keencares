@@ -22,11 +22,14 @@ const MEDUSA_IMAGE_PROTOCOL = process.env.MEDUSA_IMAGE_PROTOCOL || "https"
 // Content-Security-Policy (and tighten script-src, which still needs 'unsafe-inline' for the theme script and Next's own inline
 // scripts, with nonces). Third parties: Google Tag Manager / Analytics, the Meta Pixel, YouTube (privacy mode) and the API host.
 const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL ? new URL(process.env.NEXT_PUBLIC_API_URL).origin : ""
+// Who may show the shop inside a frame: the shop itself and, when statistics are set up, its own Umami address, because Umami draws a
+// heatmap over the real page. Enforced (below), and there is no X-Frame-Options: that header cannot name a second address.
+const FRAME_ANCESTORS = ["frame-ancestors 'self'", process.env.STATS_DOMAIN && `https://${process.env.STATS_DOMAIN}`].filter(Boolean).join(" ")
 const CSP_REPORT_ONLY = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
-  "frame-ancestors 'self'",
+  FRAME_ANCESTORS,
   "form-action 'self' https://*.sslcommerz.com https://*.bka.sh",
   `script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://connect.facebook.net https://static.cloudflareinsights.com https://*.keencares.com`,
   "style-src 'self' 'unsafe-inline'",
@@ -84,7 +87,7 @@ const nextConfig = {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: FRAME_ANCESTORS },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },

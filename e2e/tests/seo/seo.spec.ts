@@ -121,7 +121,8 @@ test.describe("SEO and crawlability", () => {
   test("security headers are set", async ({ request }) => {
     const h = (await request.get(`${ENV.storefront}/`)).headers()
     expect(h["x-content-type-options"]).toBe("nosniff")
-    expect(h["x-frame-options"]).toBe("SAMEORIGIN")
+    // no other site may frame the shop, except its own statistics address when one is set up (none on a test stack)
+    expect(h["content-security-policy"]).toBe("frame-ancestors 'self'")
     expect(h["x-powered-by"]).toBeUndefined()
   })
 })

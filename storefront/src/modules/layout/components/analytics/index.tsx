@@ -56,6 +56,8 @@ function guardRecording() {
 export default function Analytics({ umamiSrc, umamiId }: { umamiSrc?: string; umamiId?: string }) {
   const pathname = usePathname()
   useEffect(() => {
+    // Umami's heatmap screen shows the shop inside a frame: that is the owner looking, not a visitor
+    if (window.self !== window.top) return
     const w = window as W
     const load = (src: string) => { const s = document.createElement("script"); s.async = true; s.src = src; document.head.appendChild(s) }
     if (GA_ID && !w.gtag) {
