@@ -69,6 +69,8 @@ COPY . .
 # open tab, Cloudflare's stale copy) fails on its first action. One fixed value per stack, set in Dokploy's environment
 # (deploy/DOKPLOY.md). A secret: never commit it. Declared here, not at the top, so it never invalidates the install step.
 ARG NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=
+# the statistics address (stats.example.com): the one other site allowed to frame the shop, for Umami's heatmaps (next.config.js)
+ARG STATS_DOMAIN=
 # .next/cache is Next's own build cache (compiled modules): kept between builds, so a small change recompiles only what moved
 RUN --mount=type=cache,id=kc-storefront-next,target=/app/.next/cache \
     { [ -n "$NEXT_SERVER_ACTIONS_ENCRYPTION_KEY" ] || echo "WARNING: NEXT_SERVER_ACTIONS_ENCRYPTION_KEY is not set: pages opened before this deploy will fail on Add to bag (see deploy/DOKPLOY.md)"; } \
