@@ -6,8 +6,10 @@ name: Desktop app
 #     The admin's download buttons point there, and installed apps look there for updates (desktop/lib/updates.js:
 #     latest.yml, latest-mac.yml) and install the new version themselves. Windows updates work unsigned; a Mac only
 #     updates itself once the app is signed (an Apple Developer account), until then a Mac is updated by hand.
-#     Needs the repository secrets R2_ACCOUNT_ID, R2_DOWNLOADS_KEY_ID and R2_DOWNLOADS_SECRET (an R2 token that can
-#     write to keencares-downloads only). Every version is also kept under desktop/<version>/ to go back to.
+#     With the repository secrets R2_ACCOUNT_ID, R2_DOWNLOADS_KEY_ID and R2_DOWNLOADS_SECRET (an R2 token that can
+#     write to keencares-downloads only) the upload happens here. Without them the files stay on the run, and
+#     `bash desktop/publish.sh` uploads them from a computer signed in to Cloudflare (wrangler login): no key is
+#     kept in GitHub. Every version is also kept under desktop/<version>/ to go back to.
 # The till inside the app is built from the admin's own till code, so the backend's packages are installed first.
 on:
   workflow_dispatch:
@@ -23,8 +25,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, target: "win", files: "desktop/dist/*.exe", feed: "latest.yml" }
-          - { os: macos-latest, target: "mac", files: "desktop/dist/*.dmg", feed: "latest-mac.yml" }
+          - { os: windows-latest, target: "win", feed: "latest.yml" }
+          - { os: macos-latest, target: "mac", feed: "latest-mac.yml" }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -63,7 +65,9 @@ jobs:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
         run: |
           set -euo pipefail
-          test -n "$AWS_ACCESS_KEY_ID" && test -n "$AWS_SECRET_ACCESS_KEY" && test -n "$R2_ACCOUNT_ID" || { echo "The R2 secrets are not set (see the top of this file)"; exit 1; }
+          if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] || [ -z "$R2_ACCOUNT_ID" ]; then
+            echo "::notice::No R2 upload key here: publish this run with 'bash desktop/publish.sh ${GITHUB_REF_NAME}'"; exit 0
+          fi
           version="${GITHUB_REF_NAME#desktop-v}"
           s3() { aws s3 cp --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" --only-show-errors "$@"; }
           files=$(ls KeenCares-* 2>/dev/null)
@@ -73,5 +77,12 @@ jobs:
           s3 "${{ matrix.feed }}" "s3://keencares-downloads/desktop/${version}/${{ matrix.feed }}" --cache-control "no-cache"
           s3 "${{ matrix.feed }}" "s3://keencares-downloads/desktop/${{ matrix.feed }}" --cache-control "no-cache" --content-type "text/yaml"
           echo "Uploaded $(echo $files | wc -w) files for ${version}: https://downloads.keencares.com/desktop/"
+      # everything a release needs: the installers, their block maps (smaller updates), the Mac zip and the update feed
       - uses: actions/upload-artifact@v4
-        with: { name: "keencares-desktop-${{ matrix.os }}", path: "${{ matrix.files }}", if-no-files-found: error, retention-days: 14 }
+        with:
+          name: keencares-desktop-${{ matrix.target }}
+          path: |
+            desktop/dist/KeenCares-*
+            desktop/dist/latest*.yml
+          if-no-files-found: error
+          retention-days: 30

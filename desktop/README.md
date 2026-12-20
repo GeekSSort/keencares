@@ -73,15 +73,17 @@ the token renewal).
 ## Publishing a version
 The installers and the update feeds live in the Cloudflare R2 bucket `keencares-downloads`, at
 `https://downloads.keencares.com/desktop`. Staff download from Shop settings > Till computers; installed apps update
-from there. To publish: raise `version` in `package.json`, merge it, then push the tag `desktop-v<that version>`.
-The workflow builds Windows and Mac and uploads them (a copy under `desktop/<version>/`, then the current names, the
-feed last). To go back a version, copy that version's files from its folder over the current names.
+from there.
+1. Raise `version` in `package.json` and merge it.
+2. `git tag desktop-v<version> && git push origin desktop-v<version>`: GitHub builds Windows and Mac and keeps the
+   files on the run for 30 days.
+3. `bash desktop/publish.sh desktop-v<version>` on a computer signed in to Cloudflare (`npx wrangler login`): it
+   takes that build and uploads it (a copy under `desktop/<version>/`, then the current names, the feeds last).
+   No key is kept in GitHub. If the repository ever gets the secrets `R2_DOWNLOADS_KEY_ID` and
+   `R2_DOWNLOADS_SECRET` (an R2 token for this bucket only; `R2_ACCOUNT_ID` is set), the workflow uploads by itself.
 
-Set up once (the owner, in Cloudflare and GitHub; a key is never typed into chat or the repository):
-1. Cloudflare > R2 > `keencares-downloads` > Settings > Custom Domains: connect `downloads.keencares.com`.
-2. R2 > Manage API tokens: a token with **Object Read & Write** on `keencares-downloads` only.
-3. GitHub > the repository > Settings > Secrets and variables > Actions: `R2_ACCOUNT_ID` (the Cloudflare account
-   id), `R2_DOWNLOADS_KEY_ID` and `R2_DOWNLOADS_SECRET` (the token's access key id and secret).
+To go back a version, publish that version's tag again (its build is kept 30 days; older ones: run the workflow on
+the tag again). The domain `downloads.keencares.com` was connected to the bucket on 21 Dec 2026 (minimum TLS 1.2).
 
 ## Settings
 An encrypted database, `till.db`, in the app's data folder (`%APPDATA%/KeenCares` on Windows,
