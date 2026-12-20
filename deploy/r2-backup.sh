@@ -9,6 +9,7 @@
 #   keencares-r2-backup status     when the last good backup was
 #   keencares-r2-backup list [p]   what is in the bucket (optionally only keys starting with p, e.g. daily/db/)
 #   keencares-r2-backup fetch <key> <file>   download one backup (then restore a database with deploy/restore-dokploy.sh)
+#   keencares-r2-backup setkey     asks for the Access Key ID and the Secret Access Key (the secret is not shown), saves them, tests them
 #   keencares-r2-backup install    copy this script to /usr/local/bin, add the nightly cron line, make the key file if missing
 #
 # Where things go in the bucket: daily/db/, daily/pictures/ (deleted by the bucket's own rule after 30 days) and, on the 1st of a
@@ -166,6 +167,17 @@ case "${1:-run}" in
     t=$(mktemp); echo "keencares backup check $(date)" > "$t"
     if put "$t" "check/$(hostname)" && s3 DELETE "check/$(hostname)" -o /dev/null; then rm -f "$t"; say "R2 bucket $R2_BUCKET: write, read back and delete all work"
     else rm -f "$t"; say "R2 check failed: look at the account id, the key (Object Read & Write) and that it covers the bucket $R2_BUCKET"; exit 1; fi ;;
+  setkey)
+    [ -f "$CONF" ] || { echo "run '$0 install' first"; exit 1; }
+    echo "Paste each value from the Cloudflare page (R2 > API token > \"Use the following credentials for S3 clients\") and press Enter."
+    read -rp "Access Key ID: " k; k="${k//[[:space:]]/}"
+    read -rsp "Secret Access Key (nothing shows while you paste): " sk; echo; sk="${sk//[[:space:]]/}"
+    [[ "$k" =~ ^[0-9a-f]{32}$ ]] || { echo "That Access Key ID does not look right (it is 32 letters and digits). Nothing was saved."; exit 1; }
+    [[ "$sk" =~ ^[0-9a-f]{64}$ ]] || { echo "That Secret Access Key does not look right (it is 64 letters and digits). Nothing was saved."; exit 1; }
+    tmp="$CONF.new"; (umask 077; grep -vE '^(R2_ACCESS_KEY_ID|R2_SECRET_ACCESS_KEY)=' "$CONF" > "$tmp"; printf 'R2_ACCESS_KEY_ID=%s\nR2_SECRET_ACCESS_KEY=%s\n' "$k" "$sk" >> "$tmp")
+    mv "$tmp" "$CONF"; chmod 600 "$CONF"; unset k sk
+    echo "Saved. Testing it now..."
+    exec "$0" check ;;
   status)
     if [ -f "$WORK/last-ok" ]; then say "last good backup: $(cat "$WORK/last-ok")"; else say "no good backup recorded yet in $WORK"; fi ;;
   list)
@@ -199,5 +211,5 @@ case "${1:-run}" in
       $((mins % 60)) $((mins / 60)) > /etc/cron.d/keencares-r2-backup
     chmod 644 /etc/cron.d/keencares-r2-backup
     say "installed: /usr/local/bin/keencares-r2-backup, cron at $((mins / 60)):$(printf %02d $((mins % 60))) server time (03:30 Dhaka)" ;;
-  *) echo "usage: $0 [run|check|status|list [prefix]|fetch <key> <file>|install]"; exit 2 ;;
+  *) echo "usage: $0 [run|check|setkey|status|list [prefix]|fetch <key> <file>|install]"; exit 2 ;;
 esac
