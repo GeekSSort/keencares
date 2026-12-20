@@ -36,7 +36,7 @@ const LocalizedClientLink = ({
   children?: React.ReactNode
   href: string
   className?: string
-  onClick?: () => void
+  onClick?: React.MouseEventHandler<HTMLAnchorElement>
   passHref?: true
   /** view-transition direction; links go "forward" unless told otherwise (tabs use "nav-tab") */
   transitionTypes?: string[]
