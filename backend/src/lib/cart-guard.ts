@@ -7,7 +7,7 @@ import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusaj
  * `kc_cost` on a line lowers the profit. Only these five keys are ever sent by the website and the app (`placeKcOrder`, `app/src/app/checkout.tsx`);
  * every other `kc_` key is dropped. Keys that do not start with `kc_` are left alone.
  */
-export const CART_META_ALLOWED = ["kc_note", "kc_sms_ok", "kc_phone", "kc_source", "kc_attr"] as const
+export const CART_META_ALLOWED = ["kc_note", "kc_sms_ok", "kc_phone", "kc_source", "kc_attr", "kc_track"] as const
 
 /** Pure: a copy of `meta` without the `kc_` keys a shopper may not set (and with `kc_source` limited to what the clients send). */
 export function scrubCartMetadata(meta: unknown): unknown {
@@ -16,6 +16,8 @@ export function scrubCartMetadata(meta: unknown): unknown {
   for (const [k, v] of Object.entries(meta as Record<string, unknown>)) {
     if (k.startsWith("kc_") && !(CART_META_ALLOWED as readonly string[]).includes(k)) continue
     if (k === "kc_source" && v !== "web" && v !== "app") continue
+    // the ad ids saved at checkout (storefront savedTracking): a small object of short strings, nothing else
+    if (k === "kc_track" && (!v || typeof v !== "object" || Array.isArray(v) || JSON.stringify(v).length > 2000)) continue
     out[k] = v
   }
   return out

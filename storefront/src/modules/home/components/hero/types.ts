@@ -13,6 +13,8 @@ export type DealTileData = {
   showPill?: boolean
   save: string
   variantId: string | null
+  /** the analytics item for its Add button (lib/tracking/item.ts cardData) */
+  track?: string
   /** the product's review average and count, when it has reviews */
   rating?: { average: number; count: number } | null
 }

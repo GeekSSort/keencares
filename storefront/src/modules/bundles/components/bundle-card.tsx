@@ -1,5 +1,6 @@
 "use client"
 
+import { trackAdded } from "@lib/tracking/dom"
 import { addBundleToCart, Bundle } from "@lib/data/bundles"
 import { useT } from "@lib/i18n/client"
 import { convertToLocale } from "@lib/util/money"
@@ -34,6 +35,11 @@ export default function BundleCard({ bundle, currency = "bdt", compact = false }
     setState("adding")
     const r = await addBundleToCart(bundle.id, countryCode)
     // the photos fly only when the bundle really went into the bag
+    if (r.ok)
+      trackAdded(
+        bundle.lines.map((l) => ({ item_id: l.variant_id, item_group_id: l.product_id, item_name: l.title, item_variant: bundle.title, price: Number(l.bundle_unit_price ?? l.unit_price), quantity: Number(l.quantity) || 1 })),
+        "bundle"
+      )
     if (r.ok) ref.current?.querySelectorAll<HTMLImageElement>("[data-bundle-img] img").forEach((img, i) => setTimeout(() => flyToCart(img), i * 110))
     setState(r.ok ? "done" : "error")
     setMsg(r.error || "")

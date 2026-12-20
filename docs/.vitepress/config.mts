@@ -43,6 +43,7 @@ export default withMermaid(defineConfig({
           { text: "Money", link: "/solution/money" },
           { text: "Customers", link: "/solution/customers" },
           { text: "Marketing", link: "/solution/marketing" },
+          { text: "Ads and analytics", link: "/solution/ads-and-analytics" },
           { text: "The apps", link: "/solution/apps" },
           { text: "Staff and control", link: "/solution/staff" },
           { text: "What is left", link: "/solution/whats-left" },

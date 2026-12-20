@@ -14,10 +14,10 @@ const ITEM =
  * One rail for every screen: the swipe row (`Carousel`) with the arrows only on computers. It used to be drawn twice, a phone rail and a
  * computer rail, each with every product card, and one of them was hidden with CSS: that doubled the cards in the page's HTML.
  */
-function Rail({ title, products, tinted }: { title: string; products: HttpTypes.StoreProduct[]; tinted?: boolean }) {
+function Rail({ title, products, tinted, listId }: { title: string; products: HttpTypes.StoreProduct[]; tinted?: boolean; listId: string }) {
   if (!products.length) return null
   return (
-    <section aria-label={title} className={`py-4 small:py-20 ${tinted ? "small:border-y-2 small:border-blk-ink small:bg-blk-paper" : ""}`}>
+    <section aria-label={title} data-track-list={listId} data-track-list-name={listId} className={`py-4 small:py-20 ${tinted ? "small:border-y-2 small:border-blk-ink small:bg-blk-paper" : ""}`}>
       <div className="content-container">
         <Carousel
           label={title}
@@ -63,8 +63,8 @@ export default async function ProductRails({ product, countryCode }: { product: 
   const alsoIds = new Set(also.map((p) => p.id))
   return (
     <>
-      {also.length >= 2 && <Rail title={t("People also bought", "অন্যরা সাথে যা কিনেছেন")} products={also} tinted />}
-      <Rail title={t("From the same shelf", "একই ধরনের আরও পণ্য")} products={similar.filter((p) => !alsoIds.has(p.id)).slice(0, 12)} />
+      {also.length >= 2 && <Rail title={t("People also bought", "অন্যরা সাথে যা কিনেছেন")} products={also} tinted listId="pdp_also_bought" />}
+      <Rail listId="pdp_related" title={t("From the same shelf", "একই ধরনের আরও পণ্য")} products={similar.filter((p) => !alsoIds.has(p.id)).slice(0, 12)} />
     </>
   )
 }

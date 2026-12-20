@@ -287,7 +287,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       {SHELVES.map((handle) => perCategory.find((c) => c.handle === handle))
         .filter((c) => !!c && c.products.length >= MIN_SHELF)
         .map((c) => (
-          <ProductSection key={c!.handle} title={c!.name} subtitle={c!.description || undefined} href={`/categories/${c!.handle}`} products={shelfProducts(c!.products.filter((p) => isShowable(p, true)))} />
+          <ProductSection key={c!.handle} title={c!.name} subtitle={c!.description || undefined} href={`/categories/${c!.handle}`} listId={`home_shelf_${c!.handle}`} products={shelfProducts(c!.products.filter((p) => isShowable(p, true)))} />
         ))}
       {slot("after_shelves")}
       <PromoBanners banners={only("concerns").slice(0, 8)} layout="grid" cols={only("concerns").length <= 6 ? 6 : 4} scroll title={t("Shop by concern", "সমস্যা অনুযায়ী কিনুন")} />

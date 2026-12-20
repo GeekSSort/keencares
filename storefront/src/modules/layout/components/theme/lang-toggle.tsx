@@ -4,6 +4,7 @@ import { LANG_COOKIE } from "@lib/i18n"
 import { useLang } from "@lib/i18n/client"
 import { useRouter } from "next/navigation"
 import { useTransition } from "react"
+import { track } from "@lib/tracking/track"
 
 /** Writes the choice (kept for a year) and asks the server to render the page again in it. */
 export function useSwitchLang() {
@@ -13,6 +14,7 @@ export function useSwitchLang() {
   const switchLang = () => {
     const next = lang === "bn" ? "en" : "bn"
     document.cookie = `${LANG_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`
+    track("language_switch", { from: lang === "bn" ? "bn" : "en", to: next })
     start(() => router.refresh())
   }
   return { lang, pending, switchLang }

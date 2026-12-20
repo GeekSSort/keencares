@@ -1,5 +1,5 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { ArrowLeft, ArrowUpRightOnBox, BuildingStorefront, ChevronRight, Clock, CogSixTooth, Key as KeyIcon, DocumentText, GlobeEurope, Phone, Photo, ReceiptPercent, Share, ShieldCheck, Tag, TruckFast, Users, Window } from "@medusajs/icons"
+import { ArrowLeft, ArrowUpRightOnBox, BuildingStorefront, ChartBar, ChevronRight, Clock, CogSixTooth, Key as KeyIcon, DocumentText, GlobeEurope, Phone, Photo, ReceiptPercent, Share, ShieldCheck, Tag, TruckFast, Users, Window } from "@medusajs/icons"
 import { Button, Container, Heading, Text } from "@medusajs/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useRef } from "react"
@@ -15,11 +15,12 @@ import ShopDetails, { useShopDetails, type DetailGroup } from "../../components/
 import ShopLanguage from "../../components/settings/shop-language"
 import ShopRules from "../../components/settings/shop-rules"
 import StaffSettings, { useStaff } from "../../components/settings/staff"
+import TrackingSettings, { useTracking } from "../../components/settings/tracking"
 import { Hero, IconChip, type Tone } from "../../components/visual"
 import { useLang, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
-type Key = "staff" | "customer" | "delivery" | "contact" | "hours" | "social" | "words" | "window" | "product" | "rules" | "language"
+type Key = "staff" | "customer" | "delivery" | "contact" | "hours" | "social" | "words" | "window" | "product" | "rules" | "language" | "tracking"
 type Row = { key: Key; icon: ReactNode; tone: Tone; title: string; now: string; see?: string; body: ReactNode }
 
 /**
@@ -37,6 +38,7 @@ const ShopSettings = () => {
   const staff = useStaff()
   const display = useQuery({ queryKey: ["kc-display"], queryFn: () => sdk.client.fetch<{ display: { discount_pill: boolean; photo_mark?: boolean } }>("/admin/kc/display") })
   const rules = useQuery({ queryKey: ["kc-rules"], queryFn: () => sdk.client.fetch<{ rules: { cashier_discount_max: number | null; owner_phone: string } }>("/admin/kc/rules") })
+  const tracking = useTracking()
   const top = useRef<HTMLDivElement>(null)
   const unsaved = useUnsaved()
 
@@ -67,6 +69,10 @@ const ShopSettings = () => {
     { key: "product", icon: <Window />, tone: "green", title: t("Words on every product page", "প্রতিটি প্রোডাক্ট পেজের লেখা"), see: "/store", body: <ProductPageSettings />, now: t("Promise line, comparison, help block, packs", "প্রতিশ্রুতি, তুলনা, সাহায্য, প্যাক") },
     { key: "rules", icon: <ShieldCheck />, tone: "orange", title: t("Cashier discount and daily SMS", "ক্যাশিয়ারের ছাড় ও রোজকার SMS"), body: <ShopRules />,
       now: r ? `${r.cashier_discount_max === null ? t("No discount limit", "ছাড়ের সীমা নেই") : t(`Cashier up to ${r.cashier_discount_max}%`, `ক্যাশিয়ার সর্বোচ্চ ${r.cashier_discount_max}%`)} · ${r.owner_phone || t("no SMS number", "SMS নম্বর নেই")}` : "…" },
+    { key: "tracking", icon: <ChartBar />, tone: "green", title: t("Ads and analytics tags", "অ্যাড ও অ্যানালিটিক্স ট্যাগ"), body: <TrackingSettings />,
+      now: tracking.data
+        ? [tracking.data.tracking.gtm && "Tag Manager", tracking.data.tracking.ga4 && "GA4", tracking.data.tracking.pixel && (tracking.data.tracking.capi_token !== "none" ? "Meta + server" : "Meta Pixel"), tracking.data.tracking.ads && "Google Ads", tracking.data.tracking.clarity && "Clarity"].filter(Boolean).join(" · ") || t("Nothing connected yet", "এখনও কিছু যুক্ত নেই")
+        : "…" },
     { key: "language", icon: <GlobeEurope />, tone: "purple", title: t("Language of these screens", "অ্যাডমিনের ভাষা"), body: <ShopLanguage />, now: lang === "bn" ? "বাংলা" : "English" },
   ]
   const people: Row[] = [

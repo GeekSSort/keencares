@@ -26,6 +26,8 @@ import { DeliveryBody } from "./admin/kc/delivery/validators"
 import { ProductPageBody } from "./admin/kc/product-page/validators"
 import { ShopDetailsBody } from "./admin/kc/shop-details/validators"
 import { ClientErrorBody } from "./store/kc/client-error/validators"
+import { AdAckBody, AdEventBody } from "./store/kc/ad-events/validators"
+import { TrackingBody } from "./admin/kc/tracking/validators"
 import { reportServerErrors } from "../lib/error-alerts"
 import { CourierBody, CourierTestBody } from "./admin/kc/couriers/validators"
 import { MetaBody } from "./admin/kc/meta/validators"
@@ -56,6 +58,10 @@ export default defineMiddlewares({
     // every route: a 5xx answer is reported to the owner on Telegram (de-duplicated and capped), see lib/error-alerts.ts
     ...["/store*", "/admin*", "/auth*"].map((matcher) => ({ matcher, middlewares: [reportServerErrors] })),
     { matcher: "/store/kc/client-error", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), validateAndTransformBody(ClientErrorBody)] },
+    // browser events relayed to Meta (storefront /api/ev): one shopper makes a few a minute; an order's ack once
+    { matcher: "/store/kc/ad-events", method: "POST", middlewares: [rateLimit(120, 60_000), validateAndTransformBody(AdEventBody)] },
+    { matcher: "/store/kc/ad-events/ack", method: "POST", middlewares: [rateLimit(20, 10 * 60_000), validateAndTransformBody(AdAckBody)] },
+    { matcher: "/admin/kc/tracking", method: "POST", middlewares: [validateAndTransformBody(TrackingBody)] },
     ...["/store/orders/:id", "/store/kc/orders/:id/invoice"].map((matcher) => ({
       matcher,
       method: "GET" as const,

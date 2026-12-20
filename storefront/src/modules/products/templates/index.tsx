@@ -1,5 +1,4 @@
 import { believableWas } from "@lib/util/old-price"
-import { Track } from "@modules/layout/components/analytics"
 import { timed } from "@lib/util/timing"
 import { listCartPaymentMethods } from "@lib/data/payment"
 import { onlinePaymentsLabel } from "@lib/util/payment-label"
@@ -134,7 +133,6 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
   return (
     <>
       <PromiseStrip />
-      <Track name="ViewContent" ids={[product.id]} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
       {faq.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(faqLd) }} />}
       {/* phones: the app top bar floats over the photo — no breadcrumbs */}

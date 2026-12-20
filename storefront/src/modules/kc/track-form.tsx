@@ -7,6 +7,7 @@ import { convertToLocale } from "@lib/util/money"
 import { courierName } from "@lib/util/courier"
 import { Icon } from "@modules/common/icons/kc-icons"
 import { useEffect, useState, useTransition } from "react"
+import { track } from "@lib/tracking/track"
 
 /** `initial`: phone and order number carried over from the thank-you page; the order is looked up straight away. */
 export default function TrackForm({ initial }: { initial?: { phone?: string; order?: string } }) {
@@ -28,6 +29,7 @@ export default function TrackForm({ initial }: { initial?: { phone?: string; ord
   const look = (p: string, n: string) =>
     start(async () => {
       const r = await trackOrder(p, n)
+      track("order_track", { success: !!r.order, ...(r.order ? { order_status: [...r.order.steps].reverse().find((s) => s.done)?.key || "placed" } : {}) })
       setOrder(r.order)
       setError(r.error)
     })

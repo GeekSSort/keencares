@@ -36,7 +36,7 @@ function Buy({ item, className = BTN }: { item: CatalogItem; className?: string 
 // memo: a filter tick re-renders the catalogue, but a card's `item` is the same object, so up to 300 cards no longer redraw each time
 export const CatalogCard = memo(function CatalogCard({ item, eager, mark }: { item: CatalogItem; eager?: boolean; mark?: boolean }) {
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-[10px] bg-white small:overflow-visible small:rounded-none small:bg-transparent" data-product-card>
+    <div className="flex h-full flex-col overflow-hidden rounded-[10px] bg-white small:overflow-visible small:rounded-none small:bg-transparent" data-product-card data-track-item={item.track}>
       <LocalizedClientLink href={`/products/${item.handle}`} className="group flex flex-1 flex-col" title={item.title}>
         <span className="relative block aspect-square bg-blk-photo small:aspect-[183/182] small:rounded-3xl small:border small:border-[color:var(--cat-line)] small:transition-shadow small:group-hover:shadow-[0_10px_24px_rgba(14,58,102,0.12)]">
           {item.thumbnail && (
@@ -71,7 +71,7 @@ export const CatalogCard = memo(function CatalogCard({ item, eager, mark }: { it
 /** Computers, list view: one product per row. */
 export const CatalogRow = memo(function CatalogRow({ item }: { item: CatalogItem }) {
   return (
-    <div className="flex items-center gap-5 rounded-3xl border border-[color:var(--cat-line)] bg-white p-3 pr-5" data-product-card>
+    <div className="flex items-center gap-5 rounded-3xl border border-[color:var(--cat-line)] bg-white p-3 pr-5" data-product-card data-track-item={item.track}>
       <LocalizedClientLink href={`/products/${item.handle}`} className="relative h-[120px] w-[120px] shrink-0 overflow-hidden rounded-2xl bg-blk-photo" title={item.title}>
         {item.thumbnail && <Image src={item.thumbnail} alt={item.title} fill sizes="120px" className="object-contain mix-blend-multiply" />}
       </LocalizedClientLink>

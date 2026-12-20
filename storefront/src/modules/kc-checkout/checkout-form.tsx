@@ -12,6 +12,11 @@ import { shelfSubtotal } from "@lib/util/tax"
 import { estimatedTotal } from "@lib/util/delivery"
 import { dhakaAreaIn } from "@lib/util/dhaka-areas"
 import { stat } from "@lib/util/stats"
+import { lineItems } from "@lib/tracking/item"
+import { adMatch } from "@lib/tracking/match"
+import { CURRENCY, itemsValue, type PaymentType, type ShippingTier } from "@lib/tracking/events"
+import { markSmsOptIn, once, takeBuyNow, track } from "@lib/tracking/track"
+import { divisionOf } from "@lib/util/bd-districts"
 import type { T } from "@lib/i18n"
 import { useLang, useT } from "@lib/i18n/client"
 import { HttpTypes } from "@medusajs/types"
@@ -80,6 +85,18 @@ export default function CheckoutForm({
   const current = (cart.payment_collection?.payment_sessions || []).find((s) => s.status === "pending")?.provider_id
   const [provider, setProvider] = useState<string>(current && known.includes(current) ? current : known[0] || "pp_system_default")
   const [errors, setErrors] = useState<Record<string, string>>({})
+
+  // ---- analytics (plan 8.5): begin_checkout once per bag per visit, then contact, delivery and payment as the form is filled
+  const trackItems = useMemo(() => lineItems(cart.items as any), [cart.items])
+  const ecom = () => ({ currency: CURRENCY, value: itemsValue(trackItems), items: trackItems })
+  const who = () => adMatch({ phone: f.phone, email: f.email, name: f.name, district: f.district, division: f.district ? divisionOf(f.district) : "", customerId: customer?.id })
+  const sentContact = useRef(false)
+  const sentTier = useRef<string | null>(null)
+  useEffect(() => {
+    if (!trackItems.length || !once(`kc_bc_${cart.id}`)) return
+    const coupon = ((cart as any).promotions || []).map((p: any) => p.code).filter(Boolean).join(",")
+    track("begin_checkout", { checkout_type: takeBuyNow() ? "buy_now" : "cart", ecommerce: { ...ecom(), ...(coupon ? { coupon } : {}) } })
+  }, [cart.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const [formError, setFormError] = useState<string | null>(payError)
   const [dismissedDetect, setDismissedDetect] = useState<string | null>(null)
   const [noteOpen, setNoteOpen] = useState(!!f.note)
@@ -141,6 +158,24 @@ export default function CheckoutForm({
     if (!f.district) return null
     return (isInsideDhaka(f.district) ? zones.inside : zones.outside) || shippingOptions[0] || null
   }, [f.district, zones, shippingOptions])
+  const tier = (): ShippingTier => (deliveryIsFree(cart, freeOver) ? "free" : isInsideDhaka(f.district) ? "inside_dhaka" : "outside_dhaka")
+  const shippingInfo = () => {
+    if (!f.district || f.address.trim().length < 5 || sentTier.current === tier()) return
+    sentTier.current = tier()
+    const fee = Number((option as any)?.calculated_price?.calculated_amount ?? (option as any)?.amount ?? 0)
+    track("add_shipping_info", { shipping_tier: tier(), user_district: f.district, ecommerce: { ...ecom(), shipping: tier() === "free" ? 0 : fee }, user_data: who() })
+  }
+  const onLeaveBox = (e: React.FocusEvent<HTMLFormElement>) => {
+    const id = (e.target as HTMLElement).id
+    if (id === "co-phone" && !sentContact.current && normalizeBdPhone(f.phone)) {
+      sentContact.current = true
+      track("add_contact_info", { user_data: who() })
+    }
+    if (id === "co-address") shippingInfo()
+  }
+
+  // the delivery tier can change after the address is typed (a new district): add_shipping_info again (plan 8.5)
+  useEffect(() => { if (sentTier.current !== null || f.address.trim().length >= 5) shippingInfo() }, [f.district]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // set the delivery method as soon as the district is known, so totals update
   const lastOption = useRef<string | undefined>(cart.shipping_methods?.[0]?.shipping_option_id)
@@ -207,6 +242,7 @@ export default function CheckoutForm({
     setErrors(er)
     const first = Object.keys(er)[0]
     if (first) stat("checkout-error", { field: first })
+    for (const k of Object.keys(er)) track("form_error", { form_id: "checkout", field: k, error: k === "district" || (k === "name" && !f.name.trim()) || (k === "address" && !f.address.trim()) ? "required" : k === "phone" && !f.phone.trim() ? "required" : k === "address" || k === "name" ? "too_short" : "invalid_format" })
     // focus the visible control (phones use a sheet row for the district)
     if (first) [`co-${first}-m`, `co-${first}`].map((id) => document.getElementById(id)).find((el) => el && el.offsetParent !== null)?.focus()
     return !first
@@ -254,6 +290,9 @@ export default function CheckoutForm({
       return
     }
     if (!validate() || !option) return
+    const payment: PaymentType = provider.includes("bkash") ? "bkash" : provider.includes("sslcommerz") ? "card" : "cod"
+    track("add_payment_info", { payment_type: payment, ecommerce: ecom(), user_data: who() })
+    markSmsOptIn(!!f.sms_ok)
     try {
       localStorage.setItem(SAVED, JSON.stringify({ name: f.name, phone: f.phone, email: f.email, district: f.district, area: f.area, address: f.address }))
     } catch {}
@@ -274,6 +313,7 @@ export default function CheckoutForm({
       }
       if (!r.ok) {
         stat("order-refused", { field: r.field || "other" })
+        track("form_error", { form_id: "checkout", field: r.field || "other", error: "server" })
         setFormError(r.error || t("Something went wrong", "কিছু একটা সমস্যা হয়েছে"))
         if (r.field) setErrors((er) => ({ ...er, [r.field!]: r.error || "" }))
         return
@@ -317,7 +357,7 @@ export default function CheckoutForm({
   const agree = t(<>By placing your order you agree to our {terms} and {returns}.</>, <>অর্ডার করলে আপনি আমাদের {terms} ও {returns} মেনে নিচ্ছেন।</>)
 
   return (
-    <form onSubmit={submit} onKeyDown={onEnter} noValidate className="grid gap-3 small:gap-6" aria-busy={pending}>
+    <form onSubmit={submit} onKeyDown={onEnter} onBlur={onLeaveBox} noValidate data-clarity-mask="true" className="grid gap-3 small:gap-6" aria-busy={pending}>
       {formError && (
         <div ref={alertRef} role="alert" className="flex scroll-mt-[72px] items-start gap-3 rounded-2xl border-2 border-red-700 small:rounded-3xl bg-red-50 p-4 text-[16px] font-semibold text-red-800 motion-safe:animate-kc-fade-up">
           <Icon name="alert" size={20} className="mt-0.5 shrink-0" />

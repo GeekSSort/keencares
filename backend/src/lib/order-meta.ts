@@ -42,6 +42,12 @@ export type OrderMeta = {
   kc_attr?: Attr
   /** the ad page (Admin > Ad pages) the order was placed on: its id */
   kc_ad_page?: string
+  /** what the server needs to send this order's events to Meta and GA4 (storefront savedTracking, lib/ad-events.ts SavedTrack) */
+  kc_track?: { m?: boolean; a?: boolean; fbp?: string; fbc?: string; ga_cid?: string; ga_sid?: string; gclid?: string; gbraid?: string; wbraid?: string; ua?: string; ip?: string; url?: string }
+  /** which of this order's events the server has sent to the ad platforms, and when (lib/ad-order-events.ts) */
+  kc_ad_sent?: { purchase?: string; confirmed?: string; delivered?: string; cancelled?: string; returned?: string }
+  /** who sent GA4 its purchase: the order-placed page ("browser") or the server's fallback ("server") */
+  kc_ga4_sent?: "browser" | "server"
   // the shop counter
   kc_channel?: "counter"
   kc_counter_payment?: "cash" | "bkash" | "card" | "due"
@@ -66,12 +72,12 @@ export const metaOf = (o: { metadata?: Record<string, any> | null } | null | und
 
 /** Every kc_ name the repo uses, by what it is stored on. Anything else in the source is a typo or a key to add here. */
 export const KNOWN_KC_NAMES = {
-  order: ["kc_confirmation", "kc_confirmed_by", "kc_confirmed_at", "kc_payment", "kc_courier", "kc_note", "kc_staff_note", "kc_phone", "kc_sms_ok", "kc_source", "kc_attr", "kc_channel", "kc_counter_payment", "kc_counter_parts", "kc_counter_trx", "kc_sale_key", "kc_counter_discount", "kc_staff", "kc_due_paid", "kc_returns", "kc_offline", "kc_refill_sms", "kc_abandoned_sms", "kc_paid_unplaced", "kc_restocked", "kc_ad_page"],
-  product: ["kc_origin", "kc_importer", "kc_net_qty", "kc_mrp", "kc_batch", "kc_expiry", "kc_expiry_at", "kc_refill_days", "kc_highlights", "kc_how_to_use", "kc_ingredients", "kc_warnings", "kc_who", "kc_hidden_no_photo", "kc_faq", "kc_videos", "kc_restricted"],
+  order: ["kc_confirmation", "kc_confirmed_by", "kc_confirmed_at", "kc_payment", "kc_courier", "kc_note", "kc_staff_note", "kc_phone", "kc_sms_ok", "kc_source", "kc_attr", "kc_channel", "kc_counter_payment", "kc_counter_parts", "kc_counter_trx", "kc_sale_key", "kc_counter_discount", "kc_staff", "kc_due_paid", "kc_returns", "kc_offline", "kc_refill_sms", "kc_abandoned_sms", "kc_paid_unplaced", "kc_restocked", "kc_ad_page", "kc_track", "kc_ad_sent", "kc_ga4_sent"],
+  product: ["kc_origin", "kc_importer", "kc_net_qty", "kc_mrp", "kc_batch", "kc_expiry", "kc_expiry_at", "kc_refill_days", "kc_highlights", "kc_how_to_use", "kc_ingredients", "kc_warnings", "kc_who", "kc_hidden_no_photo", "kc_faq", "kc_videos", "kc_restricted", "kc_ad_sensitive"],
   category: ["kc_image", "kc_hero_image"],
   variant_or_line: ["kc_cost", "kc_bundle_group", "kc_bundle_id", "kc_bundle_title", "kc_sale", "kc_ad_pack", "kc_old_base"],
-  store: ["kc_tax", "kc_couriers", "kc_rules", "kc_crm", "kc_loyalty", "kc_lang", "kc_meta", "kc_seeded", "kc_display", "kc_delivery", "kc_product_page", "kc_shop_details"],
+  store: ["kc_tax", "kc_couriers", "kc_rules", "kc_crm", "kc_loyalty", "kc_lang", "kc_meta", "kc_seeded", "kc_display", "kc_delivery", "kc_product_page", "kc_shop_details", "kc_tracking"],
   user_or_customer: ["kc_role", "kc_pw_changed_at", "kc_phone_unverified"],
   // not metadata at all: database tables, browser storage keys, cookie names
-  other: ["kc_contact", "kc_offer_page", "kc_loyalty_entry", "kc_otp_code", "kc_activity", "kc_review", "kc_checkout", "kc_recent", "kc_helpful", "kc_sid", "kc_ad_lead"],
+  other: ["kc_contact", "kc_offer_page", "kc_loyalty_entry", "kc_otp_code", "kc_activity", "kc_review", "kc_checkout", "kc_recent", "kc_helpful", "kc_sid", "kc_ad_lead", "kc_consent", "kc_lists", "kc_last_list", "kc_ud", "kc_buy_now", "kc_bc", "kc_purchase", "kc_sms_optin"],
 } as const

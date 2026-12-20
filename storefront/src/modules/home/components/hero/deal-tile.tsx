@@ -36,7 +36,7 @@ export default function DealTile({ deal, className = "" }: { deal: DealTileData;
             <span className="fs-[26] font-medium text-blk-ink/70 line-through">{deal.original}</span>
           </p>
           {deal.variantId ? (
-            <QuickAdd variantId={deal.variantId} title={deal.title} size="lg" />
+            <span data-track-item={deal.track}><QuickAdd variantId={deal.variantId} title={deal.title} size="lg" /></span>
           ) : (
             <LocalizedClientLink href={`/products/${deal.handle}`} className="inline-flex items-center rounded-full bg-blk-ink font-semibold text-white uh-[46] upx-[32] fs-[20]">
               {t("View deal →", "অফার দেখুন →")}

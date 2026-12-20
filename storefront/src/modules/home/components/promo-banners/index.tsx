@@ -38,13 +38,15 @@ export default async function PromoBanners({
 }) {
   if (!banners.length) return null
   const offers = (await getT())("Offers", "অফার")
+  // every banner is a promotion in the analytics (view_promotion when seen, select_promotion when tapped: lib/tracking/watch.ts)
+  const promo = (b: PromoBanner) => ({ "data-promo": b.id, "data-promo-name": b.title, "data-promo-creative": b.image.split("/").pop()?.split("?")[0] || "", "data-promo-slot": b.placement })
   const wrap = (b: PromoBanner, className: string, child: React.ReactNode) =>
     !b.link ? (
-      <span className={className}>{child}</span>
+      <span className={className} {...promo(b)}>{child}</span>
     ) : /^https?:\/\//.test(b.link) ? (
-      <a href={b.link} target="_blank" rel="noreferrer" className={className}>{child}</a>
+      <a href={b.link} target="_blank" rel="noreferrer" className={className} {...promo(b)}>{child}</a>
     ) : (
-      <LocalizedClientLink href={b.link.startsWith("/") ? b.link : `/${b.link}`} className={className}>{child}</LocalizedClientLink>
+      <LocalizedClientLink href={b.link.startsWith("/") ? b.link : `/${b.link}`} className={className} {...promo(b)}>{child}</LocalizedClientLink>
     )
 
   if (layout === "strip") {
