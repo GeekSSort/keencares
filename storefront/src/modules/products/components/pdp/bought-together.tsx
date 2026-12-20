@@ -1,5 +1,7 @@
 "use client"
 
+import { productItem } from "@lib/tracking/item"
+import { trackAdded } from "@lib/tracking/dom"
 import { addToCart } from "@lib/data/cart"
 import { must } from "@lib/util/must"
 import { trackBag } from "@lib/util/bag-store"
@@ -56,6 +58,7 @@ export default function BoughtTogether({
       await trackBag(chosen.length, async () => {
         for (const l of chosen) await must(addToCart({ variantId: l.variantId, quantity: 1, countryCode, quiet: true }))
       }, { kind: "add" })
+      trackAdded(chosen.map((l) => productItem(l.product as any, { variantId: l.variantId, price: l.price, list: { item_list_id: "pdp_fbt", item_list_name: "PDP - Frequently bought together" } })).filter((i): i is NonNullable<typeof i> => !!i), "cross_sell")
     } catch {
       // some of them may already be in the bag; say it did not finish rather than showing a tick
       setState("error")

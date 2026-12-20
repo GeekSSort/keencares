@@ -2,6 +2,8 @@ import { retrieveCustomer } from "@lib/data/customer"
 import { getT } from "@lib/i18n/server"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { UserIcon } from "@modules/common/icons/kc-icons"
+import { TrackIdentity } from "@modules/common/components/track-event"
+import { adMatch } from "@lib/tracking/match"
 
 const STYLE = "group hidden items-center gap-x-2 py-2 text-[16px] font-bold hover:text-blk-leaf small:flex medium:text-[18px]"
 
@@ -11,6 +13,7 @@ export default async function AccountLink() {
   const customer = await retrieveCustomer().catch(() => null)
   return (
     <LocalizedClientLink className={STYLE} href="/account" data-testid="nav-account-link">
+      {customer && <TrackIdentity id={customer.id} user={adMatch({ email: customer.email, phone: customer.phone || (customer.metadata as any)?.kc_phone_unverified, name: [customer.first_name, customer.last_name].filter(Boolean).join(" "), customerId: customer.id })} />}
       {customer ? (
         <>
           <span className="transition-transform duration-300 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:scale-110">

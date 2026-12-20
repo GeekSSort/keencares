@@ -82,7 +82,7 @@ export default function AllProducts({
   }
 
   return (
-    <section className="scroll-mt-40" aria-label={title} onPointerEnter={warm} onFocusCapture={warm} onTouchStart={warm}>
+    <section className="scroll-mt-40" aria-label={title} data-track-list="home_all_products" data-track-list-name="Home all products" onPointerEnter={warm} onFocusCapture={warm} onTouchStart={warm}>
       <div className="content-wide py-8 small:py-12">
         <SectionHeading>{title}</SectionHeading>
 

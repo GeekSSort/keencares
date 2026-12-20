@@ -13,15 +13,19 @@ import { LargeTitle } from "@modules/mobile/list"
 import { PhoneCheckoutBar, PhonePromoRow, PhoneTotals } from "@modules/kc-cart/phone-bag"
 import BagCatchUp from "@modules/kc-cart/bag-catch-up"
 import EmptyCartMessage from "../components/empty-cart-message"
+import TrackEvent from "@modules/common/components/track-event"
+import { viewCartPayload } from "@lib/tracking/item"
+import { getFreeDeliveryOver } from "@lib/data/kc"
 
 const CartTemplate = async ({ cart, online = "" }: { cart: HttpTypes.StoreCart | null; /** online payment methods switched on, e.g. "bKash & card" */ online?: string }) => {
   const count = itemCount(cart)
-  const t = await getT()
+  const [t, freeOver] = await Promise.all([getT(), getFreeDeliveryOver()])
   // what this page shows, for BagCatchUp to tell whether an add that was on its way when Bag was tapped is in it
   const lines = (cart?.items || []).map((i) => `${i.id}:${i.quantity}`).join(",")
   const onlineLabel = t(online, online.replace("bKash", "বিকাশ").replace("&", "ও").replace("card", "কার্ড"))
   return (
     <div className="min-h-[70vh] bg-blk-paper pb-[calc(84px+env(safe-area-inset-bottom))] pt-2 small:min-h-0 small:bg-transparent small:pb-16 small:pt-0" data-testid="cart-container">
+      {count > 0 && <TrackEvent name="view_cart" payload={viewCartPayload(cart?.items as any, freeOver)} />}
       {/* phones: iOS large title instead of the yellow banner + breadcrumbs */}
       <LargeTitle title={t("Bag", "ব্যাগ")} sub={count > 0 ? t(`${count} ${count === 1 ? "item" : "items"}`, `${count}টি পণ্য`) : undefined} />
       <section className="hidden border-b-2 border-blk-ink bg-blk-lime small:block">

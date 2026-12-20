@@ -1,5 +1,6 @@
 "use client"
 
+import { trackQtyChange } from "@lib/tracking/dom"
 import { useT } from "@lib/i18n/client"
 import { deleteLineItem, updateLineItem } from "@lib/data/cart"
 import { must } from "@lib/util/must"
@@ -63,6 +64,7 @@ export default function LineItem({
       setShownQty(q)
       try {
         await trackBag(q - Number(item.quantity), () => must(updateLineItem({ lineId: item.id, quantity: q })))
+        trackQtyChange(item as any, q - Number(item.quantity))
       } catch (e: any) {
         setError(e?.message || t("Couldn't update", "বদলানো যায়নি"))
       }
@@ -80,6 +82,7 @@ export default function LineItem({
     start(async () => {
       try {
         await trackBag(-Number(item.quantity), () => must(deleteLineItem(item.id)))
+        trackQtyChange(item as any, -Number(item.quantity))
         if (item.variant_id) onRemoved?.({ variantId: item.variant_id, quantity: Number(item.quantity), title: item.product_title || item.title || t("Item", "পণ্য") })
       } catch (e: any) {
         setRemoving(false)

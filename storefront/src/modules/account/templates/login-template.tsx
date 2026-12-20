@@ -12,6 +12,8 @@ import { Icon } from "@modules/common/icons/kc-icons"
 import { HelpGroups, ThemeRows } from "@modules/account/components/phone-menu"
 import { useRouter } from "next/navigation"
 import { useActionState, useEffect, useRef, useState, useTransition } from "react"
+import { adMatch } from "@lib/tracking/match"
+import { track } from "@lib/tracking/track"
 
 export enum LOGIN_VIEW {
   SIGN_IN = "sign-in",
@@ -195,6 +197,7 @@ function PasswordLogin({ phone, setPhone, go }: { phone: string; setPhone: (v: s
         start(async () => {
           const r = await phoneLogin(p, password)
           if (!r.ok) return setError(r.error)
+          track("login", { method: "phone", user_data: adMatch({ phone: p }) })
           navigator.vibrate?.(15)
           router.refresh()
         })
@@ -311,6 +314,7 @@ function Register({ phone, setPhone, go }: { phone: string; setPhone: (v: string
         if (r.code === "exists") c.setSent(false)
         return
       }
+      track("sign_up", { method: "phone", user_data: adMatch({ phone, email, name }) })
       navigator.vibrate?.(15)
       router.refresh()
     })
@@ -360,6 +364,7 @@ function OtpLogin({ phone, setPhone }: { phone: string; setPhone: (v: string) =>
     c.start(async () => {
       const r = await verifyOtp(normalizeBdPhone(phone)!, code)
       if (!r.ok) return c.setError(r.error)
+      track((r as { created?: boolean }).created ? "sign_up" : "login", { method: "phone", user_data: adMatch({ phone }) })
       navigator.vibrate?.(15)
       router.refresh() // a first-time customer gets <NameStep> from the account layout
     })
@@ -457,7 +462,11 @@ function EmailLogin() {
   // controlled, because React empties a form's boxes after every submit, a wrong password included
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
-  useEffect(() => { if (msg === undefined) router.refresh() }, [msg, router]) // signed in: show the account
+  useEffect(() => {
+    if (msg !== undefined) return
+    track("login", { method: "email", user_data: adMatch({ email }) })
+    router.refresh() // signed in: show the account
+  }, [msg, router]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <form action={action} className="grid gap-4" data-testid="login-page-form">
       <label className="grid gap-1.5 text-[14px] font-bold">{t("Email", "ইমেইল")}<input name="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={input} data-testid="email-input" /></label>
@@ -492,7 +501,11 @@ function EmailRegister() {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [phone, setPhone] = useState("")
-  useEffect(() => { if (msg && typeof msg === "object") router.refresh() }, [msg, router]) // account made and signed in
+  useEffect(() => {
+    if (!msg || typeof msg !== "object") return
+    track("sign_up", { method: "email", user_data: adMatch({ email, phone, name }) })
+    router.refresh() // account made and signed in
+  }, [msg, router]) // eslint-disable-line react-hooks/exhaustive-deps
   const shown = error ?? emailError(msg, t)
   return (
     <form

@@ -30,7 +30,9 @@ Articles are written in the admin and published on the website. They bring visit
 
 ## Knowing what works
 
-The website can report to Google Analytics and to Meta, so adverts can be judged by the orders they bring. A purchase is reported once, however it is measured.
+The website reports every step of a sale to Google Analytics, Google Ads and Meta, and the server follows each cash-on-delivery order until it is paid, so adverts can be judged by the orders they bring. A purchase is reported once, however it is measured. Setting it up, the events, campaign links, audiences and the product feed: [Ads and analytics](./ads-and-analytics).
+
+The Meta connection below is a different one: it **reads** Meta's spend for the Ads page, with a token that has `ads_read`. The Conversions API token on Shop settings **sends** events.
 
 ## Ads: which adverts sell
 

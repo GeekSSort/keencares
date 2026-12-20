@@ -7,6 +7,7 @@ import { themeFor } from "@lib/util/category-theme"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon } from "@modules/common/icons/kc-icons"
 import StaffLink from "@modules/layout/components/app-shell/staff-link"
+import { CookieSettingsLink } from "@modules/layout/components/consent-banner"
 import ShopLinks from "./shop-links"
 
 export default async function Footer() {
@@ -214,6 +215,7 @@ export default async function Footer() {
             <LocalizedClientLink href="/terms" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline max-small:hidden small:min-h-7">{tr("Terms", "শর্তাবলি")}</LocalizedClientLink>
             <LocalizedClientLink href="/returns" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline max-small:hidden small:min-h-7">{tr("Returns", "রিটার্ন")}</LocalizedClientLink>
             <LocalizedClientLink href="/contact" className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline max-small:hidden small:min-h-7">{tr("Contact", "যোগাযোগ")}</LocalizedClientLink>
+            <CookieSettingsLink className="inline-flex min-h-11 items-center hover:text-blk-leaf hover:underline small:min-h-7" label={tr("Cookie settings", "কুকি সেটিংস")} />
             <StaffLink />
           </span>
         </div>

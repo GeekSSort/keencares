@@ -4,6 +4,7 @@ import { getT } from "@lib/i18n/server"
 import { friendlyError } from "@lib/util/friendly-error"
 import type { Pair } from "@lib/util/page-text"
 import { sdk } from "@lib/config"
+import type { TrackConfig } from "@lib/tracking/track"
 import { DELIVERY_BASE, SHOP_BASE } from "@lib/site"
 import { mergeDelivery, type DeliveryRules, type SavedDelivery } from "@lib/util/delivery"
 import { mergeShopDetails, type SavedShopDetails, type ShopInfo } from "@lib/util/shop-details"
@@ -246,4 +247,16 @@ export async function getOffer(handle: string): Promise<OfferPage | null> {
     if (e?.status === 404 || /not found|No offer page/i.test(String(e?.message))) return null
     throw e
   }
+}
+
+/**
+ * The ad and analytics tags the owner switched on (admin: Shop settings > Ads and analytics tags): ids only, the secret keys stay on
+ * the server. Cached a minute. If the shop cannot be reached, the build-time ids (NEXT_PUBLIC_GA_ID / NEXT_PUBLIC_META_PIXEL_ID), if any.
+ */
+export async function getTracking(): Promise<TrackConfig> {
+  const fallback: TrackConfig = { ga4: process.env.NEXT_PUBLIC_GA_ID || undefined, pixel: process.env.NEXT_PUBLIC_META_PIXEL_ID || undefined }
+  return sdk.client
+    .fetch<{ tracking?: TrackConfig }>("/store/kc/tracking", { next: { revalidate: 60, tags: ["tracking"] }, cache: "force-cache" })
+    .then((r) => ({ ...fallback, ...Object.fromEntries(Object.entries(r.tracking || {}).filter(([, v]) => v !== "" && v != null)) }) as TrackConfig)
+    .catch(() => fallback)
 }

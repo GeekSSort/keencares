@@ -4,6 +4,7 @@ import { useT } from "@lib/i18n/client"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { PosterSlide } from "./types"
+import { track } from "@lib/tracking/track"
 
 const DURATION = 6500
 
@@ -39,10 +40,18 @@ export default function PosterSlider({ slides }: { slides: PosterSlide[] }) {
     const id = setTimeout(() => go(1), DURATION)
     return () => clearTimeout(id)
   }, [i, paused, stopped, reduced, go, total])
+  const at = Math.min(i, Math.max(0, total - 1))
+  // analytics: a slide is a promotion; seen when it is the one showing (the others sit under it, invisible), once per slide per page
+  const promo = (s: PosterSlide, n: number) => ({ promotion_id: s.id, promotion_name: s.title, creative_name: s.src.split("/").pop()?.split("?")[0] || "", creative_slot: `hero_${n + 1}` })
+  const seenSlides = useRef(new Set<string>())
+  useEffect(() => {
+    const s = slides[at]
+    if (!s || seenSlides.current.has(s.id)) return
+    seenSlides.current.add(s.id)
+    track("view_promotion", { ecommerce: promo(s, at) })
+  }, [at]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!total) return null
-  const at = Math.min(i, total - 1)
-
   const dots = (cls: string) => (
     <div className={cls}>
       <div
@@ -135,6 +144,7 @@ export default function PosterSlider({ slides }: { slides: PosterSlide[] }) {
               aria-hidden={!on}
               // an hidden slide must not be reachable by Tab
               inert={!on}
+              onClick={(e) => { if ((e.target as Element).closest("a")) track("select_promotion", { ecommerce: promo(s, n) }) }}
               className={`absolute inset-0 transition-opacity duration-700 ease-out motion-reduce:transition-none ${on ? "opacity-100" : "pointer-events-none opacity-0"}`}
             >
               {link ? (

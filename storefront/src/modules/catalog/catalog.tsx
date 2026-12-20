@@ -51,6 +51,7 @@ export default function Catalog({
   theme,
   backdrop,
   testId,
+  listId,
   mark = false,
 }: {
   items: CatalogItem[]
@@ -62,6 +63,8 @@ export default function Catalog({
   theme: CSSProperties
   backdrop?: ReactNode
   testId?: string
+  /** the list's id in the analytics (plan 8.6): cat_<handle>, offer_<handle>, winter */
+  listId?: string
   /** the KeenCares logo in a corner of each card's photo (admin Shop settings; `getDisplay().photo_mark` on the server page) */
   mark?: boolean
 }) {
@@ -114,7 +117,7 @@ export default function Catalog({
   )
 
   return (
-    <div id="catalog" data-testid={testId} style={theme} className="kc-light relative scroll-mt-32 max-small:bg-[color:var(--cat-page)] dark:bg-[color:var(--cat-page)]">
+    <div id="catalog" data-testid={testId} data-track-list={listId} data-track-list-name={listId} style={theme} className="kc-light relative scroll-mt-32 max-small:bg-[color:var(--cat-page)] dark:bg-[color:var(--cat-page)]">
       {/* a page's own picture behind the cards (Winter: snow falling through the whole product area) */}
       {backdrop && (
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">

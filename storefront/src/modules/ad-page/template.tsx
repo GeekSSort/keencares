@@ -6,6 +6,7 @@ import { SITE, daysLabel } from "@lib/site"
 import { bnDigits, packLine, taka, videoEmbed } from "@lib/util/ad-page"
 import { canOptimise } from "@lib/util/banner-image"
 import { productFaq } from "@lib/util/product-faq"
+import { productItem } from "@lib/tracking/item"
 import { HttpTypes } from "@medusajs/types"
 import { Icon } from "@modules/common/icons/kc-icons"
 import { Gallery, InfoBlocks, Testimonials } from "./extras"
@@ -51,6 +52,8 @@ export default async function AdPageTemplate({ page, product }: { page: AdPage; 
   const inStock = !variant?.manage_inventory || !!variant?.allow_backorder || Number(variant?.inventory_quantity ?? 0) > 0
   const packs = page.packs.map((p) => ({ ...p, ...packLine(p, regular, original) }))
   const first = packs[0]
+  // the item every ad event carries; price of one piece of the first pack (plan 7.4)
+  const trackItem = productItem(product as any, { variantId: variant?.id, quantity: first.qty, price: Math.round((first.total / first.qty) * 100) / 100 })
   const points = page.points.length ? page.points : lines(meta.kc_highlights).map((l) => l.split(" | ")[0]).slice(0, 8)
   const photos = [page.image, ...(product.images || []).map((i) => i.url), product.thumbnail].filter((u, i, a): u is string => !!u && a.indexOf(u) === i).slice(0, 6)
   const video = videoEmbed(page.video_url)
@@ -67,7 +70,7 @@ export default async function AdPageTemplate({ page, product }: { page: AdPage; 
 
   return (
     <div className={`kc-light min-h-dvh bg-[#FAF8F4] ${INK}`} lang={lang} data-testid="ad-page">
-      <AdTracker handle={page.handle} productId={product.id} value={first.total} />
+      <AdTracker handle={page.handle} item={trackItem} value={first.total} />
       <header className="sticky top-0 z-30 border-b border-[#0E281A]/10 bg-[#FAF8F4]/90 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-[1040px] items-center justify-between px-4">
           {/* not a link: the page is the whole visit */}
@@ -153,7 +156,7 @@ export default async function AdPageTemplate({ page, product }: { page: AdPage; 
               <AdOrderForm
                 handle={page.handle} lang={lang} title={product.title} thumbnail={product.thumbnail} productId={product.id}
                 packs={packs.map(({ qty, label, total, was, save }) => ({ qty, label, total, was, save }))} unit={regular} original={original}
-                rules={rules} shopPhone={shop.phone} shopPhoneDisplay={shop.phoneDisplay}
+                rules={rules} shopPhone={shop.phone} shopPhoneDisplay={shop.phoneDisplay} item={trackItem}
               />
             ) : <p className="mt-4 rounded-2xl bg-red-100 p-4 text-[15px] font-semibold">{t("Sold out just now. Call us and we will tell you when it is back.", "এই মুহূর্তে স্টকে নেই। ফোন করুন, ফিরে এলে জানিয়ে দেব।")}</p>}
           </section>

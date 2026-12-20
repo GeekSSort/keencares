@@ -33,7 +33,7 @@ export default async function Suggestions({ title, exclude = [], limit = 4 }: { 
   const shown = pool.filter((p) => isShowable(p) && !skip.has(p.id)).slice(0, limit)
   if (!shown.length) return null
   return (
-    <section aria-label={title} className="mx-auto w-full max-w-[1200px] text-left" data-testid="suggestions">
+    <section aria-label={title} className="mx-auto w-full max-w-[1200px] text-left" data-testid="suggestions" data-track-list="suggestions" data-track-list-name="Popular right now">
       <h2 className="kc-shout text-[28px] leading-none text-blk-deep dark:text-blk-ink small:text-[36px]">{title}</h2>
       <ul className="mt-4 grid grid-cols-2 gap-3 small:mt-6 small:grid-cols-4 small:gap-6">
         {shown.map((p) => (

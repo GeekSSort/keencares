@@ -12,7 +12,7 @@ export default function Attribution() {
     try {
       const q = new URLSearchParams(location.search)
       const get = (k: string) => (q.get(k) || "").slice(0, 200)
-      const attr = { utm_source: get("utm_source"), utm_medium: get("utm_medium"), utm_campaign: get("utm_campaign"), utm_content: get("utm_content"), fbclid: get("fbclid"), gclid: get("gclid"), ref: "" }
+      const attr = { utm_source: get("utm_source"), utm_medium: get("utm_medium"), utm_campaign: get("utm_campaign"), utm_content: get("utm_content"), utm_term: get("utm_term"), fbclid: get("fbclid"), gclid: get("gclid"), gbraid: get("gbraid"), wbraid: get("wbraid"), ttclid: get("ttclid"), ref: "" }
       const clicked = Object.values(attr).some(Boolean)
       try { const host = new URL(document.referrer).hostname; if (host && host !== location.hostname) attr.ref = host } catch {}
       if (!clicked && (!attr.ref || document.cookie.includes("kc_attr="))) return

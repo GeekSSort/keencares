@@ -105,7 +105,7 @@ export default async function OfferTemplate({ offer, countryCode }: { offer: Off
         bg={BAND.bg}
         fg={BAND.fg}
       />
-      <Catalog
+      <Catalog listId={`offer_${offer.handle}`}
         key={offer.handle}
         items={items}
         kinds={[]}

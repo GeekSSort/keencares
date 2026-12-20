@@ -8,6 +8,7 @@ import QuickAdd from "../quick-add"
 import PhotoMark from "@modules/common/components/photo-mark"
 import { getT } from "@lib/i18n/server"
 import { getDisplay } from "@lib/data/kc"
+import { cardData } from "@lib/tracking/item"
 
 export const isSoldOut = (product: HttpTypes.StoreProduct) =>
   !!product.variants?.length &&
@@ -43,7 +44,7 @@ export default async function ProductPreview({
   const singleVariant = product.variants?.length === 1 ? product.variants[0] : null
 
   return (
-    <div className="group relative flex h-full w-full min-w-0 flex-col" data-product-card>
+    <div className="group relative flex h-full w-full min-w-0 flex-col" data-product-card data-track-item={cardData(product)}>
       <LocalizedClientLink
         href={`/products/${product.handle}`}
         className="flex h-full flex-col"
