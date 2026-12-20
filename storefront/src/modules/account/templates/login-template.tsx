@@ -11,7 +11,7 @@ import ArrowCircle from "@modules/common/components/arrow-circle"
 import { Icon } from "@modules/common/icons/kc-icons"
 import { HelpGroups, ThemeRows } from "@modules/account/components/phone-menu"
 import { useRouter } from "next/navigation"
-import { useActionState, useEffect, useRef, useState, useTransition } from "react"
+import { createContext, useActionState, useCallback, useContext, useEffect, useRef, useState, useTransition } from "react"
 
 export enum LOGIN_VIEW {
   SIGN_IN = "sign-in",
@@ -61,52 +61,88 @@ const titles = (t: T): Record<View, [string, string]> => {
   return PHONE_LOGIN ? phone : { ...phone, signin: [t("Welcome back", "আবার স্বাগতম"), t("Sign in with your email and password.", "ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।")], register: [t("Join KeenCares", "KeenCares-এ যোগ দিন"), t("Create your account with your email.", "ইমেইল দিয়ে অ্যাকাউন্ট খুলুন।")] }
 }
 
-/** Sign in / create account. Mobile number is the account; password or SMS code to get in. */
-const LoginTemplate = () => {
+/** What a form does once someone is signed in. On the account page: nothing more (the page is drawn again as the account); in the popup: close it. */
+const AfterSignIn = createContext<(() => void) | null>(null)
+
+/** Call after a successful sign-in or sign-up: draws the page again for the signed-in shopper, then closes the popup when there is one. */
+function useSignedIn() {
+  const router = useRouter()
+  const done = useContext(AfterSignIn)
+  return useCallback(() => { router.refresh(); done?.() }, [router, done])
+}
+
+/**
+ * The switch between signing in and creating an account, the title and the form. Shared by the account page and the sign-in popup
+ * (`popup`: one title size on every screen, and `onDone` closes it once the shopper is in).
+ */
+export function AuthPanel({ popup = false, onDone, start = "signin" }: { popup?: boolean; onDone?: () => void; start?: "signin" | "register" }) {
   const t = useT()
   const TITLES = titles(t)
-  const [view, setView] = useState<View>("signin")
+  const [view, setView] = useState<View>(start)
   const [phone, setPhone] = useState("") // shared between views
+  // the popup is opened with a mouse on a computer: put the cursor in the first box of each form, so typing can start at once
+  const form = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (popup) form.current?.querySelector<HTMLInputElement>("input")?.focus() }, [popup, view])
+  return (
+    <AfterSignIn.Provider value={onDone ?? null}>
+      {/* the page on a phone: a large title first, then the switch between signing in and creating an account */}
+      {!popup && (
+        <div className="mb-5 text-center small:hidden">
+          <h1 className="kc-shout text-[48px] leading-[0.95]">{TITLES[view][0]}</h1>
+          <p className="mt-1 text-[16px] text-blk-ink/70">{TITLES[view][1]}</p>
+        </div>
+      )}
+      {(view === "signin" || view === "register") && (
+        <div className={`grid grid-cols-2 rounded-full bg-blk-sage p-1 ${popup ? "mb-5 mr-12" : "mb-6 small:mb-8"}`} role="tablist">
+          {(["signin", "register"] as const).map((v) => (
+            <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}
+              className={`h-11 rounded-full text-[16px] font-bold transition-all duration-300 small:h-12 ${view === v ? "bg-blk-ink text-white" : "text-blk-ink/70 hover:text-blk-ink"}`}
+              data-testid={v === "signin" ? "tab-signin" : "tab-register"}>
+              {v === "signin" ? t("Sign in", "লগইন") : t("Create account", "অ্যাকাউন্ট খুলুন")}
+            </button>
+          ))}
+        </div>
+      )}
+      {popup ? (
+        <>
+          <h2 id="sign-in-title" className="kc-shout text-[40px] leading-none">{TITLES[view][0]}</h2>
+          <p className="mt-2 text-[16px] text-blk-ink/70">{TITLES[view][1]}</p>
+        </>
+      ) : (
+        <>
+          <h1 className="kc-shout hidden text-[56px] small:block">{TITLES[view][0]}</h1>
+          <p className="mt-2 hidden text-[16px] text-blk-ink/70 small:block">{TITLES[view][1]}</p>
+        </>
+      )}
+
+      <div key={view} ref={form} className={`motion-safe:animate-kc-fade-up ${popup ? "mt-6" : "small:mt-8"}`}>
+        {view === "signin" && (PHONE_LOGIN ? <PasswordLogin phone={phone} setPhone={setPhone} go={setView} /> : <EmailSignIn />)}
+        {view === "register" && (PHONE_LOGIN ? <Register phone={phone} setPhone={setPhone} go={setView} /> : <EmailRegister />)}
+        {view === "otp" && <OtpLogin phone={phone} setPhone={setPhone} />}
+        {view === "forgot" && <Forgot phone={phone} setPhone={setPhone} />}
+        {view === "email" && <EmailLogin />}
+      </div>
+
+      {view !== "signin" && view !== "register" && (
+        <button type="button" onClick={() => setView("signin")} className="mt-6 text-[16px] font-bold text-blk-leaf underline underline-offset-4">{t("← Back to sign in", "← লগইনে ফিরে যান")}</button>
+      )}
+      <p className={`text-center text-[14px] text-blk-ink/70 ${popup ? "mt-6" : "mt-6 small:mt-8"}`}>
+        {t("By continuing you agree to our ", "এগিয়ে গেলে আপনি আমাদের ")}<LocalizedClientLink href="/terms" className="underline">{t("terms", "শর্তাবলি")}</LocalizedClientLink>{t(" and ", " ও ")}
+        <LocalizedClientLink href="/privacy" className="underline">{t("privacy policy", "প্রাইভেসি পলিসি")}</LocalizedClientLink>{t(".", " মেনে নিচ্ছেন।")}
+      </p>
+    </AfterSignIn.Provider>
+  )
+}
+
+/** Sign in / create account, as a page (`/account` when signed out). The header's "Login/sign up" opens the same forms in a popup. */
+const LoginTemplate = () => {
   return (
     <div className="content-container pb-8 small:py-10" data-testid="login-page">
       <div className="grid gap-4 small:min-h-[640px] small:grid-cols-[1fr_1fr] small:gap-6">
         <ArtPanel />
         <div className="flex items-start justify-center px-0 pt-1 small:items-center small:rounded-[36px] small:bg-white small:px-14 small:py-12">
           <div className="w-full max-w-[440px]">
-            {/* phones: a large title first, then the switch between signing in and creating an account */}
-            <div className="mb-5 text-center small:hidden">
-              <h1 className="kc-shout text-[48px] leading-[0.95]">{TITLES[view][0]}</h1>
-              <p className="mt-1 text-[16px] text-blk-ink/70">{TITLES[view][1]}</p>
-            </div>
-            {(view === "signin" || view === "register") && (
-              <div className="mb-6 grid grid-cols-2 rounded-full bg-blk-sage p-1 small:mb-8" role="tablist">
-                {(["signin", "register"] as const).map((v) => (
-                  <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}
-                    className={`h-11 rounded-full text-[16px] font-bold transition-all duration-300 small:h-12 ${view === v ? "bg-blk-ink text-white" : "text-blk-ink/70 hover:text-blk-ink"}`}
-                    data-testid={v === "signin" ? "tab-signin" : "tab-register"}>
-                    {v === "signin" ? t("Sign in", "লগইন") : t("Create account", "অ্যাকাউন্ট খুলুন")}
-                  </button>
-                ))}
-              </div>
-            )}
-            <h1 className="kc-shout hidden text-[56px] small:block">{TITLES[view][0]}</h1>
-            <p className="mt-2 hidden text-[16px] text-blk-ink/70 small:block">{TITLES[view][1]}</p>
-
-            <div key={view} className="motion-safe:animate-kc-fade-up small:mt-8">
-              {view === "signin" && (PHONE_LOGIN ? <PasswordLogin phone={phone} setPhone={setPhone} go={setView} /> : <EmailSignIn />)}
-              {view === "register" && (PHONE_LOGIN ? <Register phone={phone} setPhone={setPhone} go={setView} /> : <EmailRegister />)}
-              {view === "otp" && <OtpLogin phone={phone} setPhone={setPhone} />}
-              {view === "forgot" && <Forgot phone={phone} setPhone={setPhone} />}
-              {view === "email" && <EmailLogin />}
-            </div>
-
-            {view !== "signin" && view !== "register" && (
-              <button onClick={() => setView("signin")} className="mt-6 text-[16px] font-bold text-blk-leaf underline underline-offset-4">{t("← Back to sign in", "← লগইনে ফিরে যান")}</button>
-            )}
-            <p className="mt-6 text-center text-[14px] text-blk-ink/70 small:mt-8">
-              {t("By continuing you agree to our ", "এগিয়ে গেলে আপনি আমাদের ")}<LocalizedClientLink href="/terms" className="underline">{t("terms", "শর্তাবলি")}</LocalizedClientLink>{t(" and ", " ও ")}
-              <LocalizedClientLink href="/privacy" className="underline">{t("privacy policy", "প্রাইভেসি পলিসি")}</LocalizedClientLink>{t(".", " মেনে নিচ্ছেন।")}
-            </p>
+            <AuthPanel />
           </div>
         </div>
       </div>
@@ -179,7 +215,7 @@ const ErrorLine = ({ error }: { error: string | null }) =>
   error ? <p role="alert" className="text-[14px] font-semibold text-red-700 motion-safe:animate-kc-wiggle" data-testid="login-error-message">{error}</p> : null
 
 function PasswordLogin({ phone, setPhone, go }: { phone: string; setPhone: (v: string) => void; go: (v: View) => void }) {
-  const router = useRouter()
+  const signedIn = useSignedIn()
   const t = useT()
   const [password, setPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -196,7 +232,7 @@ function PasswordLogin({ phone, setPhone, go }: { phone: string; setPhone: (v: s
           const r = await phoneLogin(p, password)
           if (!r.ok) return setError(r.error)
           navigator.vibrate?.(15)
-          router.refresh()
+          signedIn()
         })
       }}
     >
@@ -296,7 +332,7 @@ function Resend({ wait, onClick, pending }: { wait: number; onClick: () => void;
 }
 
 function Register({ phone, setPhone, go }: { phone: string; setPhone: (v: string) => void; go: (v: View) => void }) {
-  const router = useRouter()
+  const signedIn = useSignedIn()
   const t = useT()
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
@@ -312,7 +348,7 @@ function Register({ phone, setPhone, go }: { phone: string; setPhone: (v: string
         return
       }
       navigator.vibrate?.(15)
-      router.refresh()
+      signedIn()
     })
 
   if (c.sent) {
@@ -353,7 +389,7 @@ function Register({ phone, setPhone, go }: { phone: string; setPhone: (v: string
 }
 
 function OtpLogin({ phone, setPhone }: { phone: string; setPhone: (v: string) => void }) {
-  const router = useRouter()
+  const signedIn = useSignedIn()
   const t = useT()
   const c = useCode()
   const verify = (code: string) =>
@@ -361,7 +397,7 @@ function OtpLogin({ phone, setPhone }: { phone: string; setPhone: (v: string) =>
       const r = await verifyOtp(normalizeBdPhone(phone)!, code)
       if (!r.ok) return c.setError(r.error)
       navigator.vibrate?.(15)
-      router.refresh() // a first-time customer gets <NameStep> from the account layout
+      signedIn() // a first-time customer gets <NameStep> from the account layout
     })
   return !c.sent ? (
     <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); c.send(phone) }}>
@@ -402,7 +438,7 @@ export function NameStep({ children }: { children: React.ReactNode }) {
 }
 
 function Forgot({ phone, setPhone }: { phone: string; setPhone: (v: string) => void }) {
-  const router = useRouter()
+  const signedIn = useSignedIn()
   const t = useT()
   const c = useCode()
   const [code, setCode] = useState("")
@@ -425,7 +461,7 @@ function Forgot({ phone, setPhone }: { phone: string; setPhone: (v: string) => v
         c.start(async () => {
           const r = await phoneReset({ phone: normalizeBdPhone(phone)!, code, password })
           if (!r.ok) return c.setError(r.error)
-          router.refresh()
+          signedIn()
         })
       }}
     >
@@ -451,13 +487,13 @@ const emailError = (msg: unknown, t: ReturnType<typeof useT>): string | null => 
 
 function EmailLogin() {
   const t = useT()
-  const router = useRouter()
+  const signedIn = useSignedIn()
   const [msg, action, pending] = useActionState(login, null)
   const clean = emailError(msg, t)
   // controlled, because React empties a form's boxes after every submit, a wrong password included
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
-  useEffect(() => { if (msg === undefined) router.refresh() }, [msg, router]) // signed in: show the account
+  useEffect(() => { if (msg === undefined) signedIn() }, [msg, signedIn]) // signed in: show the account, or close the popup
   return (
     <form action={action} className="grid gap-4" data-testid="login-page-form">
       <label className="grid gap-1.5 text-[14px] font-bold">{t("Email", "ইমেইল")}<input name="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={input} data-testid="email-input" /></label>
@@ -485,14 +521,14 @@ function EmailSignIn() {
 
 function EmailRegister() {
   const t = useT()
-  const router = useRouter()
+  const signedIn = useSignedIn()
   const [msg, action, pending] = useActionState(signup, null)
   const [error, setError] = useState<string | null>(null)
   const [password, setPassword] = useState("")
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [phone, setPhone] = useState("")
-  useEffect(() => { if (msg && typeof msg === "object") router.refresh() }, [msg, router]) // account made and signed in
+  useEffect(() => { if (msg && typeof msg === "object") signedIn() }, [msg, signedIn]) // account made and signed in
   const shown = error ?? emailError(msg, t)
   return (
     <form
