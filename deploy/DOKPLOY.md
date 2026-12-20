@@ -57,6 +57,16 @@ It lets the shop's search find a product when a word is misspelt. It takes about
 
 The index builds itself within a few minutes of the start (`[search] index rebuilt` in the backend log) and again after a product changes. To switch it off, remove both lines and deploy: the shop goes back to searching the database. Elasticsearch has no address on the internet and no login, so never give it a port or a domain.
 
+## Cloudflare Tunnel (every keencares address, 20 Dec 2026)
+
+Visitors reach the server through a Cloudflare Tunnel (`cloudflared`, a systemd service on the server, `Restart=always`), not through the server's address. The tunnel is named `keencares`; its config is `/etc/cloudflared/config.yml` (copy in `deploy/cloudflared/config.yml`) and its key `/etc/cloudflared/<id>.json` (root only, never in the repository). Every keencares address is a DNS record of type "Tunnel" in Cloudflare: the shop, `www`, `api`, `admin`, `stats`, `docs`, the five staging addresses and `deploy`.
+
+- **Dokploy is `https://deploy.keencares.com`**, behind Cloudflare Access (application "Dokploy (private)", policy "Owner emails": a one-time code by e-mail) and then Dokploy's own sign-in. No SSH tunnel is needed any more.
+- The tunnel sends each shop address to Traefik on `https://localhost:443` with the visitor's host name, so Traefik, its routes and its Let's Encrypt certificates are unchanged; `/.well-known/acme-challenge/` goes to `:80` so renewals keep working. The shopper's IP still arrives in `CF-Connecting-IP` (checked).
+- **Add an address:** a rule in the config, `cloudflared tunnel ingress validate`, `systemctl restart cloudflared`, then `cloudflared tunnel route dns --overwrite-dns keencares <host>` (the bare domain must be changed by hand in Cloudflare DNS: CNAME to `<id>.cfargotunnel.com`, Proxied).
+- **Undo for one address:** in Cloudflare DNS set it back to an A record `169.58.227.117`, Proxied. Ports 80 and 443 are still open, so that works at once.
+- **Not done yet:** the server still answers on 80 and 443 to anyone who knows its address, because **sortpi.com is served from the same server** (not on this Cloudflare account), so the ports cannot simply be closed. The next step is to refuse the keencares host names there unless the request came through the tunnel (a Traefik allow-list on the `kc-*` / `kcs-*` routers).
+
 ## Automatic deploys (promote and it updates)
 
 The branch flow is `dev` → `staging` → `main` (see CLAUDE.md, "Git"). Nothing deploys from `dev`.
