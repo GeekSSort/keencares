@@ -6,6 +6,8 @@ import { asciiDigits } from "../lib/digits.js"
 import { taka } from "../lib/kc"
 import { T, useT } from "../lib/lang"
 import { sdk } from "../lib/sdk"
+import { openDrawer } from "../lib/desktop"
+import { readPrefs } from "../lib/print-fit"
 
 type Payment = "cash" | "bkash" | "card" | "due"
 type ReturnOrder = {
@@ -64,6 +66,7 @@ export function CounterReturn({ code: scanned, onClose }: { code: string; onClos
   const save = useMutation({
     mutationFn: () => sdk.client.fetch<{ refunded: number; warning?: string }>("/admin/kc/counter/returns", { method: "POST", body: { order_id: o!.id, items: picked, refund_by: by } }),
     onSuccess: (r) => {
+      if (by === "cash" && r.refunded > 0 && readPrefs().drawer) openDrawer() // the cash to give back is in the drawer (desktop app)
       if (r.warning) toast.warning(t("Return saved", "ফেরত সেভ হয়েছে"), { description: r.warning })
       else toast.success(by === "due" ? t(`${taka(r.refunded)} taken off what they owe`, `বাকি থেকে ${taka(r.refunded)} বাদ গেছে`) : t(`Give back ${taka(r.refunded)}`, `${taka(r.refunded)} ফেরত দিন`), { description: picked.some((p) => p.damaged) ? t(`Return saved on KC-${o!.display_id}. Damaged pieces are not back on the shelf.`, `KC-${o!.display_id}-এ ফেরত সেভ হয়েছে। নষ্ট মাল স্টকে ওঠেনি।`) : t(`Return saved on KC-${o!.display_id}. The items are back in stock.`, `KC-${o!.display_id}-এ ফেরত সেভ হয়েছে। মাল আবার স্টকে উঠেছে।`) })
       for (const key of ["kc-counter", "kc-counter-items", "kc-stock", "kc-dashboard", "kc-counter-return"]) qc.invalidateQueries({ queryKey: [key] })

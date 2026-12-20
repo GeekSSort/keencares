@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import { T, useT } from "../lib/lang"
 import { usePhone } from "./kc"
 import { sdk } from "../lib/sdk"
+import { useProductMatch } from "../lib/product-search"
 
 export type ShopProduct = { id: string; title: string; thumbnail?: string | null; categories?: { id: string; name: string }[] | null }
 
@@ -55,7 +56,7 @@ export default function CategoryProducts({ cat, hasSubs, onClose, onSaved }: { c
   const [onlyHere, setOnlyHere] = useState(false)
   const add = products.filter((p) => now.has(p.id) && !was.has(p.id)).map((p) => p.id)
   const remove = products.filter((p) => !now.has(p.id) && was.has(p.id)).map((p) => p.id)
-  const shown = products.filter((p) => (!q.trim() || p.title.toLowerCase().includes(q.trim().toLowerCase())) && (!onlyHere || now.has(p.id)))
+  const shown = useProductMatch(products, q).filter((p) => !onlyHere || now.has(p.id))
 
   const save = useMutation({
     mutationFn: () => sdk.admin.productCategory.updateProducts(cat.id, { add, remove } as any),

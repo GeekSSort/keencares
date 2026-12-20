@@ -1,4 +1,4 @@
-import { daysToExpiry, expiryState, validExpiry, batchesLeft } from "../expiry"
+import { daysToExpiry, expiryState, validExpiry, batchesLeft, tillExpiry } from "../expiry"
 
 describe("expiry dates", () => {
   it("is good until the last day of the printed month", () => {
@@ -37,5 +37,18 @@ describe("batchesLeft", () => {
   it("falls back to the product's date when there are no deliveries", () => {
     expect(batchesLeft(6, [], "2027-03")).toEqual([{ expiry: "2027-03", quantity: 6 }])
     expect(batchesLeft(0, two, "2027-03")).toEqual([])
+  })
+  it("tells the till about the soonest date still on the shelf, only when it matters", () => {
+    const today = "2026-12-20"
+    // 10 on the shelf, deliveries of 6 (expired) and 10 (fine): the newest 10 are what is left, so nothing to say
+    expect(tillExpiry(10, [{ expiry: "2026-11", quantity: 6 }, { expiry: "2028-01", quantity: 10 }], null, today)).toBeNull()
+    // 12 on the shelf: 2 of the old delivery are still there
+    expect(tillExpiry(12, [{ expiry: "2026-11", quantity: 6 }, { expiry: "2028-01", quantity: 10 }], null, today)).toEqual({ month: "2026-11", state: "expired" })
+    // close but not passed
+    expect(tillExpiry(5, [], "2027-02", today)).toEqual({ month: "2027-02", state: "soon" })
+    // uncounted stock: the product's own date stands
+    expect(tillExpiry(null, [], "2026-10", today)).toEqual({ month: "2026-10", state: "expired" })
+    expect(tillExpiry(null, [], null, today)).toBeNull()
+    expect(tillExpiry(3, [], "2029-01", today)).toBeNull()
   })
 })

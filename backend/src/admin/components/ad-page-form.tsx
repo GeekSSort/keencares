@@ -2,7 +2,7 @@ import { ArrowUpTray, MagnifyingGlass, Trash } from "@medusajs/icons"
 import { digitsOnly } from "../lib/digits.js"
 import { Button, Input, Label, Switch, Text, Textarea, toast } from "@medusajs/ui"
 import { useQuery } from "@tanstack/react-query"
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import { type AdBlockForm, type AdPic, type AdQuoteForm, BlocksStep, GalleryStep, TestimonialsStep } from "./ad-page-extras"
 import { useShopProducts } from "./category-products"
 import { Steps } from "./visual"
@@ -11,6 +11,7 @@ import { imageFiles, useFileDrop } from "../lib/file-drop"
 import { handleFor } from "../lib/handle"
 import { T, useT } from "../lib/lang"
 import { sdk } from "../lib/sdk"
+import { useProductMatch } from "../lib/product-search"
 
 export type AdPack = { qty: number; price: number | null; label: string | null }
 export type AdForm = {
@@ -51,11 +52,8 @@ export default function AdPageForm({ form, setForm, busy, setBusy }: { form: AdF
   const variant = product?.variants.find((v) => v.id === form.variant_id) || product?.variants[0]
   const price = Number(variant?.prices?.find((p) => p.currency_code === "bdt")?.amount ?? 0)
 
-  const found = useMemo(() => {
-    const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean)
-    if (!words.length) return []
-    return (products ?? []).filter((p) => words.every((w) => p.title.toLowerCase().includes(w))).slice(0, 8)
-  }, [products, q])
+  const matched = useProductMatch(products ?? [], q)
+  const found = q.trim() ? matched.slice(0, 8) : []
 
   const choose = async (id: string) => {
     setQ("")

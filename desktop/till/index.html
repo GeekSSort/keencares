@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KeenCares till</title>
+    <!-- No white screens (SortPi's boot-guard): if the till's files fail to load or it draws nothing, say so and offer Try again. Plain old JS on purpose. -->
+    <script>
+      (function () {
+        var shown = false
+        function show(why) {
+          if (shown) return
+          var root = document.getElementById("medusa")
+          if (root && root.childElementCount && why !== "error") return
+          shown = true
+          var box = document.createElement("div")
+          box.setAttribute("role", "alert")
+          box.style.cssText = "position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#F4F8F1;color:#0E281A;font:16px/1.5 -apple-system,'Segoe UI',system-ui,sans-serif;z-index:99999;text-align:center;padding:24px"
+          box.innerHTML = '<strong style="font-size:22px">The till did not open</strong><span>Press Try again. If it keeps happening, close the app and open it again.</span>'
+          var b = document.createElement("button")
+          b.textContent = "Try again"
+          b.style.cssText = "height:48px;padding:0 28px;border:0;border-radius:24px;background:#00873F;color:#fff;font:700 16px inherit;cursor:pointer"
+          b.onclick = function () { location.reload() }
+          box.appendChild(b)
+          var d = document.createElement("small")
+          d.style.color = "#51655A"
+          d.textContent = String(why && why.message ? why.message : why || "")
+          box.appendChild(d)
+          document.body.appendChild(box)
+          b.focus()
+        }
+        window.addEventListener("error", function (e) { if (e.target && (e.target.tagName === "SCRIPT" || e.target.tagName === "LINK")) show("error") }, true)
+        setTimeout(function () { show("The page drew nothing in 30 seconds.") }, 30000)
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="medusa"></div>
+    <script type="module" src="./entry.tsx"></script>
+  </body>
+</html>

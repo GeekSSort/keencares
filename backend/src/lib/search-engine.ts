@@ -1,5 +1,5 @@
 /**
- * Elasticsearch for the website's search, so a misspelt word still finds the product. Optional: with no ELASTICSEARCH_URL, or when it cannot
+ * Elasticsearch for the website's search (and the admin's till and Inventory searches), so a misspelt word still finds the product. Optional: with no ELASTICSEARCH_URL, or when it cannot
  * answer, the shop searches with SQL exactly as before (lib/fast-catalog.ts). The index holds only the words to search; price, stock and
  * whether a product is shown are still read from the database, so an index a minute or two old cannot show a hidden product.
  */
@@ -77,6 +77,17 @@ export function searchBody(q: string, size: number) {
 
 /** `first` then whatever `rest` adds, each id once */
 export const mergeIds = (first: string[], rest: string[], max: number) => [...new Set([...first, ...rest])].slice(0, max)
+
+/**
+ * Rows in the engine's order (best match first), then the rows it did not name in the order they came: for the admin's searches (the till,
+ * Inventory), where SQL's matches are kept so the engine can only add to what is found, never take away. `hits` null = the engine is off.
+ */
+export function byEngine<T>(rows: T[], hits: string[] | null, id: (row: T) => string): T[] {
+  if (!hits?.length) return rows
+  const rank = new Map(hits.map((h, i) => [h, i]))
+  const ranked = rows.filter((r) => rank.has(id(r))).sort((a, b) => rank.get(id(a))! - rank.get(id(b))!)
+  return [...ranked, ...rows.filter((r) => !rank.has(id(r)))]
+}
 
 async function es(method: string, path: string, body?: unknown, ms = 1500): Promise<any> {
   const lines = typeof body === "string"
