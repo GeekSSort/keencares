@@ -15,6 +15,8 @@ type Point = { x: number; y: number }
 const LENGTH = 900
 const POINTS = 160 // corners on the liquid edge
 const FRAMES = 40 // shapes worked out per switch; the browser blends between them
+const RIM_POINTS = 120
+const RIM_FRAMES = 30
 
 /** Slow start, fast middle, slow end (the same curve the circle used). */
 const ease = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2)
@@ -35,39 +37,46 @@ function originOf(from?: Point): Point {
  * they are strongest in the middle of the switch and calm down at the ends, and the blob grows a little past the far corner so that even its
  * lowest dip covers the page at the end. Going to light it shrinks (`grow` runs backwards) while the waves keep running forwards.
  */
-function blob(o: Point, radius: number, p: number, toDark: boolean): [number, number][] {
+function blob(o: Point, radius: number, p: number, toDark: boolean, extra = 0, points = POINTS): [number, number][] {
   const grow = ease(toDark ? p : 1 - p)
   const r = radius * 1.22 * grow
   const wave = 0.16 * (0.2 + 0.8 * Math.sin(Math.PI * grow))
   const out: [number, number][] = []
-  for (let i = 0; i < POINTS; i++) {
-    const a = (i / POINTS) * Math.PI * 2
+  for (let i = 0; i < points; i++) {
+    const a = (i / points) * Math.PI * 2
     const f = 1 + wave * (0.55 * Math.sin(3 * a + 5.5 * p) + 0.3 * Math.sin(5 * a - 8 * p + 1) + 0.15 * Math.sin(2 * a + 3 * p + 2))
-    out.push([Math.round((o.x + Math.cos(a) * r * f) * 10) / 10, Math.round((o.y + Math.sin(a) * r * f) * 10) / 10])
+    const d = Math.max(0, r * f + extra)
+    out.push([Math.round((o.x + Math.cos(a) * d) * 10) / 10, Math.round((o.y + Math.sin(a) * d) * 10) / 10])
   }
   return out
 }
 
+/** The rim as a ring-shaped clip: the band between `inner` and `outer` px from the liquid's edge, at time p (same waves as `blob`). */
+function rim(o: Point, radius: number, p: number, toDark: boolean, inner: number, outer: number): string {
+  const ring = (pts: [number, number][]) => "M" + pts.map(([x, y]) => `${x} ${y}`).join(" L") + " Z"
+  return `path(evenodd, "${ring(blob(o, radius, p, toDark, outer, RIM_POINTS))} ${ring(blob(o, radius, p, toDark, inner, RIM_POINTS))}")`
+}
+
 /**
  * The glowing rim of the liquid, and a little burst at the switch: stars when night falls, sun rays at sunrise. One fixed layer with its own
- * view-transition name (`#kc-theme-fx` in globals.css), so it is drawn above both pictures of the page and is not cut by the liquid. The rim is an
- * SVG outline redrawn every frame from the same shape as the page's clip, so the two move together.
+ * view-transition name (`#kc-theme-fx` in globals.css), so it is drawn above both pictures of the page and is not cut by the liquid. The rim is two
+ * coloured layers (a wide faint band and a thin bright one) clipped to a ring that follows the liquid's edge; applyTheme animates their clip with
+ * the browser's own animations, so nothing in the page changes frame by frame (the session recorder copied every frame of an SVG rim redrawn from
+ * script, and the page stuttered). `data-private` and `rr-block` keep the layer out of the recordings.
  */
 function effects(o: Point, toDark: boolean) {
   const fx = document.createElement("div")
   fx.id = "kc-theme-fx"
+  fx.className = "rr-block"
+  fx.setAttribute("data-private", "")
   fx.setAttribute("aria-hidden", "true")
   const colour = toDark ? "224, 250, 88" : "255, 196, 72" // the brand lime at night, a warm sun in the morning
   fx.style.setProperty("--glow", colour)
-  const NS = "http://www.w3.org/2000/svg"
-  const svg = document.createElementNS(NS, "svg")
-  svg.setAttribute("class", "kc-theme-rim")
-  const halo = document.createElementNS(NS, "polygon")
-  halo.setAttribute("class", "kc-theme-halo")
-  const line = document.createElementNS(NS, "polygon")
-  line.setAttribute("class", "kc-theme-line")
-  svg.append(halo, line)
-  fx.append(svg)
+  const halo = document.createElement("div")
+  halo.className = "kc-theme-halo"
+  const line = document.createElement("div")
+  line.className = "kc-theme-line"
+  fx.append(halo, line)
   const sparks: HTMLElement[] = []
   const count = toDark ? 9 : 10
   for (let i = 0; i < count; i++) {
@@ -101,14 +110,7 @@ function effects(o: Point, toDark: boolean) {
     )
   })
 
-  /** Draws the rim at time p; it fades out as night fills the page, and fades in as it starts to shrink back. */
-  const draw = (pts: [number, number][], p: number) => {
-    const points = pts.map(([x, y]) => `${x},${y}`).join(" ")
-    halo.setAttribute("points", points)
-    line.setAttribute("points", points)
-    svg.style.opacity = String(toDark ? Math.min(1, (1 - p) / 0.25) : Math.min(1, p / 0.2))
-  }
-  return { fx, draw }
+  return { fx, halo, line }
 }
 
 /**
@@ -137,7 +139,6 @@ export function applyTheme(mode: Mode, opts: { animate?: boolean; from?: Point }
   // the animations on the two pictures keep their end state until the switch is over, then are cancelled: a finished animation with a fill stays on
   // <html> and would play again on the next switch's pictures (that showed as a black page and a doubled picture)
   const running: Animation[] = []
-  let frame = 0
   el.classList.add("kc-theme-sweep")
   el.classList.toggle("kc-theme-back", !toDark)
   const t = start(() => {
@@ -160,17 +161,18 @@ export function applyTheme(mode: Mode, opts: { animate?: boolean; from?: Point }
       const pour = el.animate(shapes, { ...timing, pseudoElement: top })
       running.push(pour)
       running.push(el.animate(toDark ? [flat, sunk] : [sunk, flat], { ...timing, easing: "cubic-bezier(0.65, 0, 0.35, 1)", pseudoElement: under }))
-      // the glowing rim follows the same shape, read from the clip animation's own clock so the two never drift apart
-      const tick = () => {
-        const p = Math.min(1, Number(pour.currentTime ?? 0) / LENGTH)
-        fx?.draw(blob(o, radius, p, toDark), p)
-        if (p < 1) frame = requestAnimationFrame(tick)
+      // the glowing rim: the same waves, worked out ahead like the liquid and run by the browser (fewer frames: it is thin)
+      if (fx) {
+        const band = (inner: number, outer: number) =>
+          Array.from({ length: RIM_FRAMES + 1 }, (_, i) => {
+            const p = i / RIM_FRAMES
+            return { offset: p, clipPath: rim(o, radius, p, toDark, inner, outer), opacity: toDark ? Math.min(1, (1 - p) / 0.25) : Math.min(1, p / 0.2) }
+          })
+        running.push(fx.halo.animate(band(-14, 8), timing), fx.line.animate(band(-1.5, 1.5), timing))
       }
-      tick()
     })
     .catch(() => {})
   t.finished.finally(() => {
-    cancelAnimationFrame(frame)
     running.forEach((a) => a.cancel())
     el.classList.remove("kc-theme-sweep", "kc-theme-back")
     fx?.fx.remove()
