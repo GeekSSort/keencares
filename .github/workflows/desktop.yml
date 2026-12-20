@@ -45,7 +45,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/desktop-v')
         working-directory: desktop
         shell: bash
-        run: test "desktop-v$(node -p 'require(\"./package.json\").version')" = "${GITHUB_REF_NAME}" || { echo "The tag ${GITHUB_REF_NAME} is not desktop-v + package.json's version"; exit 1; }
+        run: test "desktop-v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}" || { echo "The tag ${GITHUB_REF_NAME} is not desktop-v + package.json's version"; exit 1; }
       # unsigned for now: no certificate is configured (see desktop/README.md, "Not done yet")
       - name: Build
         working-directory: desktop

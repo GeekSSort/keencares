@@ -12,7 +12,7 @@
     "rehearse": "rm -rf .rehearse && KC_REHEARSE=sell electron . --user-data-dir=.rehearse && KC_REHEARSE=sync electron . --user-data-dir=.rehearse",
     "dist:mac": "npm run build:till && electron-builder --mac --publish never",
     "dist:win": "npm run build:till && electron-builder --win --publish never",
-    "build:till": "node -e \"require('fs').existsSync('till/node_modules')||require('fs').symlinkSync('../../backend/node_modules','till/node_modules')\" && node ../backend/node_modules/vite/bin/vite.js build --config till/vite.config.mjs"
+    "build:till": "node -e \"require('fs').existsSync('till/node_modules')||require('fs').symlinkSync('../../backend/node_modules','till/node_modules','junction')\" && node ../backend/node_modules/vite/bin/vite.js build --config till/vite.config.mjs"
   },
   "devDependencies": {
     "electron": "^45.0.0",
