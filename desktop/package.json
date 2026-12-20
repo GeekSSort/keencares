@@ -8,7 +8,7 @@
   "main": "main.js",
   "scripts": {
     "start": "npm run build:till && electron .",
-    "check": "node till-math.check.js && node --check main.js && node --check preload.js && node printer.check.js && node --check rehearse.js && node --test test/",
+    "check": "node till-math.check.js && node --check main.js && node --check preload.js && node printer.check.js && node --check rehearse.js && node --test test/*.test.js",
     "rehearse": "rm -rf .rehearse && KC_REHEARSE=sell electron . --user-data-dir=.rehearse && KC_REHEARSE=sync electron . --user-data-dir=.rehearse",
     "dist:mac": "npm run build:till && electron-builder --mac --publish never",
     "dist:win": "npm run build:till && electron-builder --win --publish never",
