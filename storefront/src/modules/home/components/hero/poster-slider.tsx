@@ -4,6 +4,7 @@ import { useT } from "@lib/i18n/client"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { PosterSlide } from "./types"
+import { Icon } from "@modules/common/icons/kc-icons"
 
 const DURATION = 6500
 
@@ -174,18 +175,7 @@ export default function PosterSlider({ slides }: { slides: PosterSlide[] }) {
                 aria-label={t("Previous slide", "আগের স্লাইড")}
                 className="flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-blk-deep opacity-0 transition-opacity hover:bg-white focus-visible:opacity-100 group-hover/poster:opacity-100"
               >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  aria-hidden
-                  className="rotate-180"
-                >
-                  <path d="M5 12h14M13 6l6 6-6 6" />
-                </svg>
+                <Icon name="arrow" size={18} className="rotate-180" />
               </button>
             </div>
             <div className="absolute inset-y-0 right-3 z-10 flex items-center max-small:hidden">
@@ -195,17 +185,7 @@ export default function PosterSlider({ slides }: { slides: PosterSlide[] }) {
                 aria-label={t("Next slide", "পরের স্লাইড")}
                 className="flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-blk-deep opacity-0 transition-opacity hover:bg-white focus-visible:opacity-100 group-hover/poster:opacity-100"
               >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  aria-hidden
-                >
-                  <path d="M5 12h14M13 6l6 6-6 6" />
-                </svg>
+                <Icon name="arrow" size={18} />
               </button>
             </div>
             {!reduced && (
@@ -220,19 +200,7 @@ export default function PosterSlider({ slides }: { slides: PosterSlide[] }) {
                 }
                 className="absolute bottom-3 right-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-blk-deep transition-colors hover:bg-white max-small:hidden"
               >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  aria-hidden
-                >
-                  {stopped ? (
-                    <path d="M7 4.5v15l12-7.5z" />
-                  ) : (
-                    <path d="M6 4h4v16H6zM14 4h4v16h-4z" />
-                  )}
-                </svg>
+                <Icon name={stopped ? "video" : "pause"} size={16} />
               </button>
             )}
           </>

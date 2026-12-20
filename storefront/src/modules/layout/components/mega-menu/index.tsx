@@ -8,6 +8,7 @@ import { relPath } from "@lib/util/country-path"
 import { useParams, usePathname } from "next/navigation"
 import { useT } from "@lib/i18n/client"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { Icon } from "@modules/common/icons/kc-icons"
 
 export type MegaCategory = {
   name: string
@@ -227,9 +228,7 @@ export default function MegaMenu({ categories, pills = [] }: { categories: MegaC
                 aria-label={dir === -1 ? tr("Previous categories", "আগের ক্যাটাগরি") : tr("More categories", "আরও ক্যাটাগরি")}
                 className="pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full border border-blk-ink/20 bg-white text-blk-ink transition-colors hover:bg-blk-ink hover:text-white"
               >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className={dir === -1 ? "rotate-180" : ""}>
-                  <path d="M5 12h14M13 6l6 6-6 6" />
-                </svg>
+                <Icon name="arrow" size={16} className={dir === -1 ? "rotate-180" : ""} />
               </button>
             </div>
           ) : null
