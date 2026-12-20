@@ -58,11 +58,13 @@ need_key() {
 }
 
 # s3 METHOD KEY [curl args...]: one signed request to the bucket. The key pair goes to curl as a config file on stdin.
+# Always IPv4 (-4): the key only works from the server's IPv4 address (the token's IP filter), and the server also has IPv6, which curl
+# picks for some requests, so those were refused with AccessDenied while others worked (seen on 20 Dec 2026).
 # No curl --retry: with --fail-with-body it makes curl exit 0 after a refused request (seen with curl 8.14), so a 403 looked like success.
 s3() {
   local method="$1" key="$2"; shift 2
   printf 'user = "%s:%s"\n' "$R2_ACCESS_KEY_ID" "$R2_SECRET_ACCESS_KEY" |
-    curl -K - -sS --fail-with-body -m "${KC_R2_TIMEOUT:-1800}" \
+    curl -K - -4 -sS --fail-with-body -m "${KC_R2_TIMEOUT:-1800}" \
       --aws-sigv4 "aws:amz:auto:s3" -X "$method" "$ENDPOINT/$R2_BUCKET/$key" "$@"
 }
 
