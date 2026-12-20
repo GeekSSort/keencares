@@ -1,0 +1,43 @@
+# A copy of /etc/cloudflared/config.yml on the Dokploy server (the server holds the live one and the credentials file, which is never in
+# the repository). Change the server first, then this copy. Steps and the undo are in deploy/DOKPLOY.md, "Cloudflare Tunnel".
+
+# Cloudflare Tunnel for keencares.com (set up 20 Dec 2026). Each hostname here must also have a DNS route:
+#   cloudflared tunnel route dns --overwrite-dns keencares <host>
+# Undo for one host: in Cloudflare DNS, set it back to an A record 169.58.227.117, Proxied.
+# The shop hosts go to Traefik on this machine, as the visitor named them (TLS checked, SNI = the host), exactly as when they came in on :443.
+tunnel: 61d48c51-d6d1-4556-ad79-df678d50466b
+credentials-file: /etc/cloudflared/61d48c51-d6d1-4556-ad79-df678d50466b.json
+originRequest:
+  matchSNItoHost: true
+ingress:
+  # Dokploy dashboard, behind Cloudflare Access (login) as well as its own sign-in
+  - hostname: deploy.keencares.com
+    service: http://localhost:3000
+  # Let us Encrypt renewals (HTTP-01) for every host: Traefik answers them on :80
+  - path: ^/\.well-known/acme-challenge/
+    service: http://localhost:80
+  # staging (behind Cloudflare Access)
+  - hostname: staging.keencares.com
+    service: https://localhost:443
+  - hostname: api-staging.keencares.com
+    service: https://localhost:443
+  - hostname: admin-staging.keencares.com
+    service: https://localhost:443
+  - hostname: stats-staging.keencares.com
+    service: https://localhost:443
+  - hostname: docs-staging.keencares.com
+    service: https://localhost:443
+  # the live shop
+  - hostname: keencares.com
+    service: https://localhost:443
+  - hostname: www.keencares.com
+    service: https://localhost:443
+  - hostname: api.keencares.com
+    service: https://localhost:443
+  - hostname: admin.keencares.com
+    service: https://localhost:443
+  - hostname: stats.keencares.com
+    service: https://localhost:443
+  - hostname: docs.keencares.com
+    service: https://localhost:443
+  - service: http_status:404

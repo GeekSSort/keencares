@@ -10,6 +10,7 @@ import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Image from "next/image"
 import { useOptimistic, useState, useTransition } from "react"
+import { Icon } from "@modules/common/icons/kc-icons"
 
 const variantLabel = (item: HttpTypes.StoreCartLineItem) => {
   const title = item.variant_title || item.variant?.title
@@ -91,7 +92,7 @@ export default function LineItem({
     })
   }
 
-  const trash = <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13" /></svg>
+  const trash = <Icon name="trash" size={14} />
   const price = (
     <>
       <p className={`font-bold text-[16px] small:font-black ${compact ? "small:text-[16px]" : "small:text-[16px]"}`}>{money(unit * qty)}</p>

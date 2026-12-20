@@ -4,24 +4,21 @@ import { useT } from "@lib/i18n/client"
 import { taka, type CatalogFilter, type Counts } from "@lib/util/catalog"
 import { useState } from "react"
 import PriceRange from "./range"
+import { Icon } from "@modules/common/icons/kc-icons"
 
 type Props = { draft: CatalogFilter; set: (f: CatalogFilter) => void; counts: Counts; ceiling: number }
 
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
 const Chevron = ({ open }: { open: boolean }) => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={`transition-transform ${open ? "" : "rotate-180"}`}>
-    <path d="m6 15 6-6 6 6" />
-  </svg>
+  <Icon name="up" size={18} className={`transition-transform ${open ? "" : "rotate-180"}`} />
 )
 
 function Box({ on }: { on: boolean }) {
   return (
     <span aria-hidden className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[3px] border ${on ? "border-[color:var(--cat-ink2)] bg-[color:var(--cat-ink2)] text-[color:var(--cat-on-ink,#fff)]" : "border-[color:var(--cat-frame)] bg-white"}`}>
       {on && (
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m5 12 5 5 9-10" />
-        </svg>
+        <Icon name="check" size={12} />
       )}
     </span>
   )
@@ -81,10 +78,7 @@ export function Sidebar({ draft, set, counts, ceiling, onApply, onClear }: Props
         <Group title={t("Brand", "ব্র্যান্ড")}>
           {counts.brands.length > 5 && (
             <label className="mb-2 flex h-[38px] items-center gap-2.5 rounded-lg border border-[color:var(--cat-frame)] px-3 focus-within:ring-2 focus-within:ring-[color:var(--cat-accent)]">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden className="shrink-0 text-[color:var(--cat-ink)]">
-                <circle cx="11" cy="11" r="7" />
-                <path d="m20 20-3.5-3.5" />
-              </svg>
+              <Icon name="search" size={18} className="shrink-0 text-[color:var(--cat-ink)]" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search brand...", "ব্র্যান্ড খুঁজুন...")} aria-label={t("Search brand", "ব্র্যান্ড খুঁজুন")} className="w-full min-w-0 bg-transparent text-[16px] text-[color:var(--cat-ink)] outline-none placeholder:text-[color:var(--cat-muted)]" />
             </label>
           )}
@@ -140,9 +134,7 @@ function Pill({ on, onClick, label, n }: { on: boolean; onClick: () => void; lab
       className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] ${on ? "border-[1.5px] border-[color:var(--cat-ink)] bg-[color:var(--cat-accent)] font-semibold text-[color:var(--cat-on-accent,var(--cat-ink))]" : "border border-[color:var(--cat-line)] bg-white font-medium text-[color:var(--cat-ink)]"}`}
     >
       {on && (
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="m5 12 5 5 9-10" />
-        </svg>
+        <Icon name="check" size={14} />
       )}
       {label}
       <span className="font-normal text-[color:var(--cat-muted)]">{n}</span>

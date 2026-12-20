@@ -46,9 +46,16 @@ function keencaresAdminTheme() {
 new MutationObserver(function(){var t=document.title;if(t.indexOf("Medusa")>-1)document.title=t.replace(/Welcome to Medusa/g,"Sign in").replace(/Medusa/g,"KeenCares Admin")}).observe(document.querySelector("title")||document.head,{subtree:true,childList:true,characterData:true});
 document.title="KeenCares Admin";
 /* Cashier logins see only the till. This only tidies the screen; the server refuses everything else (lib/roles.ts). */
-(function(){var role=null,busy=false,arriving=/^\\/app(\\/login)?\\/?$/.test(location.pathname);setInterval(function(){var p=location.pathname;
-/* after signing in (or opening /app) Medusa lands on its English order list; the shop's first screen is the Dashboard */
-if(p.indexOf("/login")>-1)arriving=true;else if(arriving&&/^\\/app\\/orders\\/?$/.test(p)){arriving=false;location.replace("/app/dashboard")}else if(!/^\\/app\\/?$/.test(p))arriving=false;
+/* After signing in (or opening /app) Medusa lands on its English order list; the shop's first screen is the Dashboard. The move is caught
+   the moment Medusa's router makes it and turned into an in-app one (history + popstate, which the router follows), never a page reload:
+   checking every 0.7 s and reloading started the whole admin twice and showed the order list in between. */
+(function(){var arriving=/^\\/app(\\/login)?\\/?$/.test(location.pathname);
+function home(){var p=location.pathname;if(p.indexOf("/login")>-1){arriving=true;return}if(!arriving)return;
+if(/^\\/app\\/orders\\/?$/.test(p)){arriving=false;history.replaceState(history.state,"","/app/dashboard");window.dispatchEvent(new PopStateEvent("popstate",{state:history.state}))}else if(!/^\\/app\\/?$/.test(p))arriving=false}
+["pushState","replaceState"].forEach(function(k){var o=history[k];history[k]=function(){var r=o.apply(this,arguments);setTimeout(home,0);return r}});
+window.__KC_HOME__=home})();
+(function(){var role=null,busy=false;setInterval(function(){var p=location.pathname;
+if(window.__KC_HOME__)window.__KC_HOME__();
 if(p.indexOf("/login")>-1||p.indexOf("/invite")>-1||p.indexOf("/reset-password")>-1){role=null;document.documentElement.classList.remove("kc-cashier");return}
 if(role===null&&!busy){busy=true;fetch("/admin/users/me",{credentials:"include"}).then(function(r){return r.ok?r.json():null}).then(function(d){busy=false;if(d&&d.user){role=d.user.metadata&&d.user.metadata.kc_role==="cashier"?"cashier":"owner";document.documentElement.classList.toggle("kc-cashier",role==="cashier")}}).catch(function(){busy=false})}
 if(role==="cashier"&&p.indexOf("/app/counter")!==0)location.replace("/app/counter")},700)})();</script></head>`

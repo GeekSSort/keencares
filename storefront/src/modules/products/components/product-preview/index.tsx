@@ -17,20 +17,17 @@ export const isSoldOut = (product: HttpTypes.StoreProduct) =>
   )
 
 /**
- * The product card used by every shelf and grid: a tall pastel photo well (the colour of the product's category) with a tilted
- * discount sticker and a "+ Add" button on it, then the title and the price. Titles take two lines in a fixed slot so a row of cards
- * lines up whatever the length.
+ * The product card used by every shelf and grid: one rounded box holding the photo well, the name and the price, with a round cart
+ * button at the end of the price row. The name is always two lines tall (longer names are cut with "…"), so every card in a row is
+ * the same height and the prices line up.
  */
 export default async function ProductPreview({
   product,
   eager = false,
-  hoverAdd = false,
 }: {
   product: HttpTypes.StoreProduct
   /** above the fold: load the photo now, ahead of the lazy ones (the first row of a product grid) */
   eager?: boolean
-  /** the "+ Add" button stays hidden until the card is hovered (or the button is focused); a touch screen cannot hover, so it is always shown there */
-  hoverAdd?: boolean
   isFeatured?: boolean
   region?: HttpTypes.StoreRegion
 }) {
@@ -42,18 +39,21 @@ export default async function ProductPreview({
     cheapestPrice?.price_type === "sale" ? Number(cheapestPrice.percentage_diff) : 0
 
   const singleVariant = product.variants?.length === 1 ? product.variants[0] : null
+  const canAdd = !!singleVariant && !soldOut
 
   return (
-    <div className="group relative flex h-full w-full min-w-0 flex-col" data-product-card data-track-item={cardData(product)}>
+    <div
+      className="group relative flex h-full w-full min-w-0 flex-col rounded-[22px] border border-blk-ink/10 bg-white p-2 transition-[box-shadow,transform] duration-300 hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(14,40,26,0.10)] small:p-2.5 small:urd-[28]"
+      data-product-card
+      data-track-item={cardData(product)}
+    >
       <LocalizedClientLink
         href={`/products/${product.handle}`}
-        className="flex h-full flex-col"
+        className="flex flex-1 flex-col"
         data-testid="product-wrapper"
         title={product.title}
       >
-        <div
-          className="relative aspect-[4/5] small:aspect-square shrink-0 overflow-hidden rounded-[22px] bg-blk-photo transition-transform duration-300 group-hover:-translate-y-1 small:urd-[28]"
-        >
+        <div className="relative aspect-[4/5] shrink-0 overflow-hidden rounded-[16px] bg-blk-photo small:aspect-square small:urd-[22]">
           {image ? (
             <Image
               src={image}
@@ -83,31 +83,24 @@ export default async function ProductPreview({
           )}
         </div>
 
-        <div className="flex flex-1 flex-col pt-3 small:pt-4">
+        <div className="flex flex-1 flex-col px-1 pt-2.5 small:px-1.5 small:pt-3">
           <h3
-            className="min-h-[2.6em] text-[14px] font-medium leading-[1.3] text-blk-ink max-small:text-center small:text-[16px]"
+            className="line-clamp-2 min-h-[2lh] text-[14px] font-medium leading-[1.3] text-blk-ink small:text-[16px]"
             data-testid="product-title"
           >
             {product.title}
           </h3>
-          <div className="mt-auto flex items-baseline gap-x-3 overflow-hidden whitespace-nowrap pt-2 max-small:justify-center">
+          {/* the price row keeps room on the right for the cart button, which sits on top of it (a button cannot live inside a link) */}
+          {/* phones stack the old price under the price, because side by side it was cut to "৳…" next to the button */}
+          <div className={`mt-auto flex h-11 flex-col justify-start overflow-hidden whitespace-nowrap pt-1 leading-tight small:h-12 small:flex-row small:items-center small:gap-x-3 ${canAdd ? "pr-12 small:pr-14" : ""}`}>
             {cheapestPrice && <PreviewPrice price={cheapestPrice} />}
           </div>
         </div>
       </LocalizedClientLink>
 
-      {singleVariant && !soldOut && (
-        // Same box as the photo, so the button always sits on its corner
-        <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[4/5] small:aspect-square">
-          <div
-            className={`pointer-events-auto absolute bottom-2.5 right-2.5 small:bottom-3 small:right-3 medium:bottom-4 medium:right-4 ${
-              hoverAdd
-                ? "transition-[opacity,transform] duration-200 [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:translate-y-1 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-within:pointer-events-auto [@media(hover:hover)]:focus-within:translate-y-0 [@media(hover:hover)]:focus-within:opacity-100"
-                : ""
-            }`}
-          >
-            <QuickAdd variantId={singleVariant.id} title={product.title} size="md" />
-          </div>
+      {canAdd && (
+        <div className="absolute bottom-2 right-2 small:bottom-2.5 small:right-2.5">
+          <QuickAdd variantId={singleVariant.id} title={product.title} size="icon" />
         </div>
       )}
     </div>

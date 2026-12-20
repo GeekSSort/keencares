@@ -12,6 +12,7 @@ import SupportTile from "./support-tile"
 import TrustStrip from "./trust-strip"
 import PosterSlider from "./poster-slider"
 import type { BundleTileData, CatSlide, CustomSlide, DealTileData, HeroPicture, HeroProduct, PosterSlide } from "./types"
+import { Icon } from "@modules/common/icons/kc-icons"
 
 const DURATION = 6500
 
@@ -232,16 +233,12 @@ export default function HeroStage({ featured, featuredPicture = null, customSlid
                 <div className="ml-auto flex shrink-0 gap-2">
                   {!reduced && (
                     <button type="button" onClick={() => setStopped((v) => !v)} aria-pressed={stopped} aria-label={stopped ? tr("Play slides", "স্লাইড চালু করুন") : tr("Pause slides", "স্লাইড থামান")} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-blk-deep transition-colors hover:bg-white">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                        {stopped ? <path d="M7 4.5v15l12-7.5z" /> : <path d="M6 4h4v16H6zM14 4h4v16h-4z" />}
-                      </svg>
+                      <Icon name={stopped ? "video" : "pause"} size={16} />
                     </button>
                   )}
                   {([-1, 1] as const).map((d) => (
                     <button key={d} type="button" onClick={() => go(d)} aria-label={d === 1 ? tr("Next slide", "পরের স্লাইড") : tr("Previous slide", "আগের স্লাইড")} className="flex h-11 w-11 items-center justify-center rounded-full bg-white/80 text-blk-deep transition-colors hover:bg-white">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden className={d === -1 ? "rotate-180" : ""}>
-                        <path d="M5 12h14M13 6l6 6-6 6" />
-                      </svg>
+                      <Icon name="arrow" size={18} className={d === -1 ? "rotate-180" : ""} />
                     </button>
                   ))}
                 </div>

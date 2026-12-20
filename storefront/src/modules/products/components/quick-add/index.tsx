@@ -8,13 +8,15 @@ import { announceAdded, flyToCart } from "@lib/util/fly-to-cart"
 import { trackCardAdd } from "@lib/tracking/dom"
 import { useParams } from "next/navigation"
 import { useState, useTransition } from "react"
+import { CartAddIcon, Icon } from "@modules/common/icons/kc-icons"
 
 // Adds a single-variant product straight from a product card, with the product
-// photo flying into the cart icon. Sizes: sm = the compact default · md = product cards (icon only on phones, a big "+ Add" on wide
-// screens) · lg = the hero's deal card.
+// photo flying into the cart icon. Sizes: sm = the compact default · md = an icon on phones, icon and "Add" on wide screens · icon = a
+// round cart button with no words (product cards) · lg = the hero's deal card.
 const SIZE = {
   sm: "h-11 min-w-11 gap-1.5 px-0 text-[14px] font-bold xsmall:px-4 small:shadow-[3px_3px_0_rgba(14,40,26,0.25)]",
   md: "h-11 min-w-11 gap-1.5 px-0 text-[14px] font-bold xsmall:px-4 small:uh-[48] small:gap-2 small:upx-[24] small:fs-[20] small:font-semibold",
+  icon: "h-11 w-11 small:h-12 small:w-12",
   lg: "h-[46px] gap-2.5 px-8 text-[20px] font-semibold",
 } as const
 
@@ -38,10 +40,10 @@ export default function QuickAdd({
   iconSize?: number
   /** words always shown beside the icon (e.g. "Add to bag"); without it the button keeps its short "Add" */
   label?: React.ReactNode
-  /** a bag icon instead of the plus */
+  /** a shopping-bag icon instead of the basket */
   bag?: boolean
 }) {
-  const icon = iconSize ?? (size === "lg" ? 20 : 16)
+  const icon = iconSize ?? (size === "lg" ? 20 : size === "icon" ? 22 : 18)
   const { countryCode } = useParams() as { countryCode: string }
   const [pending, startTransition] = useTransition()
   const [done, setDone] = useState(false)
@@ -92,21 +94,18 @@ export default function QuickAdd({
         {failed ? t("Could not add. Check your connection and try again.", "যোগ করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।") : ""}
       </span>
       {failed ? (
-        <svg width={icon} height={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden>
-          <path d="M12 6v8M12 18h.01" />
-        </svg>
+        <Icon name="alert" size={icon} />
       ) : done ? (
-        <svg width={icon} height={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden>
-          <path d="m5 12 5 5 9-10" />
-        </svg>
+        <Icon name="check" size={icon} />
       ) : pending ? (
         <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+      ) : bag ? (
+        <Icon name="bag" size={icon} />
       ) : (
-        <svg width={icon} height={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={bag ? 2 : 2.5} strokeLinecap={bag ? "round" : undefined} strokeLinejoin={bag ? "round" : undefined} aria-hidden>
-          {bag ? <path d="M6 7h12l1 13H5L6 7Zm3 0V6a3 3 0 0 1 6 0v1" /> : <path d="M12 5v14M5 12h14" />}
-        </svg>
+        // a shopping trolley with a plus: unmistakably "add to cart" (the plain basket looked like a bin at this size)
+        <span aria-hidden className="inline-flex"><CartAddIcon size={icon} /></span>
       )}
-      {label ? <><span>{failed ? t("Try again", "আবার") : done ? t("Added", "হয়েছে") : label}</span><span className="sr-only"> {title}</span></> : <span className="hidden xsmall:inline">{failed ? t("Retry", "আবার") : done ? t("Added", "হয়েছে") : t("Add", "যোগ")}</span>}
+      {label ? <><span>{failed ? t("Try again", "আবার") : done ? t("Added", "হয়েছে") : label}</span><span className="sr-only"> {title}</span></> : size === "icon" ? null : <span className="hidden xsmall:inline">{failed ? t("Retry", "আবার") : done ? t("Added", "হয়েছে") : t("Add", "যোগ")}</span>}
     </button>
   )
 }
