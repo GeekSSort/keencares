@@ -138,7 +138,7 @@ cp "$T/r2.env" "$T/set.env"; printf 'R2_ACCOUNT_ID=acc\nR2_ACCESS_KEY_ID=\nR2_SE
 printf 'abc\n%s\n' "$(printf 'f%.0s' $(seq 64))" | KC_R2_CONF="$T/set.env" "$SCRIPT" setkey > "$T/out" 2>&1
 { grep -q "does not look right" "$T/out" && grep -q '^R2_ACCESS_KEY_ID=$' "$T/set.env"; } && ok "a bad key is refused, file unchanged" || bad "bad key: $(cat "$T/out")"
 printf ' 0123456789abcdef0123456789abcdef \n%s\n' "$(printf 'e%.0s' $(seq 64))" | KC_R2_CONF="$T/set.env" "$SCRIPT" setkey > "$T/out" 2>&1
-{ grep -q '^R2_ACCESS_KEY_ID=0123456789abcdef0123456789abcdef$' "$T/set.env" && grep -c '^R2_' "$T/set.env" | grep -q 4 && [ "$(stat -f %Lp "$T/set.env" 2>/dev/null || stat -c %a "$T/set.env")" = 600 ] && grep -q "Testing it now" "$T/out"; } \
+{ grep -q '^R2_ACCESS_KEY_ID=0123456789abcdef0123456789abcdef$' "$T/set.env" && grep -c '^R2_' "$T/set.env" | grep -q 4 && [ "$(stat -c %a "$T/set.env" 2>/dev/null || stat -f %Lp "$T/set.env")" = 600 ] && grep -q "Testing it now" "$T/out"; } \
   && ok "saved trimmed, one line each, mode 600, then tested" || bad "setkey: $(cat "$T/out"; cat "$T/set.env")"
 
 echo "9. the secret is never on a command line"
