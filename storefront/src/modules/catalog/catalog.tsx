@@ -7,14 +7,13 @@ import Sheet from "@modules/mobile/sheet"
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react"
 import { CatalogCard, CatalogRow } from "./card"
 import { SheetBody, Sidebar } from "./filters"
+import { Icon } from "@modules/common/icons/kc-icons"
 
 /** phones add this many products each time "Show more" is tapped; computers show every product (no page numbers anywhere) */
 const PHONE_STEP = 24
 
 const X = ({ size = 14 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden>
-    <path d="M6 6l12 12M18 6 6 18" />
-  </svg>
+  <Icon name="x" size={size} />
 )
 
 /**
@@ -125,19 +124,12 @@ export default function Catalog({
       <div className="sticky landshort:static top-[var(--kc-head,0px)] z-30 flex items-center gap-2 border-b border-[color:var(--cat-line)] bg-white px-2.5 py-1.5 small:hidden">
         <p className="mr-auto text-[14px] font-bold text-[color:var(--cat-ink)]">{t(`${list.length} products`, `${list.length}টি পণ্য`)}</p>
         <button type="button" onClick={() => setSheet("filter")} className="inline-flex h-11 items-center gap-1.5 rounded-full border-[1.5px] border-[color:var(--cat-ink)] bg-white pl-3 pr-2 text-[14px] font-semibold text-[color:var(--cat-ink)]">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-            <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
-            <circle cx="16" cy="6" r="2" />
-            <circle cx="10" cy="12" r="2" />
-            <circle cx="18" cy="18" r="2" />
-          </svg>
+          <Icon name="sliders" size={18} />
           {t("Filter", "ফিল্টার")}
           {n > 0 ? <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[color:var(--cat-accent)] px-1 text-[12px] font-bold text-[color:var(--cat-on-accent,var(--cat-ink))]">{n}</span> : <span className="w-1" />}
         </button>
         <button type="button" onClick={() => setSheet("sort")} className="inline-flex h-11 items-center gap-1.5 rounded-full border-[1.5px] border-[color:var(--cat-ink)] bg-white px-3 text-[14px] font-semibold text-[color:var(--cat-ink)]">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4" />
-          </svg>
+          <Icon name="sort" size={18} />
           {t("Sort", "সাজান")}
         </button>
       </div>
@@ -163,9 +155,9 @@ export default function Catalog({
                 {(["grid", "list"] as const).map((v) => (
                   <button key={v} type="button" aria-pressed={view === v} aria-label={v === "grid" ? t("Grid view", "গ্রিড") : t("List view", "তালিকা")} onClick={() => setView(v)} className={`flex h-[42px] w-14 items-center justify-center rounded-[9px] ${view === v ? "bg-[color:var(--cat-accent)] text-[color:var(--cat-on-accent,var(--cat-ink))]" : "border border-[color:var(--cat-line)] bg-white text-[color:var(--cat-ink)] hover:bg-[color:var(--cat-hover)]"}`}>
                     {v === "grid" ? (
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" /></svg>
+                      <Icon name="grid" size={24} />
                     ) : (
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" /></svg>
+                      <Icon name="list" size={24} />
                     )}
                   </button>
                 ))}
@@ -178,7 +170,7 @@ export default function Catalog({
                       <option key={s.v} value={s.v}>{s.label}</option>
                     ))}
                   </select>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"><path d="m6 9 6 6 6-6" /></svg>
+                  <Icon name="down" size={20} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
                 </span>
               </label>
             </div>
@@ -260,7 +252,7 @@ export default function Catalog({
               <button type="button" onClick={() => { setSort(s.v); setSheet(null) }} aria-pressed={sort === s.v} className="flex min-h-[52px] w-full items-center justify-between border-b border-[color:var(--cat-line)] text-left text-[16px] font-semibold text-[color:var(--cat-ink)]">
                 {s.label}
                 {sort === s.v && (
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="m5 12 5 5 9-10" /></svg>
+                  <Icon name="check" size={20} />
                 )}
               </button>
             </li>

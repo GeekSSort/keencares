@@ -126,7 +126,7 @@ const ProductInfo = async ({ product, category, rating, sold = 0 }: ProductInfoP
           {highlights.map((h, i) => (
             <li key={i} className="flex items-start gap-2.5 text-[16px] leading-snug max-small:text-[14px] motion-safe:animate-kc-fade-up" style={{ animationDelay: `${150 + i * 70}ms` }}>
               <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blk-green text-white">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" aria-hidden><path d="m5 12 5 5 9-10" /></svg>
+                <Icon name="check" size={12} />
               </span>
               {benefitParts(h).title}
             </li>

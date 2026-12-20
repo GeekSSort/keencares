@@ -14,10 +14,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { pillClass } from "@modules/common/components/pill"
 
 const SearchGlyph = ({ className = "" }: { className?: string }) => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden className={className}>
-    <circle cx="11" cy="11" r="7" />
-    <path d="m20 20-3.5-3.5" />
-  </svg>
+  <Icon name="search" size={20} className={className} />
 )
 
 // answers already had in this visit, shared by the box and the phone screen

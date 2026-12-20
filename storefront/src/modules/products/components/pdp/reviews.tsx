@@ -186,7 +186,7 @@ function ReviewCard({ r, index, onPhoto }: { r: Review; index: number; onPhoto: 
             <span className="text-[16px] font-black">{r.name}</span>
             {r.verified && (
               <span className="inline-flex items-center gap-1 rounded-full bg-blk-green px-2 py-0.5 text-[12px] font-black uppercase tracking-wide text-white">
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" aria-hidden><path d="m5 12 5 5 9-10" /></svg>
+                <Icon name="check" size={10} />
                 {t("Verified buyer", "ভেরিফাইড ক্রেতা")}
               </span>
             )}

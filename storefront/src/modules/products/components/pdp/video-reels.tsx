@@ -76,7 +76,7 @@ export default function VideoReels({ videos, poster, extras = [], autoplay = fal
                 ) : null}
                 <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
                 <span className="absolute left-1/2 top-1/2 flex h-12 w-12 small:h-16 small:w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime transition-transform duration-300 group-hover:scale-110">
-                  <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden><path d="M8 5v14l11-7z" fill="#0E281A" /></svg>
+                  <Icon name="video" size={24} className="text-[#0E281A]" />
                 </span>
                 <span className="absolute inset-x-3 bottom-3 text-[14px] font-bold leading-snug text-white small:inset-x-4 small:bottom-4 small:text-[16px] small:font-black">{vid.title || t("Watch", "দেখুন")}</span>{" "}
                 <span className="absolute left-4 top-4 rounded-full bg-white/90 px-2.5 py-0.5 text-[12px] font-black uppercase tracking-wide text-blk-ink">

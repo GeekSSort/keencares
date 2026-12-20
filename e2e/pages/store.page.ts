@@ -43,7 +43,7 @@ export class StorePage extends BasePage {
     return { ...own, sheet }
   }
 
-  /** A product card's own "+ Add" button. */
+  /** A product card's own cart (basket) button. */
   addOnCard(title: string) {
     return this.visible(this.page.getByRole("button", { name: `Add ${title} to cart` })).first()
   }
