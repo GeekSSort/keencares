@@ -81,6 +81,7 @@ deploy_files() {
   # the uptime watcher: the checks and the incident issue logic (python3 and curl, no Docker)
   bash deploy/tests/uptime.sh
   bash deploy/tests/uptime-incident.sh
+  bash deploy/tests/r2-backup.sh
   # the deploy script's backup, last-good tagging and rollback, tried on a toy Docker stack (needs Docker; about 30 s). On a pull request
   # only when something under deploy/ (or this file, or the workflows) changed.
   if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
