@@ -2,10 +2,26 @@ import { Container, Heading, Text, toast } from "@medusajs/ui"
 import { useState } from "react"
 import { T, useT } from "../lib/lang"
 import { sdk } from "../lib/sdk"
+import { prepareCardPicture } from "../lib/card-picture"
 import PicturePicker from "./picture-picker"
 
-type Key = "kc_image" | "kc_hero_image"
+export type Key = "kc_image" | "kc_hero_image"
 type Category = { id: string; metadata?: Record<string, unknown> | null }
+
+/**
+ * Saves (or, with "", removes) one of a category's pictures. Medusa REPLACES a category's `metadata` with what is sent (a product's it
+ * merges): sending one picture alone removed the other. So what is there is read first and sent back with the one change.
+ */
+export async function saveCategoryPicture(id: string, key: Key, next: string) {
+  const { product_category } = await sdk.admin.productCategory.retrieve(id, { fields: "id,metadata" })
+  const metadata: Record<string, unknown> = { ...(product_category.metadata || {}) }
+  if (next) metadata[key] = next
+  else delete metadata[key]
+  await sdk.admin.productCategory.update(id, { metadata })
+}
+
+/** The card picture is made ready like on the card board: backdrop cut, edges trimmed, sized. */
+const readyCard = async (f: File) => (await prepareCardPicture(f)).file
 
 /**
  * A category's two pictures, kept on its metadata:
@@ -18,14 +34,8 @@ export default function CategoryPictures({ category, onSaved }: { category: Cate
   const read = (key: Key) => (typeof category.metadata?.[key] === "string" ? (category.metadata[key] as string) : "")
   const [urls, setUrls] = useState({ kc_image: read("kc_image"), kc_hero_image: read("kc_hero_image") })
 
-  // Medusa REPLACES a category's `metadata` with what is sent (a product's it merges): sending one picture alone removed the other.
-  // So what is there is read first and sent back with the one change.
   const save = (key: Key) => async (next: string) => {
-    const { product_category } = await sdk.admin.productCategory.retrieve(category.id, { fields: "id,metadata" })
-    const metadata: Record<string, unknown> = { ...(product_category.metadata || {}) }
-    if (next) metadata[key] = next
-    else delete metadata[key]
-    await sdk.admin.productCategory.update(category.id, { metadata })
+    await saveCategoryPicture(category.id, key, next)
     setUrls((u) => ({ ...u, [key]: next }))
     toast.success(next ? t("Picture saved", "ছবি সেভ হয়েছে") : t("Picture removed", "ছবি সরানো হয়েছে"), { description: t("The shop shows it within a minute.", "দোকানে এক মিনিটের মধ্যে দেখা যাবে।") })
     onSaved?.()
@@ -38,12 +48,12 @@ export default function CategoryPictures({ category, onSaved }: { category: Cate
           <Heading level="h2"><T en="Picture on the home page" bn="হোম পেজে দেখানো ছবি" /></Heading>
           <Text size="small" className="text-ui-fg-subtle">
             <T
-              en="Shown on this category's card under “Shop by category”. A transparent PNG about 380 x 340 px works best. Without one, the card shows the category's product photos."
-              bn="“ক্যাটাগরি দেখে কিনুন” অংশে এই ক্যাটাগরির কার্ডে দেখানো হবে। প্রায় 380 x 340 px-এর স্বচ্ছ PNG সবচেয়ে ভালো। ছবি না দিলে কার্ডে পণ্যের ছবি দেখাবে।"
+              en="Shown on this category's card under “Shop by category”. Any product photo works: a plain background is cut away and the picture is trimmed and sized for you (best: products on a white background). Without one, the card shows the category's product photos."
+              bn="“ক্যাটাগরি দেখে কিনুন” অংশে এই ক্যাটাগরির কার্ডে দেখানো হবে। যেকোনো পণ্যের ছবি দিন: সাদা বা এক রঙের পটভূমি নিজে থেকেই কেটে, ছবি ছেঁটে মাপমতো করা হবে (সবচেয়ে ভালো: সাদা পটভূমিতে পণ্য)। ছবি না দিলে কার্ডে পণ্যের ছবি দেখাবে।"
             />
           </Text>
         </div>
-        <PicturePicker url={urls.kc_image} onSave={save("kc_image")} />
+        <PicturePicker url={urls.kc_image} onSave={save("kc_image")} prepare={readyCard} />
       </Container>
       <Container className="space-y-4 px-6 py-4">
         <div>

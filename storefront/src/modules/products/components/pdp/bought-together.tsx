@@ -84,8 +84,8 @@ export default function BoughtTogether({
         {lines.map((l, i) => {
           const on = !!picked[l.variantId]
           return (
-            <li key={l.variantId} className="w-[132px] shrink-0 snap-start">
-              <label className={`block cursor-pointer transition-opacity duration-200 ${on ? "" : "opacity-45"}`}>
+            <li key={l.variantId} className="flex w-[140px] shrink-0 snap-start">
+              <label className={`flex w-full cursor-pointer flex-col rounded-2xl border border-blk-ink/10 bg-white p-2 transition-opacity duration-200 ${on ? "" : "opacity-45"}`}>
                 <input
                   type="checkbox"
                   className="peer sr-only"
@@ -94,7 +94,7 @@ export default function BoughtTogether({
                   onChange={() => toggle(l.variantId)}
                   aria-label={`${i === 0 ? t("This item: ", "এই পণ্য: ") : ""}${l.product.title}`}
                 />
-                <span data-fbt-img className="relative block aspect-square overflow-hidden rounded-2xl bg-blk-photo transition-transform active:scale-[0.97] peer-focus-visible:ring-2 peer-focus-visible:ring-blk-green">
+                <span data-fbt-img className="relative block aspect-square overflow-hidden rounded-xl bg-blk-photo transition-transform active:scale-[0.97] peer-focus-visible:ring-2 peer-focus-visible:ring-blk-green">
                   {l.product.thumbnail && <Image src={l.product.thumbnail} alt="" fill sizes="132px" className="object-contain p-3 mix-blend-multiply" />}
                   <span
                     className={`absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full transition-colors duration-200 ${
@@ -105,8 +105,8 @@ export default function BoughtTogether({
                   </span>
                   {i === 0 && <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[12px] font-semibold text-blk-ink">{t("This item", "এই পণ্য")}</span>}
                 </span>
-                <span className="mt-2 block text-[14px] leading-snug line-clamp-2">{l.product.title}</span>
-                <span className="mt-0.5 block text-[16px] font-bold tabular-nums">{money(l.price)}</span>
+                <span className="mt-2 min-h-[2lh] px-0.5 text-[14px] leading-snug line-clamp-2">{l.product.title}</span>
+                <span className="mt-auto block px-0.5 pt-1 text-[16px] font-bold tabular-nums">{money(l.price)}</span>
               </label>
             </li>
           )
@@ -137,13 +137,14 @@ export default function BoughtTogether({
       </div>
 
       <div className="mt-6 flex flex-col gap-6 medium:flex-row medium:items-center medium:gap-10">
-        <ul className="flex items-start gap-2 overflow-x-auto pb-1 small:flex-wrap small:items-center small:gap-4">
+        <ul className="flex items-stretch gap-2 overflow-x-auto pb-1 small:flex-wrap small:gap-4">
           {lines.map((l, i) => {
             const on = !!picked[l.variantId]
             return (
-              <li key={l.variantId} className="flex shrink-0 items-center gap-2 small:gap-4">
-                {i > 0 && <span aria-hidden className="kc-shout text-[28px] small:text-[40px] text-blk-ink/70">+</span>}
-                <label className={`group relative block w-[92px] cursor-pointer small:w-[170px] transition-all duration-300 ${on ? "" : "opacity-40 grayscale"}`}>
+              <li key={l.variantId} className="flex shrink-0 items-stretch gap-2 small:gap-4">
+                {/* the "+" sits level with the middle of the photos, whatever the length of the names under them */}
+                {i > 0 && <span aria-hidden className="kc-shout mt-[32px] self-start text-[28px] text-blk-ink/70 small:mt-[78px] small:text-[40px]">+</span>}
+                <label className={`group relative flex w-[110px] cursor-pointer flex-col rounded-[22px] bg-white p-2 small:w-[190px] small:p-2.5 transition-all duration-300 ${on ? "" : "opacity-40 grayscale"}`}>
                   <input
                     type="checkbox"
                     className="peer sr-only"
@@ -152,17 +153,17 @@ export default function BoughtTogether({
                     onChange={() => setPicked((p) => ({ ...p, [l.variantId]: !p[l.variantId] }))}
                     aria-label={`${i === 0 ? t("This item: ", "এই পণ্য: ") : ""}${l.product.title}`}
                   />
-                  <span data-fbt-img className="relative block aspect-square overflow-hidden rounded-[20px] bg-white transition-transform duration-300 peer-focus-visible:ring-4 peer-focus-visible:ring-blk-green/40">
-                    {l.product.thumbnail && <Image src={l.product.thumbnail} alt="" fill sizes="170px" className="object-contain p-3" />}
+                  <span data-fbt-img className="relative block aspect-square overflow-hidden rounded-[16px] bg-blk-photo transition-transform duration-300 peer-focus-visible:ring-4 peer-focus-visible:ring-blk-green/40">
+                    {l.product.thumbnail && <Image src={l.product.thumbnail} alt="" fill sizes="170px" className="object-contain p-3 mix-blend-multiply" />}
                     <span className={`absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full border-2 border-blk-ink transition-all duration-300 ${on ? "scale-100 bg-blk-green text-white" : "scale-90 bg-white text-transparent"}`}>
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" aria-hidden><path d="m5 12 5 5 9-10" /></svg>
+                      <Icon name="check" size={14} />
                     </span>
                   </span>
-                  <span className="mt-2 block text-[12px] small:text-[14px] font-semibold leading-snug line-clamp-2">
+                  <span className="mt-2 min-h-[2lh] px-0.5 text-[12px] small:text-[14px] font-semibold leading-snug line-clamp-2">
                     {i === 0 ? <b className="hidden small:inline">{t("This item: ", "এই পণ্য: ")}</b> : null}
                     {i === 0 ? l.product.title : <LocalizedClientLink href={`/products/${l.product.handle}`} className="hover:underline">{l.product.title}</LocalizedClientLink>}
                   </span>
-                  <span className="text-[16px] font-black">{money(l.price)}</span>
+                  <span className="mt-auto block px-0.5 pt-1 text-[16px] font-black">{money(l.price)}</span>
                 </label>
               </li>
             )

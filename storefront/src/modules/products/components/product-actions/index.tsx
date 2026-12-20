@@ -251,7 +251,7 @@ export default function ProductActions({ product, disabled, packs, rules = DELIV
                 {!isValidVariant ? t("Choose an option", "একটি অপশন বেছে নিন") : t("Add to bag", "ব্যাগে যোগ করুন")}
               </span>
               <span className={`absolute inset-0 flex items-center justify-center gap-2 bg-blk-green transition-transform duration-300 ${added ? "translate-y-0" : "translate-y-14"}`}>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden><path d="m5 12 5 5 9-10" /></svg>
+                <Icon name="check" size={20} />
                 {t("Added to bag", "ব্যাগে যোগ হয়েছে")}
               </span>
             </button>

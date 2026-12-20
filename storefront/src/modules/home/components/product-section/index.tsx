@@ -44,7 +44,7 @@ export default async function ProductSection({
         >
           {products.map((p) => (
             <li key={p.id} className="flex w-[44%] shrink-0 snap-start xsmall:w-[38%] small:w-[calc((100%-3*1.5rem)/4)] medium:w-[calc((100%-4*1.5rem)/5)]">
-              <ProductPreview product={p} hoverAdd />
+              <ProductPreview product={p} />
             </li>
           ))}
         </Carousel>

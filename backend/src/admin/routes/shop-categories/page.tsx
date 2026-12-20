@@ -4,6 +4,7 @@ import { Badge, Button, Container, IconButton, Input, Label, Switch, Text, Texta
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 import { Link } from "react-router-dom"
+import CategoryCardBoard from "../../components/category-card-board"
 import CategoryPictures from "../../components/category-pictures"
 import CategoryProducts, { useShopProducts } from "../../components/category-products"
 import { Empty, LoadError, RowsSkeleton } from "../../components/kc"
@@ -142,7 +143,10 @@ const CategoriesPage = () => {
       ) : !tops.length ? (
         <Empty title={t("No categories yet", "এখনো কোনো ক্যাটাগরি নেই")} hint={t("Add one above, for example Supplements.", "উপরে একটি যোগ করুন, যেমন সাপ্লিমেন্টস।")} />
       ) : (
-        tops.map((c) => (
+        <>
+        {/* the home page shows the categories that are on the shop, in this order */}
+        <CategoryCardBoard cats={tops.filter((c) => c.is_active !== false)} onSaved={refresh} />
+        {tops.map((c) => (
           <div key={c.id}>
             <Row c={c} />
             {/* outside Row: Row is remade on every draw, which would forget a picture just chosen */}
@@ -164,7 +168,8 @@ const CategoriesPage = () => {
               </form>
             )}
           </div>
-        ))
+        ))}
+        </>
       )}
     </Container>
   )

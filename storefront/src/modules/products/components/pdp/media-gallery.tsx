@@ -6,6 +6,7 @@ import PhotoMark from "@modules/common/components/photo-mark"
 import Image from "next/image"
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { ParsedVideo } from "./video"
+import { Icon } from "@modules/common/icons/kc-icons"
 
 type Item = { type: "image"; url: string; id: string } | { type: "video"; video: ParsedVideo; id: string }
 
@@ -112,7 +113,7 @@ export default function MediaGallery({
                     <img src={it.video.thumb} alt="" className="absolute inset-0 h-full w-full object-cover opacity-80 transition-transform duration-700 group-hover/play:scale-105" />
                   )}
                   <span className="relative flex h-20 w-20 items-center justify-center rounded-full border-2 border-blk-ink bg-blk-lime shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-transform duration-300 group-hover/play:scale-110 motion-safe:animate-[kc-pulse-ring_2s_ease-out_infinite]">
-                    <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden><path d="M8 5v14l11-7z" fill="#0E281A" /></svg>
+                    <Icon name="video" size={30} className="text-[#0E281A]" />
                   </span>
                   {it.video.title && (
                     <span className="absolute inset-x-4 bottom-4 rounded-2xl bg-white/95 px-4 py-2 text-left text-[16px] font-bold text-blk-ink">{it.video.title}</span>
@@ -141,7 +142,7 @@ export default function MediaGallery({
                 aria-label={d === "next" ? t("Next photo", "পরের ছবি") : t("Previous photo", "আগের ছবি")}
                 className={`absolute top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-blk-ink opacity-0 shadow-[3px_3px_0_rgb(var(--kc-shadow))] transition-all duration-300 hover:scale-110 group-hover/stage:opacity-100 small:flex ${d === "next" ? "right-4" : "left-4"}`}
               >
-                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden className={d === "prev" ? "rotate-180" : ""}><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                <Icon name="forward" size={18} className={d === "prev" ? "rotate-180" : ""} />
               </button>
             ))}
             {/* dots (phones) */}
@@ -175,7 +176,7 @@ export default function MediaGallery({
                       <img src={it.video.thumb} alt="" className="absolute inset-0 h-full w-full object-cover opacity-70" />
                     )}
                     <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-blk-lime">
-                      <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden><path d="M8 5v14l11-7z" fill="#0E281A" /></svg>
+                      <Icon name="video" size={14} className="text-[#0E281A]" />
                     </span>
                   </span>
                 )}
