@@ -6,6 +6,7 @@ import { sendEmail, ticketCustomerEmail, ticketStaffEmail } from "../../../lib/e
 import { sendSms } from "../../../lib/sms"
 import { budget } from "../../../lib/rate-limit"
 import { TG, tellOwner } from "../../../lib/telegram"
+import { FEED, tellAdmins } from "../../../lib/admin-feed"
 import { createTicket, REPLY_HOURS, shopInbox, TOPICS } from "../../../lib/support"
 import { TicketBodyType } from "./validators"
 
@@ -33,6 +34,7 @@ export async function POST(req: MedusaRequest<TicketBodyType>, res: MedusaRespon
   if (smsAllowed(phone)) await sendSms(req.scope, phone, SMS.ticket(ticket.number), "support-ticket")
   await sendEmail(req.scope, shopInbox(), ticketStaffEmail(t), "support-ticket-staff")
   if (ticket.email) await sendEmail(req.scope, ticket.email, ticketCustomerEmail(t), "support-ticket")
+  await tellAdmins(req.scope, FEED.ticket({ number: ticket.number, name: ticket.name, topic: t.topicLabel, message: ticket.message }))
   await tellOwner(TG.ticket({ number: ticket.number, name: ticket.name, phone, topic: t.topicLabel, message: ticket.message }))
 
   req.scope.resolve(ContainerRegistrationKeys.LOGGER).info(`[kc] support ticket ${ticket.number} from ${phone}`)

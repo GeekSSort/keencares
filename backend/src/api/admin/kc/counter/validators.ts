@@ -89,6 +89,7 @@ export type OfflineSalesBodyType = z.infer<typeof OfflineSalesBody>
 export const HeldBody = z.object({
   lines: z.array(z.object({ variant_id: z.string().min(1), quantity: z.number().int().min(1).max(999) }).passthrough()).min(1).max(100),
   phone: z.string().max(20).default(""),
+  name: z.string().max(80).default(""),
   discount: z.string().max(10).default(""),
   promo: z.object({ code: z.string().max(40), taka: z.number() }).nullish(),
 })

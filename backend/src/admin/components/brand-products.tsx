@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import { T, useT } from "../lib/lang"
 import { sdk } from "../lib/sdk"
 import { usePhone } from "./kc"
+import { useProductMatch } from "../lib/product-search"
 
 export type BrandProduct = { id: string; title: string; thumbnail?: string | null; collection_id?: string | null }
 
@@ -56,9 +57,7 @@ export default function BrandProducts({ brand, names, onClose, onSaved }: { bran
   const add = products.filter((p) => now.has(p.id) && !was.has(p.id)).map((p) => p.id)
   const remove = products.filter((p) => !now.has(p.id) && was.has(p.id)).map((p) => p.id)
   const moving = products.filter((p) => add.includes(p.id) && p.collection_id).length
-  const shown = products.filter((p) =>
-    (!q.trim() || p.title.toLowerCase().includes(q.trim().toLowerCase())) &&
-    (show === "all" || (show === "here" ? now.has(p.id) : !p.collection_id)))
+  const shown = useProductMatch(products, q).filter((p) => show === "all" || (show === "here" ? now.has(p.id) : !p.collection_id))
 
   const save = useMutation({
     mutationFn: () => sdk.admin.productCollection.updateProducts(brand.id, { add, remove } as any),

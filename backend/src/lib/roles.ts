@@ -83,5 +83,7 @@ export async function cashierGuard(req: MedusaRequest, res: MedusaResponse, next
     return next()
   }
   if (TILL.test(path) || (req.method === "GET" && SHELL.test(path))) return next()
+  // a cashier sets up the till computer they work at (the desktop app); listing and switching computers off stays the owner's
+  if (req.method === "POST" && path.replace(/\/$/, "") === "/admin/kc/devices") return next()
   res.status(403).json({ type: "not_allowed", message: "This login can only use the counter. Ask the owner if you need more." })
 }

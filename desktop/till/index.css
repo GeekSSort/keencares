@@ -1,0 +1,6 @@
+@import "tailwindcss/index.css";
+@import "@medusajs/ui-preset/theme.css";
+@import "@medusajs/dashboard/css";
+@source "../../backend/src/admin";
+@source "./";
+@source "../../backend/node_modules/@medusajs/ui";

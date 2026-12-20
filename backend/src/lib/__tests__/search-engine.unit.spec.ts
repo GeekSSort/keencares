@@ -1,6 +1,6 @@
 import { createServer } from "node:http"
 import type { AddressInfo } from "node:net"
-import { engineSearch, mergeIds, searchBody, syncIndex } from "../search-engine"
+import { byEngine, engineSearch, mergeIds, searchBody, syncIndex } from "../search-engine"
 
 afterEach(() => delete process.env.ELASTICSEARCH_URL)
 
@@ -44,4 +44,12 @@ test("an error answer or nobody listening means: search with SQL", async () => {
   await close()
   expect(await engineSearch("vitamin")).toBeNull()
   log.mockRestore()
+})
+
+test("the admin's searches: the engine's order first, then what SQL found that it did not, nothing dropped", () => {
+  const rows = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }]
+  const ids = (r: { id: string }[]) => r.map((x) => x.id)
+  expect(ids(byEngine(rows, ["c", "zz", "a"], (r) => r.id))).toEqual(["c", "a", "b", "d"])
+  expect(ids(byEngine(rows, null, (r) => r.id))).toEqual(["a", "b", "c", "d"])
+  expect(ids(byEngine(rows, [], (r) => r.id))).toEqual(["a", "b", "c", "d"])
 })
