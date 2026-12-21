@@ -33,6 +33,7 @@ export default function RootLayout() {
         <Stack.Screen name="product/[handle]" options={{ title: '', headerTransparent: true, headerTintColor: '#FFFFFF', headerStyle: { backgroundColor: 'transparent' } }} />
         <Stack.Screen name="category/[handle]" options={{ title: '' }} />
         <Stack.Screen name="checkout" options={{ title: 'Checkout' }} />
+        <Stack.Screen name="orders/[id]" options={{ title: 'Order' }} />
         <Stack.Screen name="order/[id]" options={{ headerShown: false, gestureEnabled: false, contentStyle: { backgroundColor: C.field } }} />
       </Stack>
     </ShopProvider>

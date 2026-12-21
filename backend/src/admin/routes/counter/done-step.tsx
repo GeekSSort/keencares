@@ -9,7 +9,7 @@ type Props = { done: Done; printReceipt: (orderId: string) => void; undo: (code:
 
 /**
  * The sale just made. There is no "Done" screen to press through any more: the till is ready for the next customer at once,
- * and this card stays until the next product goes into the bag, so the cashier can read the change, print the receipt or undo.
+ * and this card stays until the next product goes into the bag or its receipt is printed, so the cashier can read the change, print the receipt or undo.
  * `LastSale` sits in the sale panel (computers); `LastSaleBar` is the same at the bottom of a phone or tablet.
  */
 export function LastSale({ done, printReceipt, undo, dismiss, touch }: Props) {

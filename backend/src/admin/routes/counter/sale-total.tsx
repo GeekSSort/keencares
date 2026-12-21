@@ -4,8 +4,9 @@ import { T, useT } from "../../lib/lang"
 import { Trash, User } from "@medusajs/icons"
 import { useState, type ReactNode } from "react"
 import { taka } from "../../lib/kc"
-import { TONE } from "../../components/visual"
-import { type CustomerInfo, type Held, type Line, type Payment, PAY_TONE, tap } from "./types"
+import { MODE, PAY, soft, solid } from "../../lib/colors"
+import { PayChip, PayIcon, PayLogo } from "../../components/color-code"
+import { type CustomerInfo, type Held, type Line, type Payment, tap } from "./types"
 
 // the other ways of paying, each opening the payment step already set to it; "Other" opens it as it is
 const OTHER = [
@@ -56,8 +57,8 @@ function CustomerCard({ who, open, toggle }: { who: Who; open: boolean; toggle: 
       </span>
       {(!!due || !!points) && (
         <span className="flex shrink-0 flex-col items-end gap-1">
-          {!!due && <span className="txt-compact-xsmall-plus rounded-full bg-ui-tag-orange-bg px-2 py-0.5 tabular-nums text-ui-tag-orange-text"><T en="Owes" bn="বাকি" /> {taka(due)}</span>}
-          {!!points && <span className="txt-compact-xsmall-plus rounded-full bg-ui-tag-purple-bg px-2 py-0.5 tabular-nums text-ui-tag-purple-text">{points} <T en="pts" bn="পয়েন্ট" />{info?.loyalty?.value ? ` ≈ ${taka(info.loyalty.value)}` : ""}</span>}
+          {!!due && <PayChip pay="due" className="txt-compact-xsmall-plus tabular-nums text-ui-fg-base"><T en="Owes" bn="বাকি" /> {taka(due)}</PayChip>}
+          {!!points && <PayChip pay="points" className="txt-compact-xsmall-plus tabular-nums text-ui-fg-base">{points} <T en="pts" bn="পয়েন্ট" />{info?.loyalty?.value ? ` ≈ ${taka(info.loyalty.value)}` : ""}</PayChip>}
         </span>
       )}
       <span aria-hidden className="text-ui-fg-muted">{open ? "−" : "+"}</span>
@@ -88,13 +89,14 @@ export function SaleTotal({ dropHeld, held, hold, lines, openPayment, resume, se
               {!!lines.length && <>
               {quickBlocked && !selling && blockedWhy && <p role="alert" className="txt-compact-small-plus rounded-lg bg-ui-tag-red-bg px-3 py-2 text-ui-tag-red-text">{blockedWhy}</p>}
               <div className="grid grid-cols-3 gap-2">
-                <button type="button" disabled={quickBlocked} onClick={() => quickCash(payable)}
-                  className={`col-span-3 flex h-14 items-center justify-center gap-2 rounded-xl bg-[#00873F] text-[17px] font-semibold tabular-nums text-white hover:bg-[#006E33] disabled:bg-ui-bg-disabled disabled:text-ui-fg-disabled ${tap}`}>
-                  {selling ? tt("Saving the sale", "বিক্রি সেভ হচ্ছে") : <><T en="Cash, exact" bn="নগদ, ঠিক টাকা" /> {taka(payable)} <Key>F7</Key></>}
+                <button type="button" disabled={quickBlocked} onClick={() => quickCash(payable)} style={quickBlocked ? undefined : solid(PAY.cash)}
+                  className={`col-span-3 flex h-14 items-center justify-center gap-2 rounded-xl text-[17px] font-semibold tabular-nums hover:brightness-95 disabled:bg-ui-bg-disabled disabled:text-ui-fg-disabled ${tap}`}>
+                  {selling ? tt("Saving the sale", "বিক্রি সেভ হচ্ছে") : <><PayIcon pay="cash" size={22} color={quickBlocked ? undefined : "#fff"} /><T en="Cash, exact" bn="নগদ, ঠিক টাকা" /> {taka(payable)} <Key>F7</Key></>}
                 </button>
                 {notes.slice(0, 3).map((n) => (
                   <button key={n} type="button" disabled={quickBlocked} onClick={() => quickCash(n)} title={tt(`Cash ${taka(n)} received: change ${taka(n - payable)}`, `নগদ ${taka(n)} পেলাম: ফেরত ${taka(n - payable)}`)}
-                    className={`flex h-12 flex-col items-center justify-center rounded-xl bg-ui-tag-green-bg tabular-nums text-ui-fg-base shadow-borders-base hover:bg-ui-bg-subtle-hover disabled:opacity-50 ${tap}`}>
+                    style={{ ...soft(PAY.cash, 10), boxShadow: `inset 0 -3px 0 ${PAY.cash}` }}
+                    className={`flex h-12 flex-col items-center justify-center rounded-xl border tabular-nums text-ui-fg-base hover:brightness-95 disabled:opacity-50 ${tap}`}>
                     <span className="txt-compact-medium-plus leading-none">{taka(n)}</span>
                     <span className="txt-compact-xsmall mt-1 leading-none text-ui-fg-subtle"><T en="change" bn="ফেরত" /> {taka(n - payable)}</span>
                   </button>
@@ -103,7 +105,10 @@ export function SaleTotal({ dropHeld, held, hold, lines, openPayment, resume, se
               <div className="grid grid-cols-4 gap-2">
                 {OTHER.map((o) => (
                   <button key={o.key} type="button" disabled={selling} onClick={() => openPayment(o.key === "other" ? undefined : o.key)}
-                    className={`txt-compact-small-plus flex h-14 flex-col items-center justify-center gap-1 rounded-xl ${tap} ${o.key === "other" ? "bg-[#10201A] text-white hover:bg-[#1C3328]" : `${TONE[PAY_TONE[o.key]].box} border text-ui-fg-base hover:-translate-y-0.5`}`}>
+                    style={o.key === "other" ? undefined : { ...soft(PAY[o.key], 12), boxShadow: `inset 0 -4px 0 ${PAY[o.key]}` }}
+                    className={`txt-compact-small-plus flex h-[72px] flex-col items-center justify-center gap-1 rounded-xl ${tap} ${o.key === "other" ? "bg-[#10201A] text-white hover:bg-[#1C3328]" : "border text-ui-fg-base hover:-translate-y-0.5"}`}>
+                    {/* the real logos (bKash, Visa and Mastercard) so a cashier finds the way by sight */}
+                    <span className="flex h-6 items-center" aria-hidden>{o.key === "other" ? <span className="text-[18px] leading-none">…</span> : <PayLogo pay={o.key} height={o.key === "bkash" ? 17 : o.key === "card" ? 12 : 16} />}</span>
                     <span className="leading-none"><T en={o.en} bn={o.bn} /></span>{o.f ? <Key>{o.f}</Key> : <span className="h-4" aria-hidden />}
                   </button>
                 ))}
@@ -116,7 +121,7 @@ export function SaleTotal({ dropHeld, held, hold, lines, openPayment, resume, se
                 </div>
               )}
               {held.map((h) => (
-                <div key={h.id} className="flex items-center gap-2 rounded-xl bg-ui-tag-orange-bg px-3 py-2 tabular-nums">
+                <div key={h.id} className="flex items-center gap-2 rounded-xl border px-3 py-2 tabular-nums" style={{ ...soft(MODE.held.color, 12), boxShadow: `inset 4px 0 0 ${MODE.held.color}` }}>
                   <Text size="small" className="min-w-0 flex-1 truncate"><T en="On hold" bn="ধরে রাখা" /> · {new Date(h.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}{h.name ? ` · ${h.name}` : ""} · {h.lines.reduce((n, l) => n + l.quantity, 0)} <T en="items" bn="টি পণ্য" /> · {taka(h.lines.reduce((t, l) => t + l.price * l.quantity, 0))}</Text>
                   <Button size="small" onClick={() => resume(h)}><T en="Take back" bn="ফিরিয়ে আনুন" /></Button>
                   <Button size="small" variant="transparent" aria-label={tt("Delete this held sale", "ধরে রাখা বিক্রি মুছুন")} onClick={() => dropHeld(h)}><Trash /></Button>

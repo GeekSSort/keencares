@@ -9,8 +9,10 @@
 #
 # Order matters: the installers first, the update feeds (latest.yml, latest-mac.yml) last, so an installed app
 # never reads a feed whose files are not there yet. The feeds are never cached; the installers for 5 minutes.
-# To go back a version, publish that version's tag again (GitHub keeps a build 30 days). KC_KEEP_COPY=1 also
-# keeps a copy of the installers under desktop/<version>/ (twice the upload).
+# Every version is also kept under desktop/<version>/, and only the two newest stay (KC_KEEP_VERSIONS, 2): the
+# files of an older one are deleted after the upload, to save space. desktop/versions.txt in the bucket lists what
+# was published and under which names (wrangler cannot list a bucket). To go back a version, publish that version's
+# tag again (GitHub keeps a build 30 days); the version being published is never deleted.
 # The build is fetched into ~/Library/Caches/keencares-desktop (or $XDG_CACHE_HOME) and resumed when a slow line
 # drops, so running it again continues where it stopped.
 set -euo pipefail
@@ -22,6 +24,7 @@ REPO="${KC_REPO:-GeekSSort/keencares}"
 BUCKET="${KC_DOWNLOADS_BUCKET:-keencares-downloads}"
 PUBLIC="${KC_DESKTOP_DOWNLOADS:-https://downloads.keencares.com/desktop}"
 WRANGLER="npx -y wrangler@4"
+KEEP="${KC_KEEP_VERSIONS:-2}"
 
 case "$VERSION" in [0-9]*.[0-9]*.[0-9]*) ;; *) echo "Give a tag like desktop-v1.0.0 (got $TAG)"; exit 1 ;; esac
 
@@ -81,12 +84,27 @@ put() { # file, key, cache-control
 }
 
 echo "Uploading $VERSION to $BUCKET"
-if [ "${KC_KEEP_COPY:-}" = 1 ]; then
-  for f in "${files[@]}"; do put "$f" "$VERSION/$(basename "$f")" "public, max-age=31536000, immutable"; done
-fi
+for f in "${files[@]}"; do put "$f" "$VERSION/$(basename "$f")" "public, max-age=31536000, immutable"; done
 for f in "${files[@]}"; do put "$f" "$(basename "$f")" "public, max-age=300"; done
 for f in "${feeds[@]}"; do put "$f" "$VERSION/$(basename "$f")" "no-cache"; done
 for f in "${feeds[@]}"; do put "$f" "$(basename "$f")" "no-cache"; done
+
+# Keep the newest $KEEP versions: record this one, then delete what the list names for the older ones
+register="$cache/versions.txt"
+$WRANGLER r2 object get "$BUCKET/desktop/versions.txt" --remote --pipe 2>/dev/null >"$register" || : >"$register"
+keys=""
+for f in "${files[@]}" "${feeds[@]}"; do keys="$keys $VERSION/$(basename "$f")"; done
+{ grep -v "^$VERSION " "$register" || true; echo "$VERSION$keys"; } | grep -E '^[0-9]+\.[0-9]+\.[0-9]+ ' >"$register.new"
+keep="$( { cut -d' ' -f1 "$register.new" | sort -V -r | head -n "$KEEP"; echo "$VERSION"; } | sort -u)"
+: >"$register.kept"; drop=""
+while read -r v rest; do
+  if grep -Fqx "$v" <<<"$keep"; then echo "$v $rest" >>"$register.kept"; else drop="$drop $rest"; echo "Removing version $v"; fi
+done <"$register.new"
+put "$register.kept" "versions.txt" "no-cache"
+for key in $drop; do
+  case "$key" in [0-9]*.[0-9]*.[0-9]*/*) $WRANGLER r2 object delete "$BUCKET/desktop/$key" --remote >/dev/null && echo "  deleted desktop/$key" ;; esac
+done
+echo "Kept: $(echo $keep)"
 
 echo "Live now:"
 for feed in latest.yml latest-mac.yml; do

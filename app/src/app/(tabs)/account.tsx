@@ -6,6 +6,7 @@ import { KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Btn, Field, ScreenStatusBar, Skeleton, T, TopBar, useLoad, useTabPad } from '@/components/ui'
 import { SITE, api, normalizeBdPhone, taka } from '@/lib/api'
+import { Timeline, type Tracked } from '@/components/timeline'
 import { useShop } from '@/lib/store'
 import { C, M, R, S } from '@/lib/theme'
 
@@ -250,7 +251,7 @@ function Profile() {
             {orders.data.map((o, i) => (
               <ListRow key={o.id} first={!i} icon="receipt-outline" label={`Order #${o.display_id}`} value={taka(o.total)}
                 sub={new Date(o.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
-                onPress={() => router.push({ pathname: '/order/[id]', params: { id: o.id } })} />
+                onPress={() => router.push({ pathname: '/orders/[id]', params: { id: o.id } })} />
             ))}
           </Group>
         )}
@@ -265,18 +266,17 @@ function Track() {
   const [order, setOrder] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
-  const [found, setFound] = useState<any | null>(null)
+  const [found, setFound] = useState<Tracked | null>(null)
   const find = async () => {
     setBusy(true)
     setProblem('')
     try { setFound((await api('/store/kc/track', { body: { phone, order } })).order) } catch (e: any) { setFound(null); setProblem(e.message) } finally { setBusy(false) }
   }
-  const current = found ? [...found.steps].reverse().find((s: any) => s.done) : null
   return (
     <View style={card}>
       <View style={{ gap: S.xs }}>
         <T size="t" heavy>Track an order</T>
-        <T dim>Enter the order number from your SMS and the mobile number you ordered with.</T>
+        <T dim>Enter the order number and the mobile number you ordered with.</T>
       </View>
       <Field label="Order number" value={order} onChangeText={setOrder} placeholder="e.g. 199" keyboardType="number-pad" />
       <Field label="Mobile number" value={phone} onChangeText={setPhone} placeholder="01XXXXXXXXX" keyboardType="phone-pad" />
@@ -284,30 +284,8 @@ function Track() {
       <Btn title="Track order" kind="soft" loading={busy} disabled={!order || !phone} onPress={find} />
 
       {found && (
-        <View style={{ gap: S.lg, borderTopWidth: 0.5, borderTopColor: C.line, paddingTop: S.lg }}>
-          <View style={{ gap: S.xs }}>
-            <T size="t" heavy color={found.cancelled ? C.red : C.ink}>{found.cancelled ? 'This order was cancelled' : current?.key === 'delivered' ? 'Delivered' : current?.key === 'shipped' ? 'Your parcel is on the way' : current?.key === 'confirmed' ? 'Confirmed. We are packing it.' : 'We have your order'}</T>
-            <T dim style={{ fontVariant: ['tabular-nums'] }}>Order #{found.display_id} · {taka(found.total)} · {found.city}</T>
-          </View>
-          {!found.cancelled && (
-            <View>
-              {found.steps.map((s: any, i: number) => (
-                <View key={s.key} style={{ flexDirection: 'row', gap: S.md }}>
-                  <View style={{ alignItems: 'center' }}>
-                    <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: s.done ? C.green : '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-                      {s.done && <Ionicons name="checkmark" size={16} color="#FFFFFF" />}
-                    </View>
-                    {i < found.steps.length - 1 && <View style={{ width: 2, flex: 1, minHeight: 24, backgroundColor: found.steps[i + 1].done ? C.green : C.line }} />}
-                  </View>
-                  <View style={{ flex: 1, paddingBottom: S.lg }}>
-                    <T bold={s.done} dim={!s.done}>{s.label}</T>
-                    {!!s.at && <T size="s" dim>{new Date(s.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</T>}
-                  </View>
-                </View>
-              ))}
-            </View>
-          )}
-          {!!found.courier?.tracking_url && <Btn title={`Track with ${{ pathao: 'Pathao', steadfast: 'Steadfast', carrybee: 'CarryBee' }[found.courier.name as string] ?? 'courier'}`} kind="soft" icon="open-outline" onPress={() => Linking.openURL(found.courier.tracking_url)} />}
+        <View style={{ borderTopWidth: 0.5, borderTopColor: C.line, paddingTop: S.lg }}>
+          <Timeline order={found} />
         </View>
       )}
     </View>

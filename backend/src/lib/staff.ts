@@ -9,10 +9,11 @@ import { forgetRole, type Role } from "./roles"
  * server the shop may not have: here the owner makes the login and reads the password out. Only an owner can reach any of this
  * (cashierGuard), and nobody can remove or demote their own login, so there is always an owner left.
  */
-export type Staff = { id: string; email: string; name: string; role: Role }
+/** `pin`: whether the person can sign in at a till computer with a PIN (lib/staff-pin.ts); never the PIN itself */
+export type Staff = { id: string; email: string; name: string; role: Role; pin: boolean }
 type UserRow = { id: string; email: string; first_name?: string | null; last_name?: string | null; metadata?: Record<string, unknown> | null }
 
-const view = (u: UserRow): Staff => ({ id: u.id, email: u.email, name: [u.first_name, u.last_name].filter(Boolean).join(" "), role: u.metadata?.kc_role === "cashier" ? "cashier" : "owner" })
+const view = (u: UserRow): Staff => ({ id: u.id, email: u.email, name: [u.first_name, u.last_name].filter(Boolean).join(" "), role: u.metadata?.kc_role === "cashier" ? "cashier" : "owner", pin: typeof u.metadata?.kc_pin === "string" && !!u.metadata.kc_pin })
 
 export async function listStaff(container: MedusaContainer): Promise<Staff[]> {
   const users = await container.resolve(Modules.USER).listUsers({}, { select: ["id", "email", "first_name", "last_name", "metadata", "created_at"], order: { created_at: "ASC" }, take: 200 })

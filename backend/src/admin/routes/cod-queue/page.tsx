@@ -9,6 +9,8 @@ import { Link, useSearchParams } from "react-router-dom"
 import { ClearFilters, Empty, LoadError, Pager, Pick, RowsSkeleton } from "../../components/kc"
 import { Avatar, Callout, Hero, StatCard, type Tone } from "../../components/visual"
 import { bookCourier, Courier, COURIER_NAMES, courierName, decide, getQueue, openPrint, QueueRow, restock, syncCouriers, taka } from "../../lib/kc"
+import { STAGE_STATUS, STATUS_TONE } from "../../lib/colors"
+import { PayChip } from "../../components/color-code"
 
 const TABS = [
   { key: "to_confirm", label: "To confirm", bn: "নিশ্চিত করতে হবে", hint: "Call these customers, or wait for them to tap the SMS link.", hintBn: "এই ক্রেতাদের কল করুন, অথবা তারা SMS-এর লিংকে চাপা পর্যন্ত অপেক্ষা করুন।", empty: "No orders are waiting for a call.", emptyBn: "কল করার মতো কোনো অর্ডার নেই।" },
@@ -20,11 +22,13 @@ const TABS = [
 const SOURCE = { web: { label: "Website", bn: "ওয়েবসাইট" }, app: { label: "App", bn: "অ্যাপ" } } as const
 type Tab = (typeof TABS)[number]["key"]
 const LOOK: Record<Tab, { tone: Tone; icon: JSX.Element; short: string; shortBn: string }> = {
-  to_confirm: { tone: "orange", icon: <Phone />, short: "waiting for a call", shortBn: "কলের অপেক্ষায়" },
-  to_ship: { tone: "blue", icon: <ShoppingBag />, short: "ready to pack", shortBn: "প্যাক করার জন্য তৈরি" },
-  in_transit: { tone: "purple", icon: <TruckFast />, short: "on the way", shortBn: "পথে আছে" },
-  returned: { tone: "red", icon: <ArrowUturnLeft />, short: "came back", shortBn: "ফেরত এসেছে" },
-  cancelled: { tone: "red", icon: <XCircle />, short: "last 30 days", shortBn: "গত ৩০ দিন" },
+  // the stage colours come from the shop's colour code (lib/colors.ts STAGE_STATUS): amber needs someone, blue is
+  // on its way through the shop, red stopped, grey closed
+  to_confirm: { tone: STATUS_TONE[STAGE_STATUS.to_confirm], icon: <Phone />, short: "waiting for a call", shortBn: "কলের অপেক্ষায়" },
+  to_ship: { tone: STATUS_TONE[STAGE_STATUS.to_ship], icon: <ShoppingBag />, short: "ready to pack", shortBn: "প্যাক করার জন্য তৈরি" },
+  in_transit: { tone: STATUS_TONE[STAGE_STATUS.in_transit], icon: <TruckFast />, short: "on the way", shortBn: "পথে আছে" },
+  returned: { tone: STATUS_TONE[STAGE_STATUS.returned], icon: <ArrowUturnLeft />, short: "came back", shortBn: "ফেরত এসেছে" },
+  cancelled: { tone: STATUS_TONE[STAGE_STATUS.cancelled], icon: <XCircle />, short: "last 30 days", shortBn: "গত ৩০ দিন" },
 }
 /** How long an order has been waiting, as a coloured badge: the older it is, the redder. */
 function Waiting({ since }: { since: string }) {
@@ -186,8 +190,8 @@ const CodQueuePage = () => {
                   </Table.Cell>
                   <Table.Cell><a href={`tel:${r.phone}`} className="tabular-nums text-ui-fg-interactive hover:text-ui-fg-interactive-hover">{r.phone}</a></Table.Cell>
                   <Table.Cell className="text-right tabular-nums">{taka(r.total)}</Table.Cell>
-                  <Table.Cell><Badge size="2xsmall" color={r.payment === "cod" ? "orange" : "green"}>{r.payment === "cod" ? "COD" : tt("Paid", "পেইড")}</Badge>{tab === "cancelled" && <Badge size="2xsmall" color="red" className="ml-1 md:hidden">{tt("Cancelled", "বাতিল")}</Badge>}</Table.Cell>
-                  <Table.Cell>{r.source ? <Badge size="2xsmall" color={r.source === "app" ? "purple" : "blue"}>{tt(SOURCE[r.source].label, SOURCE[r.source].bn)}</Badge> : <span className="text-ui-fg-muted" title={tt("Placed before the source was recorded", "উৎস রাখা শুরুর আগের অর্ডার")}>–</span>}</Table.Cell>
+                  <Table.Cell><PayChip pay={r.payment === "cod" ? "cash" : "online"} className="txt-compact-xsmall-plus whitespace-nowrap text-ui-fg-base">{r.payment === "cod" ? "COD" : tt("Paid online", "অনলাইনে পেইড")}</PayChip>{tab === "cancelled" && <Badge size="2xsmall" color="red" className="ml-1 md:hidden">{tt("Cancelled", "বাতিল")}</Badge>}</Table.Cell>
+                  <Table.Cell>{r.source ? <Badge size="2xsmall" color="grey">{tt(SOURCE[r.source].label, SOURCE[r.source].bn)}</Badge> : <span className="text-ui-fg-muted" title={tt("Placed before the source was recorded", "উৎস রাখা শুরুর আগের অর্ডার")}>–</span>}</Table.Cell>
                   <Table.Cell className="tabular-nums">
                     {(tab === "in_transit" || tab === "returned") && r.courier
                       ? <><span>{courierName(r.courier.name)}</span> · {r.courier.courier_status || r.courier.status}</>

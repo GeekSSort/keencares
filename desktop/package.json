@@ -31,7 +31,11 @@
       "setup.html",
       "offline.html",
       "till.html",
-      "assets/**"
+      "lock.html",
+      "assets/**",
+      "!assets/background*.png",
+      "!assets/*.bmp",
+      "!assets/installer.nsh"
     ],
     "directories": {
       "output": "dist",
@@ -46,6 +50,28 @@
       "category": "public.app-category.business",
       "artifactName": "KeenCares-Mac.${ext}"
     },
+    "dmg": {
+      "title": "KeenCares",
+      "background": "assets/background.png",
+      "iconSize": 96,
+      "window": {
+        "width": 540,
+        "height": 380
+      },
+      "contents": [
+        {
+          "x": 150,
+          "y": 205,
+          "type": "file"
+        },
+        {
+          "x": 390,
+          "y": 205,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    },
     "win": {
       "target": [
         {
@@ -55,12 +81,20 @@
           ]
         }
       ],
-      "icon": "assets/icon.png"
+      "icon": "assets/icon-win.png"
     },
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
       "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "installerSidebar": "assets/installerSidebar.bmp",
+      "uninstallerSidebar": "assets/installerSidebar.bmp",
+      "installerHeader": "assets/installerHeader.bmp",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
       "shortcutName": "KeenCares",
+      "uninstallDisplayName": "KeenCares",
       "artifactName": "KeenCares-Setup.${ext}"
     },
     "publish": [

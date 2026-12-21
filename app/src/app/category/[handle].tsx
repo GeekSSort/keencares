@@ -1,13 +1,17 @@
 import { useLocalSearchParams } from 'expo-router'
 import { View } from 'react-native'
 import { Btn, GridSkeleton, Notice, ScreenStatusBar, ShelfGrid, T, useLoad } from '@/components/ui'
-import { listProducts } from '@/lib/api'
+import { aisleIds, listCategories, listProducts } from '@/lib/api'
 import { S } from '@/lib/theme'
 
 /** One category on its own screen (opened from a link); the Shop tab shows the same shelves under its aisle pills. */
 export default function Category() {
   const { id, name } = useLocalSearchParams<{ handle: string; id: string; name: string }>()
-  const { data, loading, error, reload } = useLoad(() => listProducts({ category_id: id, limit: 60 }), String(id), 'category')
+  // its subcategories' products too, as on the website
+  const { data, loading, error, reload } = useLoad(async () => {
+    const cat = (await listCategories().catch(() => [])).find((c) => c.id === id)
+    return listProducts({ category_id: cat ? aisleIds(cat) : [String(id)], limit: 100 })
+  }, String(id), 'category')
   return (
     <>
       <ScreenStatusBar style="dark" />

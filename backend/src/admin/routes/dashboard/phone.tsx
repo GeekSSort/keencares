@@ -7,7 +7,8 @@ import { Data } from "./types"
 import { rate } from "./format"
 import { Thumb } from "./widgets"
 import { useCountUp, useMedia } from "./hooks"
-import { BHead, BTile, Chip, DayStrip, GREEN, LIME, MiniRow } from "./bento-parts"
+import { BHead, BTile, Chip, DayStrip, LIME, MiniRow } from "./bento-parts"
+import { STATUS } from "../../lib/colors"
 
 /** The phone's Today page: sales and the 14-day strip first, profit and cash side by side, what needs doing as a swipe row, then short lists. */
 export function PhoneDashboard({ d, thisMonth }: { d: Data; thisMonth: string }) {
@@ -91,7 +92,7 @@ export function PhoneDashboard({ d, thisMonth }: { d: Data; thisMonth: string })
             <Link key={label} to={to} className="rounded-2xl bg-ui-bg-subtle p-3 outline-hidden focus-visible:shadow-borders-focus">
               <p className={`text-[24px] font-semibold leading-none tabular-nums ${alert ? "text-ui-tag-orange-text" : "text-ui-fg-base"}`}>{rate(v)}</p>
               <Text size="xsmall" className="mt-1.5 text-ui-fg-subtle">{label}</Text>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ui-bg-base" aria-hidden><div className="h-full rounded-full" style={{ width: `${v ?? 0}%`, background: alert ? "#E8890C" : GREEN }} /></div>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-ui-bg-base" aria-hidden><div className="h-full rounded-full" style={{ width: `${v ?? 0}%`, background: alert ? STATUS.warn : STATUS.ok }} /></div>
             </Link>
           ))}
         </div>

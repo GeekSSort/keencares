@@ -4,6 +4,7 @@ import { Text } from "@medusajs/ui"
 import { useEffect, useRef } from "react"
 import { taka } from "../../lib/kc"
 import { type Line, LOW, tap } from "./types"
+import { StatusText } from "../../components/color-code"
 
 /**
  * Says the product just added to a screen reader. On screen its row in the bag is lit up and scrolled into view; a big
@@ -32,8 +33,8 @@ export function LineNotes({ line, className = "" }: { line: Line; className?: st
   if (a === null && !e) return null
   return (
     <span className={`txt-compact-xsmall-plus flex flex-wrap gap-x-2 gap-y-0.5 tabular-nums ${className}`}>
-      {a !== null && <span className={all || a <= LOW ? "text-ui-tag-orange-text" : "text-ui-fg-muted"}>{all ? tt(`All ${a} in stock`, `স্টকের সব ${a}টি`) : tt(`${a} in stock`, `স্টকে ${a}টি`)}</span>}
-      {e && <span className={e.state === "expired" ? "text-ui-fg-error" : "text-ui-tag-orange-text"}>{e.state === "expired" ? tt(`Expired ${month}: check the pack`, `মেয়াদ শেষ ${month}: প্যাকেট দেখুন`) : tt(`Expires ${month}`, `মেয়াদ ${month} পর্যন্ত`)}</span>}
+      {a !== null && <StatusText status={all || a <= LOW ? "warn" : "ok"} className={all || a <= LOW ? "text-ui-fg-base" : "text-ui-fg-muted"}>{all ? tt(`All ${a} in stock`, `স্টকের সব ${a}টি`) : tt(`${a} in stock`, `স্টকে ${a}টি`)}</StatusText>}
+      {e && <StatusText status={e.state === "expired" ? "bad" : "warn"} className={e.state === "expired" ? "text-ui-fg-error" : "text-ui-fg-base"}>{e.state === "expired" ? tt(`Expired ${month}: check the pack`, `মেয়াদ শেষ ${month}: প্যাকেট দেখুন`) : tt(`Expires ${month}`, `মেয়াদ ${month} পর্যন্ত`)}</StatusText>}
     </span>
   )
 }
