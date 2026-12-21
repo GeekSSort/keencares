@@ -320,8 +320,8 @@ export default function CheckoutForm({
       }
       setLeaving(true)
       const to = r.redirect || ""
-      // a gateway page is https only; anything else stays inside the shop
-      if (r.external && /^https:\/\//i.test(to)) window.location.href = to
+      // a gateway page is a web address (https live, http for the test gateways); anything else stays inside the shop
+      if (r.external && /^https?:\/\//i.test(to)) window.location.href = to
       else router.push(to.startsWith("/") && !to.startsWith("//") ? to : "/")
     })
   }
