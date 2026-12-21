@@ -78,7 +78,9 @@ from there.
 2. `git tag desktop-v<version> && git push origin desktop-v<version>`: GitHub builds Windows and Mac and keeps the
    files on the run for 30 days.
 3. `bash desktop/publish.sh desktop-v<version>` on a computer signed in to Cloudflare (`npx wrangler login`): it
-   takes that build and uploads it (a copy under `desktop/<version>/`, then the current names, the feeds last).
+   takes that build and uploads it (the installers, then the update feeds last). On a slow line run it again if it
+   stops: the download resumes from `~/Library/Caches/keencares-desktop`. `KC_KEEP_COPY=1` also keeps a copy of the
+   installers under `desktop/<version>/` (twice the upload).
    No key is kept in GitHub. If the repository ever gets the secrets `R2_DOWNLOADS_KEY_ID` and
    `R2_DOWNLOADS_SECRET` (an R2 token for this bucket only; `R2_ACCOUNT_ID` is set), the workflow uploads by itself.
 

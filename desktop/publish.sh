@@ -7,9 +7,12 @@
 #   2. git tag desktop-v<version> && git push origin desktop-v<version>   (GitHub builds Windows and Mac)
 #   3. bash desktop/publish.sh desktop-v<version>                          (once that build is green)
 #
-# Order matters: a copy under desktop/<version>/ first, then the current names, the update feeds (latest.yml,
-# latest-mac.yml) last, so an installed app never reads a feed whose files are not there yet. The feeds are never
-# cached; the installers for 5 minutes. To go back a version, publish that version's tag again.
+# Order matters: the installers first, the update feeds (latest.yml, latest-mac.yml) last, so an installed app
+# never reads a feed whose files are not there yet. The feeds are never cached; the installers for 5 minutes.
+# To go back a version, publish that version's tag again (GitHub keeps a build 30 days). KC_KEEP_COPY=1 also
+# keeps a copy of the installers under desktop/<version>/ (twice the upload).
+# The build is fetched into ~/Library/Caches/keencares-desktop (or $XDG_CACHE_HOME) and resumed when a slow line
+# drops, so running it again continues where it stopped.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -28,10 +31,30 @@ read -r id status conclusion <<<"$run"
 [ "$status" = completed ] || { echo "The build for $TAG is still $status. Wait for it: gh run watch $id -R $REPO"; exit 1; }
 [ "$conclusion" = success ] || { echo "The build for $TAG ended with: $conclusion. See: gh run view $id -R $REPO"; exit 1; }
 
-work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
-echo "Downloading the build of $TAG (run $id)"
-gh run download "$id" -R "$REPO" -D "$work"
+cache="${XDG_CACHE_HOME:-$HOME/Library/Caches}/keencares-desktop/$id"
+work="$cache/files"
+mkdir -p "$cache"
+echo "Downloading the build of $TAG (run $id) into $cache"
+link() { # GitHub answers with a link to the file that lasts about a minute; ask for the link only (token on stdin)
+  printf 'Authorization: Bearer %s\n' "$(gh auth token)" | curl -fsS -H @- -H "Accept: application/vnd.github+json" \
+    -o /dev/null -w '%{redirect_url}' "https://api.github.com/repos/$REPO/actions/artifacts/$1/zip"
+}
+while read -r aid name size; do
+  zip="$cache/$name.zip"
+  echo "  $name ($((size / 1048576)) MB)"
+  for try in $(seq 1 30); do
+    have=$(stat -f %z "$zip" 2>/dev/null || stat -c %s "$zip" 2>/dev/null || echo 0)
+    [ "$have" -ge "$size" ] && break
+    [ "$try" -gt 1 ] && echo "    resuming at $((have / 1048576)) MB (try $try)"
+    url="$(link "$aid")" || true
+    [ -n "$url" ] || { sleep 5; continue; }
+    curl -fL -C - --speed-limit 1024 --speed-time 60 -o "$zip" "$url" || sleep 3
+  done
+  have=$(stat -f %z "$zip" 2>/dev/null || stat -c %s "$zip" 2>/dev/null || echo 0)
+  [ "$have" -eq "$size" ] || { echo "Could not download $name ($have of $size bytes). Run this again to resume."; exit 1; }
+done < <(gh api "repos/$REPO/actions/runs/$id/artifacts" -q '.artifacts[] | "\(.id) \(.name) \(.size_in_bytes)"')
+rm -rf "$work"; mkdir -p "$work"
+for zip in "$cache"/*.zip; do unzip -oq "$zip" -d "$work"; done
 
 files=(); feeds=()
 while IFS= read -r f; do
@@ -58,7 +81,9 @@ put() { # file, key, cache-control
 }
 
 echo "Uploading $VERSION to $BUCKET"
-for f in "${files[@]}"; do put "$f" "$VERSION/$(basename "$f")" "public, max-age=31536000, immutable"; done
+if [ "${KC_KEEP_COPY:-}" = 1 ]; then
+  for f in "${files[@]}"; do put "$f" "$VERSION/$(basename "$f")" "public, max-age=31536000, immutable"; done
+fi
 for f in "${files[@]}"; do put "$f" "$(basename "$f")" "public, max-age=300"; done
 for f in "${feeds[@]}"; do put "$f" "$VERSION/$(basename "$f")" "no-cache"; done
 for f in "${feeds[@]}"; do put "$f" "$(basename "$f")" "no-cache"; done
@@ -68,3 +93,4 @@ for feed in latest.yml latest-mac.yml; do
   printf '  %s: ' "$feed"
   curl -fsS -m 20 "$PUBLIC/$feed" 2>/dev/null | grep '^version:' || echo "(not reachable from here yet)"
 done
+rm -rf "$cache"
