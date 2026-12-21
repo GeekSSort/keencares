@@ -475,9 +475,14 @@
   /* ---------- 4. printer ---------- */
   function fillPrinters() {
     for (const [id, chosen] of [["receipt", state.receipt], ["label", state.label]]) {
-      const options = [["", id === "receipt" ? t("Ask every time (print window)", "প্রতিবার জিজ্ঞেস করুন (প্রিন্ট উইন্ডো)") : t("Ask every time", "প্রতিবার জিজ্ঞেস করুন")], ...state.printers.map((p) => [p.name, p.label])]
+      // a receipt prints with no window: the printer chosen here, else the computer's default; asking is a choice of its own
+      const def = state.printers.find((p) => p.isDefault)
+      const options = id === "receipt"
+        ? [["", def ? t(`This computer's default printer (${def.label})`, `এই কম্পিউটারের ডিফল্ট প্রিন্টার (${def.label})`) : t("This computer's default printer", "এই কম্পিউটারের ডিফল্ট প্রিন্টার")],
+           ...state.printers.map((p) => [p.name, p.label]), ["ask", t("Ask every time (print window)", "প্রতিবার জিজ্ঞেস করুন (প্রিন্ট উইন্ডো)")]]
+        : [["", t("Ask every time", "প্রতিবার জিজ্ঞেস করুন")], ...state.printers.map((p) => [p.name, p.label])]
       // a printer chosen before but switched off now stays in the list
-      if (chosen && !state.printers.some((p) => p.name === chosen)) options.push([chosen, chosen + t(" (not connected)", " (সংযুক্ত নয়)")])
+      if (chosen && chosen !== "ask" && !state.printers.some((p) => p.name === chosen)) options.push([chosen, chosen + t(" (not connected)", " (সংযুক্ত নয়)")])
       const sel = $(id)
       sel.replaceChildren(...options.map(([value, text]) => { const o = document.createElement("option"); o.value = value; o.textContent = text; return o }))
       sel.value = chosen

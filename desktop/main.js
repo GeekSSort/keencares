@@ -67,14 +67,24 @@ const state = () => ({ online, update: updates?.state() || null, refusal: server
 const tellWindows = () => { for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed() && isTill(w.webContents.getURL())) w.webContents.send("desktop:state", state()) }
 
 /* ---------- printing ---------- */
-// The till opens its print pages (receipt, labels, invoice) with window.open. Here those are caught: a receipt or
-// a label goes to its own printer silently when one is chosen in Settings; everything else prints the usual way.
+// The till opens its print pages (receipt, labels, invoice) with window.open. Here those are caught: a receipt goes
+// straight to the printer with no print window: the one chosen in Settings, else this computer's default printer
+// (the owner's wish, 21 Dec 2026: a print window at every sale is one click too many). "Ask every time" is a choice
+// of its own (ASK). A label goes silently only to a label printer chosen in Settings (the default printer is often an
+// A4 one); everything else prints the usual way.
 const PRINT = /\/admin\/kc\/print(\/barcodes)?$/
-function printerFor(url) {
-  const u = new URL(url)
-  if (u.pathname.endsWith("/barcodes")) return settings().labelPrinter
-  return u.searchParams.get("doc") === "receipt" ? settings().receiptPrinter : ""
+const ASK = "ask"
+const isReceipt = (url) => new URL(url).searchParams.get("doc") === "receipt" && !new URL(url).pathname.endsWith("/barcodes")
+/** The printer a receipt goes to without asking: the chosen one, else the computer's default; "" = ask (or none). */
+async function receiptDevice(wc) {
+  const chosen = settings().receiptPrinter
+  if (chosen === ASK) return ""
+  if (chosen) return chosen
+  const printers = await (wc || win?.webContents)?.getPrintersAsync().catch(() => []) || []
+  return printers.find((p) => p.isDefault)?.name || ""
 }
+/** A printer named in Settings (never "ask" and never the default): what the cash drawer's raw pulse may go to. */
+const namedReceiptPrinter = () => (settings().receiptPrinter === ASK ? "" : settings().receiptPrinter)
 /** A print page of the admin on the server goes through the till's own address, which signs it in as this computer. */
 const viaTill = (url) => { const u = new URL(url); return isTill(url) ? url : `${TILL_URL.slice(0, -1)}${u.pathname}${u.search}` }
 async function printSilently(url, deviceName) {
@@ -101,12 +111,21 @@ function openHandler({ url }) {
   // the till's customer screen is a blank window the till draws into itself
   if (url === "about:blank" || url === "") return { action: "allow", overrideBrowserWindowOptions: { autoHideMenuBar: true, backgroundColor: "#0E281A", webPreferences: { sandbox: true } } }
   if (!ours(url)) { if (/^https?:|^mailto:|^tel:/.test(url)) shell.openExternal(url); return { action: "deny" } }
-  const device = PRINT.test(new URL(url).pathname) ? printerFor(url) : ""
-  if (!device) return { action: "allow", overrideBrowserWindowOptions: { autoHideMenuBar: true, webPreferences: { sandbox: true } } }
-  printSilently(url, device).catch((e) => {
-    // never lose a receipt: if silent printing fails, show the page so it can be printed by hand
-    const fallback = new BrowserWindow({ autoHideMenuBar: true, webPreferences: { sandbox: true } })
-    fallback.loadURL(viaTill(url))
+  const printPage = PRINT.test(new URL(url).pathname)
+  const silent = printPage && (isReceipt(url) ? settings().receiptPrinter !== ASK : !!settings().labelPrinter && new URL(url).pathname.endsWith("/barcodes"))
+  if (!silent) return { action: "allow", overrideBrowserWindowOptions: { autoHideMenuBar: true, webPreferences: { sandbox: true } } }
+  ;(async () => {
+    if (noHardware()) return console.log("[desktop] would print", url) // the self-checks never print
+    const device = isReceipt(url) ? await receiptDevice() : settings().labelPrinter
+    if (!device) throw Object.assign(new Error("No printer is set up on this computer"), { none: true })
+    await printSilently(url, device)
+  })().catch((e) => {
+    // never lose a receipt: if silent printing fails, show the page so it can be printed by hand (with the print
+    // window, to pick another printer); with no printer at all, just show it (a print window would lead nowhere)
+    const page = new URL(viaTill(url))
+    if (e.none) page.searchParams.delete("auto")
+    const fallback = new BrowserWindow({ autoHideMenuBar: true, title: e.none ? "No printer: KeenCares receipt" : "KeenCares receipt", webPreferences: { sandbox: true } })
+    fallback.loadURL(page.toString())
     win?.webContents.executeJavaScript(`console.warn(${JSON.stringify("[desktop] silent print failed: " + e.message)})`).catch(() => {})
   })
   return { action: "deny" }
@@ -224,7 +243,7 @@ async function printOfflineReceipt(sale) {
   if (process.env.KC_SMOKE || process.env.KC_REHEARSE) return // the self-checks never print
   const html = receiptHtml(sale)
   const url = "data:text/html;charset=utf-8," + encodeURIComponent(html)
-  const device = settings().receiptPrinter
+  const device = await receiptDevice()
   if (device) {
     const page = new BrowserWindow({ show: false, webPreferences: { sandbox: true } })
     try {
@@ -430,7 +449,7 @@ ipcMain.handle("settings:get", async (e) => {
   const d = server.device()
   return {
     settings: settings(), registered: !!d, computer: d?.name || "", user: server.user(),
-    printers: printers.map((p) => ({ name: p.name, label: p.displayName || p.name })), version: app.getVersion(),
+    printers: printers.map((p) => ({ name: p.name, label: p.displayName || p.name, isDefault: !!p.isDefault })), version: app.getVersion(),
     suggestedName: computerName(), lang: settings().lang || (app.getLocale().toLowerCase().startsWith("bn") ? "bn" : "en"),
     mac: MAC, locked: lockedNow, pins: (store.get("people", []) || []).length, lockChoices: LOCK_CHOICES,
   }
@@ -463,14 +482,18 @@ ipcMain.handle("setup:signin", async (e, input) => {
 })
 ipcMain.handle("setup:printer", async (e, input) => {
   if (!local(e)) return null
-  return receiptPrinterHealth(String(input?.printer || ""), String(input?.drawer || ""), () => e.sender.getPrintersAsync())
+  // "" is the computer's default printer, "ask" means no printer of its own
+  const printer = String(input?.printer || "")
+  const name = printer === ASK ? "" : printer || ((await e.sender.getPrintersAsync().catch(() => [])).find((p) => p.isDefault)?.name || "")
+  return receiptPrinterHealth(name, String(input?.drawer || ""), () => e.sender.getPrintersAsync())
 })
 // the shop's own test receipt (the made-up sale with a ruler across the printing width), sent to the chosen printer
 ipcMain.handle("setup:test-print", async (e, input) => {
   if (!local(e)) return { error: "Not allowed" }
   if (!server.device()) return { error: "Sign in first." }
   const url = `${server.server()}/admin/kc/print?doc=receipt&test=1`
-  const printer = String(input?.printer || "")
+  const chosen = String(input?.printer || "")
+  const printer = chosen === ASK ? "" : chosen || ((await e.sender.getPrintersAsync().catch(() => [])).find((p) => p.isDefault)?.name || "")
   if (noHardware()) return { ok: true }
   if (!printer) {
     const page = new BrowserWindow({ width: 420, height: 720, autoHideMenuBar: true, webPreferences: { sandbox: true } })
@@ -513,11 +536,11 @@ ipcMain.handle("settings:save", async (e, input) => {
 ipcMain.handle("desktop:drawer", async (e) => {
   if (!anyOurs(e)) return { error: "Not allowed" }
   if (noHardware()) return { ok: true }
-  try { await sendRaw(settings().drawerAddress || settings().receiptPrinter, DRAWER_PULSE); return { ok: true } } catch (err) { return { error: err.message } }
+  try { await sendRaw(settings().drawerAddress || namedReceiptPrinter(), DRAWER_PULSE); return { ok: true } } catch (err) { return { error: err.message } }
 })
 ipcMain.handle("desktop:printer", async (e) => {
   if (!anyOurs(e)) return null
-  return receiptPrinterHealth(settings().receiptPrinter, settings().drawerAddress, () => e.sender.getPrintersAsync())
+  return receiptPrinterHealth(await receiptDevice(e.sender), settings().drawerAddress, () => e.sender.getPrintersAsync())
 })
 /* the till inside the app: its state, the update, the back office, settings */
 ipcMain.handle("desktop:state", (e) => (fromTill(e) ? state() : null))
