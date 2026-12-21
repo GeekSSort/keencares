@@ -90,6 +90,24 @@ warm_cache() {
   return 0
 }
 
+# What follows a good deploy (the one-time data scripts, then the cache warm-up) has nothing to do with whether the deploy is good: the shop is already
+# up and checked. It took 1 to 3 minutes on staging and about 11 on production (150 pictures encoded to AVIF on a busy server) while the workflow, and
+# the person watching it, waited. So it runs in the background, detached, its lines going on in the deploy log, and the deploy ends when the shop is
+# checked. Both steps already never fail a deploy. A deploy that starts while the last one's background steps still run only makes a seed say it did
+# not finish (its container was replaced); a seed runs once per database, so the next deploy does it. KC_POST_BACKGROUND=0 runs them in line (the tests).
+post_deploy() {
+  if [ "${KC_POST_BACKGROUND:-1}" != 1 ]; then run_seeds; warm_cache; return 0; fi
+  say "==> one-time data and the cache warm-up go on in the background (the shop is already up); their lines follow in $LOG"
+  (
+    trap '' HUP
+    run_seeds
+    warm_cache
+    say "==> background steps finished"
+  ) >>"$LOG" 2>&1 </dev/null 9>&- &   # 9 is the deploy lock: it must not stay held while these run, or the next deploy waits for them
+  disown 2>/dev/null || true
+  return 0
+}
+
 # Purge Cloudflare's cache right after a deploy, but only when CF_ZONE_ID and CF_API_TOKEN are in the stack's environment (Dokploy). Cloudflare may
 # keep a public page for up to about two minutes (one fresh plus the stale-while-revalidate window, deploy/CLOUDFLARE-CACHE.md), and that page names
 # script files of the build that was just replaced. The token needs only "Zone > Cache Purge". Never fails the deploy: without it the pages expire
@@ -316,8 +334,7 @@ main() {
     # purge BEFORE the seeds: they can take up to 15 minutes, and the old pages stay at Cloudflare that whole time, naming script files of the
     # build that was just replaced
     purge_cdn
-    run_seeds
-    warm_cache
+    post_deploy
     say "==> $TARGET is up and answering"; exit 0
   fi
   say "==> $TARGET was deployed but a check failed"

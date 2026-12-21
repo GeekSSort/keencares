@@ -72,7 +72,8 @@ Visitors reach the server through a Cloudflare Tunnel (`cloudflared`, a systemd 
 The branch flow is `dev` → `staging` → `main` (see CLAUDE.md, "Git"). Nothing deploys from `dev`.
 
 - **Staging:** a push to `staging` (a promotion from `dev`) runs `.github/workflows/deploy-dokploy.yml`.
-- **Production:** a push to `main` (a promotion from `staging`) runs CI, and when CI passes the same workflow deploys production.
+- **Production:** a push to `main` (a promotion from `staging`) runs the same workflow and deploys production at once. CI also runs on that push but does not hold the deploy; look at it if it turns red.
+- **After a good deploy the one-time data scripts and the image-cache warm-up run in the background** (`post_deploy` in `deploy/dokploy-deploy.sh`): the run ends when the shop has been checked, and their lines keep appearing in `/var/log/keencares-deploy.log` (the last one is `background steps finished`). On production the warm-up alone took about 11 minutes. `KC_POST_BACKGROUND=0` runs them in line.
 - **The Run workflow button** (Actions, "Deploy (Dokploy)") deploys either stack by hand, or **rolls it back** (`action: rollback`).
 - Dokploy's own **Deploy** button on a stack always works, even if GitHub is down.
 
