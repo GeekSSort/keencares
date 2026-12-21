@@ -108,13 +108,13 @@ docker rmi -f kctoy-backend:good >/dev/null 2>&1
 expect_fail "rollback refuses without a last-good image" rollback
 expect "the stack still runs v3" test "$(version)" = v3
 
-echo "6a. on a good deploy the Cloudflare purge comes before the seeds (they can take 15 minutes)"
-expect "purge_cdn is called before run_seeds in the success path" python3 - "$HERE/../dokploy-deploy.sh" <<'PY'
+echo "6a. on a good deploy the Cloudflare purge comes before the seeds and the warm-up (they can take 15 minutes)"
+expect "purge_cdn is called before post_deploy in the success path" python3 - "$HERE/../dokploy-deploy.sh" <<'PY'
 import sys, re
 t = open(sys.argv[1]).read()
 block = t[t.index("if run_checks; then"):]
 block = block[:block.index("exit 0")]
-p, r = block.find("purge_cdn"), block.find("run_seeds")
+p, r = block.find("purge_cdn"), block.find("post_deploy")
 sys.exit(0 if 0 <= p < r else 1)
 PY
 
@@ -172,6 +172,25 @@ expect "with the token misspelt it still returns 0 and does not purge" test "$pu
 expect "and lists the CF and CLOUDFLARE names it saw" grep -q "CF_API_TOKEN_OLD CF_ZONE_ID CLOUDFLARE_API_TOKEN" "$W/purge5.out"
 expect "and never prints a value" test "$(grep -c -e secret-token-xyz -e zone123 "$W/purge5.out")" = 0
 unset -f curl
+
+echo "6e. the seeds and the warm-up go on in the background, so the deploy ends when the shop is checked"
+run_seeds() { sleep 2; echo "    seed-x: ok"; echo seeds >> "$W/post"; if { true >&9; } 2>/dev/null; then echo open > "$W/fd9"; else echo closed > "$W/fd9"; fi; }
+warm_cache() { echo warm >> "$W/post"; }
+: > "$W/post"; : > "$KC_LOG"
+exec 9>"$W/fake.lock"   # the deploy's lock file, as main() holds it
+t0=$(date +%s); post_deploy >"$W/post.out" 2>&1; post_rc=$?; t1=$(date +%s)
+expect "post_deploy returns 0 at once, not after the 2 s the seeds take" test "$post_rc" = 0 -a "$((t1 - t0))" -le 1
+expect "it says the steps go on in the background" grep -q "in the background" "$W/post.out"
+expect "nothing has finished yet" test ! -s "$W/post"
+expect "later both ran, the seeds first" waitfor "test \"\$(tr '\\n' ' ' < $W/post)\" = 'seeds warm '"
+expect "and their lines (and the end) went in the deploy log, not to the caller" waitfor "grep -q 'seed-x: ok' $KC_LOG && grep -q 'background steps finished' $KC_LOG"
+expect "the deploy lock (fd 9) is not inherited by the background steps, so the next deploy is not held up" test "$(cat "$W/fd9")" = closed
+exec 9>&-
+expect "the caller's output has none of them" test "$(grep -c 'seed-x' "$W/post.out")" = 0
+: > "$W/post"
+KC_POST_BACKGROUND=0 post_deploy >/dev/null 2>&1
+expect "KC_POST_BACKGROUND=0 runs both in line" test "$(tr '\n' ' ' < "$W/post")" = "seeds warm "
+source "$HERE/../dokploy-deploy.sh"   # the real run_seeds and warm_cache again
 
 echo "7. the whole deploy, with stand-ins for only the Dokploy parts (its database and its webhook)"
 export KC_LOCK_DIR="$W" KC_APP=kctoy
