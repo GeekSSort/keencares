@@ -1,7 +1,10 @@
 name: E2E
 # The Playwright suite (e2e/) on a throwaway shop with mock gateways: no secrets, so no real SMS, Telegram, courier or payment.
-# A workflow of its own on purpose: Deploy (Dokploy) waits for the whole "CI" workflow, so this one never delays a deploy.
+# A workflow of its own on purpose, so it never delays a deploy (Deploy (Dokploy) does not wait for it).
 # Non-blocking: it is not a required check, so a red run informs and does not stop a merge.
+# Three jobs side by side, one per group of Playwright projects, each with its own throwaway shop: the suite took 20 of the 25 minutes and the admin
+# specs share one database by design (the till-safety spec waits for the others), so the split is by project, never by file. Wall time is the setup
+# (about 3.5 minutes) plus the slowest group.
 # The visual snapshot tests are left out: their baselines exist for macOS only. `bash sqaloop.sh` on a Mac still runs them.
 on:
   pull_request:
@@ -13,8 +16,16 @@ permissions:
 
 jobs:
   playwright:
+    name: playwright (${{ matrix.group }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { group: desktop, projects: "--project desktop" }
+          - { group: phone, projects: "--project phone" }
+          - { group: admin, projects: "--project admin-setup --project admin --project admin-till-safety" }
     env:
       NEXT_TELEMETRY_DISABLED: 1
     defaults:
@@ -42,18 +53,19 @@ jobs:
           # without this the gateway tests would skip themselves and the run would still be green
           if grep -q "sync-settings failed" up.log; then cat e2e/.stack/settings.log; exit 1; fi
       - name: Smoke tests (is the shop alive at all)
+        if: matrix.group == 'desktop'
         working-directory: e2e
         env: { E2E_MOCKS: 1 }
-        run: npx playwright test --grep @smoke
-      - name: The whole suite, without the visual snapshots
+        run: npx playwright test --project desktop --grep @smoke
+      - name: The suite (${{ matrix.group }}), without the visual snapshots
         working-directory: e2e
         env: { E2E_MOCKS: 1 }
-        run: npx playwright test --grep-invert "Visual regression"
+        run: npx playwright test ${{ matrix.projects }} --grep-invert "Visual regression"
       # the repository is public: everything here comes from the throwaway shop and made-up customers
       - uses: actions/upload-artifact@v4
         if: failure() || cancelled()
         with:
-          name: e2e-report
+          name: e2e-report-${{ matrix.group }}
           path: |
             e2e/reports
             e2e/.stack/*.log

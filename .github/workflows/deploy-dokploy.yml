@@ -1,5 +1,7 @@
 name: Deploy (Dokploy)
-# Staging: a push to `staging` (a promotion from `dev`). Production: after CI passes on a push to `main` (a promotion from `staging`).
+# Staging: a push to `staging` (a promotion from `dev`). Production: a push to `main` (a promotion from `staging`). Production no longer waits for the
+# CI run on `main` (about 3 minutes, the same checks the pull request already passed, and `main` only takes pull requests whose checks passed): CI still
+# runs there and shows red if something is wrong, it just does not hold the deploy.
 # The run SSHes to the Dokploy server, where deploy/dokploy-deploy.sh (fetched at the commit being deployed, via deploy/deploy-entry.sh):
 # backs up the database (production), asks Dokploy to rebuild from the branch, waits for its verdict, checks the shop, and if the checks
 # fail switches back to the last good images and exits red. The repository is public, so waiting costs no Actions minutes.
@@ -9,12 +11,8 @@ permissions:
   contents: read
 on:
   push:
-    branches: [staging]
+    branches: [staging, main]
     paths-ignore: ["docs/**", "**.md", "desktop/**", "mobile/**", "app/**"]
-  workflow_run:
-    workflows: [CI]
-    branches: [main]
-    types: [completed]
   workflow_dispatch:
     inputs:
       target:
@@ -29,7 +27,7 @@ on:
         default: deploy
 # one deploy per stack at a time; a second push waits for the first instead of cutting it off
 concurrency:
-  group: dokploy-${{ inputs.target || (github.event_name == 'push' && 'staging') || 'production' }}
+  group: dokploy-${{ inputs.target || (github.ref_name == 'main' && 'production') || 'staging' }}
   cancel-in-progress: false
 
 env:
@@ -40,10 +38,7 @@ env:
 
 jobs:
   deploy:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      github.event_name == 'push' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -51,12 +46,13 @@ jobs:
         id: t
         env:
           EVENT: ${{ github.event_name }}
-          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          SHA: ${{ github.sha }}
+          REF: ${{ github.ref_name }}
           INPUT: ${{ inputs.target }}
           ACTION: ${{ inputs.action }}
         run: |
-          # a push is to staging; a workflow_run is only configured for main, so it is production; the button says which
-          if [ "$EVENT" = workflow_dispatch ]; then target="$INPUT"; elif [ "$EVENT" = push ]; then target=staging; else target=production; fi
+          # a push to main is production, a push to staging is staging; the button says which
+          if [ "$EVENT" = workflow_dispatch ]; then target="$INPUT"; elif [ "$REF" = main ]; then target=production; else target=staging; fi
           # what the server script is told: "<stack> <full commit sha>" to deploy, "<stack> rollback" to go back
           if [ "$ACTION" = rollback ]; then cmd="$target rollback"; else cmd="$target $SHA"; fi
           echo "target=$target" >> "$GITHUB_OUTPUT"
