@@ -15,11 +15,18 @@ import { taka } from "./taka"
 // themselves, add a link code on Settings > Store and read it from getUpdates.
 
 /** `text` is Telegram's small HTML (b, blockquote); the texts in TG escape what customers typed. */
+/** The message without its <b>/<i> tags, for the log: removed until none are left, stray brackets too. */
+function plain(html: string): string {
+  let out = html
+  for (let prev = ""; prev !== out; ) { prev = out; out = out.replace(/<[^<>]*>/g, "") }
+  return out.replace(/[<>]/g, "")
+}
+
 export async function tellOwner(text: string): Promise<boolean> {
   const token = process.env.TELEGRAM_BOT_TOKEN
   const chats = (process.env.TELEGRAM_CHAT_ID || "").split(",").map((s) => s.trim()).filter(Boolean)
   if (!token || !chats.length) {
-    console.log(`[telegram:dev] ${text.replace(/<[^>]+>/g, "").replace(/\n+/g, " | ")}`)
+    console.log(`[telegram:dev] ${plain(text).replace(/\n+/g, " | ")}`)
     return false
   }
   let sent = false

@@ -7,6 +7,7 @@ import { taka } from "./taka"
 import { LOGO_SVG } from "./brand-logo"
 import { ORDER_FIELDS } from "./orders"
 import { courierLabel } from "./courier-settings"
+import { DEFAULT_FIT, DEFAULT_RECEIPT, type ReceiptFit, type ReceiptSettings, STANDARD_THANKS } from "./receipt-settings"
 
 export type DocType = "invoice" | "slip" | "label" | "receipt"
 
@@ -170,8 +171,8 @@ const taxNo = (o: any, bin: string) => (o.kc_tax?.number ? `${o.kc_tax.name || "
 /** Money already given back on this order at the counter (order.metadata.kc_returns). */
 const returned = (o: any) => ((o.metadata?.kc_returns || []) as any[]).reduce((s, r) => s + Number(r.amount || 0), 0)
 
-/** Till receipt for a counter sale, sized for an 80 mm thermal printer. */
-function receipt(o: any) {
+/** Till receipt for a counter sale, on a 58 or 80 mm roll, with the parts the owner chose on Shop settings > Receipt. */
+function receipt(o: any, r: ReceiptSettings = DEFAULT_RECEIPT) {
   const s = store()
   const METHOD = { cash: "Cash", bkash: "bKash", card: "Card", due: "On credit (due)" } as Record<string, string>
   const paidBy = METHOD[o.metadata?.kc_counter_payment] || PAY[provider(o)] || "Cash"
@@ -183,10 +184,22 @@ function receipt(o: any) {
   const rows = (o.items || [])
     .map((i: any) => `<tr><td>${e(i.product_title || i.title)}${variantLabel(i) ? ` <span class="muted">${e(variantLabel(i))}</span>` : ""}<div class="muted">${i.quantity} × ${taka(i.unit_price)}</div></td><td class="r">${taka(Number(i.unit_price) * Number(i.quantity))}</td></tr>`)
     .join("")
+  const sh = r.show
+  const head = [
+    sh.logo ? `<div class="rc-logo" role="img" aria-label="${e(s.name)}">${LOGO_SVG}</div>` : `<div class="rc-name">${e(s.name)}</div>`,
+    sh.phone && s.phone ? `<div>${e(s.phone)}</div>` : "",
+    sh.tax_no && taxNo(o, s.bin) ? `<div>${e(taxNo(o, s.bin))}</div>` : "",
+  ].join("")
+  const code = sh.barcode || sh.qr
+  const lines = (en: string, bn: string) => [en, bn].filter(Boolean).map((t) => `<div>${e(t)}</div>`).join("")
+  const thanks = r.thanks_en || r.thanks_bn ? lines(r.thanks_en, r.thanks_bn) : `<div>${STANDARD_THANKS}</div>`
+  const keep = r.return_days
+    ? `Returns within ${r.return_days} day${r.return_days === 1 ? "" : "s"} with this receipt.${code ? " We scan the code above." : ""}`
+    : `Keep this receipt for returns${code ? ": we scan the code above." : "."}`
   return `<section class="page receipt">
-    <div class="rc-head"><div class="rc-logo" role="img" aria-label="${e(s.name)}">${LOGO_SVG}</div>${s.phone ? `<div>${e(s.phone)}</div>` : ""}${taxNo(o, s.bin) ? `<div>${e(taxNo(o, s.bin))}</div>` : ""}</div>
+    <div class="rc-head">${head}</div>
     <div class="rc-row"><span>Receipt KC-${o.display_id}</span><span>${new Date(o.created_at).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dhaka" })}</span></div>
-    ${name(o) && name(o) !== "Walk-in customer" ? `<div>${e(name(o))}${o.shipping_address?.phone ? ` · ${e(o.shipping_address.phone)}` : ""}</div>` : ""}
+    ${sh.customer && name(o) && name(o) !== "Walk-in customer" ? `<div>${e(name(o))}${o.shipping_address?.phone ? ` · ${e(o.shipping_address.phone)}` : ""}</div>` : ""}
     <table class="rc-items"><tbody>${rows}</tbody></table>
     <div class="rc-row"><span>Items</span><span>${taka(o.item_subtotal ?? o.subtotal)}</span></div>
     ${Number(o.discount_total) ? `<div class="rc-row"><span>Discount</span><span>−${taka(o.discount_total)}</span></div>` : ""}
@@ -195,10 +208,25 @@ function receipt(o: any) {
     <div class="rc-row rc-total"><span>${returned(o) ? "Total after returns" : "Total"}</span><span>${taka(o.total)}</span></div>
     ${paidRows}
     ${o.metadata?.kc_counter_trx ? `<div class="rc-row"><span>bKash TrxID</span><span>${e(o.metadata.kc_counter_trx)}</span></div>` : ""}
-    <div class="rc-bar">${code128Svg(`KC${o.display_id}`, { height: 36, module: 1.4 })}</div>
-    <div class="rc-qr">${qrSvg(`KC${o.display_id}`, 88)}</div>
-    <div class="rc-foot">Thank you. 100% original products.<br>Keep this receipt for returns: we scan the code above.${s.web ? `<br>${e(s.web)}` : ""}</div>
+    ${sh.barcode ? `<div class="rc-bar">${code128Svg(`KC${o.display_id}`, { height: 36, module: 1.4 })}</div>` : ""}
+    ${sh.qr ? `<div class="rc-qr">${qrSvg(`KC${o.display_id}`, 88)}</div>` : ""}
+    <div class="rc-foot">${thanks}<div>${keep}</div>${lines(r.footer_en, r.footer_bn)}${sh.web && s.web ? `<div>${e(s.web)}</div>` : ""}</div>
   </section>`
+}
+
+/** A made-up counter sale, for the receipt's live preview on Shop settings and the test receipt of a till computer. Never saved. */
+export function sampleReceiptOrder() {
+  const items = [
+    { product_title: "Omega 3 Fish Oil 1000 mg", quantity: 2, unit_price: 950 },
+    { product_title: "Baby Lotion 200 ml", quantity: 1, unit_price: 420 },
+    { product_title: "Vitamin C 500 mg, 30 tablets", quantity: 1, unit_price: 260 },
+  ]
+  const total = items.reduce((t, i) => t + i.quantity * i.unit_price, 0)
+  return {
+    id: "sample", display_id: 1234, created_at: new Date().toISOString(), items, item_subtotal: total, discount_total: 0, tax_total: 0, total,
+    shipping_address: { first_name: "Rahima", last_name: "Akter", phone: "01700000000" },
+    metadata: { kc_counter_payment: "cash", kc_counter_parts: { cash: total } },
+  }
 }
 
 const CSS = `
@@ -244,7 +272,7 @@ table.check td.box{font-size:20px;width:28px}.qty{font-size:20px;font-weight:900
 .rc-head{text-align:center;border-bottom:1px dashed #000;padding-bottom:2mm;margin-bottom:2mm}.rc-logo svg{height:40px;width:auto;max-width:100%;filter:brightness(0)}
 .rc-row{display:flex;justify-content:space-between;gap:8px}.rc-total{font-size:16px;font-weight:900;border-top:1px dashed #000;border-bottom:1px dashed #000;padding:1.5mm 0;margin:1.5mm 0}
 .rc-items{width:100%;border-collapse:collapse;margin:2mm 0;border-top:1px dashed #000;border-bottom:1px dashed #000}.rc-items td{padding:1.2mm 0;vertical-align:top}
-.rc-bar{text-align:center;margin-top:3mm}.rc-bar svg{height:36px;width:auto;max-width:100%}.rc-qr{text-align:center;margin-top:2mm}.rc-foot{text-align:center;margin-top:2mm}
+.rc-name{font-size:18px;font-weight:900}.rc-bar{text-align:center;margin-top:3mm}.rc-bar svg{height:36px;width:auto;max-width:100%}.rc-qr{text-align:center;margin-top:2mm}.rc-foot{text-align:center;margin-top:2mm}
 @page{margin:0}
 @media print{
   body{background:#fff}.toolbar{display:none}.page{margin:0;box-shadow:none;page-break-after:always;break-after:page}
@@ -252,16 +280,49 @@ table.check td.box{font-size:20px;width:28px}.qty{font-size:20px;font-weight:900
 }
 `
 
-export function renderPrint(doc: DocType, orders: any[]) {
-  const render = { invoice, slip, label, receipt }[doc]
-  const pageSize = doc === "label" ? "@page{size:100mm 150mm;margin:0}" : doc === "receipt" ? "@page{size:80mm auto;margin:0}" : "@page{size:A4;margin:0}"
+export type PrintOptions = {
+  /** how the receipt looks (Shop settings > Receipt) */
+  receipt?: ReceiptSettings
+  /** how it fits the till computer's printer */
+  fit?: ReceiptFit
+  /** receipts per sale (each on its own page) */
+  copies?: number
+  /** the settings' live preview: no toolbar, no print script */
+  preview?: boolean
+  /** a test receipt: a ruler across the printing width, to see whether the printer cuts an edge off */
+  test?: boolean
+}
+
+/** The receipt's size and place on the roll, from the shop's paper and this printer's fit. */
+function receiptCss(r: ReceiptSettings, f: ReceiptFit) {
+  const width = Math.min(f.width || r.paper, r.paper)
+  const font = { small: 11, normal: 12, large: 14 }[r.size]
+  return `.receipt{width:${width}mm;padding:4mm ${f.margin}mm ${f.feed}mm;font-size:${font}px;left:${f.shift}mm}
+.rc-ruler{margin:0 -${f.margin}mm 3mm;text-align:center;font-size:10px;font-weight:700}
+.rc-ruler i{display:block;height:3mm;margin-top:1mm;border-left:1px solid #000;border-right:1px solid #000;background:repeating-linear-gradient(90deg,#000 0 .3mm,transparent .3mm 10mm)}
+@page{size:${r.paper}mm auto;margin:0}
+@media print{.receipt{margin:0 0 0 ${(r.paper - width) / 2}mm}}`
+}
+
+export function renderPrint(doc: DocType, orders: any[], opts: PrintOptions = {}) {
+  const r = opts.receipt || DEFAULT_RECEIPT
+  const fit = opts.fit || DEFAULT_FIT
+  const copies = doc === "receipt" ? Math.max(1, Math.min(2, opts.copies || 1)) : 1
+  const one = (o: any) => {
+    if (doc !== "receipt") return ({ invoice, slip, label } as Record<string, (o: any) => string>)[doc](o)
+    const html = receipt(o, r)
+    if (!opts.test) return html
+    const width = Math.min(fit.width || r.paper, r.paper)
+    return html.replace('<section class="page receipt">', `<section class="page receipt"><div class="rc-ruler">Test receipt · printing width ${width} mm<i></i>If an edge or a mark is cut off, make the printing width smaller.</div>`)
+  }
+  const pageSize = doc === "label" ? "@page{size:100mm 150mm;margin:0}" : doc === "receipt" ? receiptCss(r, fit) : "@page{size:A4;margin:0}"
   const title = { invoice: "Invoice", slip: "Packing slip", label: "Delivery label", receipt: "Receipt" }[doc]
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}${orders.length === 1 ? ` #${orders[0].display_id}` : ` × ${orders.length}`} · KeenCares</title>
-<link rel="preconnect" href="https://fonts.gstatic.com"><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet"><style>${CSS}${pageSize}</style></head><body>
-<div class="toolbar"><span>${title} · ${orders.length} order${orders.length === 1 ? "" : "s"}</span><button onclick="window.print()">🖨 Print</button></div>
-${orders.map(render).join("\n")}
-<script>if(window.KcPrint)window.print=function(){window.KcPrint.print()};window.addEventListener("load",function(){if(new URLSearchParams(location.search).get("auto")==="1")setTimeout(function(){window.print()},300)})</script>
+<link rel="preconnect" href="https://fonts.gstatic.com"><link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet"><style>${CSS}${pageSize}</style></head><body${doc === "receipt" ? ` data-paper="${r.paper}"` : ""}>
+${opts.preview ? "" : `<div class="toolbar"><span>${title} · ${orders.length} order${orders.length === 1 ? "" : "s"}</span><button onclick="window.print()">🖨 Print</button></div>`}
+${orders.flatMap((o) => Array.from({ length: copies }, () => one(o))).join("\n")}
+${opts.preview ? "" : `<script>if(window.KcPrint)window.print=function(){window.KcPrint.print()};window.addEventListener("load",function(){if(new URLSearchParams(location.search).get("auto")==="1")setTimeout(function(){window.print()},300)})</script>`}
 </body></html>`
 }
 

@@ -23,6 +23,8 @@ export type CatalogItem = {
   created: number
   /** the keys of the kinds this product is (a product can be in more than one) */
   types: string[]
+  /** the analytics item (lib/tracking/item.ts cardData), put on the card for list and add-to-bag events */
+  track?: string
 }
 
 /** "picked" keeps the order the page was given (an offer page: the order the owner ticked the products in) */

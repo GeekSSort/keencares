@@ -5,6 +5,7 @@ import { must } from "@lib/util/must"
 import { trackBag } from "@lib/util/bag-store"
 import { useT } from "@lib/i18n/client"
 import { announceAdded, flyToCart } from "@lib/util/fly-to-cart"
+import { trackCardAdd } from "@lib/tracking/dom"
 import { useParams } from "next/navigation"
 import { useState, useTransition } from "react"
 import { CartAddIcon, Icon } from "@modules/common/icons/kc-icons"
@@ -71,6 +72,7 @@ export default function QuickAdd({
           line: { variantId, title, thumbnail: photo?.currentSrc || photo?.src || null, quantity: 1 },
         })
         announceAdded()
+        trackCardAdd(button, { variantId, title })
       } catch {
         clearTimeout(reset)
         setDone(false)

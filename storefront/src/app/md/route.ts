@@ -16,7 +16,8 @@ export async function GET(req: Request) {
   const html = await res.text()
 
   const base = getBaseURL()
-  const unescape = (t: string) => t.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&(#x27|#39);/g, "'")
+  // &amp; last, so "&amp;lt;" stays "&lt;" (decoding it first would turn it into "<")
+  const unescape = (t: string) => t.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&(#x27|#39);/g, "'").replace(/&amp;/g, "&")
   const title = unescape((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "KeenCares").replace(/\s+/g, " ").trim())
   const main = html.match(/<main[^>]*>([\s\S]*)<\/main>/i)?.[1] ?? html
 
@@ -30,7 +31,7 @@ export async function GET(req: Request) {
       const href = (n as HTMLElement).getAttribute("href") || ""
       const abs = href.startsWith("/") ? base + href : href
       const text = content.trim()
-      return text && !abs.startsWith("#") && !abs.startsWith("javascript:") ? `[${text}](${abs})` : text
+      return text && /^(https?:|mailto:|tel:)/i.test(abs) ? `[${text}](${abs})` : text
     },
   })
   td.addRule("images", { filter: "img", replacement: (_c, n) => { const alt = ((n as HTMLElement).getAttribute("alt") || "").trim(); return alt ? `(${alt})` : "" } })

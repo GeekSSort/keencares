@@ -13,7 +13,7 @@ export const retrieveOrder = async (id: string) => {
       method: "GET",
       query: {
         fields:
-          "*payment_collections.payments,*items,*items.metadata,*items.variant,*items.product,*shipping_address,*shipping_methods,+metadata,+items.compare_at_unit_price,+customer_id",
+          "*payment_collections.payments,*items,*items.metadata,*items.variant,*items.product,*items.product.categories,*items.product.collection,*items.adjustments,*shipping_address,*shipping_methods,+metadata,+items.compare_at_unit_price,+customer_id",
       },
       headers,
       cache: "no-store",

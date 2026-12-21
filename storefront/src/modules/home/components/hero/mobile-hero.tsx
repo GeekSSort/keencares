@@ -155,7 +155,7 @@ export default function MobileHero({
             <h2 className="line-clamp-2 text-[16px] font-bold leading-snug text-blk-ink">{deal.title}</h2>
             <p className="flex items-baseline gap-1.5"><b className="text-[26px] font-extrabold leading-none">{deal.price}</b> <s className="text-[14px] font-medium text-blk-ink/70">{deal.original}</s></p>
             {deal.variantId ? (
-              <div><QuickAdd variantId={deal.variantId} title={deal.title} /></div>
+              <div data-track-item={deal.track}><QuickAdd variantId={deal.variantId} title={deal.title} /></div>
             ) : (
               <CtaButton size="sm" href={`/products/${deal.handle}`}>{t("View deal", "অফার দেখুন")}</CtaButton>
             )}

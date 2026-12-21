@@ -1,5 +1,7 @@
 "use client"
 
+import { lineItems } from "@lib/tracking/item"
+import { trackAdded } from "@lib/tracking/dom"
 import { useLang, useT } from "@lib/i18n/client"
 import { pillClass } from "@modules/common/components/pill"
 import { shelfSubtotal } from "@lib/util/tax"
@@ -38,7 +40,9 @@ export default function OrderDetailsTemplate({ order }: { order: HttpTypes.Store
 
   const buyAgain = async () => {
     setAgain("busy")
-    for (const i of order.items || []) if (i.variant_id) await must(addToCart({ variantId: i.variant_id, quantity: Number(i.quantity), countryCode })).catch(() => null)
+    const added: string[] = []
+    for (const i of order.items || []) if (i.variant_id && (await must(addToCart({ variantId: i.variant_id, quantity: Number(i.quantity), countryCode })).then(() => true, () => false))) added.push(i.id)
+    trackAdded(lineItems((order.items || []).filter((i) => added.includes(i.id)) as any), "reorder")
     setAgain("done")
     window.dispatchEvent(new Event("kc:cart-bump"))
     window.dispatchEvent(new Event("kc:cart-added"))

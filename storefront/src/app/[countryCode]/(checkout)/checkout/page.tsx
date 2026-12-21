@@ -6,7 +6,6 @@ import { retrieveCustomer } from "@lib/data/customer"
 import { listCartShippingMethods } from "@lib/data/fulfillment"
 import { listCartPaymentMethods } from "@lib/data/payment"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import { Track } from "@modules/layout/components/analytics"
 import CheckoutForm from "@modules/kc-checkout/checkout-form"
 import OrderSummary from "@modules/kc-checkout/order-summary"
 import { Metadata } from "next"
@@ -41,7 +40,6 @@ export default async function Checkout({ params }: { params: Promise<{ countryCo
 
   return (
     <div className="content-container grid grid-cols-1 gap-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-4 small:grid-cols-[1fr_420px] small:gap-12 small:pb-10 small:pt-10">
-      <Track name="InitiateCheckout" once={`kc-checkout-${cart.id}`} />
       <div className="min-w-0 small:order-2">
         <OrderSummary cart={cart} />
       </div>

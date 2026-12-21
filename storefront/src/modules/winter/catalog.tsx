@@ -16,7 +16,7 @@ const THEME = themeStyle(WINTER_THEME)
 export default function WinterCatalog({ items, initialType, mark }: { items: WinterItem[]; initialType?: WinterType; mark?: boolean }) {
   const t = useT()
   return (
-    <Catalog
+    <Catalog listId="winter"
       items={items}
       kinds={WINTER_TYPES}
       initialTypes={initialType ? [initialType] : []}

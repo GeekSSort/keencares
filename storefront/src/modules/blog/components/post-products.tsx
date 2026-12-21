@@ -4,6 +4,7 @@ import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import QuickAdd from "@modules/products/components/quick-add"
 import Image from "next/image"
+import { cardData } from "@lib/tracking/item"
 
 /** One product, small: photo, name, price, and the add button (a link to the product when it has choices to make). `stacked`: the button sits under the name, for a narrow column. */
 function Row({ p, view, stacked }: { p: HttpTypes.StoreProduct; view: string; stacked?: boolean }) {
@@ -11,7 +12,7 @@ function Row({ p, view, stacked }: { p: HttpTypes.StoreProduct; view: string; st
   const sale = price?.price_type === "sale"
   const single = p.variants?.length === 1 ? p.variants[0].id : null
   const action = single ? (
-    <QuickAdd variantId={single} title={p.title} />
+    <span data-track-item={cardData(p)}><QuickAdd variantId={single} title={p.title} /></span>
   ) : (
     <LocalizedClientLink href={`/products/${p.handle}`} className="kc-light inline-flex h-11 items-center rounded-full border-2 border-blk-ink px-3 text-[14px] font-bold">
       {view}

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import NativeDialog from "@modules/common/components/native-dialog"
 import { useT } from "@lib/i18n/client"
 import { Icon } from "@modules/common/icons/kc-icons"
+import { track } from "@lib/tracking/track"
 
 const LABELS: [string, string][] = [["", ""], ["Poor", "খারাপ"], ["Not great", "ভালো না"], ["Okay", "মোটামুটি"], ["Good", "ভালো"], ["Excellent!", "দারুণ!"]]
 
@@ -71,6 +72,7 @@ export default function ReviewForm({ productId, productTitle, onClose }: { produ
       setState("idle")
       return setError(res.error)
     }
+    track("review_submit", { item_id: productId, rating })
     setState(res.published ? "published" : "pending")
   }
 

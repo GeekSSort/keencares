@@ -618,11 +618,13 @@ html.kc-theme-sweep .kc-nav-progress { view-transition-name: none !important; }
 #kc-theme-fx { position: fixed; inset: 0; pointer-events: none; z-index: 2147483647; view-transition-name: kc-theme-fx; }
 html.kc-theme-sweep::view-transition-group(kc-theme-fx) { animation: none; z-index: 30; }
 html.kc-theme-sweep::view-transition-new(kc-theme-fx) { animation: none; }
-/* the liquid's rim: an SVG outline redrawn each frame (applyTheme); a wide faint line under a thin bright one, no blur filter (slow) */
-.kc-theme-rim { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.kc-theme-rim polygon { fill: none; stroke-linejoin: round; }
-.kc-theme-halo { stroke: rgba(var(--glow), 0.22); stroke-width: 16px; }
-.kc-theme-line { stroke: rgba(var(--glow), 0.95); stroke-width: 2.5px; }
+/* the liquid's rim: two coloured layers clipped to a ring that follows the liquid's edge (applyTheme animates the clip) */
+.kc-theme-halo, .kc-theme-line { position: absolute; inset: 0; opacity: 0; will-change: clip-path, opacity; }
+.kc-theme-halo { background: rgba(var(--glow), 0.24); }
+.kc-theme-line { background: rgba(var(--glow), 0.95); }
+/* while the theme changes, nothing fades its own colours: a colour transition inside the new picture showed as flicker (about 70 elements on
+   the home page fade their colour, border or background) */
+html.kc-theme-sweep *, html.kc-theme-sweep *::before, html.kc-theme-sweep *::after { transition: none !important; }
 .kc-theme-star {
   position: absolute; width: 10px; height: 10px; opacity: 0; will-change: transform, opacity;
   background: rgb(var(--glow));

@@ -2,9 +2,11 @@
 
 import { placeAdOrder, saveAdLead } from "@lib/data/ad-pages"
 import { AD_MAX_QTY, bnDigits, deliveryFor, packLine, taka } from "@lib/util/ad-page"
-import { DIVISIONS, INSIDE_DHAKA, isInsideDhaka, normalizeBdPhone, placeLabel } from "@lib/util/bd-districts"
+import { DIVISIONS, INSIDE_DHAKA, divisionOf, isInsideDhaka, normalizeBdPhone, placeLabel } from "@lib/util/bd-districts"
 import { Icon } from "@modules/common/icons/kc-icons"
-import { track } from "@modules/layout/components/analytics"
+import { AFFILIATION, CURRENCY, purchaseEventId, round2, transactionId, type Item } from "@lib/tracking/events"
+import { adMatch } from "@lib/tracking/match"
+import { track, trackPurchase } from "@lib/tracking/track"
 import { useEffect, useRef, useState, useTransition } from "react"
 
 type Pack = { qty: number; label: string | null; total: number; was: number | null; save: number }
@@ -13,6 +15,8 @@ type Props = {
   /** the normal price of one piece and the crossed-out one: the price of a count that is not one of the packs */
   unit: number; original: number
   rules: { insideFee: number; outsideFee: number; freeOver: number }; shopPhone: string; shopPhoneDisplay: string
+  /** the product as the ad events describe it (lib/tracking/item.ts) */
+  item: Item | null
 }
 type Field = "name" | "phone" | "district" | "area" | "address" | "note"
 // a phone keyboard's "Next" key is an Enter press, which would send the form: it moves to the next box instead (only the button orders)
@@ -61,7 +65,9 @@ export default function AdOrderForm(p: Props) {
   }, [phoneOk, f.phone, f.name, f.district, f.address, f.area, qty, done, p.handle])
 
   const set = (k: Field, v: string) => { setF((x) => ({ ...x, [k]: v })); if (error?.field === k) setError(null) }
-  const begin = () => { if (!started.current) { started.current = true; track("InitiateCheckout", { value: pack.total, content_ids: [p.productId] }) } }
+  // the pack as event items: one line of qty pieces at the pack's price per piece
+  const ecom = () => ({ currency: CURRENCY, value: round2(pack.total), items: p.item ? [{ ...p.item, quantity: pack.qty, price: round2(pack.total / pack.qty) }] : [] })
+  const begin = () => { if (!started.current) { started.current = true; track("begin_checkout", { checkout_type: "ad_page", ecommerce: ecom() }) } }
 
   const submit = (again = false) => {
     setError(null)
@@ -70,7 +76,15 @@ export default function AdOrderForm(p: Props) {
       if (r.ok) {
         setDuplicate(null)
         setDone({ no: r.order.display_id, total: r.order.total })
-        track("Purchase", { value: r.order.total, content_ids: r.order.product_ids, transaction_id: r.order.id, stats: { payment: "cod", from: "ad-page" } }, r.order.id)
+        const shipping = round2(fee ?? 0)
+        trackPurchase({
+          orderId: r.order.id,
+          eventId: purchaseEventId(r.order.display_id),
+          payload: {
+            ecommerce: { ...ecom(), value: round2(Math.max(0, r.order.total - shipping)), transaction_id: transactionId(r.order.display_id), affiliation: AFFILIATION, tax: 0, shipping, payment_type: "cod", shipping_tier: shipping === 0 ? "free" : isInsideDhaka(f.district) ? "inside_dhaka" : "outside_dhaka" },
+            user_data: adMatch({ phone: f.phone, name: f.name, district: f.district, division: divisionOf(f.district) }),
+          },
+        })
         requestAnimationFrame(() => doneRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }))
         return
       }

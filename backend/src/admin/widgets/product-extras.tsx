@@ -51,6 +51,8 @@ const ProductExtras = ({ data: product }: DetailWidgetProps<AdminProduct>) => {
   const [videos, setVideos] = useState<Video[]>(() => (Array.isArray(m.kc_videos) ? m.kc_videos : []))
   const [faq, setFaq] = useState<Qa[]>(() => (Array.isArray(m.kc_faq) ? m.kc_faq.map((x: any) => ({ q: String(x?.q ?? ""), a: String(x?.a ?? "") })) : []))
   const [restricted, setRestricted] = useState<boolean>(m.kc_restricted === true || m.kc_restricted === "true")
+  // ads: "auto" = sensitive when restricted or in Sexual Wellness (storefront lib/tracking/item.ts isSensitive, backend lib/ad-events.ts)
+  const [adSensitive, setAdSensitive] = useState<"auto" | "yes" | "no">(m.kc_ad_sensitive === true || m.kc_ad_sensitive === "true" ? "yes" : m.kc_ad_sensitive === false || m.kc_ad_sensitive === "false" ? "no" : "auto")
 
   const save = useMutation({
     mutationFn: () => {
@@ -59,6 +61,7 @@ const ProductExtras = ({ data: product }: DetailWidgetProps<AdminProduct>) => {
       clean.kc_videos = videos.filter((v) => v.url.trim()).map((v) => ({ url: v.url.trim(), title: v.title?.trim() || "" }))
       clean.kc_faq = faq.filter((x) => x.q.trim() && x.a.trim()).map((x) => ({ q: x.q.trim(), a: x.a.trim() }))
       clean.kc_restricted = restricted
+      clean.kc_ad_sensitive = adSensitive === "yes" ? true : adSensitive === "no" ? false : null
       return sdk.admin.product.update(product.id, { metadata: { ...m, ...clean } })
     },
     onSuccess: () => { toast.success("Product page details saved"); qc.invalidateQueries({ queryKey: ["products"] }) },
@@ -151,6 +154,17 @@ const ProductExtras = ({ data: product }: DetailWidgetProps<AdminProduct>) => {
           <Text size="xsmall" className="text-ui-fg-muted">Hides "Add to cart" and blocks online ordering; customers are asked to contact you instead.</Text>
         </div>
         <Switch checked={restricted} onCheckedChange={setRestricted} />
+      </div>
+      <div className="flex items-center justify-between gap-4 px-6 py-4">
+        <div>
+          <Label size="small" htmlFor="kc-ad-sensitive">Name it to ad platforms?</Label>
+          <Text size="xsmall" className="text-ui-fg-muted">Facebook and Google refuse ads that reveal a health condition or an intimate product. A sensitive product is sent to them as "Product" with no name or category. Automatic: sensitive when it is restricted or in Sexual Wellness.</Text>
+        </div>
+        <select id="kc-ad-sensitive" value={adSensitive} onChange={(e) => setAdSensitive(e.target.value as "auto" | "yes" | "no")} className="txt-compact-small h-9 shrink-0 rounded-md border border-ui-border-base bg-ui-bg-field px-2">
+          <option value="auto">Automatic</option>
+          <option value="yes">Sensitive: never name it</option>
+          <option value="no">Fine to name</option>
+        </select>
       </div>
     </Container>
   )

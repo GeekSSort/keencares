@@ -12,6 +12,7 @@ import { LOW_STOCK, StockStatus, costOf } from "./counter-rules"
 import { pageDetails } from "./page-checklist"
 import { withKeyLock } from "./key-lock"
 import { websiteShows } from "./website"
+import { byEngine, engineSearch } from "./search-engine"
 
 export async function listStock(container: MedusaContainer, opts: { q?: string; status?: string; category?: string; missing?: string; website?: string; offset?: number; limit?: number }) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
@@ -49,7 +50,11 @@ export async function listStock(container: MedusaContainer, opts: { q?: string; 
 
   const word = (opts.q || "").trim().toLowerCase()
   const lacks = { cost: (r: (typeof rows)[number]) => r.cost === null, barcode: (r: (typeof rows)[number]) => !r.barcode, expiry: (r: (typeof rows)[number]) => !r.expiry, page: (r: (typeof rows)[number]) => r.page_done < r.page_total }[opts.missing || ""]
-  const found = rows.filter((r) => (!word || [r.title, r.sku, r.barcode].some((t) => t?.toLowerCase().includes(word))) && (!opts.category || r.categories.includes(opts.category)) && (!lacks || lacks(r)) && (opts.website === "hidden" ? !r.on_website : opts.website !== "shown" || r.on_website))
+  // Elasticsearch (when the shop runs it) also finds a misspelt name; its best matches come first, the plain matches stay
+  const hits = word ? await engineSearch(word, 200) : null
+  const engine = new Set(hits || [])
+  const matched = rows.filter((r) => (!word || engine.has(r.product_id) || [r.title, r.sku, r.barcode].some((t) => t?.toLowerCase().includes(word))) && (!opts.category || r.categories.includes(opts.category)) && (!lacks || lacks(r)) && (opts.website === "hidden" ? !r.on_website : opts.website !== "shown" || r.on_website))
+  const found = byEngine(matched, hits, (r) => r.product_id)
   const counts = { all: found.length, in: 0, low: 0, out: 0, uncounted: 0 }
   for (const r of found) counts[r.status]++
   const shown = ["in", "low", "out", "uncounted"].includes(opts.status || "") ? found.filter((r) => r.status === opts.status) : found
