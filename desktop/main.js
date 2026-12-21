@@ -7,7 +7,9 @@
 //   - new versions install themselves, never during a sale (lib/updates.js)
 //   - the back office (the rest of the admin) stays on the server and opens in this window, signed in
 //   - receipts and labels print straight to their printer, the cash drawer opens, a serial scanner connects alone
-const { app, BrowserWindow, Menu, dialog, ipcMain, net, protocol, safeStorage, screen, session, shell } = require("electron")
+//   - when staff have PINs the app starts locked (lock.html): a person taps their name and types their PIN, and it
+//     locks again on Lock (Cmd/Ctrl+L), after a few idle minutes, and when the computer sleeps
+const { app, BrowserWindow, Menu, dialog, ipcMain, net, powerMonitor, protocol, safeStorage, screen, session, shell } = require("electron")
 const crypto = require("node:crypto")
 const fs = require("node:fs")
 const path = require("node:path")
@@ -27,7 +29,10 @@ const TILL_ROOT = path.join(__dirname, "dist-till")
 /* ---------- settings: in the encrypted store; the old settings.json is read once and moved in ---------- */
 // mode "counter" = the till PC (opens the till, full screen, with the computer); "owner" = the back office.
 // drawerAddress: where the cash drawer's pulse goes when it is not the receipt printer by name ("192.168.1.50:9100")
-const DEFAULTS = { mode: "counter", receiptPrinter: "", labelPrinter: "", scannerPort: "", drawerAddress: "" }
+// lockAfter: minutes of no mouse or keys before the app locks (only when staff have PINs); 0 = never
+const DEFAULTS = { mode: "counter", receiptPrinter: "", labelPrinter: "", scannerPort: "", drawerAddress: "", lockAfter: 5 }
+const LOCK_CHOICES = [0, 2, 5, 10, 30]
+const MAC = process.platform === "darwin"
 let store = null
 let server = null
 let updates = null
@@ -46,7 +51,7 @@ function moveOldSettings() {
   } catch {}
 }
 
-const backOffice = (page) => `${settings().server}${typeof page === "string" && /^\/app\/[\w\-/]*$/.test(page) ? page : "/app/dashboard"}`
+const backOffice = (page) => `${settings().server}${typeof page === "string" && /^\/app\/[\w\-/]*(\?s=[a-z]+)?$/.test(page) ? page : "/app/dashboard"}`
 const isTill = (url) => String(url).startsWith(TILL_URL)
 /** The shop's own pages: the till inside the app, and the admin on the server. */
 const ours = (url) => { if (isTill(url)) return true; try { return new URL(url).origin === settings().server } catch { return false } }
@@ -56,7 +61,8 @@ let setupWin = null
 
 /* ---------- what the till and the back office are told: update, refusal, online ---------- */
 let online = true
-const state = () => ({ online, update: updates?.state() || null, refusal: server?.refusal() || null, user: server?.user() || null, version: app.getVersion(), mode: settings().mode })
+const state = () => ({ online, update: updates?.state() || null, refusal: server?.refusal() || null, user: server?.user() || null, version: app.getVersion(), mode: settings().mode,
+  mac: MAC, pinsOn: !!server?.pinsOn(), computer: server?.device()?.name || "", server: settings().server.replace(/^https?:\/\//, "") })
 const tellWindows = () => { for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed() && isTill(w.webContents.getURL())) w.webContents.send("desktop:state", state()) }
 
 /* ---------- printing ---------- */
@@ -126,6 +132,7 @@ let misses = 0
 let syncProblem = ""
 let lastCatalog = 0
 let asked = false // "switch to the offline till?" is asked once per outage
+let lastPeople = 0
 
 const api = (pathname, init = {}) => server.authed(pathname, { ...init, headers: { "content-type": "application/json" } })
 const tillStatus = () => ({ online, pending: queue().pending.length, problem: syncProblem || queueProblem })
@@ -174,13 +181,14 @@ async function tick() {
     asked = false
     await sendSales().catch(() => {})
     if (Date.now() - lastCatalog > 5 * 60_000) await refreshCatalog().catch(() => {})
-  } else if (!online && was && !asked && settings().mode === "counter" && win && !onOldTill() && readJson(CATALOG(), null)?.items?.length) {
+  } else if (!online && was && !asked && settings().mode === "counter" && win && !onOldTill() && !onLock() && readJson(CATALOG(), null)?.items?.length) {
     asked = true
     const { response } = await dialog.showMessageBox(win, { type: "warning", buttons: ["Switch to the offline till", "Stay here"], defaultId: 0, cancelId: 1, title: "No internet",
       message: "The internet is down.", detail: "The offline till keeps selling and saves each sale on this computer. A sale you were in the middle of has to be scanned again." })
     if (response === 0) win.loadFile("till.html")
   }
-  if (was !== online) tellWindows()
+  if (was !== online) { tellWindows(); tellLock() }
+  if (ok && Date.now() - lastPeople > 5 * 60_000) { lastPeople = Date.now(); await refreshPeople().catch(() => {}) }
   tellOldTill()
 }
 
@@ -264,18 +272,46 @@ function openMain() {
     if (crashes.length <= 3) win.webContents.reload()
   })
   win.webContents.on("did-finish-load", tellWindows)
+  // the back office's own pages that do not belong in the app: Medusa's Log out (to the lock screen, or a choice
+  // when nobody has a PIN) and the admin's till page (the app's own till instead)
+  const watch = (_e, url) => {
+    let u
+    try { u = new URL(url) } catch { return }
+    if (u.origin !== settings().server) return
+    if (u.pathname === "/app/login" && !lockedNow) loggedOut()
+    else if (u.pathname === "/app/counter") goTill()
+  }
+  win.webContents.on("did-navigate", watch)
+  win.webContents.on("did-navigate-in-page", watch)
   win.on("closed", () => { win = null })
-  if (process.env.KC_TILL) win.loadFile("till.html")
+  if (lockedNow) win.loadFile("lock.html")
+  else if (process.env.KC_TILL) win.loadFile("till.html")
   else if (counter) win.loadURL(TILL_URL)
   else openBackOffice()
   if (process.env.KC_SMOKE) smoke()
 }
 
-/** The admin on the server, in this window, signed in as this computer's login. */
+/** The admin on the server, in this window, signed in as the person (or this computer's login). */
 async function openBackOffice(page) {
   if (!win) return openMain()
+  if (lockedNow) return lock(lockReason)
   await server.signInSession((u, init) => session.defaultSession.fetch(u, init)).catch(() => false)
   win.loadURL(backOffice(page))
+}
+
+/** Medusa's "Log out" in the back office: lock when staff have PINs, else say what signing out means here. */
+let askingLogout = false
+async function loggedOut() {
+  if (server.pinsOn()) return lock("signed_out")
+  if (askingLogout) return
+  askingLogout = true
+  try {
+    const { response } = await dialog.showMessageBox(win, { type: "question", buttons: ["Back to work", "Set up staff PINs", "Sign this computer out…"], defaultId: 0, cancelId: 0, title: "Log out",
+      message: "This computer stays signed in to the shop.", detail: "To let each person sign in with their own PIN (and lock the till when they walk away), give staff PINs on Shop settings > Staff and cashiers. To stop using this computer for the shop, sign it out." })
+    if (response === 2 && await forgetComputer()) return
+    if (response === 1) return openBackOffice("/app/shop-settings?s=staff")
+    return settings().mode === "counter" ? goTill() : openBackOffice()
+  } finally { askingLogout = false }
 }
 
 function openSetup() {
@@ -285,6 +321,99 @@ function openSetup() {
   if (process.env.KC_SMOKE && !server.device()) setupWin.webContents.once("did-finish-load", () => setTimeout(async () => { fs.writeFileSync(process.env.KC_SMOKE, (await setupWin.webContents.capturePage()).toPNG()); app.exit(0) }, 1500))
   // closed before "Open the till": nothing is open, so the app ends (it may have signed in already; the next start opens the till)
   setupWin.on("closed", () => { setupWin = null; if (!win) app.quit() })
+}
+
+/* ---------- the lock (staff PINs: lock.html, backend/src/lib/staff-pin.ts) ---------- */
+// lockedNow is set at start when staff have PINs and by lock(); only a right PIN (or the last PIN being removed)
+// clears it. While locked the till's calls to the shop are refused and the back office is signed out.
+let lockedNow = false
+let lockReason = ""
+const onLock = () => !!win && !win.isDestroyed() && win.webContents.getURL().includes("lock.html")
+const lockInfo = () => ({
+  people: store.get("people", []) || [], online, reason: lockReason, lang: settings().lang || "en", version: app.getVersion(),
+  computer: server.device()?.name || "", shop: settings().server.replace(/^https?:\/\//, ""),
+  offlineTill: !!readJson(CATALOG(), null)?.items?.length,
+})
+const tellLock = () => { if (onLock()) win.webContents.send("lock:state", lockInfo()) }
+
+/** Signs the back office out of this window (the next person signs it in as themselves). */
+async function signOutBackOffice() {
+  const at = settings().server
+  if (!at) return
+  await session.defaultSession.fetch(at + "/auth/session", { method: "DELETE" }).catch(() => {})
+  await session.defaultSession.clearStorageData({ origin: at, storages: ["cookies"] }).catch(() => {})
+}
+
+/** Locks the app: forgets the person, signs the back office out, closes other windows, shows the lock screen. */
+async function lock(reason = "") {
+  if (!server.pinsOn()) return explainPins()
+  lockedNow = true
+  lockReason = reason
+  server.lock()
+  for (const w of BrowserWindow.getAllWindows()) if (w !== win && w !== setupWin && !w.isDestroyed()) w.close()
+  await signOutBackOffice()
+  if (!win) return openMain()
+  if (win.isFullScreen() && settings().mode !== "counter") win.setFullScreen(false)
+  win.loadFile("lock.html")
+  menu()
+}
+
+/** After a right PIN: the till (counter) or the back office (owner), signed in as that person. */
+async function unlocked() {
+  lockedNow = false
+  lockReason = ""
+  menu()
+  if (settings().mode === "counter") return win?.loadURL(TILL_URL)
+  return openBackOffice()
+}
+
+/** Lock pressed while nobody has a PIN: say how to get one. */
+async function explainPins() {
+  const { response } = await dialog.showMessageBox(win || undefined, { type: "info", buttons: ["Set up staff PINs", "OK"], defaultId: 0, cancelId: 1, title: "Lock",
+    message: "Nobody has a till PIN yet.", detail: "Give each person a PIN on Shop settings > Staff and cashiers. Then this computer starts locked, each person unlocks it with their own PIN, and every sale is booked to the right person." })
+  if (response === 0) openBackOffice("/app/shop-settings?s=staff")
+}
+
+/** Who may sign in here, from the server (kept for when the internet is down). The last PIN removed = no lock. */
+async function refreshPeople() {
+  if (!server.device()) return
+  const had = server.pinsOn()
+  await server.people().catch(() => null)
+  if (lockedNow && !server.pinsOn()) return unlocked()
+  if (had !== server.pinsOn()) menu()
+  tellLock()
+}
+
+/** Locks after the chosen idle minutes, and when the computer sleeps or its screen is locked. */
+function watchIdle() {
+  setInterval(() => {
+    const mins = Number(settings().lockAfter) || 0
+    if (!mins || lockedNow || !server.pinsOn() || setupWin) return
+    if (powerMonitor.getSystemIdleTime() >= mins * 60) lock("idle")
+  }, 15_000)
+  const away = () => { if (!lockedNow && server.pinsOn()) lock("away") }
+  powerMonitor.on("lock-screen", away)
+  powerMonitor.on("suspend", away)
+}
+
+/** The till, unless the app is locked (then the lock screen). */
+const goTill = () => (lockedNow ? lock(lockReason) : win?.loadURL(TILL_URL))
+
+/** "Sign this computer out": forget its key; the next start asks for a staff login again. */
+async function forgetComputer(parent) {
+  const n = queue().pending.length
+  const { response } = await dialog.showMessageBox(parent || win || undefined, { type: "warning", buttons: ["Sign this computer out", "Cancel"], defaultId: 1, cancelId: 1, title: "Sign this computer out",
+    message: "Sign this computer out of the shop?", detail: `It forgets its sign-in and the staff list. Selling here needs a staff login again.${n ? ` ${n} offline sale${n === 1 ? " is" : "s are"} still waiting and will be sent after it is set up again.` : ""} The owner can also switch it off on Shop settings > Till computers.` })
+  if (response !== 0) return false
+  await signOutBackOffice()
+  server.forget()
+  lockedNow = false
+  const old = win
+  win = null
+  old?.destroy()
+  setupWin?.close()
+  setTimeout(openSetup, 100)
+  return true
 }
 
 /* ---------- what each page may ask for ---------- */
@@ -301,6 +430,7 @@ ipcMain.handle("settings:get", async (e) => {
     settings: settings(), registered: !!d, computer: d?.name || "", user: server.user(),
     printers: printers.map((p) => ({ name: p.name, label: p.displayName || p.name })), version: app.getVersion(),
     suggestedName: computerName(), lang: settings().lang || (app.getLocale().toLowerCase().startsWith("bn") ? "bn" : "en"),
+    mac: MAC, locked: lockedNow, pins: (store.get("people", []) || []).length, lockChoices: LOCK_CHOICES,
   }
 })
 
@@ -366,7 +496,8 @@ ipcMain.handle("settings:save", async (e, input) => {
     const r = await server.register({ address: at, email: input.email, password: input.password, name: input.computer || require("node:os").hostname() })
     if (r.error) return r
   }
-  savePrefs({ mode: input.mode === "owner" ? "owner" : "counter", receiptPrinter: String(input.receiptPrinter || ""), labelPrinter: String(input.labelPrinter || ""), drawerAddress: String(input.drawerAddress || "").trim().slice(0, 200) })
+  const lockAfter = LOCK_CHOICES.includes(Number(input.lockAfter)) ? Number(input.lockAfter) : settings().lockAfter
+  savePrefs({ mode: input.mode === "owner" ? "owner" : "counter", receiptPrinter: String(input.receiptPrinter || ""), labelPrinter: String(input.labelPrinter || ""), drawerAddress: String(input.drawerAddress || "").trim().slice(0, 200), lockAfter })
   // the counter PC opens the till by itself when the computer starts
   if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: settings().mode === "counter" })
   const old = win
@@ -418,19 +549,52 @@ ipcMain.handle("till:reprint", (e, receiptNo) => {
   const sale = queue().pending.find((s) => s.receipt_no === receiptNo)
   if (sale) printOfflineReceipt(sale).catch(() => {})
 })
-ipcMain.handle("till:online", (e) => { if (local(e)) win?.loadURL(TILL_URL) })
-ipcMain.handle("app:retry", (e) => { if (local(e)) (settings().mode === "counter" ? win?.loadURL(TILL_URL) : openBackOffice()) })
+ipcMain.handle("till:online", (e) => { if (local(e)) goTill() })
+ipcMain.handle("app:retry", (e) => { if (local(e)) (settings().mode === "counter" ? goTill() : openBackOffice()) })
 ipcMain.handle("app:settings", (e) => { if (local(e)) openSetup() })
+// Settings > "Sign this computer out" (not from the lock screen: a locked computer stays the shop's)
+ipcMain.handle("app:forget", async (e) => (local(e) && !lockedNow ? forgetComputer(setupWin) : false))
+ipcMain.handle("app:staff-pins", (e) => { if (local(e) && !lockedNow) { setupWin?.close(); openBackOffice("/app/shop-settings?s=staff") } })
+/* the lock screen */
+const onLockPage = (e) => local(e) && String(e.senderFrame?.url || "").includes("lock.html")
+ipcMain.handle("lock:get", (e) => (onLockPage(e) ? lockInfo() : null))
+ipcMain.handle("lock:unlock", async (e, input) => {
+  if (!onLockPage(e)) return { error: "Not allowed" }
+  const r = await server.unlock(String(input?.id || ""), String(input?.pin || ""))
+  if (r.ok) setTimeout(unlocked, 400) // the page says "Welcome" for a moment
+  return r
+})
+ipcMain.handle("lock:own-pin", async (e, input) => {
+  if (!onLockPage(e)) return { error: "Not allowed" }
+  const r = await server.setOwnPin({ email: input?.email, password: input?.password, pin: input?.pin })
+  if (r.ok) setTimeout(unlocked, 600)
+  tellLock()
+  return r
+})
+ipcMain.handle("lock:offline", (e) => { if (onLockPage(e) && readJson(CATALOG(), null)?.items?.length) win?.loadFile("till.html") })
+ipcMain.handle("lock:lang", (e, lang) => { if (onLockPage(e)) savePrefs({ lang: lang === "bn" ? "bn" : "en" }) })
+ipcMain.handle("lock:settings", (e) => { if (onLockPage(e)) openSetup() })
+/* the till and the back office: lock, go back to the till, who is signed in */
+ipcMain.handle("desktop:lock", (e) => { if (anyOurs(e)) lock("") })
+ipcMain.handle("desktop:till", (e) => { if (anyOurs(e)) goTill() })
+ipcMain.handle("desktop:who", (e) => {
+  if (!anyOurs(e) || e.sender !== win?.webContents) return null
+  const u = server.user()
+  return { name: u?.name || u?.email || "", role: u?.role || "", mac: MAC, pinsOn: server.pinsOn(), lang: settings().lang || "en" }
+})
 
 /* ---------- menu ---------- */
 function menu() {
   const item = (label, accelerator, click) => ({ label, accelerator, click })
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(process.platform === "darwin" ? [{ role: "appMenu" }] : []),
-    { label: "KeenCares", submenu: [
-      item("Till", "CmdOrCtrl+1", () => win?.loadURL(TILL_URL)),
-      item("Back office", "CmdOrCtrl+2", openBackOffice),
-      item("Offline till (old)", "CmdOrCtrl+3", () => win?.loadFile("till.html")),
+    // on a Mac the first menu is already "KeenCares" (the app's own), so this one is "Shop"
+    { label: MAC ? "Shop" : "KeenCares", submenu: [
+      item("Till", "CmdOrCtrl+1", () => goTill()),
+      item("Back office", "CmdOrCtrl+2", () => openBackOffice()),
+      item("Offline till", "CmdOrCtrl+3", () => win?.loadFile("till.html")),
+      { type: "separator" },
+      { label: server?.pinsOn() ? "Lock / switch person" : "Lock…", accelerator: "CmdOrCtrl+L", enabled: !lockedNow, click: () => lock("") },
       { type: "separator" },
       item("Back", process.platform === "darwin" ? "Cmd+[" : "Alt+Left", () => win?.webContents.navigationHistory.canGoBack() && win.webContents.navigationHistory.goBack()),
       item("Forward", process.platform === "darwin" ? "Cmd+]" : "Alt+Right", () => win?.webContents.navigationHistory.canGoForward() && win.webContents.navigationHistory.goForward()),
@@ -440,12 +604,26 @@ function menu() {
       item("Reload", "CmdOrCtrl+R", () => win?.webContents.reload()),
       // not F11: the till keeps that key free for the browser, and here it would fight the admin's own keys
       item("Full screen", process.platform === "darwin" ? "Ctrl+Cmd+F" : "Alt+Enter", () => win?.setFullScreen(!win.isFullScreen())),
-      { type: "separator" },
-      { role: "quit" },
+      ...(MAC ? [] : [{ type: "separator" }, { role: "quit" }]),
     ] },
     { role: "editMenu" },
     { label: "View", submenu: [{ role: "zoomIn" }, { role: "zoomOut" }, { role: "resetZoom" }, ...(app.isPackaged ? [] : [{ type: "separator" }, { role: "toggleDevTools" }])] },
+    { role: "help", submenu: [
+      item("Keyboard shortcuts", MAC ? "Cmd+/" : "Ctrl+/", shortcuts),
+      item("Open the shop's admin in the browser", null, () => settings().server && shell.openExternal(settings().server + "/app")),
+      ...(MAC ? [] : [{ type: "separator" }, item("About KeenCares", null, () => app.showAboutPanel())]),
+    ] },
   ]))
+}
+
+function shortcuts() {
+  const k = MAC ? "⌘" : "Ctrl+"
+  dialog.showMessageBox(win || undefined, { type: "info", buttons: ["OK"], title: "Keyboard shortcuts", message: "Keyboard shortcuts",
+    detail: [
+      `${k}1  The till`, `${k}2  The back office`, `${k}3  The offline till`, `${k}L  Lock / switch person`, `${k},  Settings`,
+      "", "At the till:", "F2  The next step (pay, confirm)", "Enter  Pay / confirm / print the receipt", "F7 / F8 / F9  Cash / bKash / card",
+      "F4  Return", "F10  Close the day", "+ / −  Change the last line", "3*  Three of the next product", "Esc  Go back",
+    ].join("\n") })
 }
 
 /* ---------- start ---------- */
@@ -463,7 +641,10 @@ app.whenReady().then(async () => {
   moveOldSettings()
   server = createServer({ store, fetch: (u, init) => net.fetch(u, init), version: app.getVersion() })
   updates = createUpdates({ autoUpdater: require("electron-updater").autoUpdater, app, log: (m) => console.log(m), tell: () => tellWindows() })
-  protocol.handle(SCHEME, handler({ root: TILL_ROOT, forward: forwarder(server), offline: null }))
+  // while locked the till's calls to the shop are refused (the lock screen covers the till anyway)
+  const forward = forwarder(server)
+  const locked = () => new Response(JSON.stringify({ type: "locked", message: "The till is locked. Type your PIN." }), { status: 401, headers: { "content-type": "application/json" } })
+  protocol.handle(SCHEME, handler({ root: TILL_ROOT, forward: (request, url) => (lockedNow && !url.pathname.startsWith("/static/") ? locked() : forward(request, url)), offline: null }))
   menu()
   const ses = session.defaultSession
   // A serial barcode scanner, with no chooser: the saved port if it is plugged in, otherwise the first one.
@@ -487,7 +668,16 @@ app.whenReady().then(async () => {
       tick, refreshCatalog, catalog: () => readJson(CATALOG(), null), queue, status: tillStatus,
     })
   }
+  app.setAboutPanelOptions({ applicationName: "KeenCares", applicationVersion: app.getVersion(), copyright: "KeenCares · keencares.com", website: "https://keencares.com" })
+  server.onLocked((why) => lock(why))
+  // staff with PINs: start locked (the list is kept, so this works without internet too)
+  if (server.device()) {
+    await Promise.race([server.people().catch(() => null), new Promise((r) => setTimeout(r, 4000))])
+    lockedNow = server.pinsOn()
+    menu()
+  }
   if (server.device()) openMain(); else openSetup()
+  watchIdle()
   updates.start()
   setInterval(() => tick().catch(() => {}), 20_000)
   setTimeout(() => tick().catch(() => {}), 4000)

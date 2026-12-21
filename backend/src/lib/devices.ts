@@ -80,14 +80,20 @@ export class DeviceRefused extends Error {
   }
 }
 
-/** Swaps a computer's secret for a staff token. Throws DeviceRefused with a sentence the till can show. */
-export async function deviceToken(container: MedusaContainer, a: { id: unknown; secret: unknown; version?: string | null }) {
+/** A registered, switched-on computer from its id and secret (and a new enough app). Throws DeviceRefused. */
+export async function deviceRow(container: MedusaContainer, a: { id: unknown; secret: unknown; version?: string | null }) {
   const id = typeof a.id === "string" ? a.id : ""
   const [row] = id ? await kc(container).listDevices({ id }, { take: 1 }) : []
   // a wrong id and a wrong secret get the same answer, so the id cannot be guessed first
   if (!row || !secretMatches(a.secret, row.secret_hash)) throw new DeviceRefused("This computer is not registered with the shop. Set it up again.", "unknown")
   if (row.revoked_at) throw new DeviceRefused("The owner switched this computer off. Ask the owner to switch it on again.", "revoked")
   if (versionBelow(a.version, MIN_DESKTOP_VERSION)) throw new DeviceRefused(`This app is too old (${a.version || "unknown"}). Update it to ${MIN_DESKTOP_VERSION} or newer.`, "too_old")
+  return row as { id: string; name: string; user_id: string; auth_identity_id: string; app_version: string | null }
+}
+
+/** Swaps a computer's secret for a staff token. Throws DeviceRefused with a sentence the till can show. */
+export async function deviceToken(container: MedusaContainer, a: { id: unknown; secret: unknown; version?: string | null }) {
+  const row = await deviceRow(container, a)
   const users = container.resolve(Modules.USER)
   const [user] = await users.listUsers({ id: row.user_id }, { take: 1 })
   if (!user) throw new DeviceRefused("The login this computer used was removed. Set it up again with another login.", "login_gone")

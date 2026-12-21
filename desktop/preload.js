@@ -4,7 +4,9 @@
 //     by main.js itself (lib/protocol.js).
 //   - the admin on the server (the back office): told it runs in the desktop app, and may open the cash drawer and
 //     read the receipt printer's state.
-//   - the pages that ship with the app (setup, offline, the old offline till) read and save the settings.
+//   - the pages that ship with the app (setup, offline, the old offline till, the lock screen) read and save the
+//     settings; the lock screen unlocks with a PIN.
+//   - the back office gets a small floating pill: back to the till, who is signed in, Lock.
 // main.js checks every call's page, so a page cannot ask for more than its own list.
 const { contextBridge, ipcRenderer } = require("electron")
 
@@ -26,6 +28,17 @@ if (location.protocol === "file:") {
     lang: (lang) => ipcRenderer.invoke("setup:lang", lang),
     retry: () => ipcRenderer.invoke("app:retry"),
     settings: () => ipcRenderer.invoke("app:settings"),
+    forget: () => ipcRenderer.invoke("app:forget"),
+    staffPins: () => ipcRenderer.invoke("app:staff-pins"),
+  })
+  contextBridge.exposeInMainWorld("kcLock", {
+    get: () => ipcRenderer.invoke("lock:get"),
+    unlock: (id, pin) => ipcRenderer.invoke("lock:unlock", { id, pin }),
+    setOwnPin: (input) => ipcRenderer.invoke("lock:own-pin", input),
+    offline: () => ipcRenderer.invoke("lock:offline"),
+    lang: (lang) => ipcRenderer.invoke("lock:lang", lang),
+    settings: () => ipcRenderer.invoke("lock:settings"),
+    onState: (fn) => ipcRenderer.on("lock:state", (_e, s) => fn(s)),
   })
   contextBridge.exposeInMainWorld("kcTill", {
     load: () => ipcRenderer.invoke("till:load"),
@@ -44,7 +57,52 @@ if (location.protocol === "file:") {
     restartToUpdate: () => ipcRenderer.invoke("desktop:update-restart"),
     backOffice: (page) => ipcRenderer.invoke("desktop:back-office", typeof page === "string" ? page : undefined),
     settings: () => ipcRenderer.invoke("desktop:settings"),
+    lock: () => ipcRenderer.invoke("desktop:lock"),
   })
 } else {
   contextBridge.exposeInMainWorld("kcDesktop", desktop)
+  backOfficePill()
+}
+
+/**
+ * The back office (the admin on the server) has no way back to the app's till but a key, and its own "Log out"
+ * means nothing here. A small pill at the top: ← Till, who is signed in, Lock. Only in the app's main window
+ * (desktop:who answers null elsewhere), only on admin pages, never on the sign-in page.
+ */
+function backOfficePill() {
+  const start = async () => {
+    const who = await ipcRenderer.invoke("desktop:who").catch(() => null)
+    if (!who) return
+    const bn = who.lang === "bn"
+    const t = (en, b) => (bn ? b : en)
+    const k = who.mac ? "⌘" : "Ctrl+"
+    const host = document.createElement("div")
+    host.id = "kc-desktop-pill"
+    host.style.cssText = "position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2147483000"
+    const root = host.attachShadow({ mode: "closed" })
+    root.innerHTML = `<style>
+      .p{display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:#0E281A;color:#fff;font:600 12px/1 -apple-system,"Segoe UI","Nirmala UI",system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+      button{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px}
+      button:hover{background:rgba(255,255,255,.12)} button:focus-visible{outline:2px solid #E0FA58;outline-offset:1px}
+      .till{background:#E0FA58;color:#0E281A} .till:hover{background:#d2ee45}
+      .who{padding:0 10px;color:#CFE3D6;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      kbd{font:inherit;opacity:.6}
+    </style><div class="p" role="toolbar" aria-label="KeenCares">
+      <button class="till" type="button" data-a="till">← ${t("Till", "টিল")} <kbd>${k}1</kbd></button>
+      ${who.name ? `<span class="who"></span>` : ""}
+      ${who.pinsOn ? `<button type="button" data-a="lock">${t("Lock", "লক")} <kbd>${k}L</kbd></button>` : ""}
+    </div>`
+    const name = root.querySelector(".who")
+    if (name) name.textContent = who.name
+    root.querySelector("[data-a=till]").addEventListener("click", () => ipcRenderer.invoke("desktop:till"))
+    root.querySelector("[data-a=lock]")?.addEventListener("click", () => ipcRenderer.invoke("desktop:lock"))
+    const place = () => {
+      const show = location.pathname.startsWith("/app") && !/^\/app\/(login|reset-password|invite)/.test(location.pathname)
+      if (show && !host.isConnected) document.body.appendChild(host)
+      if (!show && host.isConnected) host.remove()
+    }
+    place()
+    setInterval(place, 1000) // the admin changes page without reloading
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start()
 }
