@@ -42,7 +42,7 @@
 
   /* who */
   .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; max-height: 52vh; overflow: auto; padding: 2px; }
-  .who { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 10px 14px; border: 1px solid var(--line); border-radius: 18px; background: #fff; cursor: pointer; text-align: center; transition: border-color .15s, transform .15s; }
+  .who { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 10px 14px; border: 1px solid var(--line); border-top: 5px solid var(--c, var(--line)); border-radius: 18px; background: #fff; cursor: pointer; text-align: center; transition: border-color .15s, transform .15s; }
   .who:hover { border-color: var(--leaf); transform: translateY(-2px); }
   .av { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 20px; color: var(--ink); }
   .who .n { font-weight: 700; line-height: 1.2; word-break: break-word; }
@@ -164,7 +164,8 @@
   const BN_DIGITS = "০১২৩৪৫৬৭৮৯"
   const num = (n) => (lang === "bn" ? String(n).replace(/\d/g, (d) => BN_DIGITS[d]) : String(n))
   const TONES = ["#E0FA58", "#BFE7C9", "#FFD8A8", "#C9DCF7", "#F2C7E0", "#D9CCF5", "#F7E3A1"]
-  const tone = (id) => TONES[[...String(id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % TONES.length]
+  // each person's own colour comes from the server (backend/src/lib/staff-color.ts), the same on the till's strip
+  const tone = (id) => st.people.find((p) => p.id === id)?.color || TONES[[...String(id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % TONES.length]
   const initials = (name) => (name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("") || "?").toUpperCase()
   const roleWord = (r) => (r === "cashier" ? t("Cashier", "ক্যাশিয়ার") : t("Owner", "মালিক"))
 
@@ -201,7 +202,7 @@
       const b = document.createElement("button")
       b.type = "button"; b.className = "who"; b.setAttribute("role", "listitem")
       b.innerHTML = `<span class="av"></span><span class="n"></span><span class="role"></span>`
-      b.querySelector(".av").textContent = initials(p.name); b.querySelector(".av").style.background = tone(p.id)
+      b.querySelector(".av").textContent = initials(p.name); b.querySelector(".av").style.background = tone(p.id); b.style.setProperty("--c", tone(p.id))
       b.querySelector(".n").textContent = p.name; b.querySelector(".role").textContent = roleWord(p.role)
       b.addEventListener("click", () => choose(p))
       return b

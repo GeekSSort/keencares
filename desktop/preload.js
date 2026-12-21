@@ -85,7 +85,8 @@ function backOfficePill() {
       button{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px}
       button:hover{background:rgba(255,255,255,.12)} button:focus-visible{outline:2px solid #E0FA58;outline-offset:1px}
       .till{background:#E0FA58;color:#0E281A} .till:hover{background:#d2ee45}
-      .who{padding:0 10px;color:#CFE3D6;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .who{display:flex;align-items:center;gap:6px;padding:0 10px;color:#CFE3D6;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .who i{width:10px;height:10px;border-radius:50%;flex:none}
       kbd{font:inherit;opacity:.6}
     </style><div class="p" role="toolbar" aria-label="KeenCares">
       <button class="till" type="button" data-a="till">← ${t("Till", "টিল")} <kbd>${k}1</kbd></button>
@@ -93,7 +94,7 @@ function backOfficePill() {
       ${who.pinsOn ? `<button type="button" data-a="lock">${t("Lock", "লক")} <kbd>${k}L</kbd></button>` : ""}
     </div>`
     const name = root.querySelector(".who")
-    if (name) name.textContent = who.name
+    if (name) { const c = document.createElement("i"); c.style.background = /^#[0-9a-f]{6}$/i.test(who.color || "") ? who.color : "#E0FA58"; name.append(c, document.createTextNode(who.name)) }
     root.querySelector("[data-a=till]").addEventListener("click", () => ipcRenderer.invoke("desktop:till"))
     root.querySelector("[data-a=lock]")?.addEventListener("click", () => ipcRenderer.invoke("desktop:lock"))
     const place = () => {

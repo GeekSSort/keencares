@@ -4,6 +4,7 @@ import { ContainerRegistrationKeys, generateJwtToken, MedusaError, Modules } fro
 import { DeviceRefused, TOKEN_HOURS, deviceRow, tokenPayload } from "./devices"
 import { kc } from "./kc-service"
 import { roleOf } from "./roles"
+import { staffColor } from "./staff-color"
 
 // Name + PIN at a till computer (the desktop app's lock screen). The computer is registered once (lib/devices.ts);
 // after that each person taps their name and types their PIN, and the computer gets a staff token for THAT person,
@@ -106,7 +107,7 @@ export async function pinPeople(container: MedusaContainer, device: { id: unknow
   const users = (await container.resolve(Modules.USER).listUsers({}, { select: ["id", "email", "first_name", "last_name", "metadata"], order: { first_name: "ASC" }, take: 200 })) as unknown as UserRow[]
   const people = users
     .filter((u) => typeof u.metadata?.kc_pin === "string")
-    .map((u) => ({ id: u.id, name: nameOf(u), role: u.metadata?.kc_role === "cashier" ? "cashier" : "owner" }))
+    .map((u) => ({ id: u.id, name: nameOf(u), role: u.metadata?.kc_role === "cashier" ? "cashier" : "owner", color: staffColor(u.id) }))
   return { device: { id: row.id, name: row.name }, people, registered_by: row.user_id }
 }
 
@@ -158,7 +159,7 @@ export async function personToken(container: MedusaContainer, a: { id: unknown; 
     expires_in: TOKEN_HOURS * 3600,
     ticket: shiftTicket(secret, row.id, user.id, issuedAt),
     device: { id: row.id, name: row.name },
-    user: { id: user.id, email: user.email, name: nameOf(user), role: await roleOf(container, user.id) },
+    user: { id: user.id, email: user.email, name: nameOf(user), role: await roleOf(container, user.id), color: staffColor(user.id) },
   }
 }
 

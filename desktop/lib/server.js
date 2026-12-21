@@ -125,7 +125,7 @@ function createServer({ store, fetch, version }) {
       if (body?.type === "device_refused") refusal = { code: body.code, message: body.message }
       throw Object.assign(new Error(body?.message || `The shop's server said ${r.status}.`), { code: body?.code, status: r.status })
     }
-    const list = Array.isArray(body.people) ? body.people.map((p) => ({ id: String(p.id), name: String(p.name || ""), role: p.role === "cashier" ? "cashier" : "owner" })) : []
+    const list = Array.isArray(body.people) ? body.people.map((p) => ({ id: String(p.id), name: String(p.name || ""), role: p.role === "cashier" ? "cashier" : "owner", color: /^#[0-9a-f]{6}$/i.test(p.color || "") ? p.color : "" })) : []
     store.set("people", list)
     return list
   }

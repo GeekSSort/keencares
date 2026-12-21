@@ -9,7 +9,8 @@
   button:focus-visible, input:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
   kbd { font: 600 11px ui-monospace, Menlo, monospace; padding: 1px 5px; border-radius: 5px; background: rgba(0,0,0,.14); margin-left: 6px; }
   /* the bar says plainly that this is not the normal till */
-  header { background: #8A4B00; color: #fff; padding: 10px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  /* orange = the offline till in the shop's colour code (backend/src/admin/lib/colors.ts MODE) */
+  header { background: #8A4B00; border-top: 6px solid #E07B00; color: #fff; padding: 10px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   header.online { background: var(--field); }
   header b { font-size: 17px; }
   header span { opacity: .9; font-size: 14px; }

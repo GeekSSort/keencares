@@ -580,7 +580,7 @@ ipcMain.handle("desktop:till", (e) => { if (anyOurs(e)) goTill() })
 ipcMain.handle("desktop:who", (e) => {
   if (!anyOurs(e) || e.sender !== win?.webContents) return null
   const u = server.user()
-  return { name: u?.name || u?.email || "", role: u?.role || "", mac: MAC, pinsOn: server.pinsOn(), lang: settings().lang || "en" }
+  return { name: u?.name || u?.email || "", role: u?.role || "", color: u?.color || "", mac: MAC, pinsOn: server.pinsOn(), lang: settings().lang || "en" }
 })
 
 /* ---------- menu ---------- */

@@ -34,6 +34,8 @@ import { BagRows, BagSheet } from "./bag-views"
 import { CategoryTabs } from "./category-tabs"
 import { LayoutPicker, readLayout, saveLayout, type TillLayout } from "./layouts"
 import { type Item, type Line, type Summary, type Done, PAYMENTS, SALE_PAYMENTS, type Payment, type Held, HELD_KEY, RECENT_KEY, VIEW_KEY, PINS_KEY, MAX_PINS, readPins, readRecent, readHeld, STEPS, STEPS_BN, RECEIPT, PAGE, looksLikeBarcode, tap, type Fixable, readSale, writeSale } from "./types"
+import { MODE, PAY } from "../../lib/colors"
+import { ModeBand } from "../../components/color-code"
 
 /**
  * The till, in as few taps as possible:
@@ -72,6 +74,8 @@ const CounterPage = () => {
   const [name, setName] = useState(saved?.name || "") // the customer's name, optional; printed on the receipt
   const [done, setDone] = useState<Done | null>(null)
   const [returning, setReturning] = useState("") // the receipt code of a return in progress
+  const [fromHeld, setFromHeld] = useState(false) // the sale on the till was taken back from hold (the band says so)
+  useEffect(() => { if (!lines.length) setFromHeld(false) }, [lines.length])
   const [closing, setClosing] = useState(false) // the "Close the day" drawer
   const [dues, setDues] = useState(false) // the "who owes the shop" drawer
   const [rest, setRest] = useState<Exclude<Payment, "cash"> | null>(null) // cash did not cover it: how the rest is paid
@@ -370,7 +374,7 @@ const CounterPage = () => {
   const resume = (h: Held) => {
     // the sale on the till now (if any) takes the place of the one taken back
     ;(lines.length ? putAside({ lines, phone, name, discount, promo }) : Promise.resolve()).then(() => sdk.client.fetch(`/admin/kc/counter/held/${h.id}`, { method: "DELETE" })).then(() => {
-      setLines(h.lines); setPhone(h.phone); setName(h.name || ""); autoName.current = h.name || ""; setDiscount(h.discount); setPromo(h.promo || null); refreshHeld(); backToGrid()
+      setLines(h.lines); setPhone(h.phone); setName(h.name || ""); autoName.current = h.name || ""; setDiscount(h.discount); setPromo(h.promo || null); setFromHeld(true); refreshHeld(); backToGrid()
     }, holdErr)
   }
   const dropHeld = (h: Held) => sdk.client.fetch(`/admin/kc/counter/held/${h.id}`, { method: "DELETE" }).then(refreshHeld, holdErr)
@@ -440,6 +444,11 @@ const CounterPage = () => {
     : !discountOk ? (Number(discount) > maxOff ? tt(`The discount is more than ${taka(maxOff)}, the most allowed. Change it on the payment step.`, `ছাড় সর্বোচ্চ ${taka(maxOff)} হতে পারে। পেমেন্ট ধাপে ঠিক করুন।`) : tt("The discount must be whole taka. Change it on the payment step.", "ছাড় পুরো টাকায় হতে হবে। পেমেন্ট ধাপে ঠিক করুন।")) : null
   const pendingQty = nextQty ?? typedQty // shown in the scan box until a product takes it
   const customerBox = <CustomerFields phone={phone} setPhone={setPhone} name={name} setName={setName} phoneOk={phoneOk} customer={customer} promoUsed={!!promo} brief />
+  // the band across the top: what the till is doing, in the shop's colour code (lib/colors.ts MODE)
+  const band = returning ? { mode: "return" as const, label: tt(MODE.return.en, MODE.return.bn) }
+    : step === 1 ? { mode: "pay" as const, color: PAY[payment], label: `${tt(MODE.pay.en, MODE.pay.bn)} · ${tt(SALE_PAYMENTS.find((p) => p.key === payment)?.label || "", SALE_PAYMENTS.find((p) => p.key === payment)?.bn || "")}` }
+    : fromHeld && lines.length ? { mode: "held" as const, label: tt(MODE.held.en, MODE.held.bn) }
+    : { mode: "sale" as const, label: tt(MODE.sale.en, MODE.sale.bn) }
   return (
     <div className={`kc-pos isolate flex flex-col gap-4 ${picking && !review && (lines.length || showDone) ? "max-lg:pb-24" : ""}`}>
       <AddProduct open={adding !== null} barcode={adding || ""} onClose={() => { setAdding(null); backToGrid() }}
@@ -451,6 +460,7 @@ const CounterPage = () => {
         testPrint={(p) => (receiptNeedsOwnPage("test") ? window.open(testReceiptUrl(p), "_blank", "noopener") : setReceipt({ src: testReceiptUrl(p, false), auto: false }))} />
       <CustomerScreen screen={customerScreen.screen} lines={lines} last={last.id} total={total} off={offAll} payable={payable} done={showDone ? done : null} />
       <CounterReturn code={returning} onClose={() => { setReturning(""); backToGrid() }} />
+      <ModeBand {...band} />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* ---------- products (step 1) ---------- */}
         <section className={`overflow-hidden rounded-xl bg-ui-bg-base shadow-elevation-card-rest ${picking ? "" : "opacity-60 transition-opacity hover:opacity-100 max-lg:hidden"} ${review ? "max-md:hidden" : ""}`}>

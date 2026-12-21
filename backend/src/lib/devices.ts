@@ -3,6 +3,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, generateJwtToken, MedusaError, Modules } from "@medusajs/framework/utils"
 import { kc } from "./kc-service"
 import { roleOf } from "./roles"
+import { staffColor } from "./staff-color"
 
 // Till computers (the desktop app). A staff login registers a computer once (POST /admin/kc/devices) and gets
 // a secret back, shown to the app only. From then on the app asks POST /kc/device/token with its id and secret
@@ -108,7 +109,7 @@ export async function deviceToken(container: MedusaContainer, a: { id: unknown; 
     token,
     expires_in: TOKEN_HOURS * 3600,
     device: { id: row.id, name: row.name },
-    user: { id: user.id, email: user.email, name: [user.first_name, user.last_name].filter(Boolean).join(" ") || user.email, role: await roleOf(container, user.id) },
+    user: { id: user.id, email: user.email, name: [user.first_name, user.last_name].filter(Boolean).join(" ") || user.email, role: await roleOf(container, user.id), color: staffColor(user.id) },
     min_version: MIN_DESKTOP_VERSION,
   }
 }

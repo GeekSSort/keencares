@@ -5,7 +5,7 @@ import { useT } from "../../backend/src/admin/lib/lang"
 type Update = { phase: "idle" | "checking" | "downloading" | "ready" | "error" | "latest"; version: string | null; percent: number; error: string | null }
 export type DesktopState = {
   online: boolean; update: Update | null; refusal: { code: string; message: string } | null
-  user: { email: string; name: string; role: string } | null; version: string; mode: string
+  user: { email: string; name: string; role: string; color?: string } | null; version: string; mode: string
   mac?: boolean; pinsOn?: boolean; computer?: string; server?: string
 }
 
@@ -63,6 +63,8 @@ export function DesktopBar() {
         ? { tone: "bg-ui-tag-green-bg text-ui-tag-green-text", text: t(`Version ${s.update?.version} is ready.`, `নতুন সংস্করণ ${s.update?.version} তৈরি।`) }
         : null
   const name = s.user?.name || s.user?.email || t("This computer", "এই কম্পিউটার")
+  // the person's own colour (backend/src/lib/staff-color.ts), the same as on the lock screen
+  const face = s.user?.color || "#E0FA58"
   const role = s.user?.role === "cashier" ? t("Cashier", "ক্যাশিয়ার") : t("Owner", "মালিক")
   const updateWord = s.update?.phase === "checking" ? t("Checking…", "দেখা হচ্ছে…")
     : s.update?.phase === "downloading" ? t(`Downloading ${Math.round(s.update.percent || 0)}%`, `ডাউনলোড ${Math.round(s.update.percent || 0)}%`)
@@ -102,14 +104,14 @@ export function DesktopBar() {
         <div ref={box} className="relative">
           <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
             className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 hover:bg-ui-bg-base-hover" data-testid="desktop-account">
-            <span className="grid size-7 place-items-center rounded-full bg-[#E0FA58] text-[11px] font-bold text-[#0E281A]">{initials(name)}</span>
+            <span style={{ backgroundColor: face }} className="grid size-7 place-items-center rounded-full text-[11px] font-bold text-[#0E281A]">{initials(name)}</span>
             <span className="max-w-[160px] truncate font-medium text-ui-fg-base">{name}</span>
             <span aria-hidden className="opacity-60">▾</span>
           </button>
           {open && (
             <div role="menu" className="absolute right-0 top-full z-50 mt-1 w-72 rounded-xl border border-ui-border-base bg-ui-bg-base p-1.5 shadow-elevation-flyout">
               <div className="flex items-center gap-3 px-3 pb-3 pt-2">
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#E0FA58] text-sm font-bold text-[#0E281A]">{initials(name)}</span>
+                <span style={{ backgroundColor: face }} className="grid size-10 shrink-0 place-items-center rounded-full text-sm font-bold text-[#0E281A]">{initials(name)}</span>
                 <div className="min-w-0">
                   <div className="truncate text-sm font-semibold text-ui-fg-base">{name}</div>
                   <div className="truncate text-xs text-ui-fg-subtle">{role}{s.user?.email && s.user.name ? ` · ${s.user.email}` : ""}</div>

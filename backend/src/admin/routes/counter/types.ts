@@ -1,5 +1,4 @@
 import { CashSolid, Clock, CreditCard, Phone } from "@medusajs/icons"
-import { type Tone } from "../../components/visual"
 
 export type Item = {
   variant_id: string; product_id: string; title: string; variant_title: string | null; sku: string | null; barcode: string | null
@@ -51,7 +50,6 @@ export const STEPS = ["Products", "Payment"] as const
 export const STEPS_BN = ["পণ্য", "পেমেন্ট"]
 export const RECEIPT = /^KC-?\d{1,9}$/i
 // each way of paying has its own colour, in the totals along the top and on the payment buttons
-export const PAY_TONE: Record<string, Tone> = { cash: "green", bkash: "purple", card: "blue", due: "orange", refund: "red" }
 export const PAY_ICON = { cash: CashSolid, bkash: Phone, card: CreditCard, due: Clock } as const
 // pale wells behind the product photos, the same family the website uses
 export const TINTS = ["#E4F4EA", "#E6E9FB", "#FDE7EE", "#E3F1FB", "#FBEBDD", "#EEF6D8"]

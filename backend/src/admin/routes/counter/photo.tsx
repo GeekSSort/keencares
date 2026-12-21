@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { T } from "../../lib/lang"
 import { LOW } from "./types"
+import { STATUS } from "../../lib/colors"
 
 /**
  * Product photos come with different amounts of white space around the product, so a tube looks tiny next to a box.
@@ -39,9 +40,10 @@ export function Photo({ src }: { src: string }) {
 /** How many are on the shelf, as a solid coloured pill: green is fine, amber is running out, red is gone. Quiet text when not counted yet. */
 export function StockPill({ available }: { available: number | null }) {
   if (available === null) return <span className="txt-compact-xsmall whitespace-nowrap text-ui-fg-muted"><T en="Not counted" bn="গোনা হয়নি" /></span>
-  const tone = available <= 0 ? "bg-[#D92D20] text-white" : available <= LOW ? "bg-[#F5A524] text-[#10201A]" : "bg-[#00873F] text-white"
+  // the traffic-light status colours (lib/colors.ts): red gone, amber running out (dark words), green fine
+  const style = available <= 0 ? { backgroundColor: STATUS.bad, color: "#fff" } : available <= LOW ? { backgroundColor: STATUS.warn, color: "#10201A" } : { backgroundColor: STATUS.ok, color: "#fff" }
   return (
-    <span className={`txt-compact-small-plus inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 tabular-nums shadow-xs ${tone}`}>
+    <span style={style} className="txt-compact-small-plus inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 tabular-nums shadow-xs">
       {available <= 0 ? <T en="Out of stock" bn="স্টক শেষ" /> : available <= LOW ? <T en={`Only ${available} left`} bn={`মাত্র ${available}টি বাকি`} /> : <T en={`${available} in stock`} bn={`${available}টি আছে`} />}
     </span>
   )
