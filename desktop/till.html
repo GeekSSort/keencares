@@ -122,6 +122,7 @@
 
   function add(item) {
     const line = lines.find((l) => l.variant_id === item.variant_id)
+    justId = item.variant_id
     if (line) line.quantity++
     else lines.push({ variant_id: item.variant_id, title: item.title + (item.variant_title ? " · " + item.variant_title : ""), price: item.price, tax_rate: item.tax_rate, quantity: 1 })
     $("scan").value = ""; found = []; draw()
@@ -197,7 +198,7 @@
     csDone = { payable: t.payable, change, payment }
     go(2)
   }
-  function nextCustomer() { csDone = null; lines = []; found = []; payment = "cash"; for (const id of ["discount", "received", "trx", "scan"]) $(id).value = ""; go(0) }
+  function nextCustomer() { csDone = null; justId = null; lines = []; found = []; payment = "cash"; for (const id of ["discount", "received", "trx", "scan"]) $(id).value = ""; go(0) }
 
   /* ---------- the customer screen ----------
      The same window and look as the full till's (backend/src/admin/routes/counter/customer-screen.tsx), drawn here, so the
@@ -240,50 +241,161 @@ body{background:#0B2A18;color:#fff;font-family:-apple-system,"Segoe UI","Nirmala
 .hero{font-size:clamp(44px,7vw,104px);font-weight:800;letter-spacing:-.03em;line-height:1.05}
 .hero span{display:block;color:#BDEB3B;font-size:.6em;margin-top:.2em;letter-spacing:0}
 .sub{font-size:clamp(17px,2vw,26px);opacity:.85}
+.perks{display:flex;gap:1.4vw;flex-wrap:wrap;justify-content:center;margin-top:2vh}
+.perk{padding:14px 22px;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);font-size:clamp(14px,1.5vw,20px);font-weight:600}
 .tick{width:clamp(90px,11vw,150px);aspect-ratio:1;border-radius:50%;background:#BDEB3B;color:#0D331D;display:flex;align-items:center;justify-content:center}
 .tick svg{width:55%;height:55%}
 .change{border-radius:32px;background:#fff;color:#0D331D;padding:3vh 5vw}.change .lbl{color:#00873F}`
+  // the motion, copies of backend/src/admin/lib/customer-motion.ts (customer-motion.unit.spec.ts keeps them the same)
+  const MOTION_CSS = `
+.aur{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.aur i{position:absolute;border-radius:50%;will-change:transform}
+.aur i:nth-child(1){width:75vmax;height:75vmax;left:-30vmax;top:-38vmax;background:radial-gradient(closest-side,rgba(189,235,59,.20),transparent);animation:kc-drift1 26s ease-in-out infinite alternate}
+.aur i:nth-child(2){width:80vmax;height:80vmax;right:-34vmax;bottom:-42vmax;background:radial-gradient(closest-side,rgba(0,135,63,.42),transparent);animation:kc-drift2 32s ease-in-out infinite alternate}
+.aur i:nth-child(3){width:46vmax;height:46vmax;left:34vw;top:30vh;background:radial-gradient(closest-side,rgba(126,224,168,.10),transparent);animation:kc-drift3 38s ease-in-out infinite alternate}
+.aur b{position:absolute;bottom:-12px;width:var(--s,6px);height:var(--s,6px);border-radius:50%;background:#BDEB3B;box-shadow:0 0 12px rgba(189,235,59,.8);opacity:0;animation:kc-rise var(--t,14s) linear var(--w,0s) infinite}
+@keyframes kc-drift1{to{transform:translate(16vw,12vh) scale(1.15)}}
+@keyframes kc-drift2{to{transform:translate(-14vw,-10vh) scale(1.1)}}
+@keyframes kc-drift3{0%{transform:translate(0,0) scale(1)}50%{transform:translate(-18vw,8vh) scale(1.3)}100%{transform:translate(10vw,-14vh) scale(.9)}}
+@keyframes kc-rise{0%{transform:translate(0,0);opacity:0}12%{opacity:.7}85%{opacity:.25}100%{transform:translate(var(--x,0),-108vh);opacity:0}}
+.band{overflow:hidden}
+.band:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);transform:translateX(-100%);animation:kc-sweep 3.4s ease-in-out 1s infinite}
+@keyframes kc-sweep{60%,100%{transform:translateX(100%)}}
+.up{animation:kc-up .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*110ms)}
+@keyframes kc-up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+.hero em{font-style:normal}
+.shine{background:linear-gradient(100deg,#fff 42%,#EFFFC4 50%,#fff 58%) 0 0/260% 100% no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent;animation:kc-shine 5s ease-in-out 1.2s infinite}
+@keyframes kc-shine{from{background-position:100% 0}55%,to{background-position:0 0}}
+.perk{animation:kc-up .8s cubic-bezier(.2,.8,.2,1) both,kc-bob 5s ease-in-out infinite;animation-delay:calc(var(--i,0)*110ms),calc(var(--i,0)*700ms)}
+@keyframes kc-bob{50%{translate:0 -7px}}
+.main>.card{animation:kc-from-left .6s cubic-bezier(.2,.9,.25,1) both}
+.main>.side{animation:kc-from-right .6s cubic-bezier(.2,.9,.25,1) .08s both}
+@keyframes kc-from-left{from{opacity:0;transform:translateX(-36px)}to{opacity:1;transform:none}}
+@keyframes kc-from-right{from{opacity:0;transform:translateX(36px)}to{opacity:1;transform:none}}
+.row{position:relative;animation:kc-row .5s cubic-bezier(.2,.9,.25,1) both}
+@keyframes kc-row{from{opacity:0;transform:translateX(44px)}to{opacity:1;transform:none}}
+.row .fl{position:absolute;inset:0 -2vw;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(189,235,59,.55),rgba(189,235,59,0) 85%);animation:kc-fade 1.2s ease-out both}
+.rows{isolation:isolate;overflow-x:hidden}
+@keyframes kc-fade{from{opacity:1}to{opacity:0}}
+.q.bump{animation:kc-bump .5s cubic-bezier(.3,1.8,.5,1)}
+@keyframes kc-bump{0%{transform:scale(1)}40%{transform:scale(1.4);background:#BDEB3B}100%{transform:scale(1)}}
+.just{animation:kc-just .6s cubic-bezier(.2,.9,.25,1) both}
+@keyframes kc-just{from{opacity:0;transform:translateY(20px) scale(.96)}to{opacity:1;transform:none}}
+.just .ph{animation:kc-photo .7s cubic-bezier(.3,1.6,.5,1) .05s both,kc-glow 1.3s ease-out .3s}
+@keyframes kc-photo{from{opacity:0;transform:scale(.55) rotate(-10deg)}to{opacity:1;transform:none}}
+@keyframes kc-glow{from{box-shadow:0 0 0 0 rgba(189,235,59,.85)}to{box-shadow:0 0 0 24px rgba(189,235,59,0)}}
+.pay{position:relative;overflow:hidden;isolation:isolate}
+.pay .pp{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 25% 85%,rgba(255,255,255,.75),transparent 60%);animation:kc-fade .9s ease-out both}
+.save{animation:kc-pop-in .55s cubic-bezier(.3,1.6,.5,1) both}
+.way{animation:kc-way .55s cubic-bezier(.2,.9,.25,1) both}
+.way .mk{animation:kc-pop-in .55s cubic-bezier(.3,1.6,.5,1) .12s both}
+@keyframes kc-way{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+@keyframes kc-pop-in{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.wash{position:absolute;right:22vw;bottom:26vh;z-index:-1;width:26vmax;height:26vmax;margin:-13vmax;border-radius:50%;pointer-events:none;border:3px solid currentColor;box-shadow:0 0 34px currentColor,inset 0 0 34px currentColor;opacity:0;transform:scale(.2);animation:kc-wash 1.5s cubic-bezier(.2,.7,.2,1) forwards}
+.wash+.wash{animation-delay:.28s}
+@keyframes kc-wash{0%{opacity:.95;transform:scale(.2)}100%{opacity:0;transform:scale(3.4)}}
+.tick{position:relative;animation:kc-pop-in .6s cubic-bezier(.3,1.7,.5,1) both}
+.tick path{stroke-dasharray:22;stroke-dashoffset:22;animation:kc-draw .55s ease-out .35s forwards}
+@keyframes kc-draw{to{stroke-dashoffset:0}}
+.tick .rg{position:absolute;inset:0;border-radius:50%;border:3px solid #BDEB3B;opacity:0;animation:kc-ripple 1.8s ease-out .3s 2}
+.tick .rg+.rg{animation-delay:.8s}
+@keyframes kc-ripple{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(2.2)}}
+.change{animation:kc-pop-in .7s cubic-bezier(.3,1.5,.5,1) .55s both}
+.conf{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none}
+.conf i{position:absolute;left:var(--ox);top:var(--oy);width:var(--s);height:calc(var(--s)*var(--h,.5));border-radius:var(--b,2px);background:var(--c);opacity:0;animation:kc-conf var(--t) cubic-bezier(.12,.65,.35,1) var(--d) forwards}
+@keyframes kc-conf{0%{opacity:1;transform:translate(0,0) rotate(0)}30%{opacity:1;transform:translate(calc(var(--x)*.75),var(--u)) rotate(calc(var(--r)*.4))}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}
+.still{animation:none!important}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.aur b,.conf,.wash,.tick .rg{display:none}.tick path{stroke-dashoffset:0}}
+`
+  const AMBIENT_HTML = `<div class="aur" aria-hidden="true"><i></i><i></i><i></i><b style="left:8%;--s:5px;--t:16s;--w:0s;--x:40px"></b><b style="left:19%;--s:4px;--t:19s;--w:6s;--x:-30px"></b><b style="left:31%;--s:7px;--t:14s;--w:2s;--x:60px"></b><b style="left:44%;--s:5px;--t:21s;--w:9s;--x:-50px"></b><b style="left:57%;--s:4px;--t:17s;--w:4s;--x:30px"></b><b style="left:69%;--s:6px;--t:15s;--w:11s;--x:-40px"></b><b style="left:81%;--s:5px;--t:20s;--w:1s;--x:50px"></b><b style="left:92%;--s:4px;--t:18s;--w:7s;--x:-20px"></b></div>`
+  const CONFETTI_HTML = `<div class="conf" aria-hidden="true"><i style="--ox:50%;--oy:30%;--x:7vw;--u:-6vh;--y:85vh;--r:-416deg;--d:0.12s;--t:3.96s;--s:11px;--c:#FFFFFF;--h:1;--b:50%"></i><i style="--ox:0%;--oy:100%;--x:48vw;--u:-55vh;--y:12vh;--r:469deg;--d:0.30s;--t:3.71s;--s:11px;--c:#7EE0A8"></i><i style="--ox:100%;--oy:100%;--x:-40vw;--u:-66vh;--y:11vh;--r:56deg;--d:0.29s;--t:2.46s;--s:19px;--c:#00873F"></i><i style="--ox:50%;--oy:30%;--x:-25vw;--u:-10vh;--y:98vh;--r:-671deg;--d:0.38s;--t:2.44s;--s:15px;--c:#00873F"></i><i style="--ox:0%;--oy:100%;--x:27vw;--u:-88vh;--y:14vh;--r:-566deg;--d:0.32s;--t:3.72s;--s:18px;--c:#BDEB3B;--h:1;--b:50%"></i><i style="--ox:100%;--oy:100%;--x:-52vw;--u:-72vh;--y:17vh;--r:-335deg;--d:0.32s;--t:2.54s;--s:14px;--c:#BDEB3B"></i><i style="--ox:50%;--oy:30%;--x:1vw;--u:-34vh;--y:94vh;--r:683deg;--d:0.34s;--t:2.82s;--s:17px;--c:#E2136E"></i><i style="--ox:0%;--oy:100%;--x:37vw;--u:-74vh;--y:9vh;--r:-104deg;--d:0.58s;--t:2.63s;--s:11px;--c:#7EE0A8"></i><i style="--ox:100%;--oy:100%;--x:-38vw;--u:-74vh;--y:16vh;--r:-715deg;--d:0.49s;--t:3.47s;--s:18px;--c:#E2136E;--h:1;--b:50%"></i><i style="--ox:50%;--oy:30%;--x:-33vw;--u:-17vh;--y:81vh;--r:0deg;--d:0.44s;--t:3.07s;--s:19px;--c:#BDEB3B"></i><i style="--ox:0%;--oy:100%;--x:15vw;--u:-66vh;--y:11vh;--r:111deg;--d:0.56s;--t:3.58s;--s:11px;--c:#E2136E"></i><i style="--ox:100%;--oy:100%;--x:-41vw;--u:-87vh;--y:15vh;--r:341deg;--d:0.43s;--t:3.75s;--s:19px;--c:#00873F"></i><i style="--ox:50%;--oy:30%;--x:-31vw;--u:-30vh;--y:93vh;--r:189deg;--d:0.42s;--t:3.52s;--s:11px;--c:#FFFFFF;--h:1;--b:50%"></i><i style="--ox:0%;--oy:100%;--x:32vw;--u:-60vh;--y:9vh;--r:-691deg;--d:0.43s;--t:3.81s;--s:15px;--c:#BDEB3B"></i><i style="--ox:100%;--oy:100%;--x:-53vw;--u:-80vh;--y:9vh;--r:-114deg;--d:0.36s;--t:3.19s;--s:19px;--c:#00873F"></i><i style="--ox:50%;--oy:30%;--x:-19vw;--u:-6vh;--y:84vh;--r:-214deg;--d:0.34s;--t:3.74s;--s:16px;--c:#E2136E"></i><i style="--ox:0%;--oy:100%;--x:33vw;--u:-88vh;--y:13vh;--r:-370deg;--d:0.44s;--t:2.91s;--s:17px;--c:#E2136E;--h:1;--b:50%"></i><i style="--ox:100%;--oy:100%;--x:-25vw;--u:-69vh;--y:12vh;--r:-49deg;--d:0.41s;--t:3.82s;--s:18px;--c:#7EE0A8"></i><i style="--ox:50%;--oy:30%;--x:44vw;--u:-16vh;--y:83vh;--r:-242deg;--d:0.11s;--t:3.49s;--s:17px;--c:#FFD84D"></i><i style="--ox:0%;--oy:100%;--x:47vw;--u:-71vh;--y:8vh;--r:571deg;--d:0.57s;--t:3.90s;--s:20px;--c:#FFD84D"></i><i style="--ox:100%;--oy:100%;--x:-54vw;--u:-72vh;--y:9vh;--r:455deg;--d:0.58s;--t:3.33s;--s:12px;--c:#7EE0A8;--h:1;--b:50%"></i><i style="--ox:50%;--oy:30%;--x:18vw;--u:-29vh;--y:92vh;--r:-103deg;--d:0.32s;--t:3.82s;--s:17px;--c:#00873F"></i><i style="--ox:0%;--oy:100%;--x:16vw;--u:-56vh;--y:16vh;--r:656deg;--d:0.52s;--t:2.73s;--s:12px;--c:#E2136E"></i><i style="--ox:100%;--oy:100%;--x:-43vw;--u:-55vh;--y:10vh;--r:-103deg;--d:0.47s;--t:2.72s;--s:11px;--c:#7EE0A8"></i><i style="--ox:50%;--oy:30%;--x:26vw;--u:-21vh;--y:84vh;--r:418deg;--d:0.37s;--t:3.39s;--s:16px;--c:#FFD84D;--h:1;--b:50%"></i><i style="--ox:0%;--oy:100%;--x:24vw;--u:-85vh;--y:9vh;--r:-78deg;--d:0.54s;--t:2.52s;--s:18px;--c:#FFD84D"></i><i style="--ox:100%;--oy:100%;--x:-49vw;--u:-74vh;--y:18vh;--r:681deg;--d:0.36s;--t:3.84s;--s:18px;--c:#BDEB3B"></i><i style="--ox:50%;--oy:30%;--x:12vw;--u:-6vh;--y:81vh;--r:-133deg;--d:0.16s;--t:3.69s;--s:12px;--c:#7EE0A8"></i><i style="--ox:0%;--oy:100%;--x:56vw;--u:-73vh;--y:16vh;--r:70deg;--d:0.58s;--t:3.75s;--s:13px;--c:#7EE0A8;--h:1;--b:50%"></i><i style="--ox:100%;--oy:100%;--x:-22vw;--u:-81vh;--y:12vh;--r:84deg;--d:0.60s;--t:2.80s;--s:13px;--c:#7EE0A8"></i><i style="--ox:50%;--oy:30%;--x:-9vw;--u:-6vh;--y:95vh;--r:-375deg;--d:0.33s;--t:2.95s;--s:10px;--c:#E2136E"></i><i style="--ox:0%;--oy:100%;--x:40vw;--u:-76vh;--y:16vh;--r:-140deg;--d:0.58s;--t:3.40s;--s:12px;--c:#FFFFFF"></i><i style="--ox:100%;--oy:100%;--x:-31vw;--u:-53vh;--y:13vh;--r:687deg;--d:0.46s;--t:3.33s;--s:15px;--c:#FFFFFF;--h:1;--b:50%"></i><i style="--ox:50%;--oy:30%;--x:-23vw;--u:-6vh;--y:83vh;--r:-720deg;--d:0.34s;--t:3.13s;--s:14px;--c:#00873F"></i><i style="--ox:0%;--oy:100%;--x:40vw;--u:-59vh;--y:12vh;--r:489deg;--d:0.47s;--t:2.60s;--s:15px;--c:#FFD84D"></i><i style="--ox:100%;--oy:100%;--x:-19vw;--u:-80vh;--y:15vh;--r:208deg;--d:0.33s;--t:2.81s;--s:17px;--c:#BDEB3B"></i><i style="--ox:50%;--oy:30%;--x:-24vw;--u:-31vh;--y:99vh;--r:341deg;--d:0.37s;--t:3.94s;--s:13px;--c:#E2136E;--h:1;--b:50%"></i><i style="--ox:0%;--oy:100%;--x:58vw;--u:-83vh;--y:9vh;--r:-342deg;--d:0.55s;--t:3.97s;--s:19px;--c:#BDEB3B"></i><i style="--ox:100%;--oy:100%;--x:-25vw;--u:-70vh;--y:15vh;--r:102deg;--d:0.58s;--t:2.63s;--s:11px;--c:#FFD84D"></i><i style="--ox:50%;--oy:30%;--x:-2vw;--u:-6vh;--y:87vh;--r:-400deg;--d:0.19s;--t:3.84s;--s:15px;--c:#E2136E"></i><i style="--ox:0%;--oy:100%;--x:50vw;--u:-68vh;--y:12vh;--r:448deg;--d:0.27s;--t:2.84s;--s:14px;--c:#BDEB3B;--h:1;--b:50%"></i><i style="--ox:100%;--oy:100%;--x:-53vw;--u:-68vh;--y:15vh;--r:-77deg;--d:0.55s;--t:2.81s;--s:15px;--c:#7EE0A8"></i><i style="--ox:50%;--oy:30%;--x:-12vw;--u:-23vh;--y:82vh;--r:116deg;--d:0.26s;--t:3.64s;--s:17px;--c:#00873F"></i><i style="--ox:0%;--oy:100%;--x:18vw;--u:-71vh;--y:9vh;--r:-281deg;--d:0.28s;--t:2.79s;--s:11px;--c:#7EE0A8"></i><i style="--ox:100%;--oy:100%;--x:-37vw;--u:-71vh;--y:10vh;--r:-499deg;--d:0.33s;--t:3.98s;--s:13px;--c:#7EE0A8;--h:1;--b:50%"></i><i style="--ox:50%;--oy:30%;--x:16vw;--u:-39vh;--y:88vh;--r:546deg;--d:0.41s;--t:3.71s;--s:11px;--c:#00873F"></i><i style="--ox:0%;--oy:100%;--x:48vw;--u:-61vh;--y:11vh;--r:261deg;--d:0.51s;--t:2.74s;--s:10px;--c:#FFFFFF"></i><i style="--ox:100%;--oy:100%;--x:-18vw;--u:-89vh;--y:12vh;--r:286deg;--d:0.27s;--t:3.01s;--s:10px;--c:#FFD84D"></i><i style="--ox:50%;--oy:30%;--x:-32vw;--u:-6vh;--y:88vh;--r:-319deg;--d:0.25s;--t:3.92s;--s:16px;--c:#FFFFFF;--h:1;--b:50%"></i><i style="--ox:0%;--oy:100%;--x:59vw;--u:-81vh;--y:14vh;--r:-403deg;--d:0.55s;--t:3.17s;--s:14px;--c:#FFD84D"></i><i style="--ox:100%;--oy:100%;--x:-56vw;--u:-76vh;--y:11vh;--r:-505deg;--d:0.54s;--t:2.69s;--s:18px;--c:#7EE0A8"></i><i style="--ox:50%;--oy:30%;--x:-28vw;--u:-12vh;--y:90vh;--r:361deg;--d:0.23s;--t:3.69s;--s:18px;--c:#7EE0A8"></i><i style="--ox:0%;--oy:100%;--x:30vw;--u:-68vh;--y:14vh;--r:-668deg;--d:0.51s;--t:3.62s;--s:18px;--c:#FFD84D;--h:1;--b:50%"></i><i style="--ox:100%;--oy:100%;--x:-37vw;--u:-57vh;--y:14vh;--r:-287deg;--d:0.40s;--t:3.34s;--s:11px;--c:#FFD84D"></i><i style="--ox:50%;--oy:30%;--x:24vw;--u:-6vh;--y:97vh;--r:-312deg;--d:0.24s;--t:3.91s;--s:18px;--c:#FFFFFF"></i><i style="--ox:0%;--oy:100%;--x:56vw;--u:-77vh;--y:15vh;--r:105deg;--d:0.41s;--t:3.14s;--s:19px;--c:#FFFFFF"></i><i style="--ox:100%;--oy:100%;--x:-28vw;--u:-86vh;--y:9vh;--r:-699deg;--d:0.35s;--t:3.16s;--s:10px;--c:#E2136E;--h:1;--b:50%"></i><i style="--ox:50%;--oy:30%;--x:-19vw;--u:-6vh;--y:92vh;--r:276deg;--d:0.32s;--t:2.76s;--s:17px;--c:#FFFFFF"></i><i style="--ox:0%;--oy:100%;--x:42vw;--u:-60vh;--y:13vh;--r:473deg;--d:0.49s;--t:2.98s;--s:17px;--c:#BDEB3B"></i><i style="--ox:100%;--oy:100%;--x:-41vw;--u:-86vh;--y:18vh;--r:642deg;--d:0.26s;--t:3.43s;--s:17px;--c:#7EE0A8"></i><i style="--ox:50%;--oy:30%;--x:-43vw;--u:-16vh;--y:87vh;--r:-100deg;--d:0.19s;--t:3.43s;--s:14px;--c:#00873F;--h:1;--b:50%"></i><i style="--ox:0%;--oy:100%;--x:27vw;--u:-85vh;--y:9vh;--r:531deg;--d:0.32s;--t:3.45s;--s:13px;--c:#E2136E"></i><i style="--ox:100%;--oy:100%;--x:-57vw;--u:-71vh;--y:17vh;--r:-679deg;--d:0.25s;--t:3.73s;--s:13px;--c:#7EE0A8"></i><i style="--ox:50%;--oy:30%;--x:23vw;--u:-18vh;--y:99vh;--r:110deg;--d:0.17s;--t:2.94s;--s:18px;--c:#FFD84D"></i><i style="--ox:0%;--oy:100%;--x:20vw;--u:-82vh;--y:17vh;--r:518deg;--d:0.49s;--t:2.58s;--s:10px;--c:#FFFFFF;--h:1;--b:50%"></i><i style="--ox:100%;--oy:100%;--x:-46vw;--u:-78vh;--y:16vh;--r:55deg;--d:0.56s;--t:3.72s;--s:12px;--c:#E2136E"></i><i style="--ox:50%;--oy:30%;--x:27vw;--u:-6vh;--y:87vh;--r:-340deg;--d:0.34s;--t:3.14s;--s:20px;--c:#FFD84D"></i><i style="--ox:0%;--oy:100%;--x:59vw;--u:-62vh;--y:16vh;--r:531deg;--d:0.60s;--t:3.58s;--s:14px;--c:#BDEB3B"></i><i style="--ox:100%;--oy:100%;--x:-38vw;--u:-79vh;--y:16vh;--r:-433deg;--d:0.58s;--t:3.30s;--s:12px;--c:#7EE0A8;--h:1;--b:50%"></i><i style="--ox:50%;--oy:30%;--x:-32vw;--u:-6vh;--y:96vh;--r:504deg;--d:0.27s;--t:2.80s;--s:20px;--c:#E2136E"></i><i style="--ox:0%;--oy:100%;--x:41vw;--u:-75vh;--y:8vh;--r:187deg;--d:0.47s;--t:2.84s;--s:16px;--c:#FFFFFF"></i><i style="--ox:100%;--oy:100%;--x:-35vw;--u:-77vh;--y:11vh;--r:-517deg;--d:0.56s;--t:2.88s;--s:19px;--c:#E2136E"></i><i style="--ox:50%;--oy:30%;--x:-39vw;--u:-9vh;--y:90vh;--r:100deg;--d:0.10s;--t:3.30s;--s:15px;--c:#FFFFFF;--h:1;--b:50%"></i><i style="--ox:0%;--oy:100%;--x:14vw;--u:-87vh;--y:16vh;--r:368deg;--d:0.31s;--t:3.84s;--s:11px;--c:#00873F"></i><i style="--ox:100%;--oy:100%;--x:-48vw;--u:-63vh;--y:17vh;--r:336deg;--d:0.38s;--t:2.94s;--s:18px;--c:#BDEB3B"></i><i style="--ox:50%;--oy:30%;--x:-22vw;--u:-6vh;--y:88vh;--r:-369deg;--d:0.28s;--t:2.80s;--s:13px;--c:#00873F"></i><i style="--ox:0%;--oy:100%;--x:25vw;--u:-77vh;--y:13vh;--r:-406deg;--d:0.33s;--t:3.43s;--s:12px;--c:#BDEB3B;--h:1;--b:50%"></i><i style="--ox:100%;--oy:100%;--x:-52vw;--u:-59vh;--y:16vh;--r:-432deg;--d:0.57s;--t:3.70s;--s:10px;--c:#00873F"></i><i style="--ox:50%;--oy:30%;--x:34vw;--u:-17vh;--y:88vh;--r:52deg;--d:0.38s;--t:3.16s;--s:11px;--c:#BDEB3B"></i><i style="--ox:0%;--oy:100%;--x:26vw;--u:-85vh;--y:13vh;--r:-476deg;--d:0.59s;--t:2.67s;--s:10px;--c:#E2136E"></i><i style="--ox:100%;--oy:100%;--x:-18vw;--u:-61vh;--y:8vh;--r:521deg;--d:0.54s;--t:2.52s;--s:15px;--c:#FFFFFF;--h:1;--b:50%"></i><i style="--ox:50%;--oy:30%;--x:-41vw;--u:-19vh;--y:89vh;--r:-693deg;--d:0.18s;--t:3.53s;--s:10px;--c:#BDEB3B"></i><i style="--ox:0%;--oy:100%;--x:31vw;--u:-59vh;--y:16vh;--r:-376deg;--d:0.33s;--t:2.45s;--s:16px;--c:#E2136E"></i><i style="--ox:100%;--oy:100%;--x:-45vw;--u:-53vh;--y:14vh;--r:17deg;--d:0.47s;--t:2.44s;--s:17px;--c:#FFD84D"></i></div>`
+  function rollNumber(win, from, to, draw, ms = 550, wait = 0) {
+    if (from === to || win.matchMedia("(prefers-reduced-motion: reduce)").matches) { draw(to); return }
+    const start = win.performance.now() + wait
+    const step = (now) => { const p = Math.max(0, Math.min(1, (now - start) / ms)); draw(p < 1 ? Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3))) : to); if (p < 1) win.requestAnimationFrame(step) }
+    win.requestAnimationFrame(step)
+  }
   let cs = null
   let csDone = null // the sale just saved: { payable, change, payment }
+  let justId = null // the product scanned last: the "Just added" card and the line that flashes
+  // what the screen shows now: the page without animation marks (to skip a redraw when nothing changed, such as a
+  // keystroke in the scan box) and the state it was drawn from (so only what is new moves)
+  let csSig = "", csWas = null, csShown = 0
   function openCustomer() {
     if (cs && !cs.closed) return cs.focus()
     cs = window.open("", "kc-customer-screen", "popup,width=1280,height=760")
     if (!cs) return
-    cs.document.head.innerHTML = `<meta charset="utf-8"><title>KeenCares</title><style>${CS_CSS}</style>`
-    cs.document.body.innerHTML = '<div id="r"></div>'
+    cs.document.head.innerHTML = `<meta charset="utf-8"><title>KeenCares</title><style>${CS_CSS}${MOTION_CSS}</style>`
+    cs.document.body.innerHTML = AMBIENT_HTML + '<div id="r"></div>' // the lights stay put; only #r is redrawn
+    csSig = ""; csWas = null
     drawCustomer()
+  }
+  function customerState() {
+    if (csDone) return { view: "done" }
+    if (!lines.length) return { view: "welcome" }
+    const t = sum()
+    const just = lines.find((l) => l.variant_id === justId) || lines[lines.length - 1]
+    return { view: "items", qty: Object.fromEntries(lines.map((l) => [l.variant_id, l.quantity])), just: just.variant_id + ":" + just.quantity, pay: step === 1 ? payment : null, total: step === 1 ? t.payable : t.items }
+  }
+  // the page for a state; "was" is what the screen showed before (null: draw it plain, with no animation marks)
+  function customerHtml(now, was, mark) {
+    const still = (b) => (mark && b ? " still" : "")
+    const same = mark && was && was.view === now.view
+    const logo = `<img class="logo" alt="KeenCares" src="${new URL("assets/logo-light.svg", location.href)}">`
+    if (now.view === "done") {
+      return `<div class="scr"><div class="band" style="background:${PAYC[csDone.payment]}"></div>${mark ? CONFETTI_HTML : ""}${logo}<div class="center">
+        <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><i class="rg"></i><i class="rg"></i></div>
+        <div class="hero up" style="--i:2">Thank you!<span>ধন্যবাদ, আবার আসবেন</span></div>
+        <div class="way up" style="background:${PAYC[csDone.payment]};align-self:center;--i:3"><span class="mk">${MARK[csDone.payment]}</span>${taka(csDone.payable)} · ${PAYN[csDone.payment]}</div>
+        ${csDone.change > 0 ? `<div class="change"><div class="lbl">Your change · আপনার ফেরত</div><div class="big" data-roll="${csDone.change}" data-from="0">${taka(csDone.change)}</div></div>` : ""}</div></div>`
+    }
+    if (now.view === "welcome") {
+      return `<div class="scr"><div class="band" style="background:#00873F"></div>${logo}<div class="center">
+        <div class="hero up" style="--i:0"><em class="shine">Welcome to KeenCares</em><span>কিনকেয়ার্সে স্বাগতম</span></div>
+        <div class="sub up" style="--i:1">Your items will appear here as they are scanned.</div>
+        <div class="perks"><span class="perk" style="--i:2">✓ 100% original · ১০০% আসল</span><span class="perk" style="--i:3">✓ Health, beauty and baby care</span><span class="perk" style="--i:4">✓ Home delivery across Bangladesh</span></div></div></div>`
+    }
+    const t = sum()
+    const units = lines.reduce((n, l) => n + l.quantity, 0)
+    const just = lines.find((l) => l.variant_id === justId) || lines[lines.length - 1]
+    const justNew = !same || was.just !== now.just
+    const payNew = !same || was.pay !== now.pay
+    return `<div class="scr"><div class="band" style="background:${now.pay ? PAYC[now.pay] : "#00873F"}"></div>
+      ${mark && now.pay && payNew ? `<i class="wash" style="color:${PAYC[now.pay]}"></i><i class="wash" style="color:${PAYC[now.pay]}"></i>` : ""}${logo}
+      <div class="main"><div class="card${still(same)}"><h2><span>Your items · আপনার পণ্য</span><span>${units}</span></h2><div class="rows">
+        ${lines.map((l) => {
+          const isJust = l.variant_id === just.variant_id
+          const old = same && was.qty[l.variant_id] !== undefined
+          const moved = mark && isJust && justNew
+          return `<div class="row${still(old)}">${moved ? '<i class="fl"></i>' : ""}<div class="nm">${esc(l.title)}<small>${taka(l.price)} each</small></div><span class="q${moved && old ? " bump" : ""}">× ${l.quantity}</span><span class="amt">${taka(l.price * l.quantity)}</span></div>`
+        }).join("")}
+      </div></div><div class="side${still(same)}">
+        <div class="just${still(!justNew)}"><div class="lbl">Just added · এইমাত্র যোগ হলো</div><div class="jt">${esc(just.title)}</div><div class="jp">${just.quantity} × ${taka(just.price)}</div></div>
+        <div class="pay">${mark && (!same || was.total !== now.total) ? '<i class="pp"></i>' : ""}${now.pay ? `<div class="way${still(!payNew)}" style="background:${PAYC[now.pay]}"><span class="mk${still(!payNew)}">${MARK[now.pay]}</span>Paying by ${PAYN[now.pay]}</div>` : ""}
+          ${t.discount ? `<div class="ln"><span>Items</span><span>${taka(t.items)}</span></div><div class="ln"><span>Discount</span><span>− ${taka(t.discount)}</span></div>` : ""}
+          <div class="tp">To pay · মোট</div><div class="big" data-roll="${now.total}">${taka(now.total)}</div></div>
+      </div></div></div>`
   }
   function drawCustomer() {
     $("customer").textContent = cs && !cs.closed ? "Customer screen · on" : "Customer screen"
     if (!cs || cs.closed) return
     const root = cs.document.getElementById("r")
     if (!root) return
-    const logo = `<img class="logo" alt="KeenCares" src="${new URL("assets/logo-light.svg", location.href)}">`
-    const t = sum()
-    if (csDone) {
-      root.innerHTML = `<div class="scr"><div class="band" style="background:${PAYC[csDone.payment]}"></div>${logo}<div class="center">
-        <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-        <div class="hero">Thank you!<span>ধন্যবাদ, আবার আসবেন</span></div>
-        <div class="way" style="background:${PAYC[csDone.payment]};align-self:center"><span class="mk">${MARK[csDone.payment]}</span>${taka(csDone.payable)} · ${PAYN[csDone.payment]}</div>
-        ${csDone.change > 0 ? `<div class="change"><div class="lbl">Your change · আপনার ফেরত</div><div class="big">${taka(csDone.change)}</div></div>` : ""}</div></div>`
-      return
+    const now = customerState()
+    const sig = customerHtml(now, null, false)
+    if (sig === csSig) return
+    const was = csWas
+    root.innerHTML = customerHtml(now, was, true)
+    csSig = sig; csWas = now
+    const rows = root.querySelector(".rows")
+    if (rows) { const fl = rows.querySelector(".fl"); if (fl) fl.parentElement.scrollIntoView({ block: "nearest", behavior: "smooth" }) }
+    // the total rolls from what the screen showed to the new amount; the change counts up from nothing
+    const big = root.querySelector(".big[data-roll]")
+    if (big) {
+      const to = Number(big.dataset.roll)
+      const from = big.dataset.from !== undefined ? Number(big.dataset.from) : was && was.view === now.view ? csShown : to
+      rollNumber(cs, from, to, (v) => { big.textContent = taka(v); csShown = v }, 550, big.dataset.from !== undefined ? 650 : 0)
     }
-    if (!lines.length) {
-      root.innerHTML = `<div class="scr"><div class="band" style="background:#00873F"></div>${logo}<div class="center">
-        <div class="hero">Welcome to KeenCares<span>কিনকেয়ার্সে স্বাগতম</span></div><div class="sub">100% original products · ১০০% আসল পণ্য</div></div></div>`
-      return
-    }
-    const units = lines.reduce((n, l) => n + l.quantity, 0)
-    const just = lines[lines.length - 1]
-    root.innerHTML = `<div class="scr"><div class="band" style="background:${step === 1 ? PAYC[payment] : "#00873F"}"></div>${logo}
-      <div class="main"><div class="card"><h2><span>Your items · আপনার পণ্য</span><span>${units}</span></h2><div class="rows">
-        ${lines.map((l) => `<div class="row"><div class="nm">${esc(l.title)}<small>${taka(l.price)} each</small></div><span class="q">× ${l.quantity}</span><span class="amt">${taka(l.price * l.quantity)}</span></div>`).join("")}
-      </div></div><div class="side">
-        <div class="just"><div class="lbl">Just added · এইমাত্র যোগ হলো</div><div class="jt">${esc(just.title)}</div><div class="jp">${just.quantity} × ${taka(just.price)}</div></div>
-        <div class="pay">${step === 1 ? `<div class="way" style="background:${PAYC[payment]}"><span class="mk">${MARK[payment]}</span>Paying by ${PAYN[payment]}</div>` : ""}
-          ${t.discount ? `<div class="ln"><span>Items</span><span>${taka(t.items)}</span></div><div class="ln"><span>Discount</span><span>− ${taka(t.discount)}</span></div>` : ""}
-          <div class="tp">To pay · মোট</div><div class="big">${taka(step === 1 ? t.payable : t.items)}</div></div>
-      </div></div></div>`
   }
 
   /* ---------- clicks ---------- */
