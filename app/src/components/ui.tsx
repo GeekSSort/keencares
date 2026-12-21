@@ -6,7 +6,7 @@ import { StatusBar } from 'expo-status-bar'
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { inStock, priceOf, taka, thumb, type Product, type Variant } from '@/lib/api'
+import { discountPill, inStock, priceOf, taka, thumb, type Product, type Variant } from '@/lib/api'
 import { C, F, FONT, M, R, S, TAB_BAR } from '@/lib/theme'
 
 /**
@@ -130,10 +130,18 @@ export function Plank({ page, style }: { page?: boolean; style?: StyleProp<ViewS
 const openProduct = (p: Product) => router.push({ pathname: '/product/[handle]', params: { handle: p.handle } })
 const COLS = 3
 
-/** "26% OFF" over a niche's top-left corner when the price is below the old one and the product is in stock. */
-function Ribbon({ v }: { v?: Variant }) {
+/** The owner's "% off" sticker switch (Shop settings), read once a visit; off until known, as on the website. */
+let pillOn: boolean | null = null
+function useDiscountPill() {
+  const [on, setOn] = useState(pillOn ?? false)
+  useEffect(() => { if (pillOn === null) discountPill().then((v) => { pillOn = v; setOn(v) }) }, [])
+  return on
+}
+
+/** "26% OFF" over a niche's top-left corner when the price is below the old one, the product is in stock and the owner shows the sticker. */
+function Ribbon({ v, on }: { v?: Variant; on: boolean }) {
   const { now, was } = priceOf(v)
-  if (!inStock(v) || was <= now) return null
+  if (!on || !inStock(v) || was <= now) return null
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 4, top: 6, transform: [{ rotate: '-6deg' }], backgroundColor: '#BDEB3B', borderWidth: 1.5, borderColor: C.ink, borderRadius: 10, paddingHorizontal: 6 }}>
       <T size="s" heavy color={C.ink} style={{ fontSize: 11, lineHeight: 15 }}>{Math.round(((was - now) / was) * 100)}% OFF</T>
@@ -142,7 +150,7 @@ function Ribbon({ v }: { v?: Variant }) {
 }
 
 /** One shelf of the shop: three products standing in niches on a plank, with price and name beneath. */
-function ShelfRow({ products }: { products: Product[] }) {
+function ShelfRow({ products, pill }: { products: Product[]; pill: boolean }) {
   const cells = [...products, ...Array<Product | null>(COLS - products.length).fill(null)]
   return (
     <View>
@@ -150,7 +158,7 @@ function ShelfRow({ products }: { products: Product[] }) {
         {cells.map((p, i) => p ? (
           <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${p.title}, ${taka(priceOf(p.variants?.[0]).now)}`} onPress={() => openProduct(p)} style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.8 : 1 })}>
             <Niche source={p.thumbnail} style={{ aspectRatio: 1 / 1.2, borderWidth: 1, borderColor: C.line }} />
-            <Ribbon v={p.variants?.[0]} />
+            <Ribbon v={p.variants?.[0]} on={pill} />
           </Pressable>
         ) : <View key={i} style={{ flex: 1 }} />)}
       </View>
@@ -180,9 +188,12 @@ function ShelfRow({ products }: { products: Product[] }) {
 }
 
 /** Products as shelves of three, on the pale page (so the posters and tiles above them stand out). Used by Shop, Search and a category. */
-export function ShelfGrid({ products, header, empty, bottom = S.xxl, onRefresh, refreshing, onScrollBeginDrag }: {
+export function ShelfGrid({ products, header, empty, bottom = S.xxl, onRefresh, refreshing, onScrollBeginDrag, onEndReached, footer }: {
   products: Product[]; header?: ReactElement | null; empty?: ReactElement | null; bottom?: number; onRefresh?: () => void; refreshing?: boolean; onScrollBeginDrag?: () => void
+  /** the end of the list is near: load the next page (Shop) */
+  onEndReached?: () => void; footer?: ReactElement | null
 }) {
+  const pill = useDiscountPill()
   const rows = Array.from({ length: Math.ceil(products.length / COLS) }, (_, i) => products.slice(i * COLS, i * COLS + COLS))
   return (
     <FlatList
@@ -193,7 +204,10 @@ export function ShelfGrid({ products, header, empty, bottom = S.xxl, onRefresh, 
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={header ?? undefined}
       ListEmptyComponent={empty ?? undefined}
-      renderItem={({ item }) => <ShelfRow products={item} />}
+      renderItem={({ item }) => <ShelfRow products={item} pill={pill} />}
+      onEndReached={onEndReached}
+      onEndReachedThreshold={0.6}
+      ListFooterComponent={footer ?? undefined}
       onRefresh={onRefresh}
       refreshing={!!refreshing}
       onScrollBeginDrag={onScrollBeginDrag}

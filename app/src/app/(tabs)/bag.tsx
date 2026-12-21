@@ -1,9 +1,9 @@
 import { router } from 'expo-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Btn, Niche, Notice, Plank, ScreenStatusBar, Skeleton, Stepper, T, TopBar } from '@/components/ui'
-import { shelfSubtotal, taka } from '@/lib/api'
+import { freeDeliveryBase, getFreeDeliveryOver, shelfSubtotal, taka } from '@/lib/api'
 import { useShop } from '@/lib/store'
 import { C, M, R, S, TAB_BAR } from '@/lib/theme'
 
@@ -14,6 +14,11 @@ export default function Bag() {
   const [busy, setBusy] = useState<string | null>(null)
   const [problem, setProblem] = useState('')
   const items: any[] = cart?.items || []
+  // the free-delivery amount from Shop settings: the bag says when it is reached, and how far it is when it is close
+  const [freeOver, setFreeOver] = useState(0)
+  useEffect(() => { getFreeDeliveryOver().then(setFreeOver) }, [])
+  const base = freeDeliveryBase(cart)
+  const free = freeOver > 0 && items.length > 0 && base >= freeOver
 
   const change = async (id: string, quantity: number) => {
     setBusy(id)
@@ -62,7 +67,7 @@ export default function Bag() {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
               <View>
                 <T bold>Pay on delivery</T>
-                <T dim size="s">Delivery is added at checkout</T>
+                <T dim size="s" color={free ? C.greenText : undefined}>{free ? 'Delivery is free' : freeOver > 0 ? `Delivery added at checkout · free from ${taka(freeOver)}` : 'Delivery is added at checkout'}</T>
               </View>
               <T size="h" style={{ fontVariant: ['tabular-nums'] }}>{taka(shelfSubtotal(cart))}</T>
             </View>

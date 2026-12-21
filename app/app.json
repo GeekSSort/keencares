@@ -32,7 +32,10 @@
           "imageWidth": 120
         }
       ],
-      "./plugins/with-ios-scenes"
+      "./plugins/with-ios-scenes",
+      "expo-image",
+      "expo-status-bar",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": false,
