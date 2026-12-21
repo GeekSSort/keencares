@@ -287,6 +287,8 @@ body{background:#0B2A18;color:#fff;font-family:-apple-system,"Segoe UI","Nirmala
 .pay{position:relative;overflow:hidden;isolation:isolate}
 .pay .pp{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 25% 85%,rgba(255,255,255,.75),transparent 60%);animation:kc-fade .9s ease-out both}
 .save{animation:kc-pop-in .55s cubic-bezier(.3,1.6,.5,1) both}
+.ln.disc{animation:kc-disc .6s cubic-bezier(.2,.9,.25,1) both}
+@keyframes kc-disc{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:none}}
 .way{animation:kc-way .55s cubic-bezier(.2,.9,.25,1) both}
 .way .mk{animation:kc-pop-in .55s cubic-bezier(.3,1.6,.5,1) .12s both}
 @keyframes kc-way{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
@@ -335,7 +337,7 @@ body{background:#0B2A18;color:#fff;font-family:-apple-system,"Segoe UI","Nirmala
     if (!lines.length) return { view: "welcome" }
     const t = sum()
     const just = lines.find((l) => l.variant_id === justId) || lines[lines.length - 1]
-    return { view: "items", qty: Object.fromEntries(lines.map((l) => [l.variant_id, l.quantity])), just: just.variant_id + ":" + just.quantity, pay: step === 1 ? payment : null, total: step === 1 ? t.payable : t.items }
+    return { view: "items", disc: t.discount, qty: Object.fromEntries(lines.map((l) => [l.variant_id, l.quantity])), just: just.variant_id + ":" + just.quantity, pay: step === 1 ? payment : null, total: step === 1 ? t.payable : t.items }
   }
   // the page for a state; "was" is what the screen showed before (null: draw it plain, with no animation marks)
   function customerHtml(now, was, mark) {
@@ -372,7 +374,7 @@ body{background:#0B2A18;color:#fff;font-family:-apple-system,"Segoe UI","Nirmala
       </div></div><div class="side${still(same)}">
         <div class="just${still(!justNew)}"><div class="lbl">Just added · এইমাত্র যোগ হলো</div><div class="jt">${esc(just.title)}</div><div class="jp">${just.quantity} × ${taka(just.price)}</div></div>
         <div class="pay">${mark && (!same || was.total !== now.total) ? '<i class="pp"></i>' : ""}${now.pay ? `<div class="way${still(!payNew)}" style="background:${PAYC[now.pay]}"><span class="mk${still(!payNew)}">${MARK[now.pay]}</span>Paying by ${PAYN[now.pay]}</div>` : ""}
-          ${t.discount ? `<div class="ln"><span>Items</span><span>${taka(t.items)}</span></div><div class="ln"><span>Discount</span><span>− ${taka(t.discount)}</span></div>` : ""}
+          ${t.discount ? `<div class="ln"><span>Items</span><span>${taka(t.items)}</span></div><div class="ln disc${still(same && was.disc > 0)}"><span>Discount · ছাড়</span><span>− ${taka(t.discount)}</span></div>` : ""}
           <div class="tp">To pay · মোট</div><div class="big" data-roll="${now.total}">${taka(now.total)}</div></div>
       </div></div></div>`
   }

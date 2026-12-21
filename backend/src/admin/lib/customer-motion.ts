@@ -50,6 +50,8 @@ export const MOTION_CSS = `
 .pay{position:relative;overflow:hidden;isolation:isolate}
 .pay .pp{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 25% 85%,rgba(255,255,255,.75),transparent 60%);animation:kc-fade .9s ease-out both}
 .save{animation:kc-pop-in .55s cubic-bezier(.3,1.6,.5,1) both}
+.ln.disc{animation:kc-disc .6s cubic-bezier(.2,.9,.25,1) both}
+@keyframes kc-disc{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:none}}
 .way{animation:kc-way .55s cubic-bezier(.2,.9,.25,1) both}
 .way .mk{animation:kc-pop-in .55s cubic-bezier(.3,1.6,.5,1) .12s both}
 @keyframes kc-way{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}

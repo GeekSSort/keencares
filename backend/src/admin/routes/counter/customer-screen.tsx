@@ -251,8 +251,9 @@ export function CustomerScreen({ screen, lines, last, total, off, payable, done,
           <div className="pay">
             <i className="pp" key={payable} />
             {payable !== total && <div className="ln"><span>{tt("Items", "পণ্যের দাম")}</span><span>{taka(total)}</span></div>}
-            {off > 0 && <div className="ln"><span>{tt("Discount", "ছাড়")}</span><span>−{taka(off)}</span></div>}
-            {saving > 0 && <span className="save">{tt(`You save ${taka(saving)}`, `আপনার সাশ্রয় ${taka(saving)}`)}</span>}
+            {/* a discount slides in and "You save" pops again each time it grows: the customer sees what they were given */}
+            {off > 0 && <div className="ln disc"><span>{tt("Discount", "ছাড়")}</span><span>−{taka(off)}</span></div>}
+            {saving > 0 && <span key={saving} className="save">{tt(`You save ${taka(saving)}`, `আপনার সাশ্রয় ${taka(saving)}`)}</span>}
             {paying && <span key={paying} className="way" style={{ backgroundColor: PAY[paying] }}><Mark pay={paying} />{tt("Paying by", "পেমেন্ট")} {wayName(paying)}</span>}
             <div className="tp">{tt("To pay", "মোট দিতে হবে")}</div>
             <div className="big"><Rolling value={payable} win={win} /></div>
