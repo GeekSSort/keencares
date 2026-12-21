@@ -26,7 +26,7 @@ export default function OrderPlaced() {
         </Animated.View>
         <Plank />
         <T size="h" field style={{ marginTop: S.xxl }}>Order placed</T>
-        <T field dim style={{ marginTop: S.sm }}>Thank you{data?.shipping_address?.first_name ? `, ${data.shipping_address.first_name}` : ''}. We will text you to confirm, then pack it straight away. When it arrives it goes on your shelf.</T>
+        <T field dim style={{ marginTop: S.sm }}>Thank you{data?.shipping_address?.first_name ? `, ${data.shipping_address.first_name}` : ''}. We will confirm it with you shortly, then pack it straight away. When it arrives it goes on your shelf.</T>
         <View style={{ marginTop: S.xl, borderTopWidth: 0.5, borderTopColor: C.ruleOnField, paddingTop: S.md }}>
           {data ? (
             <>
@@ -38,7 +38,7 @@ export default function OrderPlaced() {
             <View style={{ gap: S.md }}><Skeleton field /><Skeleton field width="70%" /><Skeleton field width="50%" /></View>
           )}
         </View>
-        <T size="s" field dim style={{ marginTop: S.lg }}>Keep your order number. With your mobile number it tracks the parcel in the You tab.</T>
+        <T size="s" field dim style={{ marginTop: S.lg }}>Keep your order number. With your mobile number it tracks the parcel in the You tab (Track an order).</T>
       </View>
       <Btn title="Keep shopping" kind="white" onPress={() => router.dismissTo('/')} />
     </View>

@@ -34,6 +34,8 @@ import { BagRows, BagSheet } from "./bag-views"
 import { CategoryTabs } from "./category-tabs"
 import { LayoutPicker, readLayout, saveLayout, type TillLayout } from "./layouts"
 import { type Item, type Line, type Summary, type Done, PAYMENTS, SALE_PAYMENTS, type Payment, type Held, HELD_KEY, RECENT_KEY, VIEW_KEY, PINS_KEY, MAX_PINS, readPins, readRecent, readHeld, STEPS, STEPS_BN, RECEIPT, PAGE, looksLikeBarcode, tap, type Fixable, readSale, writeSale } from "./types"
+import { MODE, PAY } from "../../lib/colors"
+import { ModeBand } from "../../components/color-code"
 
 /**
  * The till, in as few taps as possible:
@@ -44,6 +46,9 @@ import { type Item, type Line, type Summary, type Done, PAYMENTS, SALE_PAYMENTS,
  * ("Sale complete", the change to give, Print receipt, Undo) until the next product goes into the bag.
  * Stock is the same stock the website sells from. Quantities are entered on the Inventory page, not here.
  */
+/** How long the customer screen keeps "Thank you" after the till has moved on to the next sale. */
+const THANKS_MS = 5000
+
 const CounterPage = () => {
   const qc = useQueryClient()
   const tt = useT() // one language at a time: tt("English", "বাংলা")
@@ -71,7 +76,12 @@ const CounterPage = () => {
   const [phone, setPhone] = useState(saved?.phone || "")
   const [name, setName] = useState(saved?.name || "") // the customer's name, optional; printed on the receipt
   const [done, setDone] = useState<Done | null>(null)
+  // the sale just finished (its receipt printed, or hidden): the customer screen keeps "Thank you" and the change a few seconds more
+  const [thanks, setThanks] = useState<Done | null>(null)
+  useEffect(() => { if (!thanks) return; const t = setTimeout(() => setThanks(null), THANKS_MS); return () => clearTimeout(t) }, [thanks])
   const [returning, setReturning] = useState("") // the receipt code of a return in progress
+  const [fromHeld, setFromHeld] = useState(false) // the sale on the till was taken back from hold (the band says so)
+  useEffect(() => { if (!lines.length) setFromHeld(false) }, [lines.length])
   const [closing, setClosing] = useState(false) // the "Close the day" drawer
   const [dues, setDues] = useState(false) // the "who owes the shop" drawer
   const [rest, setRest] = useState<Exclude<Payment, "cash"> | null>(null) // cash did not cover it: how the rest is paid
@@ -144,6 +154,7 @@ const CounterPage = () => {
     navigator.vibrate?.(8)
     play("add")
     setDone(null) // the next sale has started: the last one's card goes
+    setThanks(null) // and the customer screen shows the new bag at once
     setRecent((r) => { const next = [item.variant_id, ...r.filter((x) => x !== item.variant_id)].slice(0, 12); try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)) } catch { /* kept for this visit only */ } return next })
     setLast({ id: item.variant_id, at: Date.now() })
     setLines((ls) => {
@@ -326,7 +337,22 @@ const CounterPage = () => {
     setTyped(""); setSearch(""); setUnknown(""); setNextQty(null); setLast({ id: null, at: 0 })
     if (flowEntry.current) { flowEntry.current = false; history.back() } // the payment screen's history entry
   }
-  const hideDone = () => { setDone(null); focusScan() }
+  // the sale is over: its card goes and the till shows the next sale (the customer screen holds "Thank you" a moment)
+  const hideDone = () => { if (done) setThanks(done); setDone(null); focusScan() }
+  // "Print receipt" on the sale just made prints it and then moves on to the next sale. The desktop and phone apps print
+  // without a popup, so it moves on at once; in a browser it moves on when the receipt popup is closed (Enter, Esc).
+  // The change to give stays on show in a note, because the card that showed it is gone.
+  const finishOnClose = useRef(false)
+  const finishSale = () => {
+    const change = done?.change && done.change > 0 ? done.change : 0
+    if (change) toast.success(tt(`Give ${taka(change)} change`, `${taka(change)} ফেরত দিন`), { id: "kc-change", duration: 8000 })
+    hideDone()
+  }
+  const printLast = (id: string) => {
+    if (receiptNeedsOwnPage(id)) { openReceiptPage(id); finishSale(); return }
+    finishOnClose.current = true
+    setReceipt({ src: receiptUrl(id, false), auto: false })
+  }
   // Payment is a screen of its own: it gets a history entry, so the phone's Back button or swipe (and the top bar's arrow) go back to the
   // products instead of leaving the till; Back on "Done" is "next customer"
   const flowEntry = useRef(false)
@@ -370,7 +396,7 @@ const CounterPage = () => {
   const resume = (h: Held) => {
     // the sale on the till now (if any) takes the place of the one taken back
     ;(lines.length ? putAside({ lines, phone, name, discount, promo }) : Promise.resolve()).then(() => sdk.client.fetch(`/admin/kc/counter/held/${h.id}`, { method: "DELETE" })).then(() => {
-      setLines(h.lines); setPhone(h.phone); setName(h.name || ""); autoName.current = h.name || ""; setDiscount(h.discount); setPromo(h.promo || null); refreshHeld(); backToGrid()
+      setLines(h.lines); setPhone(h.phone); setName(h.name || ""); autoName.current = h.name || ""; setDiscount(h.discount); setPromo(h.promo || null); setFromHeld(true); refreshHeld(); backToGrid()
     }, holdErr)
   }
   const dropHeld = (h: Held) => sdk.client.fetch(`/admin/kc/counter/held/${h.id}`, { method: "DELETE" }).then(refreshHeld, holdErr)
@@ -440,17 +466,23 @@ const CounterPage = () => {
     : !discountOk ? (Number(discount) > maxOff ? tt(`The discount is more than ${taka(maxOff)}, the most allowed. Change it on the payment step.`, `ছাড় সর্বোচ্চ ${taka(maxOff)} হতে পারে। পেমেন্ট ধাপে ঠিক করুন।`) : tt("The discount must be whole taka. Change it on the payment step.", "ছাড় পুরো টাকায় হতে হবে। পেমেন্ট ধাপে ঠিক করুন।")) : null
   const pendingQty = nextQty ?? typedQty // shown in the scan box until a product takes it
   const customerBox = <CustomerFields phone={phone} setPhone={setPhone} name={name} setName={setName} phoneOk={phoneOk} customer={customer} promoUsed={!!promo} brief />
+  // the band across the top: what the till is doing, in the shop's colour code (lib/colors.ts MODE)
+  const band = returning ? { mode: "return" as const, label: tt(MODE.return.en, MODE.return.bn) }
+    : step === 1 ? { mode: "pay" as const, color: PAY[payment], label: `${tt(MODE.pay.en, MODE.pay.bn)} · ${tt(SALE_PAYMENTS.find((p) => p.key === payment)?.label || "", SALE_PAYMENTS.find((p) => p.key === payment)?.bn || "")}` }
+    : fromHeld && lines.length ? { mode: "held" as const, label: tt(MODE.held.en, MODE.held.bn) }
+    : { mode: "sale" as const, label: tt(MODE.sale.en, MODE.sale.bn) }
   return (
     <div className={`kc-pos isolate flex flex-col gap-4 ${picking && !review && (lines.length || showDone) ? "max-lg:pb-24" : ""}`}>
       <AddProduct open={adding !== null} barcode={adding || ""} onClose={() => { setAdding(null); backToGrid() }}
         onAdded={(p) => { qc.invalidateQueries({ queryKey: ["kc-counter-items"] }); add({ variant_id: p.variant_id, product_id: p.product_id, title: p.title, variant_title: null, sku: null, barcode: adding || null, thumbnail: p.thumbnail, price: p.price, was: p.price, available: null }) }} />
       <CashClosing open={closing} onClose={() => setClosing(false)} />
       <CounterDues open={dues} onClose={() => { setDues(false); backToGrid() }} />
-      {receipt && <ReceiptPopup src={receipt.src} auto={receipt.auto} onClose={() => { setReceipt(null); focusScan() }} />}
+      {receipt && <ReceiptPopup src={receipt.src} auto={receipt.auto} onClose={() => { setReceipt(null); if (finishOnClose.current) { finishOnClose.current = false; finishSale() } else focusScan() }} />}
       <PrintSetup open={printing} onClose={() => { setPrinting(false); focusScan() }} status={printer}
         testPrint={(p) => (receiptNeedsOwnPage("test") ? window.open(testReceiptUrl(p), "_blank", "noopener") : setReceipt({ src: testReceiptUrl(p, false), auto: false }))} />
-      <CustomerScreen screen={customerScreen.screen} lines={lines} last={last.id} total={total} off={offAll} payable={payable} done={showDone ? done : null} />
+      <CustomerScreen screen={customerScreen.screen} lines={lines} last={last.id} total={total} off={offAll} payable={payable} done={showDone ? done : !lines.length ? thanks : null} paying={step === 1 ? payment : null} />
       <CounterReturn code={returning} onClose={() => { setReturning(""); backToGrid() }} />
+      <ModeBand {...band} />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         {/* ---------- products (step 1) ---------- */}
         <section className={`overflow-hidden rounded-xl bg-ui-bg-base shadow-elevation-card-rest ${picking ? "" : "opacity-60 transition-opacity hover:opacity-100 max-lg:hidden"} ${review ? "max-md:hidden" : ""}`}>
@@ -535,7 +567,7 @@ const CounterPage = () => {
           </ol>
 
           {/* the items stay listed through steps 1 and 2, so the cashier can read the sale back to the customer */}
-          {showDone ? <LastSale done={done!} printReceipt={printReceipt} undo={setReturning} dismiss={hideDone} touch={touch} /> : bagLeft ? null : <SaleLines lines={lines} picking={picking} setQty={setQty} step={step} last={last.id} lastAt={last.at} big={mode === "touch"} />}
+          {showDone ? <LastSale done={done!} printReceipt={printLast} undo={setReturning} dismiss={hideDone} touch={touch} /> : bagLeft ? null : <SaleLines lines={lines} picking={picking} setQty={setQty} step={step} last={last.id} lastAt={last.at} big={mode === "touch"} />}
 
           <SaleTotal dropHeld={dropHeld} held={held} hold={hold} lines={lines} openPayment={openPayment} resume={resume} setLines={setLines} step={step} total={total} units={units}
             payable={payable} notes={quick.filter((n) => n > payable)} quickCash={quickCash} quickBlocked={quickBlocked} selling={sell.isPending} customer={customerBox} who={{ phone, name, phoneOk, info: customer.data || undefined, loading: phoneOk && customer.isLoading, promoUsed: !!promo }} blockedWhy={blockedWhy} />
@@ -545,7 +577,7 @@ const CounterPage = () => {
       </div>
 
       {/* On a phone the sale sits below the whole product grid. This bar keeps the total in reach: tap the total to review the sale, or Pay. */}
-      {showDone && <LastSaleBar done={done!} printReceipt={printReceipt} undo={setReturning} dismiss={hideDone} touch={touch} />}
+      {showDone && <LastSaleBar done={done!} printReceipt={printLast} undo={setReturning} dismiss={hideDone} touch={touch} />}
       <PayBar lines={lines} openPayment={() => openPayment()} openReview={openReview} picking={picking} review={review} total={total} units={units} />
 
       <TodaysSales printReceipt={printReceipt} fix={fix} fixing={fixing} owner={owner} paidLabel={paidLabel} paidOneWay={paidOneWay} review={review} s={s} setFixing={setFixing} setReturning={setReturning} />

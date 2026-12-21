@@ -3,6 +3,7 @@ import { Link } from "react-router-dom"
 import { T, useT } from "../../lib/lang"
 import { taka } from "../../lib/kc"
 import { type Fixable, type Fixing, type Summary, type SummaryOrder, PAYMENTS } from "./types"
+import { dot, payColor } from "../../lib/colors"
 
 type Props = { printReceipt: (orderId: string) => void; fix: { isPending: boolean; mutate: () => void }; fixing: Fixing | null; owner: boolean; paidLabel: (o: SummaryOrder) => string; paidOneWay: (o: SummaryOrder) => boolean; review: boolean; s: Summary | undefined; setFixing: (f: Fixing | null) => void; setReturning: (code: string) => void }
 
@@ -30,6 +31,8 @@ export function TodaysSales({ printReceipt, fix, fixing, owner, paidLabel, paidO
               <Text size="small" className="w-16 text-ui-fg-muted">{new Date(o.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</Text>
               {/* owner: tap the payment badge to correct a sale rung up under the wrong method */}
               {/* a sale paid in two parts or on credit shows each part and cannot be changed here */}
+              {/* the way it was paid, in its colour: one dot per part (cash and bKash, or credit) */}
+              <span aria-hidden className="flex w-4 shrink-0 gap-0.5">{(o.parts && Object.keys(o.parts).length ? Object.keys(o.parts) : [o.payment]).slice(0, 2).map((k) => <span key={k} style={dot(payColor(k), 8)} />)}</span>
               {owner && paidOneWay(o)
                 ? <button type="button" title={tt("Change how this sale was paid", "কীভাবে দিয়েছে তা বদলান")} onClick={() => setFixing({ id: o.id, display_id: o.display_id, payment: o.payment as Fixable, trx: o.transaction_id || "" })} className="rounded-md outline-hidden focus-visible:shadow-borders-focus"><Badge size="2xsmall">{paidLabel(o)} ✎</Badge></button>
                 : <Badge size="2xsmall" color={o.parts?.due ? "orange" : "grey"}>{paidLabel(o)}</Badge>}

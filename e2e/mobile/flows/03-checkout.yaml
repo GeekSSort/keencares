@@ -7,6 +7,13 @@ name: Guest COD checkout and retained order access
       id: tab-index
     timeout: 60000
 - openLink: keencares://product/${PRODUCT_HANDLE}
+# iOS asks "Open in KeenCares?" before following a link from outside the app
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
 - extendedWaitUntil:
     visible:
       id: product-add-to-bag

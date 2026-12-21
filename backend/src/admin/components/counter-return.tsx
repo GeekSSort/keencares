@@ -8,6 +8,7 @@ import { T, useT } from "../lib/lang"
 import { sdk } from "../lib/sdk"
 import { openDrawer } from "../lib/desktop"
 import { readPrefs } from "../lib/print-fit"
+import { MODE } from "../lib/colors"
 
 type Payment = "cash" | "bkash" | "card" | "due"
 type ReturnOrder = {
@@ -78,6 +79,8 @@ export function CounterReturn({ code: scanned, onClose }: { code: string; onClos
   return (
     <Drawer open={!!scanned} onOpenChange={(open) => { if (!open) onClose() }}>
       <Drawer.Content>
+        {/* a return is red in the shop's colour code (lib/colors.ts MODE) */}
+        <div aria-hidden className="h-1.5 shrink-0" style={{ backgroundColor: MODE.return.color }} />
         <Drawer.Header>
           <Drawer.Title>{o ? t(`Return on KC-${o.display_id}`, `KC-${o.display_id}-এর ফেরত`) : t("Return", "ফেরত")}</Drawer.Title>
         </Drawer.Header>

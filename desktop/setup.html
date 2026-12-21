@@ -131,6 +131,9 @@
   .sum button { border: 0; background: none; color: var(--leaf); font-weight: 600; cursor: pointer; padding: 6px 4px; }
   .keys { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .keys div { padding: 8px 12px; border-radius: 12px; background: #fff; border: 1px solid var(--line); font-size: 13px; }
+  .sum select.mini { width: auto; height: 34px; padding: 0 28px 0 10px; font-size: 13px; }
+  .out { display: flex; justify-content: center; margin-top: 14px; }
+  .out button { border: 0; background: none; color: var(--bad); font-weight: 600; cursor: pointer; padding: 8px; font-size: 13px; }
   kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 6px; border-radius: 6px; background: var(--ink); color: #fff; font: 600 12px/1.6 ui-monospace, "SF Mono", Consolas, monospace; text-align: center; }
 
   /* ---- bottom: back and the main action ---- */
@@ -270,14 +273,18 @@
       <li><span class="k" data-t="Signed in as|সাইন ইন"></span><span class="v" id="sUser"></span><button type="button" data-go="signin" data-t="Change|বদলান"></button></li>
       <li><span class="k" data-t="This computer|এই কম্পিউটার"></span><span class="v" id="sUse"></span><button type="button" data-go="use" data-t="Change|বদলান"></button></li>
       <li id="sPrinterRow"><span class="k" data-t="Receipts|রসিদ"></span><span class="v" id="sPrinter"></span><button type="button" data-go="printer" data-t="Change|বদলান"></button></li>
+      <li id="sPinsRow"><span class="k" data-t="Staff PINs|স্টাফ পিন"></span><span class="v" id="sPins"></span><button type="button" id="managePins" data-t="Manage|ঠিক করুন"></button></li>
+      <li id="sLockRow"><span class="k" data-t="Lock after|লক হবে"></span><span class="v"><select class="mini" id="lockAfter" aria-label="Lock after"></select></span></li>
     </ul>
     <div class="keys" id="keys">
-      <div><kbd>Ctrl 1</kbd><span data-t="The till|টিল"></span></div>
-      <div><kbd>Ctrl 2</kbd><span data-t="Back office|ব্যাক অফিস"></span></div>
+      <div><kbd data-key="1"></kbd><span data-t="The till|টিল"></span></div>
+      <div><kbd data-key="2"></kbd><span data-t="Back office|ব্যাক অফিস"></span></div>
+      <div id="lockKey"><kbd data-key="L"></kbd><span data-t="Lock / switch person|লক / অন্য ব্যক্তি"></span></div>
       <div><kbd>F2</kbd><span data-t="Next step of a sale|বিক্রির পরের ধাপ"></span></div>
       <div><kbd>F7</kbd><span data-t="Cash, exact|নগদ, যথাযথ"></span></div>
     </div>
     <p class="problem" id="saveProblem" role="alert"></p>
+    <div class="out" id="outRow" hidden><button type="button" id="signOut" data-t="Sign this computer out of the shop…|এই কম্পিউটার দোকান থেকে সাইন আউট করুন…"></button></div>
   </section>
 </main>
 
@@ -298,7 +305,9 @@
   const state = {
     registered: false, server: "", checkedAt: "", shopOk: false, user: null, computer: "", suggested: "",
     mode: "counter", receipt: "", label: "", drawer: "", printers: [], tested: false, opened: false, version: "",
+    mac: false, locked: false, pins: 0, lockAfter: 5, lockChoices: [0, 2, 5, 10, 30],
   }
+  const key = (k) => (state.mac ? "⌘" : "Ctrl ") + k
   const STEPS = ["welcome", "shop", "signin", "use", "printer", "ready"]
   let step = "welcome"
   const order = () => STEPS.filter((s) => s !== "printer" || state.mode === "counter")
@@ -466,9 +475,14 @@
   /* ---------- 4. printer ---------- */
   function fillPrinters() {
     for (const [id, chosen] of [["receipt", state.receipt], ["label", state.label]]) {
-      const options = [["", id === "receipt" ? t("Ask every time (print window)", "প্রতিবার জিজ্ঞেস করুন (প্রিন্ট উইন্ডো)") : t("Ask every time", "প্রতিবার জিজ্ঞেস করুন")], ...state.printers.map((p) => [p.name, p.label])]
+      // a receipt prints with no window: the printer chosen here, else the computer's default; asking is a choice of its own
+      const def = state.printers.find((p) => p.isDefault)
+      const options = id === "receipt"
+        ? [["", def ? t(`This computer's default printer (${def.label})`, `এই কম্পিউটারের ডিফল্ট প্রিন্টার (${def.label})`) : t("This computer's default printer", "এই কম্পিউটারের ডিফল্ট প্রিন্টার")],
+           ...state.printers.map((p) => [p.name, p.label]), ["ask", t("Ask every time (print window)", "প্রতিবার জিজ্ঞেস করুন (প্রিন্ট উইন্ডো)")]]
+        : [["", t("Ask every time", "প্রতিবার জিজ্ঞেস করুন")], ...state.printers.map((p) => [p.name, p.label])]
       // a printer chosen before but switched off now stays in the list
-      if (chosen && !state.printers.some((p) => p.name === chosen)) options.push([chosen, chosen + t(" (not connected)", " (সংযুক্ত নয়)")])
+      if (chosen && chosen !== "ask" && !state.printers.some((p) => p.name === chosen)) options.push([chosen, chosen + t(" (not connected)", " (সংযুক্ত নয়)")])
       const sel = $(id)
       sel.replaceChildren(...options.map(([value, text]) => { const o = document.createElement("option"); o.value = value; o.textContent = text; return o }))
       sel.value = chosen
@@ -538,7 +552,7 @@
       ? t("Change any part, then open the till.", "যেকোনো অংশ বদলান, তারপর টিল খুলুন।")
       : state.mode === "counter"
         ? t("The till opens full screen, and again by itself when the computer starts.", "টিল পুরো স্ক্রিনে খুলবে, আর কম্পিউটার চালু হলে নিজে থেকেই খুলবে।")
-        : t("The dashboard opens now. The till is one key away: Ctrl 1.", "এখন ড্যাশবোর্ড খুলবে। টিল এক চাপেই: Ctrl 1।")
+        : t(`The dashboard opens now. The till is one key away: ${key(1)}.`, `এখন ড্যাশবোর্ড খুলবে। টিল এক চাপেই: ${key(1)}।`)
     $("sShop").textContent = state.checkedAt ? new URL(state.checkedAt).host : "—"
     const u = state.user
     $("sUser").textContent = u ? (u.name || u.email) + " · " + (u.role === "cashier" ? t("Cashier", "ক্যাশিয়ার") : t("Owner", "মালিক")) : "—"
@@ -548,11 +562,25 @@
     $("sPrinter").replaceChildren(document.createTextNode(state.receipt ? (p ? p.label : state.receipt) : t("Print window each time", "প্রতিবার প্রিন্ট উইন্ডো")))
     if (state.tested) { const s = document.createElement("small"); s.textContent = t(" · tested", " · পরীক্ষিত"); $("sPrinter").append(s) }
     $("keys").hidden = state.mode !== "counter"
+    for (const k of document.querySelectorAll("kbd[data-key]")) k.textContent = key(k.dataset.key)
+    // staff PINs: how many people have one, and how soon the app locks itself (only once set up)
+    $("sPinsRow").hidden = !state.registered
+    $("sPins").textContent = state.pins ? t(`${state.pins} ${state.pins === 1 ? "person has" : "people have"} a PIN · starts locked`, `${state.pins} জনের পিন আছে · লক অবস্থায় খোলে`) : t("None yet · stays signed in", "এখনো নেই · সাইন ইন থাকে")
+    $("managePins").hidden = state.locked
+    $("sLockRow").hidden = !state.pins
+    $("lockKey").hidden = !state.pins
+    const sel = $("lockAfter")
+    sel.replaceChildren(...state.lockChoices.map((m) => { const o = document.createElement("option"); o.value = String(m); o.textContent = m ? t(`${m} minutes with no one using it`, `${m} মিনিট কেউ ব্যবহার না করলে`) : t("Only when I press Lock", "শুধু লক চাপলে"); return o }))
+    sel.value = String(state.lockAfter)
+    $("outRow").hidden = !fresh || state.locked
   }
+  $("lockAfter").addEventListener("change", () => { state.lockAfter = Number($("lockAfter").value) })
+  $("managePins").addEventListener("click", () => S.staffPins())
+  $("signOut").addEventListener("click", () => S.forget())
   async function save() {
     $("saveProblem").textContent = ""
     busy(true)
-    const r = await S.save({ server: state.checkedAt || $("server").value, mode: state.mode, receiptPrinter: $("receipt").value, labelPrinter: $("label").value, drawerAddress: $("drawer").value })
+    const r = await S.save({ server: state.checkedAt || $("server").value, mode: state.mode, receiptPrinter: $("receipt").value, labelPrinter: $("label").value, drawerAddress: $("drawer").value, lockAfter: state.lockAfter })
     busy(false)
     if (r && r.needSignIn) { state.user = null; showSigned(); show("signin"); return }
     if (r && r.error) $("saveProblem").textContent = say(r.error)
@@ -572,6 +600,9 @@
     state.label = st.labelPrinter || ""
     state.drawer = st.drawerAddress || ""
     state.printers = r.printers || []
+    state.mac = !!r.mac; state.locked = !!r.locked; state.pins = r.pins || 0
+    state.lockChoices = r.lockChoices || state.lockChoices
+    state.lockAfter = st.lockAfter ?? 5
     $("server").value = st.server ? st.server.replace(/^https:\/\//, "") : ""
     $("computer").value = r.computer || r.suggestedName || ""
     $("computer").placeholder = r.suggestedName || "Counter PC"

@@ -5,6 +5,7 @@ import { hasDrawer, openDrawer, printerStatus, type PrinterState } from "../../l
 import { type AfterSale, cleanPrefs, DEFAULT_PREFS, type PrintPrefs, readPrefs, savePrefs } from "../../lib/print-prefs"
 import { usePhoneStep } from "../../lib/phone-step"
 import { tap } from "./types"
+import { STATUS, dot } from "../../lib/colors"
 
 const AFTER: { key: AfterSale; en: string; bn: string; hint: string; hint_bn: string }[] = [
   { key: "button", en: "Only when I press Print receipt", bn: "রসিদ ছাপুন চাপলে তবেই", hint: "As the till always did. Enter prints it.", hint_bn: "আগের মতোই। Enter চাপলে ছাপে।" },
@@ -20,12 +21,12 @@ const FIT: { key: "width" | "shift" | "margin" | "feed"; en: string; bn: string;
   { key: "feed", en: "Paper before the cut", bn: "কাটার আগে কাগজ", hint: "Blank paper after the last line, so the cutter does not cut the words.", hint_bn: "শেষ লাইনের পরে ফাঁকা কাগজ, যাতে কাটার লেখা না কাটে।", min: 0, max: 30 },
 ]
 
-const DOT: Record<PrinterState["state"], string> = { ready: "bg-[#00873F]", busy: "bg-[#2563EB]", attention: "bg-[#F5A524]", offline: "bg-[#D92D20]", none: "bg-ui-fg-muted", unknown: "bg-ui-fg-muted" }
+const DOT: Record<PrinterState["state"], string> = { ready: STATUS.ok, busy: STATUS.info, attention: STATUS.warn, offline: STATUS.bad, none: STATUS.off, unknown: STATUS.off }
 
 /** The printer's state as a small dot and a sentence; nothing in a browser tab (only the desktop app can read it). */
 export function PrinterDot({ status }: { status: PrinterState | null }) {
   if (!status || status.state === "none") return null
-  return <span title={status.text} aria-label={status.text} className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${DOT[status.state]}`} />
+  return <span title={status.text} aria-label={status.text} style={dot(DOT[status.state], 10)} />
 }
 
 /** Reads the receipt printer's state every 20 seconds while the till is open (desktop app only; read-only, nothing is printed). */

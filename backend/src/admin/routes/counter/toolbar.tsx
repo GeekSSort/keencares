@@ -3,10 +3,12 @@ import { ComputerDesktop } from "@medusajs/icons"
 import { Button } from "@medusajs/ui"
 import { Key } from "../../components/kc"
 import { T, useT } from "../../lib/lang"
-import { TONE, type Tone } from "../../components/visual"
 import { play, setSound } from "../../lib/sound"
 import { taka } from "../../lib/kc"
-import { type Summary, PAYMENTS, PAY_TONE } from "./types"
+import { type Summary, PAYMENTS } from "./types"
+import { PAY, tint } from "../../lib/colors"
+import { PayIcon } from "../../components/color-code"
+import type { PayMarkKey } from "../../lib/pay-marks"
 
 type Props = { menu: boolean; s: Summary | undefined; setClosing: (v: boolean) => void; setDues: (v: boolean) => void; setMenu: (v: boolean) => void; setReturning: (code: string) => void; setSoundState: (on: boolean) => void; sound: boolean; screenOn: boolean; openScreen: () => void; layoutPicker?: ReactNode; printerButton?: ReactNode }
 
@@ -55,10 +57,11 @@ export function Toolbar({ menu, s, setClosing, setDues, setMenu, setReturning, s
                 </div>
               </div>
               <dl className={`flex shrink-0 gap-1.5 tabular-nums max-md:flex-wrap md:shrink md:flex-wrap ${menu ? "" : "max-md:hidden"}`}>
-                {[{ label: tt("Today", "আজ"), value: s ? `${taka(s.total)} · ${s.count} ${tt(s.count === 1 ? "sale" : "sales", "টি বিক্রি")}` : "…", strong: true }, ...paidChips(s).map((p) => ({ label: tt(p.label, p.bn), value: taka(s!.by_payment[p.key] || 0), strong: false, tone: PAY_TONE[p.key] })),
-                  ...(s?.credit ? [{ label: tt("Sold on credit", "বাকিতে বিক্রি"), value: taka(s.credit), strong: false, tone: PAY_TONE.due }] : []),
-                  ...(s && Object.values(s.refunds || {}).some(Boolean) ? [{ label: tt("Refunds, already taken off", "ফেরত দেওয়া, বাদ দেওয়া হয়েছে"), value: taka(Object.values(s.refunds).reduce((a, b) => a + b, 0)), strong: false, tone: PAY_TONE.refund }] : [])].map((x: { label: string; value: string; strong: boolean; tone?: Tone }) => (
-                  <div key={x.label} className={`flex shrink-0 items-baseline gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 ${x.strong ? "border-transparent bg-[#BDEB3B] text-[#10201A]" : x.tone ? TONE[x.tone].chip : "border-transparent bg-ui-bg-subtle text-ui-fg-base"}`}>
+                {[{ label: tt("Today", "আজ"), value: s ? `${taka(s.total)} · ${s.count} ${tt(s.count === 1 ? "sale" : "sales", "টি বিক্রি")}` : "…", strong: true }, ...paidChips(s).map((p) => ({ label: tt(p.label, p.bn), value: taka(s!.by_payment[p.key] || 0), strong: false, tone: PAY[p.key] as string, pay: p.key as PayMarkKey })),
+                  ...(s?.credit ? [{ label: tt("Sold on credit", "বাকিতে বিক্রি"), value: taka(s.credit), strong: false, tone: PAY.due as string, pay: "due" as PayMarkKey }] : []),
+                  ...(s && Object.values(s.refunds || {}).some(Boolean) ? [{ label: tt("Refunds, already taken off", "ফেরত দেওয়া, বাদ দেওয়া হয়েছে"), value: taka(Object.values(s.refunds).reduce((a, b) => a + b, 0)), strong: false, tone: PAY.refund as string, pay: "refund" as PayMarkKey }] : [])].map((x: { label: string; value: string; strong: boolean; tone?: string; pay?: PayMarkKey }) => (
+                  <div key={x.label} style={x.tone ? { backgroundColor: tint(x.tone, 12), borderColor: tint(x.tone, 40) } : undefined} className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 ${x.strong ? "border-transparent bg-[#BDEB3B] text-[#10201A]" : x.tone ? "text-ui-fg-base" : "border-transparent bg-ui-bg-subtle text-ui-fg-base"}`}>
+                    {x.pay && <PayIcon pay={x.pay} size={14} />}
                     <dt className="txt-compact-xsmall opacity-70">{x.label}</dt>
                     <dd className="txt-compact-small-plus">{x.value}</dd>
                   </div>

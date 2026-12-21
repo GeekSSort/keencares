@@ -79,8 +79,9 @@ from there.
    files on the run for 30 days.
 3. `bash desktop/publish.sh desktop-v<version>` on a computer signed in to Cloudflare (`npx wrangler login`): it
    takes that build and uploads it (the installers, then the update feeds last). On a slow line run it again if it
-   stops: the download resumes from `~/Library/Caches/keencares-desktop`. `KC_KEEP_COPY=1` also keeps a copy of the
-   installers under `desktop/<version>/` (twice the upload).
+   stops: the download resumes from `~/Library/Caches/keencares-desktop`. Each version is also kept under
+   `desktop/<version>/`, and **only the two newest stay**: after the upload the files of older versions are deleted
+   to save space (`KC_KEEP_VERSIONS` changes the number). `desktop/versions.txt` in the bucket lists them.
    No key is kept in GitHub. If the repository ever gets the secrets `R2_DOWNLOADS_KEY_ID` and
    `R2_DOWNLOADS_SECRET` (an R2 token for this bucket only; `R2_ACCOUNT_ID` is set), the workflow uploads by itself.
 

@@ -56,7 +56,8 @@ function forwarder(server) {
       return new Response(r.body, { status: r.status, headers: out })
     } catch (e) {
       const refused = server.refusal()
-      const message = refused?.message || e.message || "The shop's server could not be reached."
+      // plain words for staff, never a network code such as net::ERR_INTERNET_DISCONNECTED
+      const message = refused?.message || "No internet: the shop cannot be reached. Open the offline till to keep selling."
       return new Response(JSON.stringify({ type: refused ? "device_refused" : "offline", message }), { status: refused ? 401 : 503, headers: { "content-type": "application/json" } })
     }
   }

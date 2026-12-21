@@ -1,6 +1,9 @@
 // The connection to the shop's server. This computer is registered once by a staff login (setup); from then on it
 // keeps its own key (encrypted in the store) and swaps it for a two-hour staff token whenever it needs one
 // (backend/src/lib/devices.ts). No password is kept on the computer.
+// When staff have PINs (backend/src/lib/staff-pin.ts) the app starts locked: a person taps their name and types
+// their PIN, and the token is for THAT person, renewed through the shift with the ticket the PIN gave. Lock forgets
+// the person (kept in memory only, so a restart is locked too); background work then runs as the computer's login.
 const SOON = 10 * 60_000 // a token is renewed when it has less than this left
 const TIMEOUT = 30_000
 const UPLOAD_TIMEOUT = 10 * 60_000
@@ -37,6 +40,8 @@ function createServer({ store, fetch, version }) {
   let token = null // { value, until }
   let refusal = null // { code, message } while the server refuses this computer
   let renewing = null
+  let person = null // { user, ticket } while someone is signed in with their PIN
+  let onLocked = null // told when the shift ticket runs out (main.js shows the lock screen)
 
   const server = () => store.get("server", "")
   const device = () => store.get("device", null) // { id, secret, name }
@@ -46,15 +51,19 @@ function createServer({ store, fetch, version }) {
   async function renew() {
     const d = device()
     if (!server() || !d) throw Object.assign(new Error("This computer is not set up."), { code: "unknown" })
-    const r = await call("/kc/device/token", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: d.id, secret: d.secret, version }) })
+    const who = person ? { user_id: person.user.id, ticket: person.ticket } : {}
+    const r = await call("/kc/device/token", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: d.id, secret: d.secret, version, ...who }) })
     const body = await r.json().catch(() => ({}))
     if (!r.ok) {
       if (body?.type === "device_refused") { refusal = { code: body.code, message: body.message }; token = null }
+      // the shift is over (or the person's PIN was removed): lock, and let background work go on as the computer
+      if (body?.type === "pin_refused" && person) { person = null; token = null; onLocked?.("expired") }
       throw Object.assign(new Error(body?.message || `The shop's server said ${r.status}.`), { code: body?.code, status: r.status })
     }
     refusal = null
+    if (person && body.ticket) person.ticket = body.ticket
     token = { value: body.token, until: Date.now() + body.expires_in * 1000, user: body.user, device: body.device }
-    store.set("signedInAs", body.user)
+    if (!person) store.set("signedInAs", body.user)
     return token
   }
   /** A valid staff token, renewed when needed (one renewal at a time). */
@@ -102,7 +111,53 @@ function createServer({ store, fetch, version }) {
     token = null
     refusal = null
     try { await currentToken() } catch (e) { return { error: e.message } }
+    await people().catch(() => null)
     return { ok: true, user: token.user }
+  }
+
+  /** Who can sign in here with a PIN (names and roles only; kept for the lock screen when the internet is down). */
+  async function people() {
+    const d = device()
+    if (!server() || !d) return []
+    const r = await call("/kc/device/staff", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: d.id, secret: d.secret, version }) })
+    const body = await r.json().catch(() => ({}))
+    if (!r.ok) {
+      if (body?.type === "device_refused") refusal = { code: body.code, message: body.message }
+      throw Object.assign(new Error(body?.message || `The shop's server said ${r.status}.`), { code: body?.code, status: r.status })
+    }
+    const list = Array.isArray(body.people) ? body.people.map((p) => ({ id: String(p.id), name: String(p.name || ""), role: p.role === "cashier" ? "cashier" : "owner", color: /^#[0-9a-f]{6}$/i.test(p.color || "") ? p.color : "" })) : []
+    store.set("people", list)
+    return list
+  }
+
+  /** A person's PIN at the lock screen: { ok, user } or { error, code, left }. */
+  async function unlock(userId, pin) {
+    const d = device()
+    if (!server() || !d) return { error: "This computer is not set up." }
+    const r = await call("/kc/device/token", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: d.id, secret: d.secret, version, user_id: String(userId), pin: String(pin) }) }).catch((e) => e)
+    if (r instanceof Error) return { error: connectProblem(r), code: "offline" }
+    const body = await r.json().catch(() => ({}))
+    if (!r.ok) {
+      if (body?.type === "device_refused") refusal = { code: body.code, message: body.message }
+      return { error: body?.message || `The shop's server said ${r.status}.`, code: body?.code || null, left: body?.left ?? null }
+    }
+    refusal = null
+    person = { user: body.user, ticket: body.ticket }
+    token = { value: body.token, until: Date.now() + body.expires_in * 1000, user: body.user, device: body.device }
+    return { ok: true, user: body.user }
+  }
+
+  /** "Set my PIN" at the lock screen: the person proves who they are with their e-mail and password. */
+  async function setOwnPin({ email, password, pin }) {
+    const d = device()
+    if (!server() || !d) return { error: "This computer is not set up." }
+    const r = await call("/kc/device/pin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: d.id, secret: d.secret, version, email: String(email || "").trim(), password: String(password || ""), pin: String(pin || "") }) }).catch((e) => e)
+    if (r instanceof Error) return { error: connectProblem(r) }
+    const body = await r.json().catch(() => ({}))
+    if (r.status === 429) return { error: "Too many tries. Wait a few minutes and try again." }
+    if (!r.ok || !body.user_id) return { error: body?.message || `The shop's server said ${r.status}.` }
+    await people().catch(() => null)
+    return unlock(body.user_id, pin)
   }
 
   /** Signs the back office (the admin on the server, in this app's window) in as this computer's login. */
@@ -112,11 +167,19 @@ function createServer({ store, fetch, version }) {
     return r.ok
   }
 
+  /** Staff have PINs here, so the app starts locked and locks itself. */
+  const pinsOn = () => !!device() && (store.get("people", []) || []).length > 0
+
   return {
-    server, device, authed, register, signInSession, currentToken,
+    server, device, authed, register, signInSession, currentToken, people, unlock, setOwnPin, pinsOn,
     refusal: () => refusal,
-    user: () => token?.user || store.get("signedInAs", null),
-    forget: () => { store.set("device", null); store.set("signedInAs", null); token = null },
+    /** Nobody has typed a PIN yet (only when staff have PINs). */
+    locked: () => pinsOn() && !person,
+    person: () => person?.user || null,
+    lock: () => { person = null; token = null },
+    onLocked: (fn) => { onLocked = fn },
+    user: () => person?.user || token?.user || store.get("signedInAs", null),
+    forget: () => { store.set("device", null); store.set("signedInAs", null); store.set("people", []); person = null; token = null },
   }
 }
 

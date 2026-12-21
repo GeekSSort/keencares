@@ -1,9 +1,10 @@
 import { Input, Label, Text } from "@medusajs/ui"
 import { Key } from "../../components/kc"
 import { T, useT } from "../../lib/lang"
-import { TONE } from "../../components/visual"
 import { taka } from "../../lib/kc"
-import { type CustomerInfo, type Payment, type Summary, PAY_ICON, PAY_TONE, SALE_PAYMENTS, tap } from "./types"
+import { type CustomerInfo, type Payment, type Summary, SALE_PAYMENTS, tap } from "./types"
+import { PAY, soft, solid } from "../../lib/colors"
+import { PayLogo } from "../../components/color-code"
 import { CustomerFields } from "./customer-fields"
 import { numberBox } from "../../lib/number-box.js"
 
@@ -35,18 +36,18 @@ export function PaymentStep({ also, blocked, cash, change, customer, discount, d
                 </Text>
               ) : phoneOk && !!customer.data?.loyalty && customer.data.loyalty.value ? (
                 <button type="button" disabled={redeem.isPending} onClick={() => redeem.mutate()}
-                  className={`txt-compact-small-plus h-8 rounded-full bg-[#BDEB3B] px-3 tabular-nums text-[#10201A] hover:bg-[#A8D62F] disabled:opacity-50 ${tap}`}>
+                  style={solid(PAY.points)} className={`txt-compact-small-plus h-8 rounded-full px-3 tabular-nums hover:brightness-95 disabled:opacity-50 ${tap}`}>
                   {redeem.isPending ? tt("Using points", "পয়েন্ট ব্যবহার হচ্ছে") : tt(`Use ${customer.data.loyalty.points} points: ৳${customer.data.loyalty.value} off`, `${customer.data.loyalty.points} পয়েন্ট ব্যবহার করুন: ৳${customer.data.loyalty.value} ছাড়`)}
                 </button>
               ) : null}
               <div role="radiogroup" aria-label={tt("How are they paying?", "কীভাবে টাকা দেবে?")} className="grid grid-cols-4 gap-2">
                 {SALE_PAYMENTS.map((p) => {
                   const on = payment === p.key
-                  const Icon = PAY_ICON[p.key]
                   return (
                     <button key={p.key} type="button" role="radio" aria-checked={on} onClick={() => { setPayment(p.key); setRest(null) }}
-                      className={`flex flex-col items-center gap-1.5 rounded-xl border py-3 ${tap} ${TONE[PAY_TONE[p.key]].box} ${on ? "text-ui-fg-base shadow-[0_0_0_2px_#00873F]" : "text-ui-fg-subtle hover:-translate-y-0.5 hover:text-ui-fg-base"}`}>
-                      <span className={TONE[PAY_TONE[p.key]].icon}><Icon /></span>
+                      style={{ ...soft(PAY[p.key], on ? 20 : 10), boxShadow: on ? `0 0 0 3px ${PAY[p.key]}` : `inset 0 -4px 0 ${PAY[p.key]}` }}
+                      className={`flex flex-col items-center gap-1.5 rounded-xl border py-3 ${tap} ${on ? "text-ui-fg-base" : "text-ui-fg-subtle hover:-translate-y-0.5 hover:text-ui-fg-base"}`}>
+                      <span className="flex h-7 items-center"><PayLogo pay={p.key} height={p.key === "bkash" ? 20 : 15} /></span>
                       <span className="txt-compact-small-plus"><T en={p.label} bn={p.bn} /></span>
                       {p.key !== "due" && <Key>{{ cash: "F7", bkash: "F8", card: "F9" }[p.key]}</Key>}
                     </button>
@@ -107,8 +108,9 @@ export function PaymentStep({ also, blocked, cash, change, customer, discount, d
               <CustomerFields phone={phone} setPhone={setPhone} name={name} setName={setName} phoneOk={phoneOk} customer={customer} onCredit={onCredit} promoUsed={!!promo} />
               <div className="flex gap-2">
                 <button type="button" disabled={sell.isPending} onClick={leavePayment} className={`txt-compact-medium-plus h-14 rounded-xl bg-ui-bg-subtle px-5 text-ui-fg-base hover:bg-ui-bg-subtle-hover ${tap}`}><T en="Back" bn="পেছনে" /> <Key>Esc</Key></button>
-                <button type="button" disabled={blocked} onClick={() => sell.mutate(undefined)}
-                  className={`flex h-14 flex-1 items-center justify-center gap-2 rounded-xl bg-[#00873F] text-[17px] font-semibold text-white hover:bg-[#006E33] disabled:bg-ui-bg-disabled disabled:text-ui-fg-disabled ${tap}`}>
+                {/* in the colour of the way chosen: pink confirms a bKash sale, blue a card, orange credit */}
+                <button type="button" disabled={blocked} onClick={() => sell.mutate(undefined)} style={blocked ? undefined : solid(PAY[payment])}
+                  className={`flex h-14 flex-1 items-center justify-center gap-2 rounded-xl text-[17px] font-semibold hover:brightness-95 disabled:bg-ui-bg-disabled disabled:text-ui-fg-disabled ${tap}`}>
                   {sell.isPending ? tt("Saving the sale", "বিক্রি সেভ হচ্ছে") : <><T en="Confirm payment" bn="নিশ্চিত" /> <Key>Enter</Key></>}
                 </button>
               </div>

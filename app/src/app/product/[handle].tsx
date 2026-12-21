@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Image } from 'expo-image'
 import { router, Stack, useLocalSearchParams } from 'expo-router'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Platform, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Block, Btn, Niche, Notice, Plank, ScreenStatusBar, Skeleton, Stepper, T, useLoad } from '@/components/ui'
@@ -11,6 +11,34 @@ import { C, M, R, S } from '@/lib/theme'
 
 const NICHE_W = 220
 const NICHE_H = 270
+
+/** A stored text as lines: a benefit written "Title | sentence" shows its title only (the website's `lib/util/benefit.ts`). */
+const lines = (v: unknown) => String(v || '').split('\n').map((x) => x.trim().replace(/^[-•*]\s*/, '')).filter(Boolean)
+/** The product's own questions (`kc_faq`, written in the admin), only the complete ones. */
+const faqOf = (v: unknown): { q: string; a: string }[] => {
+  let list = v
+  if (typeof v === 'string') { try { list = JSON.parse(v) } catch { list = [] } }
+  return Array.isArray(list) ? list.filter((x) => x && typeof x.q === 'string' && typeof x.a === 'string' && x.q.trim() && x.a.trim()) : []
+}
+
+/** A fold-out row of the product page (how to use, ingredients, ...): the title always, the text when tapped. */
+function Fold({ title, children, open: first = false }: { title: string; children: ReactNode; open?: boolean }) {
+  const [open, setOpen] = useState(first)
+  return (
+    <View style={{ borderTopWidth: 0.5, borderTopColor: C.line }}>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen((o) => !o)}
+        style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: S.md }}>
+        <T bold style={{ flex: 1 }}>{title}</T>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={C.ink60} />
+      </Pressable>
+      {open && <View style={{ paddingBottom: S.lg, gap: S.sm }}>{children}</View>}
+    </View>
+  )
+}
+/** Lines as a list when there are several, a paragraph when there is one. */
+const Lines = ({ items }: { items: string[] }) => items.length === 1
+  ? <T color={C.ink80}>{items[0]}</T>
+  : <>{items.map((x) => <View key={x} style={{ flexDirection: 'row', gap: S.sm }}><T color={C.greenText}>•</T><T color={C.ink80} style={{ flex: 1 }}>{x}</T></View>)}</>
 
 /** "2027-08" on the product becomes "08/2027", the way it is printed on a pack. */
 const expiry = (ym: unknown) => (typeof ym === 'string' && /^\d{4}-\d{2}$/.test(ym) ? `${ym.slice(5)}/${ym.slice(0, 4)}` : '')
@@ -53,7 +81,11 @@ export default function ProductScreen() {
   const images = p.images?.length ? p.images.map((i) => i.url) : p.thumbnail ? [p.thumbnail] : []
   const m = p.metadata || {}
   const restricted = m.kc_restricted === true || m.kc_restricted === 'true'
-  const highlights = String(m.kc_highlights || '').split('\n').map((s) => s.trim()).filter(Boolean)
+  const highlights = lines(m.kc_highlights).map((h) => h.split('|')[0].trim()).filter(Boolean)
+  // the page sections the website shows, each only when the product has it
+  const sections = ([['How to use', m.kc_how_to_use], ['Who can use it', m.kc_who], ['Ingredients', m.kc_ingredients], ['Warnings', m.kc_warnings]] as const)
+    .map(([title, v]) => [title, lines(v)] as const).filter(([, l]) => l.length)
+  const faq = faqOf(m.kc_faq)
   const available = inStock(v) && !restricted
   const lasts = Number(m.kc_refill_days) || 0
   // short facts, each a row: only the ones this product has
@@ -142,6 +174,19 @@ export default function ProductScreen() {
             <View style={{ gap: S.sm }}>
               <T size="t" heavy>About this product</T>
               <T color={C.ink80}>{p.description}</T>
+            </View>
+          )}
+          {sections.length > 0 && (
+            <View style={{ borderBottomWidth: 0.5, borderBottomColor: C.line }}>
+              {sections.map(([title, l], i) => <Fold key={title} title={title} open={i === 0}><Lines items={[...l]} /></Fold>)}
+            </View>
+          )}
+          {faq.length > 0 && (
+            <View style={{ gap: S.sm }}>
+              <T size="t" heavy>Questions about this product</T>
+              <View style={{ borderBottomWidth: 0.5, borderBottomColor: C.line }}>
+                {faq.map((f) => <Fold key={f.q} title={f.q}><T color={C.ink80}>{f.a}</T></Fold>)}
+              </View>
             </View>
           )}
         </View>
