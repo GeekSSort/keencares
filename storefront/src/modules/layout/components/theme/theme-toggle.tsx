@@ -15,8 +15,9 @@ type Point = { x: number; y: number }
 const LENGTH = 900
 const POINTS = 160 // corners on the liquid edge
 const FRAMES = 40 // shapes worked out per switch; the browser blends between them
-const RIM_POINTS = 120
-const RIM_FRAMES = 30
+const RIM_POINTS = 90 // corners on the rim's line (it is drawn on a canvas, so it can be lighter than the liquid)
+const SLOW_FRAME_MS = 50 // a frame this slow counts against the rim
+const SLOW_FRAMES_MAX = 3 // ...and the rim is dropped for the rest of the switch after this many (a slow laptop)
 
 /** Slow start, fast middle, slow end (the same curve the circle used). */
 const ease = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2)
@@ -51,38 +52,44 @@ function blob(o: Point, radius: number, p: number, toDark: boolean, extra = 0, p
   return out
 }
 
-/** The rim as a ring-shaped clip: the band between `inner` and `outer` px from the liquid's edge, at time p (same waves as `blob`). */
-function rim(o: Point, radius: number, p: number, toDark: boolean, inner: number, outer: number): string {
-  const ring = (pts: [number, number][]) => "M" + pts.map(([x, y]) => `${x} ${y}`).join(" L") + " Z"
-  return `path(evenodd, "${ring(blob(o, radius, p, toDark, outer, RIM_POINTS))} ${ring(blob(o, radius, p, toDark, inner, RIM_POINTS))}")`
+/** A computer that cannot afford the extras: 2 cores or fewer, or 2 GB of memory or less. It gets the plain liquid, with no rim, stars or rays. */
+function lowEnd(): boolean {
+  const nav = navigator as Navigator & { deviceMemory?: number }
+  return (nav.hardwareConcurrency ?? 8) <= 2 || (nav.deviceMemory ?? 8) <= 2
 }
 
 /**
  * The glowing rim of the liquid, and a little burst at the switch: stars when night falls, sun rays at sunrise. One fixed layer with its own
- * view-transition name (`#kc-theme-fx` in globals.css), so it is drawn above both pictures of the page and is not cut by the liquid. The rim is two
- * coloured layers (a wide faint band and a thin bright one) clipped to a ring that follows the liquid's edge; applyTheme animates their clip with
- * the browser's own animations, so nothing in the page changes frame by frame (the session recorder copied every frame of an SVG rim redrawn from
- * script, and the page stuttered). `data-private` and `rr-block` keep the layer out of the recordings.
+ * view-transition name (`#kc-theme-fx` in globals.css), so it is drawn above both pictures of the page and is not cut by the liquid. The rim is a
+ * canvas on which the liquid's edge is stroked twice (a wide faint line and a thin bright one) every frame. It used to be two full-screen layers
+ * clipped to a ring-shaped `path()` that changed every frame: Chrome cannot do that on the GPU, so each frame redrew two full-screen masks on the
+ * main thread, and once the liquid filled the page a slow computer drew half the frames and showed the dark page and the dimmed light page in turn
+ * (measured on the live shop: 51 frames in the pour instead of 103 and a flash on 6 to 16 of them; 4 times slower CPU: 43 frames, 8 flashes; without the
+ * rim: 0 flashes). The stars and rays only move and fade, which the browser does by itself. `data-private` and `rr-block` keep the layer out of the
+ * recordings. With `rim` false (a computer that cannot afford it) only the stars and rays are made.
  */
-function effects(o: Point, toDark: boolean) {
+function effects(o: Point, toDark: boolean, rim: boolean, extras: boolean) {
   const fx = document.createElement("div")
   fx.id = "kc-theme-fx"
   fx.className = "rr-block"
   fx.setAttribute("data-private", "")
   fx.setAttribute("aria-hidden", "true")
   const colour = toDark ? "224, 250, 88" : "255, 196, 72" // the brand lime at night, a warm sun in the morning
-  fx.style.setProperty("--glow", colour)
-  const halo = document.createElement("div")
-  halo.className = "kc-theme-halo"
-  const line = document.createElement("div")
-  line.className = "kc-theme-line"
-  fx.append(halo, line)
+  let canvas: HTMLCanvasElement | null = null
+  if (rim) {
+    canvas = document.createElement("canvas")
+    canvas.className = "kc-theme-rim"
+    canvas.width = window.innerWidth // one canvas pixel per CSS pixel, whatever the screen's density: the glow is soft, and a dense screen would cost 4 times as much
+    canvas.height = window.innerHeight
+    fx.append(canvas)
+  }
   const sparks: HTMLElement[] = []
-  const count = toDark ? 9 : 10
+  const count = extras ? (toDark ? 9 : 10) : 0
   for (let i = 0; i < count; i++) {
     const s = document.createElement("span")
     s.className = toDark ? "kc-theme-star" : "kc-theme-ray"
     s.style.cssText = `left:${o.x}px;top:${o.y}px`
+    s.style.setProperty("--glow", colour)
     fx.append(s)
     sparks.push(s)
   }
@@ -110,7 +117,47 @@ function effects(o: Point, toDark: boolean) {
     )
   })
 
-  return { fx, halo, line }
+  return { fx, canvas, colour }
+}
+
+/**
+ * Draws the rim on its canvas, frame after frame, from the liquid's own animation (`pour.currentTime`, so the two never drift apart), until the
+ * liquid is done. Watches its own speed: after SLOW_FRAMES_MAX frames slower than SLOW_FRAME_MS it clears the canvas and stops, so a computer
+ * that cannot keep up gets the plain liquid instead of a stutter. Returns a function that stops it.
+ */
+function drawRim(canvas: HTMLCanvasElement, colour: string, pour: Animation, o: Point, radius: number, toDark: boolean) {
+  const ctx = canvas.getContext("2d")
+  if (!ctx) return () => {}
+  let raf = 0
+  let last = 0
+  let slow = 0
+  const stop = () => {
+    cancelAnimationFrame(raf)
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+  }
+  const frame = (now: number) => {
+    if (last && now - last > SLOW_FRAME_MS && ++slow >= SLOW_FRAMES_MAX) return stop()
+    last = now
+    const p = Math.min(1, Math.max(0, Number(pour.currentTime ?? 0) / LENGTH))
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    const fade = toDark ? Math.min(1, (1 - p) / 0.25) : Math.min(1, p / 0.2)
+    if (fade > 0.01 && p < 1) {
+      const edge = blob(o, radius, p, toDark, 0, RIM_POINTS)
+      ctx.beginPath()
+      edge.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
+      ctx.closePath()
+      ctx.lineJoin = "round"
+      ctx.strokeStyle = `rgba(${colour}, ${0.24 * fade})`
+      ctx.lineWidth = 22
+      ctx.stroke()
+      ctx.strokeStyle = `rgba(${colour}, ${0.95 * fade})`
+      ctx.lineWidth = 3
+      ctx.stroke()
+    }
+    if (p < 1) raf = requestAnimationFrame(frame)
+  }
+  raf = requestAnimationFrame(frame)
+  return stop
 }
 
 /**
@@ -136,6 +183,8 @@ export function applyTheme(mode: Mode, opts: { animate?: boolean; from?: Point }
   const radius = Math.hypot(Math.max(o.x, window.innerWidth - o.x), Math.max(o.y, window.innerHeight - o.y))
   const toDark = mode === "dark"
   let fx: ReturnType<typeof effects> | null = null
+  const cheap = lowEnd() // 2 cores or fewer, or 2 GB or less: the plain liquid, nothing added
+  let stopRim = () => {}
   // the animations on the two pictures keep their end state until the switch is over, then are cancelled: a finished animation with a fill stays on
   // <html> and would play again on the next switch's pictures (that showed as a black page and a doubled picture)
   const running: Animation[] = []
@@ -143,7 +192,7 @@ export function applyTheme(mode: Mode, opts: { animate?: boolean; from?: Point }
   el.classList.toggle("kc-theme-back", !toDark)
   const t = start(() => {
     set()
-    fx = effects(o, toDark)
+    fx = cheap ? null : effects(o, toDark, true, true)
   })
   t.ready
     .then(() => {
@@ -161,18 +210,12 @@ export function applyTheme(mode: Mode, opts: { animate?: boolean; from?: Point }
       const pour = el.animate(shapes, { ...timing, pseudoElement: top })
       running.push(pour)
       running.push(el.animate(toDark ? [flat, sunk] : [sunk, flat], { ...timing, easing: "cubic-bezier(0.65, 0, 0.35, 1)", pseudoElement: under }))
-      // the glowing rim: the same waves, worked out ahead like the liquid and run by the browser (fewer frames: it is thin)
-      if (fx) {
-        const band = (inner: number, outer: number) =>
-          Array.from({ length: RIM_FRAMES + 1 }, (_, i) => {
-            const p = i / RIM_FRAMES
-            return { offset: p, clipPath: rim(o, radius, p, toDark, inner, outer), opacity: toDark ? Math.min(1, (1 - p) / 0.25) : Math.min(1, p / 0.2) }
-          })
-        running.push(fx.halo.animate(band(-14, 8), timing), fx.line.animate(band(-1.5, 1.5), timing))
-      }
+      // the glowing rim, drawn frame by frame on a canvas from the liquid's own time (and dropped by itself on a computer that cannot keep up)
+      if (fx?.canvas) stopRim = drawRim(fx.canvas, fx.colour, pour, o, radius, toDark)
     })
     .catch(() => {})
   t.finished.finally(() => {
+    stopRim()
     running.forEach((a) => a.cancel())
     el.classList.remove("kc-theme-sweep", "kc-theme-back")
     fx?.fx.remove()
