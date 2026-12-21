@@ -22,7 +22,7 @@ const CartTemplate = async ({ cart, online = "" }: { cart: HttpTypes.StoreCart |
   const [t, freeOver] = await Promise.all([getT(), getFreeDeliveryOver()])
   // what this page shows, for BagCatchUp to tell whether an add that was on its way when Bag was tapped is in it
   const lines = (cart?.items || []).map((i) => `${i.id}:${i.quantity}`).join(",")
-  const onlineLabel = t(online, online.replace("bKash", "বিকাশ").replace("&", "ও").replace("card", "কার্ড"))
+  const onlineLabel = t(online, online.replaceAll("bKash", "বিকাশ").replaceAll("&", "ও").replaceAll("card", "কার্ড"))
   return (
     <div className="min-h-[70vh] bg-blk-paper pb-[calc(84px+env(safe-area-inset-bottom))] pt-2 small:min-h-0 small:bg-transparent small:pb-16 small:pt-0" data-testid="cart-container">
       {count > 0 && <TrackEvent name="view_cart" payload={viewCartPayload(cart?.items as any, freeOver)} />}
