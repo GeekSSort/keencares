@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useEffect, useState } from 'react'
 import { Keyboard, Pressable, TextInput, View } from 'react-native'
 import { GridSkeleton, Notice, ScreenStatusBar, ShelfGrid, T, TopBar, useLoad, useTabPad } from '@/components/ui'
-import { listProducts } from '@/lib/api'
+import { inStock, intimateIds, listProducts } from '@/lib/api'
 import { C, F, FONT, R, S } from '@/lib/theme'
 
 const RECENT = 'kc-recent-searches'
@@ -17,8 +17,12 @@ export default function Search() {
   // wait until typing pauses before searching
   useEffect(() => { const t = setTimeout(() => setQ(text.trim()), 350); return () => clearTimeout(t) }, [text])
 
-  // with nothing typed the screen shows popular products, never a blank page
-  const { data, loading, error } = useLoad(() => listProducts(q ? { q, limit: 30 } : { limit: 9 }), String(q), q ? undefined : 'search')
+  // with nothing typed the screen shows popular products, never a blank page: only ones that can be bought, with a photo, and not
+  // intimate ones (they show when searched for), the website's rule for a mixed list
+  const { data, loading, error } = useLoad(() => q ? listProducts({ q, limit: 30 }) : Promise.all([listProducts({ limit: 24 }), intimateIds()]).then(([r, hide]) => {
+    const products = r.products.filter((p) => p.thumbnail && inStock(p.variants?.[0]) && !hide.has(p.id)).slice(0, 9)
+    return { products, count: products.length }
+  }), String(q), q ? undefined : 'search')
   const remember = () => {
     if (q.length < 2) return
     const next = [q, ...recent.filter((r) => r.toLowerCase() !== q.toLowerCase())].slice(0, 6)

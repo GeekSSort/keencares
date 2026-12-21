@@ -9,7 +9,7 @@ name: Desktop app
 #     With the repository secrets R2_ACCOUNT_ID, R2_DOWNLOADS_KEY_ID and R2_DOWNLOADS_SECRET (an R2 token that can
 #     write to keencares-downloads only) the upload happens here. Without them the files stay on the run, and
 #     `bash desktop/publish.sh` uploads them from a computer signed in to Cloudflare (wrangler login): no key is
-#     kept in GitHub. Every version is also kept under desktop/<version>/ to go back to.
+#     kept in GitHub. Each version is also kept under desktop/<version>/, the two newest only (older ones are deleted).
 # The till inside the app is built from the admin's own till code, so the backend's packages are installed first.
 on:
   workflow_dispatch:
@@ -77,6 +77,11 @@ jobs:
           s3 "${{ matrix.feed }}" "s3://keencares-downloads/desktop/${version}/${{ matrix.feed }}" --cache-control "no-cache"
           s3 "${{ matrix.feed }}" "s3://keencares-downloads/desktop/${{ matrix.feed }}" --cache-control "no-cache" --content-type "text/yaml"
           echo "Uploaded $(echo $files | wc -w) files for ${version}: https://downloads.keencares.com/desktop/"
+          # only the two newest versions stay under desktop/<version>/ (the one just uploaded never goes)
+          r2() { aws s3 --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" --only-show-errors "$@"; }
+          for old in $(r2 ls s3://keencares-downloads/desktop/ | awk '$1 == "PRE" {print $2}' | tr -d / | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V -r | tail -n +3); do
+            [ "$old" = "$version" ] || { echo "Removing version $old"; r2 rm --recursive "s3://keencares-downloads/desktop/${old}/"; }
+          done
       # everything a release needs: the installers, their block maps (smaller updates), the Mac zip and the update feed
       - uses: actions/upload-artifact@v4
         with:

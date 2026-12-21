@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Haptics from 'expo-haptics'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { api, getRegion, setToken } from './api'
+import { api, getRegion, setToken, whenSignInExpires } from './api'
 
 const CART = 'kc-cart-id'
 const TOKEN = 'kc-token'
@@ -41,6 +41,12 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       await AsyncStorage.removeItem(CART) // expired or already ordered: start a fresh bag next time
       setCart(null)
     }
+  }, [])
+
+  // the server no longer accepts the saved sign-in: forget it, so the You tab offers Sign in again
+  useEffect(() => {
+    whenSignInExpires(() => { setToken(null); setSignedIn(false); AsyncStorage.removeItem(TOKEN).catch(() => {}) })
+    return () => whenSignInExpires(null)
   }, [])
 
   useEffect(() => {

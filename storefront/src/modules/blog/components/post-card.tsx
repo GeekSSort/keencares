@@ -28,12 +28,17 @@ export const minutesLabel = (m: number, lang: "en" | "bn") =>
   lang === "bn" ? `${m} মিনিট পড়া` : `${m} min read`
 
 /** Phones: a post as a compact list row (photo, title, date). */
+/** The language a post's title is really written in: a title with Bangla letters is Bangla, whatever the post's
+ *  language setting says (several Bangla posts are saved as English, and the English headline spacing cut their marks). */
+export const titleLang = (post: BlogPost): string =>
+  /[\u0980-\u09FF]/.test(post.title || "") ? "bn" : post.lang || "en"
+
 export async function PostRow({ post }: { post: BlogPost }) {
   // dates and "min read" follow the language of the page, not of each article, so a list never mixes "14 June" with "14 জুন"
   const ui = (await getLang()) === "bn" ? "bn" : "en"
   const tag = cardTag(post.tags)
   return (
-    <LocalizedClientLink href={`/blog/${post.slug}`} className="flex items-center gap-3.5 px-4 py-3 transition-colors active:bg-blk-paper" lang={post.lang}>
+    <LocalizedClientLink href={`/blog/${post.slug}`} className="flex items-center gap-3.5 px-4 py-3 transition-colors active:bg-blk-paper" lang={titleLang(post)}>
       <span className="relative h-[76px] w-[76px] shrink-0 overflow-hidden rounded-xl">
         {post.cover_image ? (
           <CoverImage src={post.cover_image} sizes="76px" className="relative h-full w-full" />
@@ -44,7 +49,7 @@ export async function PostRow({ post }: { post: BlogPost }) {
       <span className="min-w-0 flex-1">
         {/* the tag line is always there (empty when a post has no short tag), so every row is the same height */}
         <span className="block h-[18px] truncate text-[12px] font-semibold leading-[18px] text-blk-leaf">{tag}</span>
-        <span className={`${post.lang === "bn" ? "kc-bn " : ""}line-clamp-2 text-[16px] font-semibold leading-snug`}>{post.title}</span>
+        <span className={`${titleLang(post) === "bn" ? "kc-bn " : ""}line-clamp-2 text-[16px] font-semibold leading-snug`}>{post.title}</span>
         <span className="mt-0.5 block text-[14px] text-blk-ink/70">{formatDate(post.published_at, ui)} · {minutesLabel(post.reading_minutes, ui)}</span>
       </span>
     </LocalizedClientLink>
@@ -53,6 +58,7 @@ export async function PostRow({ post }: { post: BlogPost }) {
 
 export default async function PostCard({ post, size = "md" }: { post: BlogPost; size?: "md" | "lg" }) {
   const big = size === "lg"
+  const bn = titleLang(post) === "bn"
   const ui = (await getLang()) === "bn" ? "bn" : "en"
   // one short topic chip on a card (the big one may carry up to three), so the chip row is the same on every card
   const shown = big ? cleanTags(post.tags).filter((t) => t.length <= 26).slice(0, 3) : [cardTag(post.tags)].filter((t): t is string => !!t)
@@ -60,9 +66,9 @@ export default async function PostCard({ post, size = "md" }: { post: BlogPost; 
     <LocalizedClientLink
       href={`/blog/${post.slug}`}
       className={`group h-full ${big ? "grid grid-cols-1 small:grid-cols-12 small:items-center gap-6 small:gap-10" : "kc-light flex w-full min-w-0 flex-col rounded-[28px] bg-white p-3 text-blk-ink small:p-4"}`}
-      lang={post.lang}
+      lang={titleLang(post)}
     >
-      <div className={`relative ${big ? "aspect-[16/10]" : "aspect-[5/4]"} overflow-hidden rounded-[20px] small:urd-[22] bg-blk-paper ${big ? "small:col-span-7" : ""}`}>
+      <div className={`relative aspect-[16/9] overflow-hidden rounded-[20px] small:urd-[22] bg-blk-paper ${big ? "small:col-span-7" : ""}`}>
         {post.cover_image ? (
           <CoverImage
             src={post.cover_image}
@@ -86,7 +92,7 @@ export default async function PostCard({ post, size = "md" }: { post: BlogPost; 
             ))}
           </div>
         )}
-        <h3 className={`${post.lang === "bn" ? "kc-shout kc-bn" : "kc-shout"} ${big ? "text-[32px] max-small:line-clamp-3 small:text-[44px]" : "line-clamp-2 min-h-[2lh] text-[22px] small:text-[24px]"} text-blk-ink group-hover:underline decoration-4 underline-offset-4`}>
+        <h3 className={`${bn ? "kc-shout kc-bn" : "kc-shout"} ${big ? "text-[32px] max-small:line-clamp-3 small:text-[44px]" : "line-clamp-2 min-h-[2lh] text-[22px] small:text-[24px]"} ${bn ? "!leading-[1.3]" : ""} text-blk-ink group-hover:underline decoration-4 underline-offset-4`}>
           {post.title}
         </h3>
         {(post.excerpt || !big) && <p className={`mt-2 text-blk-ink/70 ${big ? "text-[16px]" : "line-clamp-2 min-h-[2lh] text-[16px]"}`}>{post.excerpt}</p>}

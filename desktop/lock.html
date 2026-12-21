@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>KeenCares</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta name="color-scheme" content="light">
+<!--
+  The lock screen of a till computer whose staff have PINs (backend/src/lib/staff-pin.ts): tap your name, type your
+  PIN (the keypad or the keyboard), and the till or the back office opens as you. "Set my PIN" lets a person make
+  their own with their e-mail and password. The app starts here, comes back here when it is locked (Lock, the idle
+  timer, the computer going to sleep), and never shows a PIN or keeps one.
+-->
+<style>
+  :root { --ink: #0E281A; --deep: #0D331D; --leaf: #00873F; --lime: #E0FA58; --paper: #F6F7F2; --line: rgba(14,40,26,.12); --muted: #51655A; --soft: #ECF3E1; --bad: #B42318; --warn: #B4570A; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; display: flex; flex-direction: column; background: var(--deep); color: #fff; overflow: hidden;
+    font: 15px/1.5 -apple-system, "Segoe UI", "Nirmala UI", "Noto Sans Bengali", system-ui, sans-serif; -webkit-font-smoothing: antialiased; user-select: none; }
+  body.bn { font-size: 16px; }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
+  body::before { content: ""; position: fixed; right: -180px; top: -220px; width: 620px; height: 620px; border-radius: 50%; background: radial-gradient(circle, rgba(224,250,88,.16), transparent 65%); pointer-events: none; }
+  body::after { content: ""; position: fixed; left: -220px; bottom: -260px; width: 620px; height: 620px; border-radius: 50%; background: radial-gradient(circle, rgba(0,135,63,.35), transparent 65%); pointer-events: none; }
+
+  header { display: flex; align-items: center; gap: 16px; padding: 18px 28px; position: relative; z-index: 1; }
+  header img { height: 30px; display: block; }
+  .where { color: #A9C9B4; font-size: 13px; line-height: 1.3; }
+  .where b { color: #fff; font-weight: 600; }
+  .grow { flex: 1; }
+  .clock { text-align: right; line-height: 1.15; }
+  .clock .t { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .clock .d { font-size: 12px; color: #A9C9B4; }
+  .langs { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.1); }
+  .langs button { border: 0; background: none; color: #CFE3D6; padding: 5px 12px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 600; }
+  .langs button[aria-pressed=true] { background: var(--lime); color: var(--ink); }
+
+  main { flex: 1; display: grid; place-items: center; padding: 8px 24px 12px; position: relative; z-index: 1; overflow: auto; }
+  .card { width: min(560px, 100%); background: var(--paper); color: var(--ink); border-radius: 28px; padding: 30px 30px 24px; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+  .card[hidden], [hidden] { display: none !important; }
+  h1 { margin: 0 0 4px; font-size: 26px; line-height: 1.2; letter-spacing: -.3px; }
+  .lead { margin: 0 0 20px; color: var(--muted); }
+  .in { animation: in .25s ease both; }
+  @keyframes in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* who */
+  .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; max-height: 52vh; overflow: auto; padding: 2px; }
+  .who { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 10px 14px; border: 1px solid var(--line); border-top: 5px solid var(--c, var(--line)); border-radius: 18px; background: #fff; cursor: pointer; text-align: center; transition: border-color .15s, transform .15s; }
+  .who:hover { border-color: var(--leaf); transform: translateY(-2px); }
+  .av { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 20px; color: var(--ink); }
+  .who .n { font-weight: 700; line-height: 1.2; word-break: break-word; }
+  .role { font-size: 12px; color: var(--muted); }
+
+  /* pin */
+  .me { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .me .av { width: 48px; height: 48px; font-size: 18px; }
+  .me .n { font-weight: 700; font-size: 18px; line-height: 1.2; }
+  .me button { margin-left: auto; border: 0; background: var(--soft); border-radius: 999px; padding: 6px 14px; cursor: pointer; font-weight: 600; font-size: 13px; }
+  .dots { display: flex; justify-content: center; gap: 14px; height: 22px; margin: 4px 0 8px; }
+  .dots i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ink); }
+  .dots i.on { background: var(--ink); }
+  .dots.shake { animation: shake .4s; }
+  @keyframes shake { 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+  .pad button { height: 64px; border: 1px solid var(--line); border-radius: 18px; background: #fff; font-size: 24px; font-weight: 700; cursor: pointer; }
+  .pad button:active { background: var(--soft); }
+  .pad .ok { background: var(--ink); color: #fff; border-color: var(--ink); font-size: 18px; }
+  .pad .ok:disabled { opacity: .35; }
+  .pad .del { font-size: 18px; }
+
+  /* own pin */
+  label.f { display: block; font-weight: 600; margin: 12px 0 6px; }
+  input.t { width: 100%; height: 48px; border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; background: #fff; user-select: text; }
+  input.t:focus { border-color: var(--leaf); outline: none; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .go { margin-top: 18px; width: 100%; height: 52px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 700; font-size: 16px; cursor: pointer; }
+  .go:disabled { opacity: .45; }
+
+  .msg { min-height: 24px; margin-top: 12px; text-align: center; font-weight: 600; font-size: 14px; }
+  .msg.bad { color: var(--bad); } .msg.warn { color: var(--warn); } .msg.good { color: var(--leaf); }
+  .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin-top: 16px; }
+  .links button { border: 0; background: none; color: var(--leaf); font-weight: 600; cursor: pointer; padding: 6px 2px; font-size: 14px; }
+  .note { display: flex; gap: 10px; align-items: flex-start; background: #FFF4E5; color: #6B3A06; border-radius: 14px; padding: 12px 14px; margin-bottom: 16px; font-size: 14px; }
+  .note b { display: block; }
+  .note .act { margin-left: auto; white-space: nowrap; border: 0; border-radius: 999px; padding: 6px 12px; background: #6B3A06; color: #fff; font-weight: 600; cursor: pointer; }
+
+  footer { display: flex; align-items: center; gap: 12px; padding: 12px 28px 16px; color: #A9C9B4; font-size: 12px; position: relative; z-index: 1; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #3DDC84; display: inline-block; margin-right: 6px; }
+  .dot.off { background: #F79009; }
+  footer button { border: 0; background: rgba(255,255,255,.1); color: #E4EEE7; border-radius: 999px; padding: 6px 12px; cursor: pointer; font-weight: 600; font-size: 12px; }
+  @media (prefers-reduced-motion: reduce) { .in, .dots.shake { animation: none; } .who { transition: none; } }
+  @media (max-height: 700px) { .pad button { height: 52px; } .card { padding: 22px; } header { padding: 12px 24px; } }
+</style>
+</head>
+<body>
+<header>
+  <img src="assets/logo-light.svg" alt="KeenCares">
+  <div class="where"><b id="computer"></b><br><span id="shop"></span></div>
+  <div class="grow"></div>
+  <div class="clock" aria-hidden="true"><div class="t" id="time"></div><div class="d" id="date"></div></div>
+  <div class="langs" role="group" aria-label="Language">
+    <button type="button" data-lang="en" aria-pressed="true">English</button>
+    <button type="button" data-lang="bn" aria-pressed="false">বাংলা</button>
+  </div>
+</header>
+
+<main>
+  <!-- who is selling -->
+  <section class="card in" id="pick" hidden>
+    <div class="note" id="offNote" hidden>
+      <div><b data-t="No internet|ইন্টারনেট নেই"></b><span data-t="PINs are checked by the shop's server. You can keep selling on the offline till.|পিন দোকানের সার্ভার মিলিয়ে দেখে। অফলাইন টিলে বিক্রি চালিয়ে যেতে পারেন।"></span></div>
+      <button class="act" type="button" id="offline1" data-t="Offline till|অফলাইন টিল"></button>
+    </div>
+    <h1 data-t="Who is selling?|কে বিক্রি করছেন?"></h1>
+    <p class="lead" data-t="Tap your name, then type your PIN.|আপনার নামে চাপুন, তারপর পিন দিন।"></p>
+    <div class="people" id="people" role="list"></div>
+    <div class="msg" id="pickMsg" role="status" aria-live="polite"></div>
+    <div class="links"><button type="button" data-own data-t="No PIN yet? Set my PIN|পিন নেই? নিজের পিন দিন"></button></div>
+  </section>
+
+  <!-- the pin -->
+  <section class="card in" id="pin" hidden>
+    <div class="me"><span class="av" id="meAv"></span><div><div class="n" id="meName"></div><div class="role" id="meRole"></div></div>
+      <button type="button" id="notMe" data-t="Not you?|আপনি নন?"></button></div>
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <div class="msg" id="pinMsg" role="status" aria-live="assertive"></div>
+    <div class="pad" id="pad" role="group" aria-label="PIN keypad"></div>
+    <div class="links"><button type="button" data-own data-t="Forgot your PIN? Set a new one|পিন ভুলে গেছেন? নতুন পিন দিন"></button></div>
+  </section>
+
+  <!-- set my own pin -->
+  <section class="card in" id="own" hidden>
+    <h1 data-t="Set my PIN|নিজের পিন দিন"></h1>
+    <p class="lead" data-t="Sign in once with your staff e-mail and password, then choose a PIN of 4 to 6 digits.|একবার আপনার স্টাফ ই-মেইল ও পাসওয়ার্ড দিন, তারপর ৪ থেকে ৬ অঙ্কের পিন বাছুন।"></p>
+    <form id="ownForm" autocomplete="off">
+      <label class="f" for="email" data-t="Staff e-mail|স্টাফ ই-মেইল"></label><input class="t" id="email" type="email" spellcheck="false">
+      <label class="f" for="password" data-t="Password|পাসওয়ার্ড"></label><input class="t" id="password" type="password">
+      <div class="row2">
+        <div><label class="f" for="new1" data-t="New PIN|নতুন পিন"></label><input class="t" id="new1" type="password" inputmode="numeric" maxlength="6"></div>
+        <div><label class="f" for="new2" data-t="Type it again|আবার দিন"></label><input class="t" id="new2" type="password" inputmode="numeric" maxlength="6"></div>
+      </div>
+      <div class="msg" id="ownMsg" role="status" aria-live="polite"></div>
+      <button class="go" type="submit" id="ownGo" data-t="Save and sign in|সেভ করে ঢুকুন"></button>
+    </form>
+    <div class="links"><button type="button" id="ownBack" data-t="← Back|← ফিরে যান"></button></div>
+  </section>
+</main>
+
+<footer>
+  <span><span class="dot" id="netDot"></span><span id="netText"></span></span>
+  <div class="grow"></div>
+  <button type="button" id="offline2" hidden data-t="Offline till|অফলাইন টিল"></button>
+  <button type="button" id="settings" data-t="Settings|সেটিংস"></button>
+  <span id="version"></span>
+</footer>
+
+<script>
+  const L = window.kcLock
+  const $ = (id) => document.getElementById(id)
+  let lang = "en"
+  let st = { people: [], online: true, offlineTill: false }
+  let chosen = null
+  let pin = ""
+  let busy = false
+  const t = (en, bn) => (lang === "bn" ? bn : en)
+  const tr = (pair) => { const [en, bn] = pair.split("|"); return t(en, bn ?? en) }
+  const BN_DIGITS = "০১২৩৪৫৬৭৮৯"
+  const num = (n) => (lang === "bn" ? String(n).replace(/\d/g, (d) => BN_DIGITS[d]) : String(n))
+  const TONES = ["#E0FA58", "#BFE7C9", "#FFD8A8", "#C9DCF7", "#F2C7E0", "#D9CCF5", "#F7E3A1"]
+  // each person's own colour comes from the server (backend/src/lib/staff-color.ts), the same on the till's strip
+  const tone = (id) => st.people.find((p) => p.id === id)?.color || TONES[[...String(id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % TONES.length]
+  const initials = (name) => (name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("") || "?").toUpperCase()
+  const roleWord = (r) => (r === "cashier" ? t("Cashier", "ক্যাশিয়ার") : t("Owner", "মালিক"))
+
+  // the server's messages are in English; the common ones get a Bangla line
+  const BN = [
+    [/^Wrong PIN\. (\d) /, (m) => `পিন ভুল। আর ${num(m[1])} বার চেষ্টা করা যাবে।`],
+    [/Too many wrong PINs/, () => "অনেকবার ভুল পিন। কিছুক্ষণ পর আবার চেষ্টা করুন, বা মালিককে বলুন।"],
+    [/no PIN yet/i, () => "এই ব্যক্তির এখনো পিন নেই। মালিককে শপ সেটিংসে পিন দিতে বলুন, বা নিচে নিজের পিন দিন।"],
+    [/e-mail or password is wrong/i, () => "ই-মেইল বা পাসওয়ার্ড ভুল।"],
+    [/too easy|repeated|in a row/i, () => "এই পিন সহজে আন্দাজ করা যায় (যেমন ১১১১ বা ১২৩৪)। অন্যটা দিন।"],
+    [/4 to 6 digits/, () => "পিন ৪ থেকে ৬ অঙ্কের হয়।"],
+    [/could not be reached|not connected|did not answer/i, () => "দোকানের সার্ভারে পৌঁছানো যায়নি। ইন্টারনেট দেখুন।"],
+    [/switched this computer off/i, () => "মালিক এই কম্পিউটার বন্ধ করে রেখেছেন। চালু করতে বলুন।"],
+  ]
+  const say = (msg) => { if (lang !== "bn") return msg; for (const [re, f] of BN) { const m = msg.match(re); if (m) return f(m) } return msg }
+  const msg = (id, text, cls = "bad") => { const el = $(id); el.textContent = text || ""; el.className = "msg " + (text ? cls : "") }
+
+  function clock() {
+    const d = new Date()
+    $("time").textContent = d.toLocaleTimeString(lang === "bn" ? "bn-BD" : "en-GB", { hour: "2-digit", minute: "2-digit", hour12: false })
+    $("date").textContent = d.toLocaleDateString(lang === "bn" ? "bn-BD" : "en-GB", { weekday: "long", day: "numeric", month: "long" })
+  }
+
+  function show(id) {
+    for (const s of ["pick", "pin", "own"]) { const el = $(s); el.hidden = s !== id; if (s === id) { el.classList.remove("in"); void el.offsetWidth; el.classList.add("in") } }
+    if (id === "pin") { pin = ""; drawDots(); msg("pinMsg", ""); $("pad").querySelector("button")?.focus() }
+    if (id === "pick") $("people").querySelector("button")?.focus()
+    if (id === "own") { msg("ownMsg", ""); (st.email ? $("password") : $("email")).focus() }
+  }
+
+  function drawPeople() {
+    const box = $("people")
+    box.replaceChildren(...st.people.map((p) => {
+      const b = document.createElement("button")
+      b.type = "button"; b.className = "who"; b.setAttribute("role", "listitem")
+      b.innerHTML = `<span class="av"></span><span class="n"></span><span class="role"></span>`
+      b.querySelector(".av").textContent = initials(p.name); b.querySelector(".av").style.background = tone(p.id); b.style.setProperty("--c", tone(p.id))
+      b.querySelector(".n").textContent = p.name; b.querySelector(".role").textContent = roleWord(p.role)
+      b.addEventListener("click", () => choose(p))
+      return b
+    }))
+  }
+  function choose(p) {
+    chosen = p
+    $("meAv").textContent = initials(p.name); $("meAv").style.background = tone(p.id)
+    $("meName").textContent = p.name; $("meRole").textContent = roleWord(p.role)
+    $("notMe").hidden = st.people.length < 2
+    show("pin")
+  }
+
+  function drawDots() {
+    const n = Math.max(4, pin.length)
+    $("dots").replaceChildren(...Array.from({ length: Math.min(6, n) }, (_, i) => { const d = document.createElement("i"); if (i < pin.length) d.className = "on"; return d }))
+    const ok = $("pad").querySelector(".ok"); if (ok) ok.disabled = pin.length < 4 || busy
+  }
+  function drawPad() {
+    const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "del", "0", "ok"]
+    $("pad").replaceChildren(...keys.map((k) => {
+      const b = document.createElement("button")
+      b.type = "button"
+      if (k === "del") { b.className = "del"; b.textContent = "⌫"; b.setAttribute("aria-label", t("Delete", "মুছুন")); b.onclick = () => key("Backspace") }
+      else if (k === "ok") { b.className = "ok"; b.textContent = t("OK", "ঠিক আছে"); b.onclick = () => key("Enter") }
+      else { b.textContent = num(k); b.setAttribute("aria-label", k); b.onclick = () => key(k) }
+      return b
+    }))
+    drawDots()
+  }
+  async function key(k) {
+    if (busy || $("pin").hidden) return
+    if (/^\d$/.test(k)) { if (pin.length < 6) pin += k; msg("pinMsg", "") }
+    else if (k === "Backspace") pin = pin.slice(0, -1)
+    else if (k === "Escape") { pin = ""; if (st.people.length > 1) return show("pick") }
+    else if (k === "Enter" && pin.length >= 4) return submit()
+    drawDots()
+  }
+  async function submit() {
+    busy = true; drawDots(); msg("pinMsg", t("Checking…", "মিলিয়ে দেখা হচ্ছে…"), "good")
+    const r = await L.unlock(chosen.id, pin).catch((e) => ({ error: e.message }))
+    busy = false
+    if (r?.ok) { msg("pinMsg", t(`Welcome, ${chosen.name}`, `স্বাগতম, ${chosen.name}`), "good"); return }
+    pin = ""; drawDots()
+    const d = $("dots"); d.classList.remove("shake"); void d.offsetWidth; d.classList.add("shake")
+    msg("pinMsg", say(r?.error || "The PIN could not be checked."), r?.code === "wait" ? "warn" : "bad")
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if ($("pin").hidden) { if (e.key === "Escape" && !$("own").hidden) back(); return }
+    const k = e.key.replace(/[০-৯]/, (d) => String(BN_DIGITS.indexOf(d)))
+    if (/^\d$/.test(k) || ["Backspace", "Enter", "Escape"].includes(k)) { e.preventDefault(); key(k) }
+  })
+
+  const back = () => show(chosen && st.people.length < 2 ? "pin" : st.people.length ? "pick" : "own")
+  for (const b of document.querySelectorAll("[data-own]")) b.addEventListener("click", () => show("own"))
+  $("ownBack").addEventListener("click", back)
+  $("notMe").addEventListener("click", () => show("pick"))
+  $("settings").addEventListener("click", () => L.settings())
+  $("offline1").addEventListener("click", () => L.offline())
+  $("offline2").addEventListener("click", () => L.offline())
+  $("ownBack").hidden = false
+  $("ownForm").addEventListener("submit", async (e) => {
+    e.preventDefault()
+    const p1 = $("new1").value.replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d))).trim()
+    const p2 = $("new2").value.replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d))).trim()
+    if (!$("email").value.includes("@") || !$("password").value) return msg("ownMsg", t("Type your e-mail and password.", "ই-মেইল ও পাসওয়ার্ড দিন।"))
+    if (!/^\d{4,6}$/.test(p1)) return msg("ownMsg", t("A PIN is 4 to 6 digits.", "পিন ৪ থেকে ৬ অঙ্কের হয়।"))
+    if (p1 !== p2) return msg("ownMsg", t("The two PINs are not the same.", "দুটো পিন মেলেনি।"))
+    $("ownGo").disabled = true; msg("ownMsg", t("Saving…", "সেভ হচ্ছে…"), "good")
+    const r = await L.setOwnPin({ email: $("email").value, password: $("password").value, pin: p1 }).catch((err) => ({ error: err.message }))
+    $("ownGo").disabled = false
+    if (r?.ok) { $("password").value = ""; $("new1").value = ""; $("new2").value = ""; msg("ownMsg", t("PIN saved. Opening…", "পিন সেভ হয়েছে। খুলছে…"), "good"); return }
+    $("password").value = ""
+    msg("ownMsg", say(r?.error || "Not saved."))
+  })
+
+  function applyLang() {
+    document.documentElement.lang = lang
+    document.body.classList.toggle("bn", lang === "bn")
+    for (const el of document.querySelectorAll("[data-t]")) el.textContent = tr(el.dataset.t)
+    for (const b of document.querySelectorAll("[data-lang]")) b.setAttribute("aria-pressed", String(b.dataset.lang === lang))
+    drawPeople(); drawPad(); clock(); net()
+    if (chosen) $("meRole").textContent = roleWord(chosen.role)
+  }
+  document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => { lang = b.dataset.lang; L.lang(lang); applyLang() }))
+
+  function net() {
+    $("netDot").className = "dot" + (st.online ? "" : " off")
+    $("netText").textContent = st.online ? t("Connected to the shop", "দোকানের সাথে যুক্ত") : t("No internet", "ইন্টারনেট নেই")
+    $("offNote").hidden = st.online || !st.offlineTill
+    $("offline2").hidden = st.online || !st.offlineTill
+  }
+
+  async function load() {
+    st = await L.get()
+    lang = st.lang || "en"
+    $("computer").textContent = st.computer || "KeenCares"
+    $("shop").textContent = st.shop || ""
+    $("version").textContent = st.version ? "v" + st.version : ""
+    applyLang()
+    if (st.people.length === 1) choose(st.people[0])
+    else if (st.people.length) show("pick")
+    else show("own")
+    const why = { expired: t("Your shift sign-in ran out. Type your PIN again.", "আপনার শিফটের সাইন-ইন শেষ। আবার পিন দিন।"),
+      idle: t("Locked because no one was using it.", "কেউ ব্যবহার না করায় লক হয়েছে।"), away: t("Locked while the computer was asleep.", "কম্পিউটার ঘুমিয়ে থাকায় লক হয়েছে।") }[st.reason]
+    if (why) msg($("pin").hidden ? "pickMsg" : "pinMsg", why, "warn")
+  }
+  L.onState((s) => { st = { ...st, ...s }; if (s.people) { drawPeople() } net() })
+  setInterval(clock, 15_000)
+  load()
+</script>
+</body>
+</html>

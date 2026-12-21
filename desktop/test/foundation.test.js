@@ -113,3 +113,60 @@ test("a switched-off computer is told so and not retried", async () => {
   assert.equal(server.refusal().code, "revoked")
   store.close()
 })
+
+test("with staff PINs: a person unlocks, the shift ticket renews their token, and a refused ticket locks", async () => {
+  const store = openStore(tmp(), fakeSafeStorage(), Database)
+  store.set("server", "https://shop.test")
+  store.set("device", { id: "dev_1", secret: "s".repeat(43) })
+  const sent = []
+  let ticketGood = true
+  const fetch = async (url, init = {}) => {
+    const path = new URL(url).pathname
+    const body = init.body ? JSON.parse(init.body) : {}
+    sent.push({ path, body })
+    if (path === "/kc/device/staff") return new Response(JSON.stringify({ people: [{ id: "u1", name: "Rina", role: "cashier" }] }), { status: 200 })
+    if (path === "/kc/device/token") {
+      if (body.pin === "2580" || (body.ticket && ticketGood)) return new Response(JSON.stringify({ token: "p", expires_in: 1, ticket: "tk2", user: { id: "u1", name: "Rina", role: "cashier" } }), { status: 200 })
+      if (body.pin) return new Response(JSON.stringify({ type: "pin_refused", code: "wrong_pin", message: "Wrong PIN. 4 tries left.", left: 4 }), { status: 401 })
+      if (body.ticket) return new Response(JSON.stringify({ type: "pin_refused", code: "expired", message: "Type your PIN again." }), { status: 401 })
+      return new Response(JSON.stringify({ token: "d", expires_in: 7200, user: { id: "u0", email: "owner@x" } }), { status: 200 })
+    }
+    return new Response("{}", { status: 200 })
+  }
+  const server = createServer({ store, fetch, version: "1.0.0" })
+  let lockedFor = null
+  server.onLocked((why) => { lockedFor = why })
+
+  assert.equal(server.pinsOn(), false)
+  await server.people()
+  assert.equal(server.pinsOn(), true)
+  assert.equal(server.locked(), true)
+
+  const wrong = await server.unlock("u1", "1111")
+  assert.equal(wrong.code, "wrong_pin")
+  assert.equal(wrong.left, 4)
+  assert.equal(server.locked(), true)
+
+  assert.equal((await server.unlock("u1", "2580")).ok, true)
+  assert.equal(server.locked(), false)
+  assert.equal(server.user().name, "Rina")
+
+  // the token runs out at once (expires_in 1): the next call renews it with the ticket, never the PIN
+  await server.authed("/admin/kc/counter/items")
+  const renewal = sent.filter((s) => s.path === "/kc/device/token").at(-1).body
+  assert.equal(renewal.user_id, "u1")
+  assert.equal(renewal.ticket, "tk2")
+  assert.equal(renewal.pin, undefined)
+
+  // the shift is over: locked, and the work goes on as the computer's own login
+  ticketGood = false
+  await assert.rejects(server.authed("/admin/kc/counter/items"))
+  assert.equal(lockedFor, "expired")
+  assert.equal(server.locked(), true)
+  await server.authed("/admin/kc/counter/items")
+  assert.equal(sent.filter((s) => s.path === "/kc/device/token").at(-1).body.user_id, undefined)
+
+  server.lock()
+  assert.equal(server.person(), null)
+  store.close()
+})

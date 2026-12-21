@@ -3,6 +3,7 @@
  * as it is. $1, $2 are the numbers or names in the English one. Add the line when a new refusal is added that shop staff can meet.
  */
 const WORDS: [RegExp, string][] = [
+  [/^No internet: the shop cannot be reached/, "ইন্টারনেট নেই: দোকানের সার্ভারে পৌঁছানো যাচ্ছে না। বিক্রি চালাতে অফলাইন টিল খুলুন।"],
   [/^The shop's region is not set up/, "দোকানের এলাকা সেট করা নেই, তাই দাম আসছে না। মালিককে জানান।"],
   [/^That mobile number is not valid|^That is not a (valid )?mobile number|^Customer phone number is missing/, "মোবাইল নম্বরটি ঠিক নেই (01XXXXXXXXX)"],
   [/^Enter the customer's mobile number to sell on credit/, "বাকিতে বিক্রি করতে ক্রেতার মোবাইল নম্বর দিন"],

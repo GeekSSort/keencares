@@ -175,7 +175,7 @@ export default function Checkout() {
               </View>
               <Field label="Area / Thana" value={f.area} onChangeText={set('area')} placeholder={f.district === INSIDE_DHAKA ? 'e.g. Dhanmondi, Mirpur 10' : 'e.g. Sadar, Upazila'} />
               <Field testID="checkout-address" label="Full address" value={f.address} onChangeText={set('address')} error={errors.address} placeholder="House, road, block, landmark" multiline style={{ minHeight: 88, textAlignVertical: 'top' }} />
-              <T size="s" dim>We text your order updates to this number.</T>
+              <T size="s" dim>We call this number to confirm your order, and the rider calls it on delivery.</T>
               {complete && <Btn title="Use these details" kind="soft" icon="checkmark" iconFirst onPress={() => { if (validate()) setEdit(false) }} />}
             </View>
           )}

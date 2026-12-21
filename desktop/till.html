@@ -9,10 +9,13 @@
   button:focus-visible, input:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
   kbd { font: 600 11px ui-monospace, Menlo, monospace; padding: 1px 5px; border-radius: 5px; background: rgba(0,0,0,.14); margin-left: 6px; }
   /* the bar says plainly that this is not the normal till */
-  header { background: #8A4B00; color: #fff; padding: 10px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  /* orange = the offline till in the shop's colour code (backend/src/admin/lib/colors.ts MODE) */
+  header { background: #8A4B00; border-top: 6px solid #E07B00; color: #fff; padding: 10px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   header.online { background: var(--field); }
   header b { font-size: 17px; }
   header span { opacity: .9; font-size: 14px; }
+  header .cs { margin-left: auto; background: rgba(255,255,255,.16) !important; color: #fff !important; border: 1px solid rgba(255,255,255,.35); }
+  header .cs + button { margin-left: 8px; }
   header button { margin-left: auto; height: 40px; padding: 0 18px; border-radius: 20px; background: #fff; color: var(--plank); font-weight: 700; }
   main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; padding: 16px 20px; min-height: 0; }
   section { background: #fff; border-radius: 18px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
@@ -37,9 +40,13 @@
   .big { height: 56px; border-radius: 28px; background: var(--amber); color: var(--on-amber); font-weight: 700; font-size: 17px; width: 100%; }
   .big:disabled { opacity: .5; cursor: default; }
   .quiet { height: 44px; border-radius: 22px; background: #fff; padding: 0 18px; font-weight: 600; }
-  .pay { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .pay button { height: 56px; border-radius: 14px; background: #fff; font-weight: 700; }
+  .pay { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .pay button { min-width: 0; height: 76px; border-radius: 14px; background: #fff; font-weight: 700; display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; align-items: center; gap: 4px 6px; }
   .pay button[aria-checked=true] { background: var(--field); color: #fff; }
+  /* the logo on its own line above the word and the key, so three buttons fit a narrow panel; a white tile keeps it readable when chosen */
+  .pay .pm { grid-column: 1 / -1; justify-self: center; display: flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 6px; background: #fff; max-width: 100%; }
+  .pay .pm > svg { display: block; height: 20px; width: auto; max-width: 100%; }
+  .pay .pm > svg:only-child { height: 24px; }
   label { font-size: 14px; font-weight: 600; display: block; margin-bottom: 4px; }
   .foot input { width: 100%; height: 48px; border-radius: 12px; border: 1px solid var(--line); padding: 0 14px; font: inherit; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -52,7 +59,7 @@
   .done .give b { display: block; font-size: 40px; color: var(--amber); font-variant-numeric: tabular-nums; }
   [hidden] { display: none !important; }
 </style></head><body>
-<header id="bar"><b id="state">Offline till</b><span id="waiting"></span><button id="back" hidden>Open the full till</button></header>
+<header id="bar"><b id="state">Offline till</b><span id="waiting"></span><button id="customer" class="cs">Customer screen</button><button id="back" hidden>Open the full till</button></header>
 <main>
   <section>
     <div class="scan">
@@ -115,6 +122,7 @@
 
   function add(item) {
     const line = lines.find((l) => l.variant_id === item.variant_id)
+    justId = item.variant_id
     if (line) line.quantity++
     else lines.push({ variant_id: item.variant_id, title: item.title + (item.variant_title ? " · " + item.variant_title : ""), price: item.price, tax_rate: item.tax_rate, quantity: 1 })
     $("scan").value = ""; found = []; draw()
@@ -160,6 +168,7 @@
       for (const b of document.querySelectorAll("[data-pay]")) b.setAttribute("aria-checked", String(b.dataset.pay === payment))
       $("confirm").disabled = blocked()
     }
+    drawCustomer()
   }
   const blocked = () => {
     const t = sum()
@@ -186,9 +195,210 @@
     $("doneLine").textContent = `Receipt ${r.receipt_no} · ${taka(t.payable)} by ${{ cash: "cash", bkash: "bKash", card: "card" }[payment]}`
     const change = got === null ? 0 : Math.round((got - t.payable) * 100) / 100
     $("give").hidden = !(change > 0); $("giveValue").textContent = taka(change)
+    csDone = { payable: t.payable, change, payment }
     go(2)
   }
-  function nextCustomer() { lines = []; found = []; payment = "cash"; for (const id of ["discount", "received", "trx", "scan"]) $(id).value = ""; go(0) }
+  function nextCustomer() { csDone = null; justId = null; lines = []; found = []; payment = "cash"; for (const id of ["discount", "received", "trx", "scan"]) $(id).value = ""; go(0) }
+
+  /* ---------- the customer screen ----------
+     The same window and look as the full till's (backend/src/admin/routes/counter/customer-screen.tsx), drawn here, so the
+     customer still sees their items, the total and the change while the internet is down. The app opens it by itself
+     when it was open on the full till, in the same place. Colours: the shop's colour code (admin/lib/colors.ts PAY). */
+  const PAYC = { cash: "#00873F", bkash: "#E2136E", card: "#2563EB" }
+  const PAYN = { cash: "Cash", bkash: "bKash", card: "Card" }
+  // the payment marks, copies of backend/src/admin/lib/pay-marks.ts (pay-marks.unit.spec.ts keeps them the same): the
+  // banknote for cash, bKash's own logo, Visa and Mastercard for a card
+  const MARK = {
+    cash: `<svg viewBox="0 0 256 256" width="24" height="24" style="color:#00873F"><path fill="currentColor" d="M168 128a40 40 0 1 1-40-40a40 40 0 0 1 40 40m80-64v128a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8V64a8 8 0 0 1 8-8h224a8 8 0 0 1 8 8m-16 46.35A56.78 56.78 0 0 1 193.65 72H62.35A56.78 56.78 0 0 1 24 110.35v35.3A56.78 56.78 0 0 1 62.35 184h131.3A56.78 56.78 0 0 1 232 145.65Z"/></svg>`,
+    bkash: `<svg viewBox="7 24 65 31" height="26" width="55"><g><g><g><g><polygon style="fill:#D02053;" points="51.6,39 53.3,47.1 65,41.2 "></polygon><polygon style="fill:#E2126E;" points="54.9,27.1 51.6,39.1 65,41.2 "></polygon><polygon style="fill:#D02053;" points="40.6,25.3 54.5,27 51.2,38.9 "></polygon><polygon style="fill:#9D1638;" points="40.5,27.6 42,27.6 46.4,33.2 "></polygon><polygon style="fill:#D02053;" points="65.4,41.1 61.3,35.5 67.9,34.3 "></polygon><polygon style="fill:#E2126E;" points="64.7,42.7 65.1,41.5 54.9,46.7 "></polygon><polygon style="fill:#9D1638;" points="51.3,39.4 53.4,49 47.1,54.1 "></polygon><polygon style="fill:#E2126E;" points="67.2,37.2 71,37.1 68.3,34.4 "></polygon><path style="fill:#E2126E;" d="M8.2,35.5c0.2,0,0.4,0,0.6,0c0.2,0,0.3,0,0.6,0v6c0.6-1,1.3-1.7,2.4-1.7c2,0,2.8,1.9,2.8,3.7 c0,2.1-1.1,4.2-3.1,4.2c-1.1,0-1.7-0.7-2-1.1c-0.3,0.3-0.6,0.6-1,1H8.2V35.5z M9.3,44.2c0,1.7,0.7,3,1.9,3 c1.6,0,2.1-2.1,2.1-3.6c0-1.7-0.6-3.1-1.9-3.1C9.8,40.4,9.3,42.3,9.3,44.2"></path><path style="fill:#231F20;" d="M19.7,39.3l-1.2,1.5c1.1,1.6,2.3,3.2,3.4,4.9l1.1,1.8v0.1c-0.3,0-0.5,0-0.8,0c-0.3,0-0.5,0-0.8,0 c-0.3-0.6-0.6-1.1-1-1.6l-3-4.5c-0.1-0.1-0.2-0.1-0.2-0.1v6.2c-0.2,0-0.4,0-0.6,0c-0.2,0-0.4,0-0.6,0V35.5 c0.2,0,0.4,0.1,0.6,0.1c0.2,0,0.4,0,0.6-0.1v5.5c0,0.1,0.2,0,0.3-0.1c0.2-0.2,0.5-0.6,0.7-0.9l3.4-4.5c0.2,0,0.4,0.1,0.6,0.1 c0.2,0,0.3,0,0.5-0.1L19.7,39.3z"></path><path style="fill:#231F20;" d="M28.9,46.2c0,0.6,0,1,0.8,0.7v0.4c-0.1,0.1-0.3,0.1-0.4,0.2c-0.7,0.1-1.3,0-1.4-0.9l-0.1,0.1 c-0.6,0.7-1.2,1-2.1,1c-1,0-1.8-0.8-1.8-2c0-1.8,1.3-2.1,2.6-2.3c1.1-0.2,1.5-0.3,1.5-1.1c0-1.2-0.6-1.9-1.6-1.9 c-1,0-1.6,0.8-1.7,1.1h-0.2v-0.9c0.7-0.5,1.4-0.9,2.2-0.9c1.5,0,2.3,0.9,2.3,2.7V46.2z M27.8,43.6l-0.5,0.1 c-0.9,0.2-2.4,0.4-2.4,1.8c0,1,0.5,1.5,1.4,1.5c0.4,0,0.9-0.3,1.1-0.6c0.1-0.1,0.4-0.4,0.4-0.5V43.6z"></path><path style="fill:#231F20;" d="M31.4,46c0.3,0.6,0.9,1.2,1.6,1.2c0.7,0,1.4-0.6,1.4-1.5c0-2.2-3.3-0.8-3.3-3.6c0-1.5,1-2.4,2.3-2.4 c0.7,0,1.3,0.2,1.6,0.4c-0.1,0.4-0.2,0.8-0.3,1.1h-0.1c-0.2-0.5-0.7-1.1-1.2-1.1c-0.7,0-1.3,0.5-1.3,1.3c0,2.1,3.3,1,3.3,3.5 c0,1.7-1.3,2.5-2.6,2.5c-0.6,0-1.3-0.2-1.7-0.5c0.1-0.4,0.2-0.8,0.3-1.2H31.4z"></path><path style="fill:#231F20;" d="M37.2,35.5c0.2,0,0.4,0,0.6,0c0.2,0,0.3,0,0.6,0v5.9c0.5-1,1.3-1.6,2.2-1.6c1.6,0,2.2,1.1,2.2,3.1v4.7 c-0.2,0-0.4,0-0.6,0c-0.2,0-0.4,0-0.6,0v-4.3c0-1.8-0.4-2.7-1.5-2.7c-1.3,0-1.8,0.9-1.8,2.6v4.4c-0.2,0-0.4,0-0.6,0 c-0.2,0-0.4,0-0.6,0V35.5z"></path></g></g></g></g></svg>`,
+    card: `<svg viewBox="14 31 52 18" height="18" width="52"><g><path style="fill:#1B216D;" d="M40.8,37.1c0,2.2,2,3.4,3.6,4.2s2,1.2,2,1.9c0,1.1-1.2,1.6-2.3,1.6c-2,0-3.3-0.6-4.2-0.9l-0.8,3.4 c0.9,0.5,2.7,0.8,4.5,0.8c4.2,0,7-2,7-5.3c0-4.1-5.6-4.4-5.6-6.2c0-0.6,0.5-1.1,1.7-1.2c0.6,0,2.2-0.2,3.9,0.6l0.8-3.3 c-0.9-0.3-2.2-0.6-3.8-0.6C43.8,32,40.9,34.1,40.8,37.1 M58.3,32.3c-0.8,0-1.4,0.5-1.7,1.1l-6.1,14.5h4.2l0.8-2.3h5.2l0.5,2.3H65 l-3.3-15.6H58.3 M58.9,36.5l1.2,5.9h-3.3L58.9,36.5 M35.8,32.3l-3.3,15.6h4.1l3.3-15.6H35.8 M29.7,32.3l-4.2,10.6l-1.6-9.1 c-0.3-0.9-1.1-1.6-1.9-1.6h-6.9L15,32.7c1.4,0.3,3,0.8,4.1,1.4c0.5,0.3,0.6,0.5,0.9,1.2l3.3,12.5h4.2l6.6-15.6H29.7"></path></g></svg><svg viewBox="14 19.5 52 41" height="18" width="23"><title>mc_vrt_rgb_pos</title><g><path style="fill:#231F20;" d="M24.1,59.2v-2.6c0.1-0.8-0.6-1.6-1.4-1.6c-0.1,0-0.1,0-0.2,0c-0.6,0-1.1,0.2-1.4,0.7c-0.3-0.5-0.8-0.8-1.4-0.7 c-0.5,0-0.9,0.2-1.2,0.6v-0.5h-0.9v4.1h0.9V57c-0.1-0.5,0.3-1,0.8-1.1c0.1,0,0.1,0,0.2,0c0.6,0,0.9,0.4,0.9,1.1v2.3h0.9V57 c-0.1-0.5,0.3-1,0.8-1.1c0.1,0,0.1,0,0.2,0c0.6,0,0.9,0.4,0.9,1.1v2.3L24.1,59.2z M37.4,55.1H36v-1.2h-0.9v1.2h-0.8v0.8h0.8v1.9 c0,1,0.4,1.5,1.4,1.5c0.4,0,0.8-0.1,1.1-0.3l-0.3-0.8c-0.2,0.1-0.5,0.2-0.8,0.2c-0.4,0-0.6-0.3-0.6-0.7v-1.9h1.5L37.4,55.1z M45,55 c-0.4,0-0.9,0.2-1.1,0.6v-0.5h-0.9v4.1H44v-2.3c0-0.7,0.3-1.1,0.9-1.1c0.2,0,0.4,0,0.6,0.1l0.3-0.9C45.5,55,45.2,55,45,55L45,55z M33.5,55.5C33,55.2,32.4,55,31.9,55c-1,0-1.7,0.5-1.7,1.3c0,0.7,0.5,1.1,1.4,1.2l0.4,0.1c0.5,0.1,0.7,0.2,0.7,0.4 c0,0.3-0.3,0.5-0.9,0.5c-0.5,0-1-0.1-1.4-0.4L30,58.8c0.5,0.4,1.1,0.5,1.8,0.5c1.2,0,1.9-0.6,1.9-1.3s-0.5-1.1-1.4-1.2l-0.4-0.1 c-0.4-0.1-0.7-0.1-0.7-0.4c0-0.3,0.3-0.5,0.8-0.5c0.5,0,0.9,0.1,1.3,0.4L33.5,55.5z M57.4,55c-0.4,0-0.9,0.2-1.1,0.6v-0.5h-0.9v4.1 h0.9v-2.3c0-0.7,0.3-1.1,0.9-1.1c0.2,0,0.4,0,0.6,0.1l0.3-0.9C57.9,55,57.6,55,57.4,55L57.4,55z M45.9,57.2c0,1.1,0.9,2.1,2,2.1 c0.1,0,0.1,0,0.2,0c0.5,0,1.1-0.1,1.5-0.5l-0.4-0.7c-0.3,0.2-0.7,0.4-1.1,0.4c-0.7-0.1-1.3-0.7-1.2-1.4c0.1-0.6,0.6-1.2,1.2-1.2 c0.4,0,0.8,0.1,1.1,0.4l0.4-0.7c-0.4-0.3-0.9-0.5-1.5-0.5c-1.1-0.1-2.1,0.8-2.2,2C45.9,57,45.9,57.1,45.9,57.2L45.9,57.2z M54.3,57.2v-2h-0.9v0.5c-0.3-0.4-0.8-0.6-1.3-0.6c-1.2,0-2.1,1-2.1,2.1c0,1.2,1,2.1,2.1,2.1c0.5,0,1-0.2,1.3-0.6v0.5h0.9V57.2z M51,57.2c0-0.7,0.6-1.2,1.3-1.2c0.7,0,1.2,0.6,1.2,1.3c0,0.7-0.6,1.2-1.2,1.2C51.5,58.5,51,57.9,51,57.2C51,57.2,51,57.2,51,57.2z M40.2,55c-1.2,0-2.1,1-2.1,2.2c0,1.2,1,2.1,2.2,2.1l0,0c0.6,0,1.2-0.2,1.7-0.6l-0.4-0.7c-0.3,0.3-0.8,0.4-1.2,0.4 c-0.6,0.1-1.2-0.4-1.2-1h3c0-0.1,0-0.2,0-0.3C42.2,55.9,41.4,55,40.2,55L40.2,55z M40.2,55.8c0.6,0,1,0.4,1,1c0,0,0,0,0,0h-2.1 C39.1,56.2,39.6,55.8,40.2,55.8L40.2,55.8z M62.6,57.2v-3.7h-0.9v2.1c-0.3-0.4-0.8-0.6-1.3-0.6c-1.2,0-2.1,1-2.1,2.1 c0,1.2,1,2.1,2.1,2.1c0.5,0,1-0.2,1.3-0.6v0.5h0.9V57.2z M64.1,58.6c0.1,0,0.1,0,0.2,0c0,0,0.1,0,0.1,0.1c0,0,0.1,0.1,0.1,0.1 c0,0.1,0,0.2,0,0.3c0,0-0.1,0.1-0.1,0.1c0,0-0.1,0.1-0.1,0.1c-0.1,0-0.1,0-0.2,0c-0.2,0-0.3-0.1-0.4-0.2c0-0.1,0-0.2,0-0.3 c0,0,0.1-0.1,0.1-0.1c0,0,0.1-0.1,0.1-0.1C64,58.6,64,58.6,64.1,58.6L64.1,58.6z M64.1,59.4c0,0,0.1,0,0.1,0c0,0,0.1,0,0.1-0.1 c0.1-0.1,0.1-0.3,0-0.4c0,0-0.1-0.1-0.1-0.1c0,0-0.1,0-0.1,0c0,0-0.1,0-0.1,0c0,0-0.1,0-0.1,0.1c-0.1,0.1-0.1,0.3,0,0.4 c0,0,0.1,0.1,0.1,0.1C64,59.4,64,59.4,64.1,59.4L64.1,59.4z M64.1,58.8c0,0,0.1,0,0.1,0c0,0,0,0.1,0,0.1c0,0,0,0.1,0,0.1 c0,0-0.1,0-0.1,0l0.1,0.1h-0.1L64,59.1h0v0.1h-0.1v-0.4L64.1,58.8z M64,58.9V59h0.1c0,0,0,0,0.1,0c0,0,0,0,0,0c0,0,0,0,0,0 C64.1,58.9,64.1,58.9,64,58.9L64,58.9z M59.3,57.2c0-0.7,0.6-1.2,1.3-1.2s1.2,0.6,1.2,1.3c0,0.7-0.6,1.2-1.2,1.2 C59.8,58.5,59.3,58,59.3,57.2C59.3,57.2,59.3,57.2,59.3,57.2z M29.1,57.2v-2.1h-0.9v0.5C27.9,55.2,27.5,55,27,55 c-1.2,0-2.1,1-2.1,2.1c0,1.2,1,2.1,2.1,2.1c0.5,0,1-0.2,1.3-0.6v0.5h0.9L29.1,57.2z M25.8,57.2c0-0.7,0.6-1.2,1.3-1.2 c0.7,0,1.2,0.6,1.2,1.3c0,0.7-0.6,1.2-1.2,1.2c-0.7,0-1.2-0.5-1.3-1.2C25.8,57.2,25.8,57.2,25.8,57.2L25.8,57.2z"></path><g><rect x="33.2" y="23.9" style="fill:#FF5F00;" width="13.5" height="24.3"></rect><path style="fill:#EB001B;" d="M34.1,36c0-4.7,2.2-9.2,5.9-12.2c-6.7-5.3-16.4-4.1-21.7,2.6s-4.1,16.4,2.6,21.7 c5.6,4.4,13.5,4.4,19.1,0C36.3,45.2,34.1,40.8,34.1,36z"></path><path style="fill:#F79E1B;" d="M65,36c0,8.5-6.9,15.5-15.5,15.5c-3.5,0-6.8-1.2-9.5-3.3c6.7-5.3,7.9-15,2.6-21.7c-0.8-1-1.6-1.8-2.6-2.6 c6.7-5.3,16.4-4.1,21.7,2.6C63.8,29.2,65,32.5,65,36L65,36z"></path><path style="fill:#F79E1B;" d="M63.5,45.6v-0.5h0.2V45h-0.5v0.1h0.2L63.5,45.6L63.5,45.6z M64.5,45.6V45h-0.2l-0.2,0.4L64,45h-0.1v0.6H64 v-0.5l0.2,0.4h0.1l0.2-0.4L64.5,45.6L64.5,45.6z"></path></g></g></svg>`,
+  }
+  const CS_CSS = `*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:#0B2A18;color:#fff;font-family:-apple-system,"Segoe UI","Nirmala UI","Hind Siliguri",system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+.scr{position:relative;height:100vh;display:flex;flex-direction:column;gap:3vh;padding:3.5vh 3.5vw;isolation:isolate}
+.scr:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(60vw 50vh at 100% 0%,rgba(189,235,59,.16),transparent 70%),radial-gradient(50vw 60vh at 0% 100%,rgba(0,135,63,.35),transparent 70%)}
+.band{position:absolute;inset:0 0 auto 0;height:8px}
+.logo{height:clamp(44px,8.5vh,88px);display:block}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:2.5vw}
+.card{background:#fff;color:#10201A;border-radius:28px;box-shadow:0 20px 60px rgba(0,0,0,.25);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.card h2{margin:0;padding:2.4vh 2vw 1.6vh;font-size:clamp(15px,1.5vw,20px);color:#4b5d53;display:flex;justify-content:space-between;border-bottom:1px solid #e6ece8}
+.rows{flex:1;overflow:auto;padding:0 2vw}
+.row{display:flex;align-items:center;gap:1.2vw;padding:1.6vh 0;border-bottom:1px dashed #dde5df;font-size:clamp(15px,1.6vw,22px)}
+.row:last-child{border-bottom:0}.nm{flex:1;min-width:0;line-height:1.25}.nm small{display:block;color:#6b7c72;font-size:.78em}
+.q{min-width:2.4em;text-align:center;padding:4px 10px;border-radius:999px;background:#EEF8E0;color:#0D331D;font-weight:700}
+.amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:5.5em;text-align:right}
+.side{display:flex;flex-direction:column;gap:2.5vh;min-height:0}
+.just{padding:2.4vh 1.6vw;border-radius:28px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+.lbl{color:#BDEB3B;font-size:clamp(12px,1.2vw,16px);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.jt{font-size:clamp(18px,2.1vw,30px);font-weight:700;line-height:1.2;margin-top:4px}.jp{font-size:clamp(15px,1.6vw,22px);opacity:.8;margin-top:6px}
+.pay{margin-top:auto;border-radius:28px;background:#BDEB3B;color:#0D331D;padding:3vh 2vw}
+.ln{display:flex;justify-content:space-between;font-size:clamp(15px,1.6vw,22px);padding:2px 0}
+.tp{font-size:clamp(17px,2vw,26px);font-weight:700;margin-top:1vh}
+.big{font-size:clamp(56px,8.5vw,128px);font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.way{display:inline-flex;align-items:center;gap:10px;align-self:flex-start;padding:5px 18px 5px 5px;border-radius:999px;color:#fff;font-weight:700;font-size:clamp(15px,1.6vw,22px)}
+.way .mk{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#fff}.mk svg{display:block}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2.4vh}
+.hero{font-size:clamp(44px,7vw,104px);font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.hero span{display:block;color:#BDEB3B;font-size:.6em;margin-top:.2em;letter-spacing:0}
+.sub{font-size:clamp(17px,2vw,26px);opacity:.85}
+.perks{display:flex;gap:1.4vw;flex-wrap:wrap;justify-content:center;margin-top:2vh}
+.perk{padding:14px 22px;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);font-size:clamp(14px,1.5vw,20px);font-weight:600}
+.tick{width:clamp(90px,11vw,150px);aspect-ratio:1;border-radius:50%;background:#BDEB3B;color:#0D331D;display:flex;align-items:center;justify-content:center}
+.tick svg{width:55%;height:55%}
+.change{border-radius:32px;background:#fff;color:#0D331D;padding:3vh 5vw}.change .lbl{color:#00873F}`
+  // the motion, copies of backend/src/admin/lib/customer-motion.ts (customer-motion.unit.spec.ts keeps them the same)
+  const MOTION_CSS = `
+.aur{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.aur i{position:absolute;border-radius:50%;will-change:transform}
+.aur i:nth-child(1){width:75vmax;height:75vmax;left:-30vmax;top:-38vmax;background:radial-gradient(closest-side,rgba(189,235,59,.20),transparent);animation:kc-drift1 26s ease-in-out infinite alternate}
+.aur i:nth-child(2){width:80vmax;height:80vmax;right:-34vmax;bottom:-42vmax;background:radial-gradient(closest-side,rgba(0,135,63,.42),transparent);animation:kc-drift2 32s ease-in-out infinite alternate}
+.aur i:nth-child(3){width:46vmax;height:46vmax;left:34vw;top:30vh;background:radial-gradient(closest-side,rgba(126,224,168,.10),transparent);animation:kc-drift3 38s ease-in-out infinite alternate}
+.aur b{position:absolute;bottom:-12px;width:var(--s,6px);height:var(--s,6px);border-radius:50%;background:#BDEB3B;box-shadow:0 0 12px rgba(189,235,59,.8);opacity:0;animation:kc-rise var(--t,14s) linear var(--w,0s) infinite}
+@keyframes kc-drift1{to{transform:translate(16vw,12vh) scale(1.15)}}
+@keyframes kc-drift2{to{transform:translate(-14vw,-10vh) scale(1.1)}}
+@keyframes kc-drift3{0%{transform:translate(0,0) scale(1)}50%{transform:translate(-18vw,8vh) scale(1.3)}100%{transform:translate(10vw,-14vh) scale(.9)}}
+@keyframes kc-rise{0%{transform:translate(0,0);opacity:0}12%{opacity:.7}85%{opacity:.25}100%{transform:translate(var(--x,0),-108vh);opacity:0}}
+.band{overflow:hidden}
+.band:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.6),transparent);transform:translateX(-100%);animation:kc-sweep 3.4s ease-in-out 1s infinite}
+@keyframes kc-sweep{60%,100%{transform:translateX(100%)}}
+.up{animation:kc-up .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*110ms)}
+@keyframes kc-up{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+.hero em{font-style:normal}
+.shine{background:linear-gradient(100deg,#fff 42%,#EFFFC4 50%,#fff 58%) 0 0/260% 100% no-repeat;-webkit-background-clip:text;background-clip:text;color:transparent;animation:kc-shine 5s ease-in-out 1.2s infinite}
+@keyframes kc-shine{from{background-position:100% 0}55%,to{background-position:0 0}}
+.perk{animation:kc-up .8s cubic-bezier(.2,.8,.2,1) both,kc-bob 5s ease-in-out infinite;animation-delay:calc(var(--i,0)*110ms),calc(var(--i,0)*700ms)}
+@keyframes kc-bob{50%{translate:0 -7px}}
+.main>.card{animation:kc-from-left .6s cubic-bezier(.2,.9,.25,1) both}
+.main>.side{animation:kc-from-right .6s cubic-bezier(.2,.9,.25,1) .08s both}
+@keyframes kc-from-left{from{opacity:0;transform:translateX(-36px)}to{opacity:1;transform:none}}
+@keyframes kc-from-right{from{opacity:0;transform:translateX(36px)}to{opacity:1;transform:none}}
+.row{position:relative;animation:kc-row .5s cubic-bezier(.2,.9,.25,1) both}
+@keyframes kc-row{from{opacity:0;transform:translateX(44px)}to{opacity:1;transform:none}}
+.row .fl{position:absolute;inset:0 -2vw;z-index:-1;pointer-events:none;background:linear-gradient(90deg,rgba(189,235,59,.55),rgba(189,235,59,0) 85%);animation:kc-fade 1.2s ease-out both}
+.rows{isolation:isolate;overflow-x:hidden}
+@keyframes kc-fade{from{opacity:1}to{opacity:0}}
+.q.bump{animation:kc-bump .5s cubic-bezier(.3,1.8,.5,1)}
+@keyframes kc-bump{0%{transform:scale(1)}40%{transform:scale(1.4);background:#BDEB3B}100%{transform:scale(1)}}
+.just{animation:kc-just .6s cubic-bezier(.2,.9,.25,1) both}
+@keyframes kc-just{from{opacity:0;transform:translateY(20px) scale(.96)}to{opacity:1;transform:none}}
+.just .ph{animation:kc-photo .7s cubic-bezier(.3,1.6,.5,1) .05s both,kc-glow 1.3s ease-out .3s}
+@keyframes kc-photo{from{opacity:0;transform:scale(.55) rotate(-10deg)}to{opacity:1;transform:none}}
+@keyframes kc-glow{from{box-shadow:0 0 0 0 rgba(189,235,59,.85)}to{box-shadow:0 0 0 24px rgba(189,235,59,0)}}
+.pay{position:relative;overflow:hidden;isolation:isolate}
+.pay .pp{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 25% 85%,rgba(255,255,255,.75),transparent 60%);animation:kc-fade .9s ease-out both}
+.save{animation:kc-pop-in .55s cubic-bezier(.3,1.6,.5,1) both}
+.ln.disc{animation:kc-disc .6s cubic-bezier(.2,.9,.25,1) both}
+@keyframes kc-disc{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:none}}
+.way{animation:kc-way .55s cubic-bezier(.2,.9,.25,1) both}
+.way .mk{animation:kc-pop-in .55s cubic-bezier(.3,1.6,.5,1) .12s both}
+@keyframes kc-way{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+@keyframes kc-pop-in{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.wash{position:absolute;right:22vw;bottom:26vh;z-index:-1;width:26vmax;height:26vmax;margin:-13vmax;border-radius:50%;pointer-events:none;border:3px solid currentColor;box-shadow:0 0 34px currentColor,inset 0 0 34px currentColor;opacity:0;transform:scale(.2);animation:kc-wash 1.5s cubic-bezier(.2,.7,.2,1) forwards}
+.wash+.wash{animation-delay:.28s}
+@keyframes kc-wash{0%{opacity:.95;transform:scale(.2)}100%{opacity:0;transform:scale(3.4)}}
+.tick{position:relative;animation:kc-pop-in .6s cubic-bezier(.3,1.7,.5,1) both}
+.tick path{stroke-dasharray:22;stroke-dashoffset:22;animation:kc-draw .55s ease-out .35s forwards}
+@keyframes kc-draw{to{stroke-dashoffset:0}}
+.tick .rg{position:absolute;inset:0;border-radius:50%;border:3px solid #BDEB3B;opacity:0;animation:kc-ripple 1.8s ease-out .3s 2}
+.tick .rg+.rg{animation-delay:.8s}
+@keyframes kc-ripple{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:scale(2.2)}}
+.change{animation:kc-pop-in .7s cubic-bezier(.3,1.5,.5,1) .55s both}
+.conf{position:absolute;inset:0;z-index:2;overflow:hidden;pointer-events:none}
+.conf i{position:absolute;left:var(--ox);top:var(--oy);width:var(--s);height:calc(var(--s)*var(--h,.5));border-radius:var(--b,2px);background:var(--c);opacity:0;animation:kc-conf var(--t) cubic-bezier(.12,.65,.35,1) var(--d) forwards}
+@keyframes kc-conf{0%{opacity:1;transform:translate(0,0) rotate(0)}30%{opacity:1;transform:translate(calc(var(--x)*.75),var(--u)) rotate(calc(var(--r)*.4))}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}
+.still{animation:none!important}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.aur b,.conf,.wash,.tick .rg{display:none}.tick path{stroke-dashoffset:0}}
+`
+  const AMBIENT_HTML = `<div class="aur" aria-hidden="true"><i></i><i></i><i></i><b style="left:8%;--s:5px;--t:16s;--w:0s;--x:40px"></b><b style="left:19%;--s:4px;--t:19s;--w:6s;--x:-30px"></b><b style="left:31%;--s:7px;--t:14s;--w:2s;--x:60px"></b><b style="left:44%;--s:5px;--t:21s;--w:9s;--x:-50px"></b><b style="left:57%;--s:4px;--t:17s;--w:4s;--x:30px"></b><b style="left:69%;--s:6px;--t:15s;--w:11s;--x:-40px"></b><b style="left:81%;--s:5px;--t:20s;--w:1s;--x:50px"></b><b style="left:92%;--s:4px;--t:18s;--w:7s;--x:-20px"></b></div>`
+  const CONFETTI_HTML = `<div class="conf" aria-hidden="true"><i style="--ox:50%;--oy:30%;--x:7vw;--u:-6vh;--y:85vh;--r:-416deg;--d:0.12s;--t:3.96s;--s:11px;--c:#FFFFFF;--h:1;--b:50%"></i><i style="--ox:0%;--oy:100%;--x:48vw;--u:-55vh;--y:12vh;--r:469deg;--d:0.30s;--t:3.71s;--s:11px;--c:#7EE0A8"></i><i style="--ox:100%;--oy:100%;--x:-40vw;--u:-66vh;--y:11vh;--r:56deg;--d:0.29s;--t:2.46s;--s:19px;--c:#00873F"></i><i style="--ox:50%;--oy:30%;--x:-25vw;--u:-10vh;--y:98vh;--r:-671deg;--d:0.38s;--t:2.44s;--s:15px;--c:#00873F"></i><i style="--ox:0%;--oy:100%;--x:27vw;--u:-88vh;--y:14vh;--r:-566deg;--d:0.32s;--t:3.72s;--s:18px;--c:#BDEB3B;--h:1;--b:50%"></i><i style="--ox:100%;--oy:100%;--x:-52vw;--u:-72vh;--y:17vh;--r:-335deg;--d:0.32s;--t:2.54s;--s:14px;--c:#BDEB3B"></i><i style="--ox:50%;--oy:30%;--x:1vw;--u:-34vh;--y:94vh;--r:683deg;--d:0.34s;--t:2.82s;--s:17px;--c:#E2136E"></i><i style="--ox:0%;--oy:100%;--x:37vw;--u:-74vh;--y:9vh;--r:-104deg;--d:0.58s;--t:2.63s;--s:11px;--c:#7EE0A8"></i><i style="--ox:100%;--oy:100%;--x:-38vw;--u:-74vh;--y:16vh;--r:-715deg;--d:0.49s;--t:3.47s;--s:18px;--c:#E2136E;--h:1;--b:50%"></i><i style="--ox:50%;--oy:30%;--x:-33vw;--u:-17vh;--y:81vh;--r:0deg;--d:0.44s;--t:3.07s;--s:19px;--c:#BDEB3B"></i><i style="--ox:0%;--oy:100%;--x:15vw;--u:-66vh;--y:11vh;--r:111deg;--d:0.56s;--t:3.58s;--s:11px;--c:#E2136E"></i><i style="--ox:100%;--oy:100%;--x:-41vw;--u:-87vh;--y:15vh;--r:341deg;--d:0.43s;--t:3.75s;--s:19px;--c:#00873F"></i><i style="--ox:50%;--oy:30%;--x:-31vw;--u:-30vh;--y:93vh;--r:189deg;--d:0.42s;--t:3.52s;--s:11px;--c:#FFFFFF;--h:1;--b:50%"></i><i style="--ox:0%;--oy:100%;--x:32vw;--u:-60vh;--y:9vh;--r:-691deg;--d:0.43s;--t:3.81s;--s:15px;--c:#BDEB3B"></i><i style="--ox:100%;--oy:100%;--x:-53vw;--u:-80vh;--y:9vh;--r:-114deg;--d:0.36s;--t:3.19s;--s:19px;--c:#00873F"></i><i style="--ox:50%;--oy:30%;--x:-19vw;--u:-6vh;--y:84vh;--r:-214deg;--d:0.34s;--t:3.74s;--s:16px;--c:#E2136E"></i><i style="--ox:0%;--oy:100%;--x:33vw;--u:-88vh;--y:13vh;--r:-370deg;--d:0.44s;--t:2.91s;--s:17px;--c:#E2136E;--h:1;--b:50%"></i><i style="--ox:100%;--oy:100%;--x:-25vw;--u:-69vh;--y:12vh;--r:-49deg;--d:0.41s;--t:3.82s;--s:18px;--c:#7EE0A8"></i><i style="--ox:50%;--oy:30%;--x:44vw;--u:-16vh;--y:83vh;--r:-242deg;--d:0.11s;--t:3.49s;--s:17px;--c:#FFD84D"></i><i style="--ox:0%;--oy:100%;--x:47vw;--u:-71vh;--y:8vh;--r:571deg;--d:0.57s;--t:3.90s;--s:20px;--c:#FFD84D"></i><i style="--ox:100%;--oy:100%;--x:-54vw;--u:-72vh;--y:9vh;--r:455deg;--d:0.58s;--t:3.33s;--s:12px;--c:#7EE0A8;--h:1;--b:50%"></i><i style="--ox:50%;--oy:30%;--x:18vw;--u:-29vh;--y:92vh;--r:-103deg;--d:0.32s;--t:3.82s;--s:17px;--c:#00873F"></i><i style="--ox:0%;--oy:100%;--x:16vw;--u:-56vh;--y:16vh;--r:656deg;--d:0.52s;--t:2.73s;--s:12px;--c:#E2136E"></i><i style="--ox:100%;--oy:100%;--x:-43vw;--u:-55vh;--y:10vh;--r:-103deg;--d:0.47s;--t:2.72s;--s:11px;--c:#7EE0A8"></i><i style="--ox:50%;--oy:30%;--x:26vw;--u:-21vh;--y:84vh;--r:418deg;--d:0.37s;--t:3.39s;--s:16px;--c:#FFD84D;--h:1;--b:50%"></i><i style="--ox:0%;--oy:100%;--x:24vw;--u:-85vh;--y:9vh;--r:-78deg;--d:0.54s;--t:2.52s;--s:18px;--c:#FFD84D"></i><i style="--ox:100%;--oy:100%;--x:-49vw;--u:-74vh;--y:18vh;--r:681deg;--d:0.36s;--t:3.84s;--s:18px;--c:#BDEB3B"></i><i style="--ox:50%;--oy:30%;--x:12vw;--u:-6vh;--y:81vh;--r:-133deg;--d:0.16s;--t:3.69s;--s:12px;--c:#7EE0A8"></i><i style="--ox:0%;--oy:100%;--x:56vw;--u:-73vh;--y:16vh;--r:70deg;--d:0.58s;--t:3.75s;--s:13px;--c:#7EE0A8;--h:1;--b:50%"></i><i style="--ox:100%;--oy:100%;--x:-22vw;--u:-81vh;--y:12vh;--r:84deg;--d:0.60s;--t:2.80s;--s:13px;--c:#7EE0A8"></i><i style="--ox:50%;--oy:30%;--x:-9vw;--u:-6vh;--y:95vh;--r:-375deg;--d:0.33s;--t:2.95s;--s:10px;--c:#E2136E"></i><i style="--ox:0%;--oy:100%;--x:40vw;--u:-76vh;--y:16vh;--r:-140deg;--d:0.58s;--t:3.40s;--s:12px;--c:#FFFFFF"></i><i style="--ox:100%;--oy:100%;--x:-31vw;--u:-53vh;--y:13vh;--r:687deg;--d:0.46s;--t:3.33s;--s:15px;--c:#FFFFFF;--h:1;--b:50%"></i><i style="--ox:50%;--oy:30%;--x:-23vw;--u:-6vh;--y:83vh;--r:-720deg;--d:0.34s;--t:3.13s;--s:14px;--c:#00873F"></i><i style="--ox:0%;--oy:100%;--x:40vw;--u:-59vh;--y:12vh;--r:489deg;--d:0.47s;--t:2.60s;--s:15px;--c:#FFD84D"></i><i style="--ox:100%;--oy:100%;--x:-19vw;--u:-80vh;--y:15vh;--r:208deg;--d:0.33s;--t:2.81s;--s:17px;--c:#BDEB3B"></i><i style="--ox:50%;--oy:30%;--x:-24vw;--u:-31vh;--y:99vh;--r:341deg;--d:0.37s;--t:3.94s;--s:13px;--c:#E2136E;--h:1;--b:50%"></i><i style="--ox:0%;--oy:100%;--x:58vw;--u:-83vh;--y:9vh;--r:-342deg;--d:0.55s;--t:3.97s;--s:19px;--c:#BDEB3B"></i><i style="--ox:100%;--oy:100%;--x:-25vw;--u:-70vh;--y:15vh;--r:102deg;--d:0.58s;--t:2.63s;--s:11px;--c:#FFD84D"></i><i style="--ox:50%;--oy:30%;--x:-2vw;--u:-6vh;--y:87vh;--r:-400deg;--d:0.19s;--t:3.84s;--s:15px;--c:#E2136E"></i><i style="--ox:0%;--oy:100%;--x:50vw;--u:-68vh;--y:12vh;--r:448deg;--d:0.27s;--t:2.84s;--s:14px;--c:#BDEB3B;--h:1;--b:50%"></i><i style="--ox:100%;--oy:100%;--x:-53vw;--u:-68vh;--y:15vh;--r:-77deg;--d:0.55s;--t:2.81s;--s:15px;--c:#7EE0A8"></i><i style="--ox:50%;--oy:30%;--x:-12vw;--u:-23vh;--y:82vh;--r:116deg;--d:0.26s;--t:3.64s;--s:17px;--c:#00873F"></i><i style="--ox:0%;--oy:100%;--x:18vw;--u:-71vh;--y:9vh;--r:-281deg;--d:0.28s;--t:2.79s;--s:11px;--c:#7EE0A8"></i><i style="--ox:100%;--oy:100%;--x:-37vw;--u:-71vh;--y:10vh;--r:-499deg;--d:0.33s;--t:3.98s;--s:13px;--c:#7EE0A8;--h:1;--b:50%"></i><i style="--ox:50%;--oy:30%;--x:16vw;--u:-39vh;--y:88vh;--r:546deg;--d:0.41s;--t:3.71s;--s:11px;--c:#00873F"></i><i style="--ox:0%;--oy:100%;--x:48vw;--u:-61vh;--y:11vh;--r:261deg;--d:0.51s;--t:2.74s;--s:10px;--c:#FFFFFF"></i><i style="--ox:100%;--oy:100%;--x:-18vw;--u:-89vh;--y:12vh;--r:286deg;--d:0.27s;--t:3.01s;--s:10px;--c:#FFD84D"></i><i style="--ox:50%;--oy:30%;--x:-32vw;--u:-6vh;--y:88vh;--r:-319deg;--d:0.25s;--t:3.92s;--s:16px;--c:#FFFFFF;--h:1;--b:50%"></i><i style="--ox:0%;--oy:100%;--x:59vw;--u:-81vh;--y:14vh;--r:-403deg;--d:0.55s;--t:3.17s;--s:14px;--c:#FFD84D"></i><i style="--ox:100%;--oy:100%;--x:-56vw;--u:-76vh;--y:11vh;--r:-505deg;--d:0.54s;--t:2.69s;--s:18px;--c:#7EE0A8"></i><i style="--ox:50%;--oy:30%;--x:-28vw;--u:-12vh;--y:90vh;--r:361deg;--d:0.23s;--t:3.69s;--s:18px;--c:#7EE0A8"></i><i style="--ox:0%;--oy:100%;--x:30vw;--u:-68vh;--y:14vh;--r:-668deg;--d:0.51s;--t:3.62s;--s:18px;--c:#FFD84D;--h:1;--b:50%"></i><i style="--ox:100%;--oy:100%;--x:-37vw;--u:-57vh;--y:14vh;--r:-287deg;--d:0.40s;--t:3.34s;--s:11px;--c:#FFD84D"></i><i style="--ox:50%;--oy:30%;--x:24vw;--u:-6vh;--y:97vh;--r:-312deg;--d:0.24s;--t:3.91s;--s:18px;--c:#FFFFFF"></i><i style="--ox:0%;--oy:100%;--x:56vw;--u:-77vh;--y:15vh;--r:105deg;--d:0.41s;--t:3.14s;--s:19px;--c:#FFFFFF"></i><i style="--ox:100%;--oy:100%;--x:-28vw;--u:-86vh;--y:9vh;--r:-699deg;--d:0.35s;--t:3.16s;--s:10px;--c:#E2136E;--h:1;--b:50%"></i><i style="--ox:50%;--oy:30%;--x:-19vw;--u:-6vh;--y:92vh;--r:276deg;--d:0.32s;--t:2.76s;--s:17px;--c:#FFFFFF"></i><i style="--ox:0%;--oy:100%;--x:42vw;--u:-60vh;--y:13vh;--r:473deg;--d:0.49s;--t:2.98s;--s:17px;--c:#BDEB3B"></i><i style="--ox:100%;--oy:100%;--x:-41vw;--u:-86vh;--y:18vh;--r:642deg;--d:0.26s;--t:3.43s;--s:17px;--c:#7EE0A8"></i><i style="--ox:50%;--oy:30%;--x:-43vw;--u:-16vh;--y:87vh;--r:-100deg;--d:0.19s;--t:3.43s;--s:14px;--c:#00873F;--h:1;--b:50%"></i><i style="--ox:0%;--oy:100%;--x:27vw;--u:-85vh;--y:9vh;--r:531deg;--d:0.32s;--t:3.45s;--s:13px;--c:#E2136E"></i><i style="--ox:100%;--oy:100%;--x:-57vw;--u:-71vh;--y:17vh;--r:-679deg;--d:0.25s;--t:3.73s;--s:13px;--c:#7EE0A8"></i><i style="--ox:50%;--oy:30%;--x:23vw;--u:-18vh;--y:99vh;--r:110deg;--d:0.17s;--t:2.94s;--s:18px;--c:#FFD84D"></i><i style="--ox:0%;--oy:100%;--x:20vw;--u:-82vh;--y:17vh;--r:518deg;--d:0.49s;--t:2.58s;--s:10px;--c:#FFFFFF;--h:1;--b:50%"></i><i style="--ox:100%;--oy:100%;--x:-46vw;--u:-78vh;--y:16vh;--r:55deg;--d:0.56s;--t:3.72s;--s:12px;--c:#E2136E"></i><i style="--ox:50%;--oy:30%;--x:27vw;--u:-6vh;--y:87vh;--r:-340deg;--d:0.34s;--t:3.14s;--s:20px;--c:#FFD84D"></i><i style="--ox:0%;--oy:100%;--x:59vw;--u:-62vh;--y:16vh;--r:531deg;--d:0.60s;--t:3.58s;--s:14px;--c:#BDEB3B"></i><i style="--ox:100%;--oy:100%;--x:-38vw;--u:-79vh;--y:16vh;--r:-433deg;--d:0.58s;--t:3.30s;--s:12px;--c:#7EE0A8;--h:1;--b:50%"></i><i style="--ox:50%;--oy:30%;--x:-32vw;--u:-6vh;--y:96vh;--r:504deg;--d:0.27s;--t:2.80s;--s:20px;--c:#E2136E"></i><i style="--ox:0%;--oy:100%;--x:41vw;--u:-75vh;--y:8vh;--r:187deg;--d:0.47s;--t:2.84s;--s:16px;--c:#FFFFFF"></i><i style="--ox:100%;--oy:100%;--x:-35vw;--u:-77vh;--y:11vh;--r:-517deg;--d:0.56s;--t:2.88s;--s:19px;--c:#E2136E"></i><i style="--ox:50%;--oy:30%;--x:-39vw;--u:-9vh;--y:90vh;--r:100deg;--d:0.10s;--t:3.30s;--s:15px;--c:#FFFFFF;--h:1;--b:50%"></i><i style="--ox:0%;--oy:100%;--x:14vw;--u:-87vh;--y:16vh;--r:368deg;--d:0.31s;--t:3.84s;--s:11px;--c:#00873F"></i><i style="--ox:100%;--oy:100%;--x:-48vw;--u:-63vh;--y:17vh;--r:336deg;--d:0.38s;--t:2.94s;--s:18px;--c:#BDEB3B"></i><i style="--ox:50%;--oy:30%;--x:-22vw;--u:-6vh;--y:88vh;--r:-369deg;--d:0.28s;--t:2.80s;--s:13px;--c:#00873F"></i><i style="--ox:0%;--oy:100%;--x:25vw;--u:-77vh;--y:13vh;--r:-406deg;--d:0.33s;--t:3.43s;--s:12px;--c:#BDEB3B;--h:1;--b:50%"></i><i style="--ox:100%;--oy:100%;--x:-52vw;--u:-59vh;--y:16vh;--r:-432deg;--d:0.57s;--t:3.70s;--s:10px;--c:#00873F"></i><i style="--ox:50%;--oy:30%;--x:34vw;--u:-17vh;--y:88vh;--r:52deg;--d:0.38s;--t:3.16s;--s:11px;--c:#BDEB3B"></i><i style="--ox:0%;--oy:100%;--x:26vw;--u:-85vh;--y:13vh;--r:-476deg;--d:0.59s;--t:2.67s;--s:10px;--c:#E2136E"></i><i style="--ox:100%;--oy:100%;--x:-18vw;--u:-61vh;--y:8vh;--r:521deg;--d:0.54s;--t:2.52s;--s:15px;--c:#FFFFFF;--h:1;--b:50%"></i><i style="--ox:50%;--oy:30%;--x:-41vw;--u:-19vh;--y:89vh;--r:-693deg;--d:0.18s;--t:3.53s;--s:10px;--c:#BDEB3B"></i><i style="--ox:0%;--oy:100%;--x:31vw;--u:-59vh;--y:16vh;--r:-376deg;--d:0.33s;--t:2.45s;--s:16px;--c:#E2136E"></i><i style="--ox:100%;--oy:100%;--x:-45vw;--u:-53vh;--y:14vh;--r:17deg;--d:0.47s;--t:2.44s;--s:17px;--c:#FFD84D"></i></div>`
+  function rollNumber(win, from, to, draw, ms = 550, wait = 0) {
+    if (from === to || win.matchMedia("(prefers-reduced-motion: reduce)").matches) { draw(to); return }
+    const start = win.performance.now() + wait
+    const step = (now) => { const p = Math.max(0, Math.min(1, (now - start) / ms)); draw(p < 1 ? Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3))) : to); if (p < 1) win.requestAnimationFrame(step) }
+    win.requestAnimationFrame(step)
+  }
+  let cs = null
+  let csDone = null // the sale just saved: { payable, change, payment }
+  let justId = null // the product scanned last: the "Just added" card and the line that flashes
+  // what the screen shows now: the page without animation marks (to skip a redraw when nothing changed, such as a
+  // keystroke in the scan box) and the state it was drawn from (so only what is new moves)
+  let csSig = "", csWas = null, csShown = 0
+  function openCustomer() {
+    if (cs && !cs.closed) return cs.focus()
+    cs = window.open("", "kc-customer-screen", "popup,width=1280,height=760")
+    if (!cs) return
+    cs.document.head.innerHTML = `<meta charset="utf-8"><title>KeenCares</title><style>${CS_CSS}${MOTION_CSS}</style>`
+    cs.document.body.innerHTML = AMBIENT_HTML + '<div id="r"></div>' // the lights stay put; only #r is redrawn
+    csSig = ""; csWas = null
+    drawCustomer()
+  }
+  function customerState() {
+    if (csDone) return { view: "done" }
+    if (!lines.length) return { view: "welcome" }
+    const t = sum()
+    const just = lines.find((l) => l.variant_id === justId) || lines[lines.length - 1]
+    return { view: "items", disc: t.discount, qty: Object.fromEntries(lines.map((l) => [l.variant_id, l.quantity])), just: just.variant_id + ":" + just.quantity, pay: step === 1 ? payment : null, total: step === 1 ? t.payable : t.items }
+  }
+  // the page for a state; "was" is what the screen showed before (null: draw it plain, with no animation marks)
+  function customerHtml(now, was, mark) {
+    const still = (b) => (mark && b ? " still" : "")
+    const same = mark && was && was.view === now.view
+    const logo = `<img class="logo" alt="KeenCares" src="${new URL("assets/logo-light.svg", location.href)}">`
+    if (now.view === "done") {
+      return `<div class="scr"><div class="band" style="background:${PAYC[csDone.payment]}"></div>${mark ? CONFETTI_HTML : ""}${logo}<div class="center">
+        <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><i class="rg"></i><i class="rg"></i></div>
+        <div class="hero up" style="--i:2">Thank you!<span>ধন্যবাদ, আবার আসবেন</span></div>
+        <div class="way up" style="background:${PAYC[csDone.payment]};align-self:center;--i:3"><span class="mk">${MARK[csDone.payment]}</span>${taka(csDone.payable)} · ${PAYN[csDone.payment]}</div>
+        ${csDone.change > 0 ? `<div class="change"><div class="lbl">Your change · আপনার ফেরত</div><div class="big" data-roll="${csDone.change}" data-from="0">${taka(csDone.change)}</div></div>` : ""}</div></div>`
+    }
+    if (now.view === "welcome") {
+      return `<div class="scr"><div class="band" style="background:#00873F"></div>${logo}<div class="center">
+        <div class="hero up" style="--i:0"><em class="shine">Welcome to KeenCares</em><span>কিনকেয়ার্সে স্বাগতম</span></div>
+        <div class="sub up" style="--i:1">Your items will appear here as they are scanned.</div>
+        <div class="perks"><span class="perk" style="--i:2">✓ 100% original · ১০০% আসল</span><span class="perk" style="--i:3">✓ Health, beauty and baby care</span><span class="perk" style="--i:4">✓ Home delivery across Bangladesh</span></div></div></div>`
+    }
+    const t = sum()
+    const units = lines.reduce((n, l) => n + l.quantity, 0)
+    const just = lines.find((l) => l.variant_id === justId) || lines[lines.length - 1]
+    const justNew = !same || was.just !== now.just
+    const payNew = !same || was.pay !== now.pay
+    return `<div class="scr"><div class="band" style="background:${now.pay ? PAYC[now.pay] : "#00873F"}"></div>
+      ${mark && now.pay && payNew ? `<i class="wash" style="color:${PAYC[now.pay]}"></i><i class="wash" style="color:${PAYC[now.pay]}"></i>` : ""}${logo}
+      <div class="main"><div class="card${still(same)}"><h2><span>Your items · আপনার পণ্য</span><span>${units}</span></h2><div class="rows">
+        ${lines.map((l) => {
+          const isJust = l.variant_id === just.variant_id
+          const old = same && was.qty[l.variant_id] !== undefined
+          const moved = mark && isJust && justNew
+          return `<div class="row${still(old)}">${moved ? '<i class="fl"></i>' : ""}<div class="nm">${esc(l.title)}<small>${taka(l.price)} each</small></div><span class="q${moved && old ? " bump" : ""}">× ${l.quantity}</span><span class="amt">${taka(l.price * l.quantity)}</span></div>`
+        }).join("")}
+      </div></div><div class="side${still(same)}">
+        <div class="just${still(!justNew)}"><div class="lbl">Just added · এইমাত্র যোগ হলো</div><div class="jt">${esc(just.title)}</div><div class="jp">${just.quantity} × ${taka(just.price)}</div></div>
+        <div class="pay">${mark && (!same || was.total !== now.total) ? '<i class="pp"></i>' : ""}${now.pay ? `<div class="way${still(!payNew)}" style="background:${PAYC[now.pay]}"><span class="mk${still(!payNew)}">${MARK[now.pay]}</span>Paying by ${PAYN[now.pay]}</div>` : ""}
+          ${t.discount ? `<div class="ln"><span>Items</span><span>${taka(t.items)}</span></div><div class="ln disc${still(same && was.disc > 0)}"><span>Discount · ছাড়</span><span>− ${taka(t.discount)}</span></div>` : ""}
+          <div class="tp">To pay · মোট</div><div class="big" data-roll="${now.total}">${taka(now.total)}</div></div>
+      </div></div></div>`
+  }
+  function drawCustomer() {
+    $("customer").textContent = cs && !cs.closed ? "Customer screen · on" : "Customer screen"
+    if (!cs || cs.closed) return
+    const root = cs.document.getElementById("r")
+    if (!root) return
+    const now = customerState()
+    const sig = customerHtml(now, null, false)
+    if (sig === csSig) return
+    const was = csWas
+    root.innerHTML = customerHtml(now, was, true)
+    csSig = sig; csWas = now
+    const rows = root.querySelector(".rows")
+    if (rows) { const fl = rows.querySelector(".fl"); if (fl) fl.parentElement.scrollIntoView({ block: "nearest", behavior: "smooth" }) }
+    // the total rolls from what the screen showed to the new amount; the change counts up from nothing
+    const big = root.querySelector(".big[data-roll]")
+    if (big) {
+      const to = Number(big.dataset.roll)
+      const from = big.dataset.from !== undefined ? Number(big.dataset.from) : was && was.view === now.view ? csShown : to
+      rollNumber(cs, from, to, (v) => { big.textContent = taka(v); csShown = v }, 550, big.dataset.from !== undefined ? 650 : 0)
+    }
+  }
 
   /* ---------- clicks ---------- */
   $("results").addEventListener("click", (e) => { const b = e.target.closest("[data-n]"); if (b) add(found[Number(b.dataset.n)]) })
@@ -203,7 +413,12 @@
   $("next").addEventListener("click", nextCustomer)
   $("reprint").addEventListener("click", () => last && window.kcTill.reprint(last))
   $("back").addEventListener("click", () => window.kcTill.online())
-  for (const b of document.querySelectorAll("[data-pay]")) b.addEventListener("click", () => { payment = b.dataset.pay; go(1) })
+  $("customer").addEventListener("click", openCustomer)
+  setInterval(() => { if (cs && cs.closed) { cs = null; drawCustomer() } }, 1000)
+  for (const b of document.querySelectorAll("[data-pay]")) {
+    b.insertAdjacentHTML("afterbegin", `<span class="pm" aria-hidden="true">${MARK[b.dataset.pay]}</span>`) // the real logos, as on the full till
+    b.addEventListener("click", () => { payment = b.dataset.pay; go(1) })
+  }
   for (const id of ["discount", "received", "trx"]) $(id).addEventListener("input", () => { $("problem").textContent = ""; draw() })
   $("scan").addEventListener("input", () => { if (!$("scan").value.trim()) { found = []; draw() } })
 
@@ -239,6 +454,7 @@
     $("catalogNote").textContent = when ? `${catalog.items.length} products, with prices as they were on ${when}.` : "No product list has been saved on this computer yet. Open the full till once while online."
     status(r.status)
     draw()
+    if (r.customer) openCustomer() // it was open on the full till: it comes along, in the same place
     $("scan").focus()
   })
 </script>

@@ -23,7 +23,7 @@ import { PurchaseBody, PurchaseEditBody, PurchasePayBody, SupplierPayBody } from
 import { RulesBody } from "./admin/kc/rules/validators"
 import { DisplayBody } from "./admin/kc/display/validators"
 import { ReceiptBody } from "./admin/kc/receipt/validators"
-import { DeviceChangeBody, DeviceRegisterBody, DeviceTokenBody } from "./admin/kc/devices/validators"
+import { DeviceAskBody, DeviceChangeBody, DeviceOwnPinBody, DeviceRegisterBody, DeviceTokenBody } from "./admin/kc/devices/validators"
 import { engineForAdminProducts } from "../lib/admin-product-search"
 import { DeliveryBody } from "./admin/kc/delivery/validators"
 import { ProductPageBody } from "./admin/kc/product-page/validators"
@@ -35,7 +35,7 @@ import { reportServerErrors } from "../lib/error-alerts"
 import { CourierBody, CourierTestBody } from "./admin/kc/couriers/validators"
 import { MetaBody } from "./admin/kc/meta/validators"
 import { ContactBody, CrmSettingsBody, LastsBody } from "./admin/kc/crm/validators"
-import { StaffAddBody, StaffRoleBody } from "./admin/kc/staff/validators"
+import { StaffAddBody, StaffPinBody, StaffRoleBody } from "./admin/kc/staff/validators"
 import { CategoryTaxBody, ProductTaxBody, TaxBody } from "./admin/kc/tax/validators"
 import { QuickProductBody, QuickProductEditBody, WebsiteBody } from "./admin/kc/products/validators"
 import { ImportStartBody } from "./admin/kc/import/validators"
@@ -90,6 +90,7 @@ export default defineMiddlewares({
     { matcher: "/admin/products", method: "GET", middlewares: [engineForAdminProducts] },
     { matcher: "/admin/kc/staff", method: "POST", middlewares: [validateAndTransformBody(StaffAddBody)] },
     { matcher: "/admin/kc/staff/:id", method: "POST", middlewares: [validateAndTransformBody(StaffRoleBody)] },
+    { matcher: "/admin/kc/staff/:id/pin", method: "POST", middlewares: [validateAndTransformBody(StaffPinBody)] },
     { matcher: "/admin/kc/writeoffs", method: "POST", middlewares: [validateAndTransformBody(WriteOffBody)] },
     { matcher: "/admin/kc/rules", method: "POST", middlewares: [validateAndTransformBody(RulesBody)] },
     { matcher: "/admin/kc/display", method: "POST", middlewares: [validateAndTransformBody(DisplayBody)] },
@@ -98,6 +99,9 @@ export default defineMiddlewares({
     { matcher: "/admin/kc/devices/:id", method: "POST", middlewares: [validateAndTransformBody(DeviceChangeBody)] },
     // public: a till computer has no token yet when it asks for one (lib/devices.ts); wrong secrets are limited per address
     { matcher: "/kc/device/token", method: "POST", middlewares: [failedTryLimit(20, 10 * 60_000), validateAndTransformBody(DeviceTokenBody)] },
+    // the lock screen of a till computer: who has a PIN, and a person setting their own (e-mail and password); also limited per person in lib/staff-pin.ts
+    { matcher: "/kc/device/staff", method: "POST", middlewares: [failedTryLimit(20, 10 * 60_000), validateAndTransformBody(DeviceAskBody)] },
+    { matcher: "/kc/device/pin", method: "POST", middlewares: [failedTryLimit(10, 10 * 60_000), validateAndTransformBody(DeviceOwnPinBody)] },
     { matcher: "/admin/kc/receipt/preview", method: "POST", middlewares: [validateAndTransformBody(ReceiptBody)] },
     { matcher: "/admin/kc/delivery", method: "POST", middlewares: [validateAndTransformBody(DeliveryBody)] },
     { matcher: "/admin/kc/product-page", method: "POST", middlewares: [validateAndTransformBody(ProductPageBody)] },
