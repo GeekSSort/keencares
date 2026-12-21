@@ -2,6 +2,7 @@ import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { pageAll } from "./courier-sync"
 import { TG, tellOwner } from "./telegram"
+import { FEED, tellAdmins } from "./admin-feed"
 
 /**
  * Money taken, no order. A gateway can take the customer's money and then the order fails to be placed (the last unit sold in between, a
@@ -27,7 +28,10 @@ export async function flagPaidUnplaced(container: MedusaContainer, cartId: strin
     const tell = shouldRemind(info, now)
     if (tell) info.alerted_at = new Date(now).toISOString()
     await carts.updateCarts(cartId, { metadata: { ...(cart.metadata || {}), kc_paid_unplaced: info } })
-    if (tell) await tellOwner(TG.paidNoOrder({ ...p, cart: cartId }))
+    if (tell) {
+      await tellAdmins(container, FEED.paidNoOrder(p))
+      await tellOwner(TG.paidNoOrder({ ...p, cart: cartId }))
+    }
   } catch (e: any) {
     console.error(`[paid-unplaced] could not record ${cartId}: ${e.message}`)
     await tellOwner(TG.paidNoOrder({ ...p, cart: cartId })).catch(() => undefined)

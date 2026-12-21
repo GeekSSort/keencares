@@ -6,7 +6,9 @@ import { getT } from "@lib/i18n/server"
 import { divisionOf, normalizeBdPhone } from "@lib/util/bd-districts"
 import { hasOnlyDelivery } from "@lib/util/delivery"
 import { revalidateTag } from "next/cache"
-import { cookies as nextCookies } from "next/headers"
+import { cookies as nextCookies, headers as nextHeaders } from "next/headers"
+import { CONSENT_COOKIE, parseConsent } from "@lib/tracking/consent"
+import { gaClientId, gaSessionId } from "@lib/tracking/fb-cookies"
 import { getAuthHeaders, getCacheTag, getCartId, removeCartId, setOrderAccess } from "./cookies"
 
 /** Which ad brought this visitor: the `kc_attr` cookie written by modules/layout/components/attribution, kept to short plain strings. */
@@ -17,8 +19,43 @@ export async function savedAttribution() {
     let parsed: Record<string, unknown>
     try { parsed = JSON.parse(raw) } catch { parsed = JSON.parse(decodeURIComponent(raw)) }
     const out: Record<string, string> = {}
-    for (const k of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "fbclid", "gclid", "ref"]) if (typeof parsed[k] === "string" && parsed[k]) out[k] = (parsed[k] as string).slice(0, 200)
+    for (const k of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "gclid", "gbraid", "wbraid", "ttclid", "ref"]) if (typeof parsed[k] === "string" && parsed[k]) out[k] = (parsed[k] as string).slice(0, 200)
     return Object.keys(out).length ? out : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * What the server needs to send this order's Purchase to Meta and GA4 itself (backend lib/ad-events.ts), kept on the cart as `kc_track`
+ * and copied by Medusa onto the order: Meta's browser ids, GA4's client and session, Google's click ids, the shopper's browser and IP
+ * address, the page, and whether the shopper allowed ads / statistics. Nothing about the person: that comes from the order's address.
+ */
+export async function savedTracking() {
+  try {
+    const jar = await nextCookies()
+    const h = await nextHeaders()
+    const c = parseConsent(jar.get(CONSENT_COOKIE)?.value)
+    const gaSession = jar.getAll().find((x) => x.name.startsWith("_ga_"))?.value
+    const attr = (await savedAttribution()) || {}
+    const ip = (h.get("cf-connecting-ip") || h.get("x-forwarded-for")?.split(",")[0] || "").trim()
+    let url = ""
+    try { const r = new URL(h.get("referer") || ""); url = `${r.origin}${r.pathname}` } catch { /* no page */ }
+    const out: Record<string, string | boolean> = {
+      m: c.marketing,
+      a: c.analytics,
+      ...(jar.get("_fbp")?.value ? { fbp: jar.get("_fbp")!.value.slice(0, 200) } : {}),
+      ...(jar.get("_fbc")?.value ? { fbc: jar.get("_fbc")!.value.slice(0, 600) } : {}),
+      ...(gaClientId(jar.get("_ga")?.value) ? { ga_cid: gaClientId(jar.get("_ga")?.value)! } : {}),
+      ...(gaSessionId(gaSession) ? { ga_sid: gaSessionId(gaSession)! } : {}),
+      ...(attr.gclid ? { gclid: attr.gclid } : {}),
+      ...(attr.gbraid ? { gbraid: attr.gbraid } : {}),
+      ...(attr.wbraid ? { wbraid: attr.wbraid } : {}),
+      ...(h.get("user-agent") ? { ua: h.get("user-agent")!.slice(0, 400) } : {}),
+      ...(ip ? { ip: ip.slice(0, 64) } : {}),
+      ...(url ? { url: url.slice(0, 300) } : {}),
+    }
+    return out
   } catch {
     return undefined
   }
@@ -85,7 +122,7 @@ async function detailsFor(input: { name: string; phone: string; email: string; d
     email: input.email || `${input.phone}@phone.invalid`,
     shipping_address: address,
     billing_address: address,
-    metadata: { kc_note: (input.note || "").slice(0, 300), kc_sms_ok: !!input.sms_ok, kc_phone: input.phone, kc_source: "web", kc_attr: await savedAttribution() },
+    metadata: { kc_note: (input.note || "").slice(0, 300), kc_sms_ok: !!input.sms_ok, kc_phone: input.phone, kc_source: "web", kc_attr: await savedAttribution(), kc_track: await savedTracking() },
   }
 }
 

@@ -12,6 +12,7 @@ import { useT } from "@lib/i18n/client"
 import { publicPath } from "@lib/util/country-path"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { pillClass } from "@modules/common/components/pill"
+import { trackSearch } from "@lib/tracking/track"
 
 const SearchGlyph = ({ className = "" }: { className?: string }) => (
   <Icon name="search" size={20} className={className} />
@@ -41,6 +42,7 @@ function useSearchRequest(countryCode: string) {
         ctrl.current = null
         setPending(false)
         statSearch(value, known.length)
+        trackSearch(value, known)
         done(known)
         return
       }
@@ -58,6 +60,7 @@ function useSearchRequest(countryCode: string) {
           if (!body.error) {
             answers.set(value, hits)
             statSearch(value, hits.length)
+            trackSearch(value, hits)
           }
           done(hits)
         })

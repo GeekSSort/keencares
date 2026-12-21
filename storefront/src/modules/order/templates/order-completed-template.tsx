@@ -1,4 +1,3 @@
-import { isInsideDhaka } from "@lib/util/bd-districts"
 import { getT } from "@lib/i18n/server"
 import { shelfSubtotal } from "@lib/util/tax"
 import { convertToLocale } from "@lib/util/money"
@@ -6,7 +5,9 @@ import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Icon } from "@modules/common/icons/kc-icons"
 import { ListGroup, ListRow } from "@modules/mobile/list"
-import { Track } from "@modules/layout/components/analytics"
+import { TrackPurchase } from "@modules/common/components/track-event"
+import { purchasePayload } from "@lib/tracking/order"
+import { subscribeEventId } from "@lib/tracking/events"
 import Suggestions from "@modules/common/components/suggestions"
 import Confetti from "@modules/order/components/confetti"
 import Image from "next/image"
@@ -43,13 +44,14 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
   ]
   const share = encodeURIComponent(t(`I just ordered from KeenCares - original supplements & skincare with cash on delivery ${process.env.NEXT_PUBLIC_BASE_URL || ""}`, `KeenCares থেকে অর্ডার করলাম - অরিজিনাল সাপ্লিমেন্ট ও স্কিনকেয়ার, ক্যাশ অন ডেলিভারিতে ${process.env.NEXT_PUBLIC_BASE_URL || ""}`))
 
+  const purchase = purchasePayload(order as any)
   const current = steps.findIndex((x) => !x.done)
   const countryCode = order.shipping_address?.country_code || "bd"
 
   return (
     <div className="small:pb-16" data-testid="order-complete-container" data-private>
-      {/* one Purchase per order, even if this page is reloaded; the backend sends the same event with the same id */}
-      <Track name="Purchase" value={Number(order.total)} ids={(order.items || []).map((i) => i.product_id || "").filter(Boolean)} id={order.id} once={`kc-purchase-${order.id}`} stats={{ payment: cod ? "cod" : "online", delivery: isInsideDhaka(order.shipping_address?.city || "") ? "inside-dhaka" : "outside-dhaka" }} />
+      {/* one purchase per order, even if this page is reloaded; the backend sends Meta the same Purchase with the same event id */}
+      <TrackPurchase orderId={order.id} eventId={purchase.eventId} payload={purchase.payload} subscribeId={subscribeEventId(order.display_id ?? "")} />
       {/* phones: one calm screen with a single celebratory moment (the check) */}
       <div className="grid gap-7 bg-blk-paper px-4 pb-10 pt-4 dark:bg-transparent small:hidden">
         <div className="flex flex-col items-center px-2 pt-2 text-center">

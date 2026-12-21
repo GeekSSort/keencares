@@ -34,13 +34,20 @@ export function parseCsv(text: string): Record<string, string>[] {
   return body.map((r) => Object.fromEntries(head.map((h, i) => [h.trim(), r[i] ?? ""])))
 }
 
+/** Removes tags until none are left: one pass can leave a tag made of the pieces around another. */
+export function stripTags(html: string): string {
+  let out = html
+  for (let prev = ""; prev !== out; ) { prev = out; out = out.replace(/<[^<>]*>/g, "") }
+  return out.replace(/[<>]/g, "")
+}
+
 export function htmlToText(html: string) {
-  return (html || "")
+  // entities are decoded after the tags are gone, &amp; last ("&amp;lt;" is the text "&lt;", not "<")
+  return stripTags((html || "")
     .replace(/<\s*(br|\/p|\/li|\/h\d|\/div|\/ul|\/ol)\s*\/?>/gi, "\n")
-    .replace(/<li[^>]*>/gi, "- ")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&rsquo;/g, "'")
-    .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/<li[^>]*>/gi, "- "))
+    .replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&#39;|&rsquo;/g, "'")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")
     .replace(/[ \t]+\n/g, "\n").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n")
     .trim()
 }

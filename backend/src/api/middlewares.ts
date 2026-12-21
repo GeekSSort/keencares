@@ -22,10 +22,15 @@ import { BarcodeBody, CashClosingBody, CashClosingEditBody, CostBody, CounterPay
 import { PurchaseBody, PurchaseEditBody, PurchasePayBody, SupplierPayBody } from "./admin/kc/purchases/validators"
 import { RulesBody } from "./admin/kc/rules/validators"
 import { DisplayBody } from "./admin/kc/display/validators"
+import { ReceiptBody } from "./admin/kc/receipt/validators"
+import { DeviceChangeBody, DeviceRegisterBody, DeviceTokenBody } from "./admin/kc/devices/validators"
+import { engineForAdminProducts } from "../lib/admin-product-search"
 import { DeliveryBody } from "./admin/kc/delivery/validators"
 import { ProductPageBody } from "./admin/kc/product-page/validators"
 import { ShopDetailsBody } from "./admin/kc/shop-details/validators"
 import { ClientErrorBody } from "./store/kc/client-error/validators"
+import { AdAckBody, AdEventBody } from "./store/kc/ad-events/validators"
+import { TrackingBody } from "./admin/kc/tracking/validators"
 import { reportServerErrors } from "../lib/error-alerts"
 import { CourierBody, CourierTestBody } from "./admin/kc/couriers/validators"
 import { MetaBody } from "./admin/kc/meta/validators"
@@ -38,6 +43,7 @@ import { WriteOffBody } from "./admin/kc/writeoffs/validators"
 import { SaleBody, SaleUpdateBody } from "./admin/kc/sales/validators"
 import { auditNative } from "../lib/activity"
 import { cashierGuard } from "../lib/roles"
+import { deviceGuard } from "../lib/devices"
 import { publicCache } from "../lib/cache-headers"
 import { ReviewBody, StockAlertBody } from "./store/reviews/validators"
 import { TicketBody, TicketUpdateBody } from "./store/support-tickets/validators"
@@ -56,6 +62,10 @@ export default defineMiddlewares({
     // every route: a 5xx answer is reported to the owner on Telegram (de-duplicated and capped), see lib/error-alerts.ts
     ...["/store*", "/admin*", "/auth*"].map((matcher) => ({ matcher, middlewares: [reportServerErrors] })),
     { matcher: "/store/kc/client-error", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), validateAndTransformBody(ClientErrorBody)] },
+    // browser events relayed to Meta (storefront /api/ev): one shopper makes a few a minute; an order's ack once
+    { matcher: "/store/kc/ad-events", method: "POST", middlewares: [rateLimit(120, 60_000), validateAndTransformBody(AdEventBody)] },
+    { matcher: "/store/kc/ad-events/ack", method: "POST", middlewares: [rateLimit(20, 10 * 60_000), validateAndTransformBody(AdAckBody)] },
+    { matcher: "/admin/kc/tracking", method: "POST", middlewares: [validateAndTransformBody(TrackingBody)] },
     ...["/store/orders/:id", "/store/kc/orders/:id/invoice"].map((matcher) => ({
       matcher,
       method: "GET" as const,
@@ -73,14 +83,22 @@ export default defineMiddlewares({
     // staff roles: a cashier login is refused everything outside the till
     // private files (the admin's exports): a signed-in staff login; the route itself lets only the owner through
     { matcher: "/static/:key", middlewares: [authenticate("user", ["session", "bearer"])] },
-    { matcher: "/admin/*", middlewares: [cashierGuard] },
+    { matcher: "/admin/*", middlewares: [deviceGuard, cashierGuard] },
     // changes made on Medusa's own screens go into the History too
     { matcher: "/admin/*", middlewares: [auditNative] },
+    // the admin's product search goes through the search engine when there is one (misspelt names still find the product)
+    { matcher: "/admin/products", method: "GET", middlewares: [engineForAdminProducts] },
     { matcher: "/admin/kc/staff", method: "POST", middlewares: [validateAndTransformBody(StaffAddBody)] },
     { matcher: "/admin/kc/staff/:id", method: "POST", middlewares: [validateAndTransformBody(StaffRoleBody)] },
     { matcher: "/admin/kc/writeoffs", method: "POST", middlewares: [validateAndTransformBody(WriteOffBody)] },
     { matcher: "/admin/kc/rules", method: "POST", middlewares: [validateAndTransformBody(RulesBody)] },
     { matcher: "/admin/kc/display", method: "POST", middlewares: [validateAndTransformBody(DisplayBody)] },
+    { matcher: "/admin/kc/receipt", method: "POST", middlewares: [validateAndTransformBody(ReceiptBody)] },
+    { matcher: "/admin/kc/devices", method: "POST", middlewares: [validateAndTransformBody(DeviceRegisterBody)] },
+    { matcher: "/admin/kc/devices/:id", method: "POST", middlewares: [validateAndTransformBody(DeviceChangeBody)] },
+    // public: a till computer has no token yet when it asks for one (lib/devices.ts); wrong secrets are limited per address
+    { matcher: "/kc/device/token", method: "POST", middlewares: [failedTryLimit(20, 10 * 60_000), validateAndTransformBody(DeviceTokenBody)] },
+    { matcher: "/admin/kc/receipt/preview", method: "POST", middlewares: [validateAndTransformBody(ReceiptBody)] },
     { matcher: "/admin/kc/delivery", method: "POST", middlewares: [validateAndTransformBody(DeliveryBody)] },
     { matcher: "/admin/kc/product-page", method: "POST", middlewares: [validateAndTransformBody(ProductPageBody)] },
     { matcher: "/admin/kc/shop-details", method: "POST", middlewares: [validateAndTransformBody(ShopDetailsBody)] },

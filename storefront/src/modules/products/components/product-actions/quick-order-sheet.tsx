@@ -4,12 +4,14 @@ import { stat } from "@lib/util/stats"
 import { placeQuickOrder } from "@lib/data/quick-order"
 import { useLang, useT } from "@lib/i18n/client"
 import { deliveryFor } from "@lib/util/ad-page"
-import { DIVISIONS, INSIDE_DHAKA, detectDistricts, isInsideDhaka, normalizeBdPhone, placeLabel } from "@lib/util/bd-districts"
+import { DIVISIONS, INSIDE_DHAKA, detectDistricts, divisionOf, isInsideDhaka, normalizeBdPhone, placeLabel } from "@lib/util/bd-districts"
 import { dhakaAreaIn } from "@lib/util/dhaka-areas"
 import type { DeliveryRules } from "@lib/util/delivery"
 import { convertToLocale } from "@lib/util/money"
 import { Icon } from "@modules/common/icons/kc-icons"
-import { track } from "@modules/layout/components/analytics"
+import { track } from "@lib/tracking/track"
+import { CURRENCY, itemsValue, type Item } from "@lib/tracking/events"
+import { adMatch } from "@lib/tracking/match"
 import Sheet from "@modules/mobile/sheet"
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useRef, useState, useTransition } from "react"
@@ -33,6 +35,7 @@ export default function QuickOrderSheet({
   variantLabel,
   productId,
   variantId,
+  trackItem,
   qty,
   setQty,
   max,
@@ -48,6 +51,8 @@ export default function QuickOrderSheet({
   variantLabel?: string | null
   productId: string
   variantId: string
+  /** the product as analytics names it (lib/tracking/item.ts) */
+  trackItem?: Item | null
   qty: number
   setQty: (n: number) => void
   max: number
@@ -65,12 +70,22 @@ export default function QuickOrderSheet({
   const [autoFrom, setAutoFrom] = useState<string | null>(null)
   const [pending, start] = useTransition()
   const [leaving, setLeaving] = useState(false)
+  // the item at the quantity the sheet shows (unit price from the page, the same the order is charged)
+  const sheetItem = (): Item | null => (trackItem ? { ...trackItem, item_id: variantId, price: unit, quantity: qty } : { item_id: variantId, item_group_id: productId, item_name: title, price: unit, quantity: qty })
   const filled = useRef(false)
 
   // a returning guest's details from this device (the checkout keeps them too)
+  // begin_checkout each time the sheet opens; a tick later and called off on unmount, so React's development double run sends it once
   useEffect(() => {
     if (!open) return
-    track("InitiateCheckout", { value: unit * qty, content_ids: [productId] })
+    const t = setTimeout(() => {
+      const item = sheetItem()
+      if (item) track("begin_checkout", { checkout_type: "buy_now", ecommerce: { currency: CURRENCY, value: itemsValue([item]), items: [item] } })
+    }, 0)
+    return () => clearTimeout(t)
+  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!open) return
     if (filled.current) return
     filled.current = true
     try {
@@ -131,6 +146,9 @@ export default function QuickOrderSheet({
       document.getElementById(`qo-${bad[0]}`)?.focus()
       return
     }
+    const who = adMatch({ phone: f.phone, name: f.name, district: f.district, division: divisionOf(f.district) })
+    const it = sheetItem()
+    if (it) track("add_payment_info", { payment_type: "cod", ecommerce: { currency: CURRENCY, value: itemsValue([it]), items: [it] }, user_data: who })
     try {
       localStorage.setItem(SAVED, JSON.stringify({ ...JSON.parse(localStorage.getItem(SAVED) || "{}"), ...f }))
     } catch {}

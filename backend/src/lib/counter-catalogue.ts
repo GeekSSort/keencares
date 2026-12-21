@@ -3,22 +3,34 @@ import { MedusaError } from "@medusajs/framework/utils"
 import { ContainerRegistrationKeys, QueryContext } from "@medusajs/framework/utils"
 import { regionFor } from "./bundles"
 import { graphAll } from "./read-all"
+import { byEngine, engineSearch } from "./search-engine"
 import { soundsLike } from "./sound-alike"
 import { getTax, listProductTax } from "./tax"
+import { batchesSince, recentPurchaseBatches } from "./batches"
+import { dhakaDay } from "./dates"
+import { tillExpiry, validExpiry } from "./expiry"
 
 export type CounterItem = {
   variant_id: string; product_id: string; title: string; variant_title: string | null; sku: string | null; barcode: string | null
   thumbnail: string | null; price: number; was: number; available: number | null
   // percent of sales tax on this product (the shop's rate, or the product's own); 0 when the shop charges none
   tax_rate: number
+  // the soonest date still on the shelf, when it has passed or is within 90 days (the bag warns; it never refuses)
+  expiry: { month: string; state: "expired" | "soon" } | null
 }
 
 const VARIANT_FIELDS = [
   "id", "title", "sku", "barcode", "manage_inventory", "allow_backorder",
   "inventory_items.required_quantity", "inventory_items.inventory.location_levels.available_quantity",
-  "product.id", "product.title", "product.thumbnail", "product.status",
+  "inventory_items.inventory.location_levels.stocked_quantity",
+  "product.id", "product.title", "product.thumbnail", "product.status", "product.metadata",
   "calculated_price.*",
 ]
+
+/** Pieces on the shelf (stocked, reservations not taken off), or null when the product's stock is not counted. */
+const stockedOf = (v: any): number | null => v.manage_inventory
+  ? Math.min(...((v.inventory_items || []) as any[]).map((ii) => Math.floor(((ii.inventory?.location_levels || []) as any[]).reduce((s, l) => s + Number(l.stocked_quantity || 0), 0) / Math.max(1, Number(ii.required_quantity) || 1))), Infinity)
+  : null
 
 /** How many products a name search shows. */
 export const SEARCH_SHOWN = 8
@@ -40,6 +52,8 @@ export async function pricedVariants(container: MedusaContainer, filters: Record
   })
   const tax = await getTax(container)
   const own = new Map(tax.on ? (await listProductTax(container)).map((p) => [p.product_id, p.rate]) : [])
+  const batches = await recentPurchaseBatches(container).catch(() => new Map())
+  const today = dhakaDay(new Date())
   return (data as any[])
     .filter((v) => v.product?.status === "published")
     .map((v) => {
@@ -60,6 +74,7 @@ export async function pricedVariants(container: MedusaContainer, filters: Record
         price: Number(v.calculated_price?.calculated_amount ?? 0), was: Number(v.calculated_price?.original_amount ?? 0),
         available: available === Infinity ? null : available,
         tax_rate: tax.on ? own.get(v.product.id) ?? tax.rate : 0,
+        expiry: tillExpiry(stockedOf(v), batchesSince(batches.get(v.id), v.product.metadata?.kc_expiry_at), validExpiry(v.product.metadata?.kc_expiry) ? v.product.metadata.kc_expiry : null, today),
       }
     })
 }
@@ -71,11 +86,22 @@ export async function findCounterItems(container: MedusaContainer, q: string) {
   const exact = await pricedVariants(container, { $or: [{ barcode: code }, { ean: code }, { upc: code }, { sku: code }] }, 5)
   if (exact.length) return { exact: true, more: false, items: exact }
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  // the ordinary search also reads descriptions, so ask for plenty and put the products whose NAME matches first
-  const { data: products } = await query.graph({ entity: "product", fields: ["id", "title", "variants.id"], filters: { q: code, status: "published" } as any, pagination: { take: 100 } })
+  // the ordinary search also reads descriptions, so ask for plenty and put the products whose NAME matches first. Elasticsearch, when the shop
+  // runs it (ELASTICSEARCH_URL), is asked at the same time: it forgives a misspelt name ("omega3 fsh oil") and its best matches go first;
+  // what SQL found is kept after them, so the engine only ever adds to what the till finds. Off or not answering: the SQL search alone.
+  const [{ data: products }, hits] = await Promise.all([
+    query.graph({ entity: "product", fields: ["id", "title", "variants.id"], filters: { q: code, status: "published" } as any, pagination: { take: 100 } }),
+    engineSearch(code, 100),
+  ])
   const words = code.toLowerCase().split(/\s+/)
   const named = (p: { title: string }) => words.every((w) => p.title.toLowerCase().includes(w))
   let found = [...(products as any[])].sort((a, b) => Number(named(b)) - Number(named(a)))
+  const extra = (hits || []).filter((id) => !found.some((p) => p.id === id))
+  if (extra.length) {
+    const { data } = await query.graph({ entity: "product", fields: ["id", "title", "variants.id"], filters: { id: extra, status: "published" } as any })
+    found = [...found, ...(data as any[])]
+  }
+  found = byEngine(found, hits, (p) => p.id)
   // a name typed in Bangla, or nothing under that spelling: go by how the name sounds
   if (!found.length || /[\u0980-\u09FF]/.test(code)) {
     const { data: all } = await graphAll(query, { entity: "product", fields: ["id", "title", "variants.id"], filters: { status: "published" } })

@@ -3,6 +3,7 @@ import { useState } from "react"
 import { T, useT } from "../lib/lang"
 import { usePhoneStep } from "../lib/phone-step"
 import { useShopProducts } from "./category-products"
+import { useProductMatch } from "../lib/product-search"
 
 /**
  * "Which products are on this offer page": every product with a tick box and a search box. Ticking adds a product at the end, so the page
@@ -16,8 +17,7 @@ export default function OfferProducts({ chosen, onDone, onClose }: { chosen: str
   const [onlyPicked, setOnlyPicked] = useState(false)
   usePhoneStep(true, t("Choose products", "পণ্য বাছুন"), onClose)
   const picked = new Set(ids)
-  const words = q.trim().toLowerCase()
-  const shown = (data ?? []).filter((p) => (!words || p.title.toLowerCase().includes(words)) && (!onlyPicked || picked.has(p.id)))
+  const shown = useProductMatch(data ?? [], q).filter((p) => !onlyPicked || picked.has(p.id))
   const toggle = (id: string, on: boolean) => setIds((now) => (on ? [...now.filter((x) => x !== id), id] : now.filter((x) => x !== id)))
 
   return (

@@ -57,6 +57,16 @@ It lets the shop's search find a product when a word is misspelt. It takes about
 
 The index builds itself within a few minutes of the start (`[search] index rebuilt` in the backend log) and again after a product changes. To switch it off, remove both lines and deploy: the shop goes back to searching the database. Elasticsearch has no address on the internet and no login, so never give it a port or a domain.
 
+## Cloudflare Tunnel (every keencares address, 20 Dec 2026)
+
+Visitors reach the server through a Cloudflare Tunnel (`cloudflared`, a systemd service on the server, `Restart=always`), not through the server's address. The tunnel is named `keencares`; its config is `/etc/cloudflared/config.yml` (copy in `deploy/cloudflared/config.yml`) and its key `/etc/cloudflared/<id>.json` (root only, never in the repository). Every keencares address is a DNS record of type "Tunnel" in Cloudflare: the shop, `www`, `api`, `admin`, `stats`, `docs`, the five staging addresses and `deploy`.
+
+- **Dokploy is `https://deploy.keencares.com`**, behind Cloudflare Access (application "Dokploy (private)", policy "Owner emails": a one-time code by e-mail) and then Dokploy's own sign-in. No SSH tunnel is needed any more.
+- The tunnel sends each shop address to Traefik on `https://localhost:443` with the visitor's host name, so Traefik, its routes and its Let's Encrypt certificates are unchanged; `/.well-known/acme-challenge/` goes to `:80` so renewals keep working. The shopper's IP still arrives in `CF-Connecting-IP` (checked).
+- **Add an address:** a rule in the config, `cloudflared tunnel ingress validate`, `systemctl restart cloudflared`, then `cloudflared tunnel route dns --overwrite-dns keencares <host>` (the bare domain must be changed by hand in Cloudflare DNS: CNAME to `<id>.cfargotunnel.com`, Proxied).
+- **Undo for one address:** delete the Traefik rule file below, then in Cloudflare DNS set the address back to an A record `169.58.227.117`, Proxied.
+- **Only the tunnel gets in.** `/etc/dokploy/traefik/dynamic/keencares-tunnel-only.yml` (copy in `deploy/cloudflared/traefik-tunnel-only.yml`) answers 403 to any request for a keencares address that reached the server's own IPv4 address instead of the tunnel: the tunnel and the deploy checks come from inside the machine (`127.0.0.1`, seen by Traefik as `172.18.0.1`), outside visitors keep their real IP. It matches only `*.keencares.com`, so **sortpi.com (the other project on this server) is not affected**; ports 80 and 443 stay open for it. Traefik reloads the file by itself: **undo = delete the file** (then an address set back to a plain A record works again). Before an address is moved off the tunnel, delete the file first. **Gap:** a visitor using the server's IPv6 address directly is seen as an internal address and still gets in (that address is in no DNS record); closing it would be a firewall change that touches sortpi too.
+
 ## Automatic deploys (promote and it updates)
 
 The branch flow is `dev` → `staging` → `main` (see CLAUDE.md, "Git"). Nothing deploys from `dev`.

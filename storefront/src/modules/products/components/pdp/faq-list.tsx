@@ -3,6 +3,7 @@
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import type { Faq, FaqTopic } from "@lib/util/product-faq"
 import { useState } from "react"
+import { faqId } from "@lib/tracking/events"
 
 const LIMIT = 8
 
@@ -62,7 +63,7 @@ export default function FaqList({
       <ul className="grid border-t border-blk-ink/15" aria-label={listLabel}>
         {shown.map((x, i) => (
           <li key={`${topic}-${x.q}`} className="border-b border-blk-ink/15">
-            <details {...group} open={i === 0} className="group">
+            <details {...group} open={i === 0} data-faq={faqId(x.q, i)} data-faq-context="pdp" className="group">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3.5 text-[16px] font-bold outline-none focus-visible:ring-2 focus-visible:ring-blk-green [&::-webkit-details-marker]:hidden">
                 <span>{x.q}</span>
                 <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blk-paper text-[20px] font-semibold leading-none text-blk-ink/70 group-open:hidden">+</span>

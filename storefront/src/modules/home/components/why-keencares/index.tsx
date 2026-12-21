@@ -8,6 +8,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import { Icon, IconName } from "@modules/common/icons/kc-icons"
 import { faqGroups } from "@modules/info/faq-data"
 import { SectionHead } from "@modules/mobile/list"
+import { faqId } from "@lib/tracking/events"
 
 const D = SITE.delivery
 
@@ -68,8 +69,8 @@ export async function QuickAnswers() {
           </div>
           {/* phones: the first four questions; "See all" in the heading row opens the rest */}
           <div className="grid gap-3 max-small:gap-2 max-small:[&>details:nth-child(n+5)]:hidden">
-            {QUESTIONS.map((i) => (
-              <details key={i.q} className="kc-light group rounded-[22px] bg-white text-blk-ink transition-colors open:bg-blk-sage small:urd-[28]">
+            {QUESTIONS.map((i, n) => (
+              <details key={i.q} data-faq={faqId(i.q, n)} data-faq-context="home" className="kc-light group rounded-[22px] bg-white text-blk-ink transition-colors open:bg-blk-sage small:urd-[28]">
                 <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-3 px-4 py-2 text-[16px] font-bold small:min-h-[64px] small:py-3 small:px-6 small:text-[18px] [&::-webkit-details-marker]:hidden">
                   <span className="flex-1">{i.q}</span>
                   <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blk-paper text-[22px] leading-none transition-transform duration-300 group-open:rotate-45 group-open:bg-blk-lime">+</span>

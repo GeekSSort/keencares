@@ -1,1 +1,4 @@
 .rehearse/
+dist/
+dist-till/
+till/node_modules

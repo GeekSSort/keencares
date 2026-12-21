@@ -119,9 +119,15 @@
   var go = document.getElementById("go"), show = document.getElementById("show")
 
   // where the visitor was going; only a path on this site is followed
+  // only a page of this site: the address is read as a URL and only its path, query and # part are kept
   function next() {
     var to = new URLSearchParams(location.search).get("next") || "/"
-    return to.charAt(0) === "/" && to.charAt(1) !== "/" && to.charAt(1) !== "\\" && to.indexOf("/_login") !== 0 ? to : "/"
+    if (to.charAt(0) !== "/" || to.charAt(1) === "/" || to.charAt(1) === "\\") return "/"
+    try {
+      var url = new URL(to, location.origin)
+      if (url.origin !== location.origin || url.pathname.indexOf("/_login") === 0) return "/"
+      return url.pathname + url.search + url.hash
+    } catch (e) { return "/" }
   }
 
   function fail(text) {

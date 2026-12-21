@@ -110,7 +110,8 @@ export default async function PaginatedProducts({
   }
 
   return (
-    <>
+    // the list's id in the analytics (plan 8.6)
+    <div className="contents" data-track-list={q ? "search_results" : categoryId ? "category" : collectionId ? "brand" : "store_all"} data-track-list-name={q ? "Search results" : "All products"}>
       <h2 className="sr-only">{t("Products", "পণ্য")}</h2>
       <InfiniteList
         className={GRID}
@@ -124,6 +125,6 @@ export default async function PaginatedProducts({
         load={more}
         endLabel={t(`That is all ${count} products`, `মোট ${count}টি পণ্য সবই দেখানো হয়েছে`)}
       />
-    </>
+    </div>
   )
 }

@@ -95,7 +95,7 @@ export default async function CategoryTemplate({
         fg={theme.fg}
         links={children.map((c) => ({ href: `/categories/${c.handle}`, label: c.name }))}
       />
-      <Catalog
+      <Catalog listId={`cat_${category.handle}`}
         key={category.id}
         items={items}
         kinds={kinds}

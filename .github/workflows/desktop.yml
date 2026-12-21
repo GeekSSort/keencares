@@ -1,10 +1,23 @@
 name: Desktop app
-# Builds the desktop app (desktop/) for Windows and Mac. It never runs by itself on a push to main: start it by
-# hand from the Actions tab, or push a tag like desktop-v0.1.0. The installers are attached to the run.
+# Builds the desktop app (desktop/) for Windows and Mac. It never runs by itself on a push to main.
+#   - Run workflow (Actions tab): builds the installers and attaches them to the run, publishes nothing.
+#   - A tag like desktop-v1.0.1 (the same version as desktop/package.json): builds them and uploads them to the
+#     shop's downloads bucket on Cloudflare R2 (keencares-downloads, served at https://downloads.keencares.com/desktop).
+#     The admin's download buttons point there, and installed apps look there for updates (desktop/lib/updates.js:
+#     latest.yml, latest-mac.yml) and install the new version themselves. Windows updates work unsigned; a Mac only
+#     updates itself once the app is signed (an Apple Developer account), until then a Mac is updated by hand.
+#     With the repository secrets R2_ACCOUNT_ID, R2_DOWNLOADS_KEY_ID and R2_DOWNLOADS_SECRET (an R2 token that can
+#     write to keencares-downloads only) the upload happens here. Without them the files stay on the run, and
+#     `bash desktop/publish.sh` uploads them from a computer signed in to Cloudflare (wrangler login): no key is
+#     kept in GitHub. Every version is also kept under desktop/<version>/ to go back to.
+# The till inside the app is built from the admin's own till code, so the backend's packages are installed first.
 on:
   workflow_dispatch:
   push:
     tags: ["desktop-v*"]
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -12,17 +25,64 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, script: "dist:win", files: "desktop/dist/*.exe" }
-          - { os: macos-latest, script: "dist:mac", files: "desktop/dist/*.dmg" }
+          - { os: windows-latest, target: "win", feed: "latest.yml" }
+          - { os: macos-latest, target: "mac", feed: "latest-mac.yml" }
     runs-on: ${{ matrix.os }}
-    defaults: { run: { working-directory: desktop } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
-      - run: npm ci
+      - name: Backend packages (the till is built from the admin's code)
+        working-directory: backend
+        run: node .yarn/releases/yarn-4.12.0.cjs install --immutable
+      - name: Desktop packages
+        working-directory: desktop
+        run: npm ci
+      - name: Checks
+        working-directory: desktop
+        run: npm run check
+      - name: Tag matches the app's version
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        working-directory: desktop
+        shell: bash
+        run: test "desktop-v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}" || { echo "The tag ${GITHUB_REF_NAME} is not desktop-v + package.json's version"; exit 1; }
       # unsigned for now: no certificate is configured (see desktop/README.md, "Not done yet")
-      - run: npm run ${{ matrix.script }}
-        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+      - name: Build
+        working-directory: desktop
+        run: npm run dist:${{ matrix.target }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      # the installers first (a copy per version, then the current names), the update feed last: an installed app
+      # never reads a feed whose files are not there yet. The feed is never cached; the installers for 5 minutes.
+      - name: Upload to the downloads bucket (R2)
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        working-directory: desktop/dist
+        shell: bash
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_DOWNLOADS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_DOWNLOADS_SECRET }}
+          AWS_DEFAULT_REGION: auto
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] || [ -z "$R2_ACCOUNT_ID" ]; then
+            echo "::notice::No R2 upload key here: publish this run with 'bash desktop/publish.sh ${GITHUB_REF_NAME}'"; exit 0
+          fi
+          version="${GITHUB_REF_NAME#desktop-v}"
+          s3() { aws s3 cp --endpoint-url "https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com" --only-show-errors "$@"; }
+          files=$(ls KeenCares-* 2>/dev/null)
+          test -n "$files" || { echo "Nothing was built"; exit 1; }
+          for f in $files; do s3 "$f" "s3://keencares-downloads/desktop/${version}/$f" --cache-control "public, max-age=31536000, immutable"; done
+          for f in $files; do s3 "$f" "s3://keencares-downloads/desktop/$f" --cache-control "public, max-age=300"; done
+          s3 "${{ matrix.feed }}" "s3://keencares-downloads/desktop/${version}/${{ matrix.feed }}" --cache-control "no-cache"
+          s3 "${{ matrix.feed }}" "s3://keencares-downloads/desktop/${{ matrix.feed }}" --cache-control "no-cache" --content-type "text/yaml"
+          echo "Uploaded $(echo $files | wc -w) files for ${version}: https://downloads.keencares.com/desktop/"
+      # everything a release needs: the installers, their block maps (smaller updates), the Mac zip and the update feed
       - uses: actions/upload-artifact@v4
-        with: { name: "keencares-desktop-${{ matrix.os }}", path: "${{ matrix.files }}", if-no-files-found: error }
+        with:
+          name: keencares-desktop-${{ matrix.target }}
+          path: |
+            desktop/dist/KeenCares-*
+            desktop/dist/latest*.yml
+          if-no-files-found: error
+          retention-days: 30

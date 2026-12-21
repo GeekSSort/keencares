@@ -40,3 +40,16 @@ export function batchesLeft(stock: number, batches: Batch[], base: string | null
   if (left > 0 && base) out.set(base, (out.get(base) || 0) + left)
   return [...out.entries()].map(([expiry, quantity]) => ({ expiry, quantity })).sort((x, y) => x.expiry.localeCompare(y.expiry))
 }
+
+/**
+ * What the till's bag says about a product's date: the soonest date still on the shelf, when it has passed or is
+ * close (null when it is fine or unknown). Uncounted stock has no batches to weigh, so its own date stands.
+ * It is a warning, not a refusal: the shop sells the oldest first, but the pack in the cashier's hand may be a newer one.
+ */
+export function tillExpiry(stock: number | null, batches: Batch[], base: string | null, today: string): { month: string; state: "expired" | "soon" } | null {
+  const dates = stock === null ? (base ? [base] : []) : batchesLeft(stock, batches, base).map((b) => b.expiry)
+  const first = dates.filter(validExpiry).sort()[0]
+  if (!first) return null
+  const state = expiryState(first, today)
+  return state === "ok" ? null : { month: first, state }
+}

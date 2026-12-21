@@ -1,5 +1,9 @@
 "use client"
 
+import { productItem } from "@lib/tracking/item"
+import { lastList, trackAdded } from "@lib/tracking/dom"
+import { CURRENCY } from "@lib/tracking/events"
+import { markBuyNow, track } from "@lib/tracking/track"
 import { believableWas } from "@lib/util/old-price"
 import { useShop } from "@modules/common/components/shop-details"
 import { addToCart } from "@lib/data/cart"
@@ -112,6 +116,18 @@ export default function ProductActions({ product, disabled, packs, rules = DELIV
   const maxQty = stock.left ?? 20
   useEffect(() => setQty((q) => Math.min(Math.max(1, q), Math.max(1, maxQty))), [maxQty])
 
+  // view_item when the page shows the product, and again when another variant is chosen (plan 8.5)
+  useEffect(() => {
+    // the Suspense stand-in (disabled) is not the page the shopper sees
+    if (disabled || !selectedVariant?.id) return
+    // a tick later and called off on unmount, so React's development double run sends it once
+    const t = setTimeout(() => {
+      const item = productItem(product as any, { variantId: selectedVariant.id, list: lastList() })
+      if (item) track("view_item", { ecommerce: { currency: CURRENCY, value: item.price, items: [item] } })
+    }, 0)
+    return () => clearTimeout(t)
+  }, [selectedVariant?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const actionsRef = useRef<HTMLDivElement>(null)
   const [pageUrl, setPageUrl] = useState("")
   useEffect(() => setPageUrl(window.location.href.split("?")[0]), [])
@@ -128,7 +144,10 @@ export default function ProductActions({ product, disabled, packs, rules = DELIV
           line: { variantId: selectedVariant.id, title: product.title, thumbnail: product.thumbnail, quantity: qty },
         })
         inBag.current = key
+        const item = productItem(product as any, { variantId: selectedVariant.id, quantity: qty, list: lastList() })
+        if (item) trackAdded([item], mode === "buy" ? "buy_now" : "pdp")
       }
+      if (mode === "buy") markBuyNow()
       // the photo flies only once the bag really has it (the analytics "add to cart" listens to that animation's event)
       if (mode === "cart") flyToCart(document.querySelector("[aria-roledescription=carousel] img") as HTMLImageElement | null)
       if (mode === "buy") {
@@ -312,6 +331,7 @@ export default function ProductActions({ product, disabled, packs, rules = DELIV
           thumbnail={product.thumbnail}
           variantLabel={manyVersions ? selectedVariant.title : null}
           productId={product.id}
+          trackItem={selectedVariant?.id ? productItem(product as any, { variantId: selectedVariant.id, list: lastList() }) : null}
           variantId={selectedVariant.id}
           qty={qty}
           setQty={setQty}
