@@ -319,8 +319,10 @@ export default function CheckoutForm({
         return
       }
       setLeaving(true)
-      if (r.external) window.location.href = r.redirect!
-      else router.push(r.redirect!)
+      const to = r.redirect || ""
+      // a gateway page is https only; anything else stays inside the shop
+      if (r.external && /^https:\/\//i.test(to)) window.location.href = to
+      else router.push(to.startsWith("/") && !to.startsWith("//") ? to : "/")
     })
   }
 
