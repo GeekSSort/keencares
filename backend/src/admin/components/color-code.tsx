@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import { MODE, PAY, STATUS, STAFF_INK, type ModeKey, type PayKey, type StatusKey, dot, staffColor, tint } from "../lib/colors"
+import { LOGOS_OF, PAY_LOGO, PAY_MARK, type PayMarkKey } from "../lib/pay-marks"
 
 /** A status in words with its traffic-light dot (lib/colors.ts STATUS). The words carry the meaning, the dot the colour. */
 export function StatusText({ status, children, className = "" }: { status: StatusKey; children: ReactNode; className?: string }) {
@@ -11,11 +12,34 @@ export function StatusText({ status, children, className = "" }: { status: Statu
   )
 }
 
-/** A way money moved, as a small chip: its colour as a dot and a tint, its name in normal text. */
+/** The small picture of a way money moved (lib/pay-marks.ts), in its PAY colour: a banknote, the bKash bird, a card... */
+export function PayIcon({ pay, size = 16, color, className = "" }: { pay: PayMarkKey; size?: number; color?: string; className?: string }) {
+  const m = PAY_MARK[pay]
+  return <svg aria-hidden viewBox={m.viewBox} width={size} height={size} className={`shrink-0 ${className}`} style={{ color: color || PAY[pay] }} dangerouslySetInnerHTML={{ __html: m.body }} />
+}
+
+/**
+ * The real logo of a way of paying, on a small white tile (bKash's own logo; Visa and Mastercard for a card), or the
+ * icon for a way that has none (cash, credit). The tile stays white in dark mode: the logos are made for white.
+ */
+export function PayLogo({ pay, height = 20, className = "" }: { pay: PayMarkKey; height?: number; className?: string }) {
+  const logos = LOGOS_OF[pay]
+  if (!logos) return <PayIcon pay={pay} size={Math.round(height * 1.2)} className={className} />
+  return (
+    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#fff] px-1.5 py-1 ${className}`}>
+      {logos.map((k) => {
+        const [, , w, h] = PAY_LOGO[k].viewBox.split(" ").map(Number)
+        return <svg key={k} role="img" aria-label={k === "bkash" ? "bKash" : k === "visa" ? "Visa" : "Mastercard"} viewBox={PAY_LOGO[k].viewBox} height={height} width={Math.round((height * w) / h)} dangerouslySetInnerHTML={{ __html: PAY_LOGO[k].body }} />
+      })}
+    </span>
+  )
+}
+
+/** A way money moved, as a small chip: its picture in its colour, a tint, its name in normal text. */
 export function PayChip({ pay, children, className = "" }: { pay: PayKey; children: ReactNode; className?: string }) {
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 ${className}`} style={{ backgroundColor: tint(PAY[pay], 12), borderColor: tint(PAY[pay], 40) }}>
-      <span aria-hidden style={dot(PAY[pay], 7)} />
+      <PayIcon pay={pay} size={14} />
       {children}
     </span>
   )

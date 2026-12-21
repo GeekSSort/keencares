@@ -58,6 +58,8 @@ if (location.protocol === "file:") {
     backOffice: (page) => ipcRenderer.invoke("desktop:back-office", typeof page === "string" ? page : undefined),
     settings: () => ipcRenderer.invoke("desktop:settings"),
     lock: () => ipcRenderer.invoke("desktop:lock"),
+    offlineTill: () => ipcRenderer.invoke("desktop:offline"),
+    takeCustomerScreen: () => ipcRenderer.invoke("desktop:take-customer"),
   })
 } else {
   contextBridge.exposeInMainWorld("kcDesktop", desktop)

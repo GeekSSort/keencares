@@ -5,7 +5,7 @@ import { Trash, User } from "@medusajs/icons"
 import { useState, type ReactNode } from "react"
 import { taka } from "../../lib/kc"
 import { MODE, PAY, soft, solid } from "../../lib/colors"
-import { PayChip } from "../../components/color-code"
+import { PayChip, PayIcon, PayLogo } from "../../components/color-code"
 import { type CustomerInfo, type Held, type Line, type Payment, tap } from "./types"
 
 // the other ways of paying, each opening the payment step already set to it; "Other" opens it as it is
@@ -91,7 +91,7 @@ export function SaleTotal({ dropHeld, held, hold, lines, openPayment, resume, se
               <div className="grid grid-cols-3 gap-2">
                 <button type="button" disabled={quickBlocked} onClick={() => quickCash(payable)} style={quickBlocked ? undefined : solid(PAY.cash)}
                   className={`col-span-3 flex h-14 items-center justify-center gap-2 rounded-xl text-[17px] font-semibold tabular-nums hover:brightness-95 disabled:bg-ui-bg-disabled disabled:text-ui-fg-disabled ${tap}`}>
-                  {selling ? tt("Saving the sale", "বিক্রি সেভ হচ্ছে") : <><T en="Cash, exact" bn="নগদ, ঠিক টাকা" /> {taka(payable)} <Key>F7</Key></>}
+                  {selling ? tt("Saving the sale", "বিক্রি সেভ হচ্ছে") : <><PayIcon pay="cash" size={22} color={quickBlocked ? undefined : "#fff"} /><T en="Cash, exact" bn="নগদ, ঠিক টাকা" /> {taka(payable)} <Key>F7</Key></>}
                 </button>
                 {notes.slice(0, 3).map((n) => (
                   <button key={n} type="button" disabled={quickBlocked} onClick={() => quickCash(n)} title={tt(`Cash ${taka(n)} received: change ${taka(n - payable)}`, `নগদ ${taka(n)} পেলাম: ফেরত ${taka(n - payable)}`)}
@@ -106,7 +106,9 @@ export function SaleTotal({ dropHeld, held, hold, lines, openPayment, resume, se
                 {OTHER.map((o) => (
                   <button key={o.key} type="button" disabled={selling} onClick={() => openPayment(o.key === "other" ? undefined : o.key)}
                     style={o.key === "other" ? undefined : { ...soft(PAY[o.key], 12), boxShadow: `inset 0 -4px 0 ${PAY[o.key]}` }}
-                    className={`txt-compact-small-plus flex h-14 flex-col items-center justify-center gap-1 rounded-xl ${tap} ${o.key === "other" ? "bg-[#10201A] text-white hover:bg-[#1C3328]" : "border text-ui-fg-base hover:-translate-y-0.5"}`}>
+                    className={`txt-compact-small-plus flex h-[72px] flex-col items-center justify-center gap-1 rounded-xl ${tap} ${o.key === "other" ? "bg-[#10201A] text-white hover:bg-[#1C3328]" : "border text-ui-fg-base hover:-translate-y-0.5"}`}>
+                    {/* the real logos (bKash, Visa and Mastercard) so a cashier finds the way by sight */}
+                    <span className="flex h-6 items-center" aria-hidden>{o.key === "other" ? <span className="text-[18px] leading-none">…</span> : <PayLogo pay={o.key} height={o.key === "bkash" ? 17 : o.key === "card" ? 12 : 16} />}</span>
                     <span className="leading-none"><T en={o.en} bn={o.bn} /></span>{o.f ? <Key>{o.f}</Key> : <span className="h-4" aria-hidden />}
                   </button>
                 ))}

@@ -17,6 +17,7 @@ type Bridge = {
   backOffice: (page?: string) => Promise<void>
   settings: () => Promise<void>
   lock?: () => Promise<void>
+  offlineTill?: () => Promise<{ ok?: boolean; error?: string }>
 }
 const bridge = (): Bridge | null => ((window as any).kcDesktop?.inApp ? (window as any).kcDesktop : null)
 
@@ -66,7 +67,7 @@ export function DesktopBar() {
   const note = s.refusal
     ? { tone: "bg-ui-tag-red-bg text-ui-tag-red-text", text: s.refusal.message }
     : !s.online
-      ? { tone: "bg-ui-tag-orange-bg text-ui-tag-orange-text", text: t(`No internet. The till cannot reach the shop: open the offline till (${k}3) to keep selling.`, `ইন্টারনেট নেই। দোকানের সার্ভারে পৌঁছানো যাচ্ছে না: বিক্রি চালাতে অফলাইন টিল খুলুন (${k}3)।`) }
+      ? { tone: "bg-ui-tag-orange-bg text-ui-tag-orange-text", text: t("No internet. The till cannot reach the shop. Keep selling on the offline till:", "ইন্টারনেট নেই। দোকানের সার্ভারে পৌঁছানো যাচ্ছে না। অফলাইন টিলে বিক্রি চালান:") }
       : ready
         ? { tone: "bg-ui-tag-green-bg text-ui-tag-green-text", text: t(`Version ${s.update?.version} is ready.`, `নতুন সংস্করণ ${s.update?.version} তৈরি।`) }
         : null
@@ -99,6 +100,16 @@ export function DesktopBar() {
             </button>
           )}
         </span>
+      )}
+      {!s.online && !s.refusal && b.offlineTill && (
+        <button type="button" className={btn + " bg-[#E07B00] text-white hover:bg-[#c96e00]"} data-testid="desktop-offline-till"
+          onClick={async () => {
+            if (saleOpen() && !confirm(t("The sale on screen has to be scanned again in the offline till. Open it?", "স্ক্রিনের বিক্রিটি অফলাইন টিলে আবার স্ক্যান করতে হবে। খুলবেন?"))) return
+            const r = await b.offlineTill?.()
+            if (r?.error) alert(r.error)
+          }}>
+          {t("Open the offline till", "অফলাইন টিল খুলুন")}<kbd className="opacity-70">{k}3</kbd>
+        </button>
       )}
       <span className="ml-auto flex items-center gap-2">
         <button type="button" className={btn + " border border-ui-border-base bg-ui-bg-base text-ui-fg-base shadow-xs hover:bg-ui-bg-base-hover"}

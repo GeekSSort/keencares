@@ -131,6 +131,27 @@ function openHandler({ url }) {
   return { action: "deny" }
 }
 
+/* ---------- the customer screen across the two tills ---------- */
+// The full till and the offline till each draw their own customer screen: a second window named kc-customer-screen.
+// Switching from one till to the other closes it and the next till opens its own in the same place (on the monitor
+// that faces the customer, full screen), so the customer screen keeps working when the internet goes down or comes back.
+const CUSTOMER = "kc-customer-screen"
+let customerWin = null
+let customerPlace = null   // where the last one stood: { bounds, fullscreen }
+let customerWanted = false // the till that opens next opens its customer screen by itself
+function trackCustomer(child, details) {
+  if (details.frameName !== CUSTOMER) return
+  customerWin = child
+  if (customerPlace) { child.setBounds(customerPlace.bounds); if (customerPlace.fullscreen) child.setFullScreen(true) }
+  const keep = () => { if (!child.isDestroyed()) customerPlace = { bounds: child.getNormalBounds(), fullscreen: child.isFullScreen() } }
+  for (const ev of ["move", "resize", "enter-full-screen", "leave-full-screen"]) child.on(ev, keep)
+  child.on("closed", () => { if (customerWin === child) customerWin = null })
+}
+function handOverCustomer() { if (customerWin && !customerWin.isDestroyed()) { customerWanted = true; customerWin.close() } }
+const takeCustomer = () => { const w = customerWanted; customerWanted = false; return w }
+/** To the offline till, the customer screen going with it. */
+const offlineTill = () => { handOverCustomer(); return win?.loadFile("till.html") }
+
 /* ---------- the old offline till (till.html), until step 2 moves it into the till itself ---------- */
 // While online a copy of the catalogue is kept here; when the shop cannot be reached the counter sells from it on
 // till.html, each sale saved in a file first and sent when the connection is back (backend/src/lib/offline.ts).
@@ -205,7 +226,7 @@ async function tick() {
     asked = true
     const { response } = await dialog.showMessageBox(win, { type: "warning", buttons: ["Switch to the offline till", "Stay here"], defaultId: 0, cancelId: 1, title: "No internet",
       message: "The internet is down.", detail: "The offline till keeps selling and saves each sale on this computer. A sale you were in the middle of has to be scanned again." })
-    if (response === 0) win.loadFile("till.html")
+    if (response === 0) offlineTill()
   }
   if (was !== online) { tellWindows(); tellLock() }
   if (ok && Date.now() - lastPeople > 5 * 60_000) { lastPeople = Date.now(); await refreshPeople().catch(() => {}) }
@@ -276,6 +297,7 @@ function openMain() {
   if (store.get("window", null)?.maximized) win.maximize()
   remember(win, store)
   win.webContents.setWindowOpenHandler(openHandler)
+  win.webContents.on("did-create-window", trackCustomer)
   // stay on the till or the shop's own server; anything else opens in the normal browser
   win.webContents.on("will-navigate", (e, url) => { if (!ours(url) && !url.startsWith("file:")) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url) } })
   // the back office could not be reached: the till still works, or say so with Try again and Settings
@@ -418,7 +440,7 @@ function watchIdle() {
 }
 
 /** The till, unless the app is locked (then the lock screen). */
-const goTill = () => (lockedNow ? lock(lockReason) : win?.loadURL(TILL_URL))
+const goTill = () => { if (lockedNow) return lock(lockReason); handOverCustomer(); return win?.loadURL(TILL_URL) }
 
 /** "Sign this computer out": forget its key; the next start asks for a staff login again. */
 async function forgetComputer(parent) {
@@ -549,7 +571,7 @@ ipcMain.handle("desktop:update-restart", (e) => { if (fromTill(e)) { app.kcQuitt
 ipcMain.handle("desktop:back-office", (e, page) => { if (fromTill(e)) openBackOffice(page) })
 ipcMain.handle("desktop:settings", (e) => { if (tillOrLocal(e)) openSetup() })
 /* the old offline till */
-ipcMain.handle("till:load", (e) => (local(e) ? { catalog: readJson(CATALOG(), null), status: tillStatus() } : null))
+ipcMain.handle("till:load", (e) => (local(e) ? { catalog: readJson(CATALOG(), null), status: tillStatus(), customer: takeCustomer() } : null))
 ipcMain.handle("till:sell", async (e, input) => {
   if (!local(e)) return { error: "Not allowed" }
   if (!Array.isArray(input?.items) || !input.items.length || !["cash", "bkash", "card"].includes(input.payment)) return { error: "This sale is not complete." }
@@ -596,13 +618,21 @@ ipcMain.handle("lock:own-pin", async (e, input) => {
   tellLock()
   return r
 })
-ipcMain.handle("lock:offline", (e) => { if (onLockPage(e) && readJson(CATALOG(), null)?.items?.length) win?.loadFile("till.html") })
+ipcMain.handle("lock:offline", (e) => { if (onLockPage(e) && readJson(CATALOG(), null)?.items?.length) offlineTill() })
 ipcMain.handle("lock:lang", (e, lang) => { if (onLockPage(e)) savePrefs({ lang: lang === "bn" ? "bn" : "en" }) })
 ipcMain.handle("lock:settings", (e) => { if (onLockPage(e)) openSetup() })
 /* the till and the back office: lock, go back to the till, who is signed in */
 // the Lock / Log out button: with staff PINs it locks; without any it asks (back to work, set up PINs, sign the computer out)
 ipcMain.handle("desktop:lock", (e) => { if (anyOurs(e)) return server.pinsOn() ? lock("") : loggedOut() })
 ipcMain.handle("desktop:till", (e) => { if (anyOurs(e)) goTill() })
+// the full till's "Open the offline till" button (no internet), and its customer screen opening again after a switch
+ipcMain.handle("desktop:offline", (e) => {
+  if (!anyOurs(e)) return { error: "Not allowed" }
+  if (!readJson(CATALOG(), null)?.items?.length) return { error: "No product list is saved on this computer yet, so the offline till cannot sell." }
+  offlineTill()
+  return { ok: true }
+})
+ipcMain.handle("desktop:take-customer", (e) => (anyOurs(e) ? takeCustomer() : false))
 ipcMain.handle("desktop:who", (e) => {
   if (!anyOurs(e) || e.sender !== win?.webContents) return null
   const u = server.user()
@@ -618,7 +648,7 @@ function menu() {
     { label: MAC ? "Shop" : "KeenCares", submenu: [
       item("Till", "CmdOrCtrl+1", () => goTill()),
       item("Back office", "CmdOrCtrl+2", () => openBackOffice()),
-      item("Offline till", "CmdOrCtrl+3", () => win?.loadFile("till.html")),
+      item("Offline till", "CmdOrCtrl+3", () => offlineTill()),
       { type: "separator" },
       { label: server?.pinsOn() ? "Lock / switch person" : "Log out…", accelerator: "CmdOrCtrl+L", enabled: !lockedNow, click: () => (server.pinsOn() ? lock("") : loggedOut()) },
       { type: "separator" },

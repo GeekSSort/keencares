@@ -2,8 +2,9 @@ import { Input, Label, Text } from "@medusajs/ui"
 import { Key } from "../../components/kc"
 import { T, useT } from "../../lib/lang"
 import { taka } from "../../lib/kc"
-import { type CustomerInfo, type Payment, type Summary, PAY_ICON, SALE_PAYMENTS, tap } from "./types"
+import { type CustomerInfo, type Payment, type Summary, SALE_PAYMENTS, tap } from "./types"
 import { PAY, soft, solid } from "../../lib/colors"
+import { PayLogo } from "../../components/color-code"
 import { CustomerFields } from "./customer-fields"
 import { numberBox } from "../../lib/number-box.js"
 
@@ -42,12 +43,11 @@ export function PaymentStep({ also, blocked, cash, change, customer, discount, d
               <div role="radiogroup" aria-label={tt("How are they paying?", "কীভাবে টাকা দেবে?")} className="grid grid-cols-4 gap-2">
                 {SALE_PAYMENTS.map((p) => {
                   const on = payment === p.key
-                  const Icon = PAY_ICON[p.key]
                   return (
                     <button key={p.key} type="button" role="radio" aria-checked={on} onClick={() => { setPayment(p.key); setRest(null) }}
                       style={{ ...soft(PAY[p.key], on ? 20 : 10), boxShadow: on ? `0 0 0 3px ${PAY[p.key]}` : `inset 0 -4px 0 ${PAY[p.key]}` }}
                       className={`flex flex-col items-center gap-1.5 rounded-xl border py-3 ${tap} ${on ? "text-ui-fg-base" : "text-ui-fg-subtle hover:-translate-y-0.5 hover:text-ui-fg-base"}`}>
-                      <span style={{ color: PAY[p.key] }}><Icon /></span>
+                      <span className="flex h-7 items-center"><PayLogo pay={p.key} height={p.key === "bkash" ? 20 : 15} /></span>
                       <span className="txt-compact-small-plus"><T en={p.label} bn={p.bn} /></span>
                       {p.key !== "due" && <Key>{{ cash: "F7", bkash: "F8", card: "F9" }[p.key]}</Key>}
                     </button>

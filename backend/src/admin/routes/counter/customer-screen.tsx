@@ -5,6 +5,23 @@ import { taka } from "../../lib/kc"
 import { useT } from "../../lib/lang"
 import { type Done, type Line, type Payment, SALE_PAYMENTS } from "./types"
 import { PAY, payColor } from "../../lib/colors"
+import { LOGOS_OF, PAY_LOGO, PAY_MARK, type PayMarkKey } from "../../lib/pay-marks"
+
+/** A way of paying on a white tile: bKash's logo, Visa and Mastercard for a card, the banknote for cash (lib/pay-marks.ts). */
+function Mark({ pay, h = 22 }: { pay: string; h?: number }) {
+  const logos = LOGOS_OF[pay as PayMarkKey]
+  const m = PAY_MARK[pay as PayMarkKey]
+  if (!logos && !m) return null
+  return (
+    <span className="mk" aria-hidden>
+      {logos ? logos.map((k) => {
+        const [, , w, ht] = PAY_LOGO[k].viewBox.split(" ").map(Number)
+        const size = k === "bkash" ? h * 1.25 : h
+        return <svg key={k} viewBox={PAY_LOGO[k].viewBox} height={size} width={Math.round((size * w) / ht)} dangerouslySetInnerHTML={{ __html: PAY_LOGO[k].body }} />
+      }) : <svg viewBox={m.viewBox} width={h * 1.2} height={h * 1.2} style={{ color: payColor(pay) }} dangerouslySetInnerHTML={{ __html: m.body }} />}
+    </span>
+  )
+}
 
 /**
  * The customer screen (from SortPi's till): a second window, dragged onto a monitor that faces the customer and made full
@@ -74,10 +91,14 @@ body{background:#0B2A18;color:#fff;font-family:Inter,ui-sans-serif,system-ui,-ap
 .change .lbl{color:#00873F}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:2vw;font-size:clamp(13px,1.3vw,17px);color:rgba(255,255,255,.7)}
 .pays{display:flex;gap:8px}
-.pays b{display:inline-flex;align-items:center;gap:7px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;font-weight:600}
-.pays b i,.way i{width:10px;height:10px;border-radius:50%;flex:none;display:block}
-.way{display:inline-flex;align-items:center;gap:10px;align-self:flex-start;margin-bottom:1.2vh;padding:8px 18px;border-radius:999px;color:#fff;font-weight:700;font-size:clamp(15px,1.6vw,22px)}
-.way i{background:#fff}
+.pays{align-items:center}
+.pays b{display:inline-flex;align-items:center;gap:7px;padding:3px 12px 3px 3px;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;font-weight:600}
+.pays .mk{border-radius:999px;padding:3px 8px}
+.mk{display:inline-flex;align-items:center;gap:6px;flex:none;padding:4px 10px;border-radius:12px;background:#fff}
+.mk svg{display:block}
+.way{display:inline-flex;align-items:center;gap:10px;align-self:flex-start;margin-bottom:1.2vh;padding:5px 18px 5px 5px;border-radius:999px;color:#fff;font-weight:700;font-size:clamp(15px,1.6vw,22px)}
+.way .mk{border-radius:999px}
+.pay .way{display:flex;width:fit-content}
 .ways{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .band{position:absolute;inset:0 0 auto 0;height:8px;transition:background-color .3s}
 @keyframes in{from{background:#EEF8E0}to{background:transparent}}
@@ -101,6 +122,12 @@ export function useCustomerScreen() {
     setScreen({ win, root })
     win.focus()
   }
+  // the desktop app: the customer screen was open on the other till (the offline one, before the internet came back),
+  // so it opens again by itself, in the same place
+  useEffect(() => {
+    const desk = (window as any).kcDesktop
+    desk?.takeCustomerScreen?.().then((wanted: boolean) => { if (wanted) open() }).catch(() => {})
+  }, [])
   // the person closed the window: the button says so
   useEffect(() => {
     if (!screen) return
@@ -153,7 +180,7 @@ export function CustomerScreen({ screen, lines, last, total, off, payable, done,
         <div className="tick"><Tick /></div>
         <div className="hero">Thank you!<span>ধন্যবাদ, আবার আসবেন</span></div>
         {/* how it was paid, in the shop's colour code (lib/colors.ts PAY): one chip per part of a split payment */}
-        <div className="ways">{Object.keys(done.parts && Object.keys(done.parts).length ? done.parts : { [done.payment]: done.total }).map((k) => <span key={k} className="way" style={{ backgroundColor: payColor(k), marginBottom: 0 }}><i />{wayName(k)}</span>)}</div>
+        <div className="ways">{Object.keys(done.parts && Object.keys(done.parts).length ? done.parts : { [done.payment]: done.total }).map((k) => <span key={k} className="way" style={{ backgroundColor: payColor(k), marginBottom: 0 }}><Mark pay={k} />{wayName(k)}</span>)}</div>
         <div className="sub">{done.change ? `${tt("Total", "মোট")} ${taka(done.total)} · ${tt("You gave", "আপনি দিয়েছেন")} ${taka(done.total + done.change)}` : `${tt("You paid", "আপনি দিয়েছেন")} ${taka(done.total)}`}</div>
         {done.change !== null && done.change > 0 && (
           <div className="change">
@@ -206,7 +233,7 @@ export function CustomerScreen({ screen, lines, last, total, off, payable, done,
             {payable !== total && <div className="ln"><span>{tt("Items", "পণ্যের দাম")}</span><span>{taka(total)}</span></div>}
             {off > 0 && <div className="ln"><span>{tt("Discount", "ছাড়")}</span><span>−{taka(off)}</span></div>}
             {saving > 0 && <span className="save">{tt(`You save ${taka(saving)}`, `আপনার সাশ্রয় ${taka(saving)}`)}</span>}
-            {paying && <span className="way" style={{ backgroundColor: PAY[paying] }}><i />{tt("Paying by", "পেমেন্ট")} {wayName(paying)}</span>}
+            {paying && <span className="way" style={{ backgroundColor: PAY[paying] }}><Mark pay={paying} />{tt("Paying by", "পেমেন্ট")} {wayName(paying)}</span>}
             <div className="tp">{tt("To pay", "মোট দিতে হবে")}</div>
             <div className="big">{taka(payable)}</div>
           </div>
@@ -220,7 +247,7 @@ export function CustomerScreen({ screen, lines, last, total, off, payable, done,
       <span className="band" aria-hidden style={{ backgroundColor: paying && lines.length ? PAY[paying] : PAY.cash }} />
       {top}
       {body}
-      <div className="foot"><span>{tt("Thank you for shopping with KeenCares", "কিনকেয়ার্স থেকে কেনাকাটার জন্য ধন্যবাদ")}</span><span className="pays">{tt("We take", "আমরা নিই")} <b><i style={{ background: PAY.cash }} />{tt("Cash", "নগদ")}</b><b><i style={{ background: PAY.bkash }} />bKash</b><b><i style={{ background: PAY.card }} />{tt("Card", "কার্ড")}</b></span></div>
+      <div className="foot"><span>{tt("Thank you for shopping with KeenCares", "কিনকেয়ার্স থেকে কেনাকাটার জন্য ধন্যবাদ")}</span><span className="pays">{tt("We take", "আমরা নিই")} <b><Mark pay="cash" h={16} />{tt("Cash", "নগদ")}</b><Mark pay="bkash" h={18} /><Mark pay="card" h={16} /></span></div>
     </div>,
     screen.root,
   )

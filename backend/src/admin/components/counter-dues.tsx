@@ -8,7 +8,7 @@ import { numberBox } from "../lib/number-box.js"
 import { asciiDigits } from "../lib/digits.js"
 import { useRequestKey } from "../lib/request-key.js"
 import { PAY, solid } from "../lib/colors"
-import { PayChip } from "./color-code"
+import { PayChip, PayIcon } from "./color-code"
 
 type Customer = { phone: string; name: string; owed: number; sales: { order_id: string; display_id: number; created_at: string; due: number; left: number }[] }
 const BY = [{ key: "cash", en: "Cash", bn: "নগদ" }, { key: "bkash", en: "bKash", bn: "বিকাশ" }, { key: "card", en: "Card", bn: "কার্ড" }] as const
@@ -65,7 +65,7 @@ export function CounterDues({ open, onClose }: { open: boolean; onClose: () => v
                       <Input autoFocus min={1} max={c.owed} step="any" aria-label={t("Amount received", "কত টাকা পেলেন")} className="w-28 tabular-nums" value={amount} {...numberBox((e) => setAmount(e.target.value), { decimal: true })} onFocus={(e) => e.target.select()} />
                       <div role="radiogroup" aria-label={t("Paid by", "কীভাবে দিল")} className="inline-flex gap-1 rounded-lg bg-ui-bg-base p-1">
                         {BY.map((p) => <button key={p.key} type="button" role="radio" aria-checked={by === p.key} onClick={() => setBy(p.key)} style={by === p.key ? solid(PAY[p.key]) : undefined}
-                          className={`txt-compact-small-plus rounded-md px-3 py-1 outline-hidden focus-visible:shadow-borders-focus ${by === p.key ? "" : "text-ui-fg-subtle hover:text-ui-fg-base"}`}>{t(p.en, p.bn)}</button>)}
+                          className={`txt-compact-small-plus inline-flex items-center gap-1.5 rounded-md px-3 py-1 outline-hidden focus-visible:shadow-borders-focus ${by === p.key ? "" : "text-ui-fg-subtle hover:text-ui-fg-base"}`}><PayIcon pay={p.key} size={15} color={by === p.key && p.key !== "bkash" ? "#fff" : undefined} className={by === p.key && p.key === "bkash" ? "rounded-sm bg-[#fff]" : ""} />{t(p.en, p.bn)}</button>)}
                       </div>
                       <Button size="small" type="submit" disabled={!ok} isLoading={pay.isPending}>{t("Save", "সেভ")}</Button>
                       <Button size="small" type="button" variant="secondary" onClick={() => setPaying(null)}>{t("Cancel", "বাতিল")}</Button>
