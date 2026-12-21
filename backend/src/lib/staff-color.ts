@@ -4,8 +4,9 @@
  */
 export const STAFF_COLORS = ["#E0FA58", "#9EE6B8", "#9CCBFF", "#FFC59E", "#FFB3CF", "#C9B8FF", "#F3D98A", "#8EE3E0"] as const
 
-export function staffColor(id: string | null | undefined): string {
+/** Keyed on the login's e-mail (any case): History stores the e-mail too, so a person's lines there match. */
+export function staffColor(email: string | null | undefined): string {
   let h = 2166136261
-  for (const ch of String(id || "")) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0 }
+  for (const ch of String(email || "").trim().toLowerCase()) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0 }
   return STAFF_COLORS[h % STAFF_COLORS.length]
 }

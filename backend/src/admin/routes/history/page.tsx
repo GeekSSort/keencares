@@ -7,6 +7,7 @@ import { ClearFilters, Empty, LoadError, Pager, Pick, RowsSkeleton } from "../..
 import { Avatar, Hero } from "../../components/visual"
 import { useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
+import { StaffAvatar } from "../../components/color-code"
 
 type Line = { id: string; actor: string; kind: string; title: string; detail: string | null; created_at: string }
 const PAGE = 50
@@ -56,7 +57,7 @@ const HistoryPage = () => {
           <ul className="divide-y">
             {data.items.map((l) => (
               <li key={l.id} className="flex items-start gap-3 px-6 py-3 transition-colors hover:bg-ui-bg-base-hover">
-                <Avatar name={l.actor === "auto" ? "A" : l.actor} className="mt-0.5" />
+                {l.actor === "auto" ? <Avatar name="A" className="mt-0.5" /> : <StaffAvatar email={l.actor} name={l.actor.split("@")[0]} size={32} className="mt-0.5" />}
                 <div className="min-w-0 flex-1">
                   <Text size="small" weight="plus" className="break-words">{l.title}</Text>
                   {l.detail && <Text size="small" className="break-words text-ui-fg-subtle">{l.detail}</Text>}

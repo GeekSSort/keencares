@@ -5,6 +5,7 @@ import { taka } from "../lib/kc"
 import { T, useT } from "../lib/lang"
 import { sdk } from "../lib/sdk"
 import { numberBox } from "../lib/number-box.js"
+import { STATUS, dot, soft } from "../lib/colors"
 
 type Closing = { id: string; day: string; created_at: string; opening: number; cash_sales: number; cash_refunds: number; expected: number; counted: number; difference: number; carried: number; note: string | null }
 type State = { since: string; opening: number; cash_sales: number; sales: number; cash_collected?: number; cash_refunds: number; paid_out?: number; expected: number; last_closed_at: string | null; history: Closing[] }
@@ -68,8 +69,8 @@ export function CashClosing({ open, onClose }: { open: boolean; onClose: () => v
                   className="h-14 w-full rounded-xl bg-ui-bg-field px-4 text-[24px] font-semibold tabular-nums text-ui-fg-base shadow-borders-base outline-hidden transition-shadow [appearance:textfield] focus:shadow-borders-interactive-with-active [&::-webkit-inner-spin-button]:appearance-none" />
               </div>
               {diff !== null && (
-                <div className={`flex items-center justify-between rounded-xl px-4 py-3 tabular-nums ${diff === 0 ? "bg-[#BDEB3B] text-[#10201A]" : diff < 0 ? "bg-ui-tag-red-bg text-ui-tag-red-text" : "bg-ui-tag-orange-bg text-ui-tag-orange-text"}`}>
-                  <span className="txt-compact-small-plus">{diff === 0 ? t("The drawer matches", "ড্রয়ার মিলেছে") : diff < 0 ? t("Short by", "কম") : t("Over by", "বেশি")}</span>
+                <div style={soft(STATUS[diff === 0 ? "ok" : diff < 0 ? "bad" : "warn"], 14)} className={`flex items-center justify-between rounded-xl border px-4 py-3 tabular-nums ${diff < 0 ? "text-ui-fg-error" : "text-ui-fg-base"}`}>
+                  <span className="txt-compact-small-plus inline-flex items-center gap-2"><span aria-hidden style={dot(STATUS[diff === 0 ? "ok" : diff < 0 ? "bad" : "warn"], 10)} />{diff === 0 ? t("The drawer matches", "ড্রয়ার মিলেছে") : diff < 0 ? t("Short by", "কম") : t("Over by", "বেশি")}</span>
                   {diff !== 0 && <span className="text-[24px] font-semibold leading-none">{taka(Math.abs(diff))}</span>}
                 </div>
               )}

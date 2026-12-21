@@ -458,7 +458,7 @@ const CounterPage = () => {
       {receipt && <ReceiptPopup src={receipt.src} auto={receipt.auto} onClose={() => { setReceipt(null); focusScan() }} />}
       <PrintSetup open={printing} onClose={() => { setPrinting(false); focusScan() }} status={printer}
         testPrint={(p) => (receiptNeedsOwnPage("test") ? window.open(testReceiptUrl(p), "_blank", "noopener") : setReceipt({ src: testReceiptUrl(p, false), auto: false }))} />
-      <CustomerScreen screen={customerScreen.screen} lines={lines} last={last.id} total={total} off={offAll} payable={payable} done={showDone ? done : null} />
+      <CustomerScreen screen={customerScreen.screen} lines={lines} last={last.id} total={total} off={offAll} payable={payable} done={showDone ? done : null} paying={step === 1 ? payment : null} />
       <CounterReturn code={returning} onClose={() => { setReturning(""); backToGrid() }} />
       <ModeBand {...band} />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">

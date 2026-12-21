@@ -6,6 +6,7 @@ import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 import NewPassword from "./new-password"
 import StaffPin from "./staff-pin"
+import { StaffAvatar } from "../color-code"
 
 type Role = "owner" | "cashier"
 export type Staff = { id: string; email: string; name: string; role: Role; pin?: boolean }
@@ -60,6 +61,7 @@ const StaffSettings = () => {
             const mine = s.id === data.me
             return (
               <li key={s.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-ui-border-base p-3">
+                <StaffAvatar email={s.email} name={s.name || s.email} size={36} />
                 <div className="min-w-0 flex-1 basis-48">
                   <Text size="small" weight="plus" className="break-words">{s.name || s.email}{mine && <Badge size="2xsmall" color="green" className="ml-2">{t("You", "আপনি")}</Badge>}</Text>
                   {s.name && <Text size="small" className="break-words text-ui-fg-subtle">{s.email}</Text>}

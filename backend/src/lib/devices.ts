@@ -109,7 +109,7 @@ export async function deviceToken(container: MedusaContainer, a: { id: unknown; 
     token,
     expires_in: TOKEN_HOURS * 3600,
     device: { id: row.id, name: row.name },
-    user: { id: user.id, email: user.email, name: [user.first_name, user.last_name].filter(Boolean).join(" ") || user.email, role: await roleOf(container, user.id), color: staffColor(user.id) },
+    user: { id: user.id, email: user.email, name: [user.first_name, user.last_name].filter(Boolean).join(" ") || user.email, role: await roleOf(container, user.id), color: staffColor(user.email) },
     min_version: MIN_DESKTOP_VERSION,
   }
 }

@@ -3,7 +3,8 @@ import { createPortal } from "react-dom"
 import { toast } from "@medusajs/ui"
 import { taka } from "../../lib/kc"
 import { useT } from "../../lib/lang"
-import { type Done, type Line } from "./types"
+import { type Done, type Line, type Payment, SALE_PAYMENTS } from "./types"
+import { PAY, payColor } from "../../lib/colors"
 
 /**
  * The customer screen (from SortPi's till): a second window, dragged onto a monitor that faces the customer and made full
@@ -73,7 +74,12 @@ body{background:#0B2A18;color:#fff;font-family:Inter,ui-sans-serif,system-ui,-ap
 .change .lbl{color:#00873F}
 .foot{display:flex;justify-content:space-between;align-items:center;gap:2vw;font-size:clamp(13px,1.3vw,17px);color:rgba(255,255,255,.7)}
 .pays{display:flex;gap:8px}
-.pays b{padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;font-weight:600}
+.pays b{display:inline-flex;align-items:center;gap:7px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;font-weight:600}
+.pays b i,.way i{width:10px;height:10px;border-radius:50%;flex:none;display:block}
+.way{display:inline-flex;align-items:center;gap:10px;align-self:flex-start;margin-bottom:1.2vh;padding:8px 18px;border-radius:999px;color:#fff;font-weight:700;font-size:clamp(15px,1.6vw,22px)}
+.way i{background:#fff}
+.ways{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.band{position:absolute;inset:0 0 auto 0;height:8px;transition:background-color .3s}
 @keyframes in{from{background:#EEF8E0}to{background:transparent}}
 @keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -104,12 +110,12 @@ export function useCustomerScreen() {
   return { screen, open, on: !!screen }
 }
 
-type Props = { screen: { root: HTMLElement } | null; lines: Line[]; last: string | null; total: number; off: number; payable: number; done: Done | null }
+type Props = { screen: { root: HTMLElement } | null; lines: Line[]; last: string | null; total: number; off: number; payable: number; done: Done | null; paying?: Payment | null }
 
 const Tick = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
 const shopUrl = () => (((window as any).__KC_SHOP_URL__ as string) || "keencares.com").replace(/^https?:\/\//, "").replace(/\/$/, "")
 
-export function CustomerScreen({ screen, lines, last, total, off, payable, done }: Props) {
+export function CustomerScreen({ screen, lines, last, total, off, payable, done, paying = null }: Props) {
   const tt = useT()
   const [logo] = useState(lightLogo)
   // a window opened by an older copy of the till (before a reload or an update) has no stylesheet, or an old one
@@ -124,6 +130,7 @@ export function CustomerScreen({ screen, lines, last, total, off, payable, done 
   }, [screen])
   if (!screen) return null
   const just = lines.find((l) => l.variant_id === last) || lines[lines.length - 1]
+  const wayName = (k: string) => { const p = SALE_PAYMENTS.find((x) => x.key === k); return p ? tt(p.label, p.bn) : k }
   const units = lines.reduce((n, l) => n + l.quantity, 0)
   // what the customer saves: sale prices (the crossed-out price is the regular one) plus the till's discount
   const saleSaving = lines.reduce((s, l) => s + (l.was > l.price ? (l.was - l.price) * l.quantity : 0), 0)
@@ -145,6 +152,8 @@ export function CustomerScreen({ screen, lines, last, total, off, payable, done 
       <div className="center">
         <div className="tick"><Tick /></div>
         <div className="hero">Thank you!<span>ধন্যবাদ, আবার আসবেন</span></div>
+        {/* how it was paid, in the shop's colour code (lib/colors.ts PAY): one chip per part of a split payment */}
+        <div className="ways">{Object.keys(done.parts && Object.keys(done.parts).length ? done.parts : { [done.payment]: done.total }).map((k) => <span key={k} className="way" style={{ backgroundColor: payColor(k), marginBottom: 0 }}><i />{wayName(k)}</span>)}</div>
         <div className="sub">{done.change ? `${tt("Total", "মোট")} ${taka(done.total)} · ${tt("You gave", "আপনি দিয়েছেন")} ${taka(done.total + done.change)}` : `${tt("You paid", "আপনি দিয়েছেন")} ${taka(done.total)}`}</div>
         {done.change !== null && done.change > 0 && (
           <div className="change">
@@ -197,6 +206,7 @@ export function CustomerScreen({ screen, lines, last, total, off, payable, done 
             {payable !== total && <div className="ln"><span>{tt("Items", "পণ্যের দাম")}</span><span>{taka(total)}</span></div>}
             {off > 0 && <div className="ln"><span>{tt("Discount", "ছাড়")}</span><span>−{taka(off)}</span></div>}
             {saving > 0 && <span className="save">{tt(`You save ${taka(saving)}`, `আপনার সাশ্রয় ${taka(saving)}`)}</span>}
+            {paying && <span className="way" style={{ backgroundColor: PAY[paying] }}><i />{tt("Paying by", "পেমেন্ট")} {wayName(paying)}</span>}
             <div className="tp">{tt("To pay", "মোট দিতে হবে")}</div>
             <div className="big">{taka(payable)}</div>
           </div>
@@ -206,9 +216,11 @@ export function CustomerScreen({ screen, lines, last, total, off, payable, done 
   }
   return createPortal(
     <div className="scr">
+      {/* a band across the top: green while shopping, the payment's own colour while paying */}
+      <span className="band" aria-hidden style={{ backgroundColor: paying && lines.length ? PAY[paying] : PAY.cash }} />
       {top}
       {body}
-      <div className="foot"><span>{tt("Thank you for shopping with KeenCares", "কিনকেয়ার্স থেকে কেনাকাটার জন্য ধন্যবাদ")}</span><span className="pays">{tt("We take", "আমরা নিই")} <b>{tt("Cash", "নগদ")}</b><b>bKash</b><b>{tt("Card", "কার্ড")}</b></span></div>
+      <div className="foot"><span>{tt("Thank you for shopping with KeenCares", "কিনকেয়ার্স থেকে কেনাকাটার জন্য ধন্যবাদ")}</span><span className="pays">{tt("We take", "আমরা নিই")} <b><i style={{ background: PAY.cash }} />{tt("Cash", "নগদ")}</b><b><i style={{ background: PAY.bkash }} />bKash</b><b><i style={{ background: PAY.card }} />{tt("Card", "কার্ড")}</b></span></div>
     </div>,
     screen.root,
   )

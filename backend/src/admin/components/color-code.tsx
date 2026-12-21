@@ -22,11 +22,11 @@ export function PayChip({ pay, children, className = "" }: { pay: PayKey; childr
 }
 
 /** A person's round avatar in their own colour (the same on the lock screen and the till's strip). */
-export function StaffAvatar({ id, name, size = 28 }: { id?: string | null; name: string; size?: number }) {
+export function StaffAvatar({ email, name, size = 28, className = "" }: { email?: string | null; name: string; size?: number; className?: string }) {
   const initials = (name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("") || "?").toUpperCase()
   return (
-    <span aria-hidden className="grid shrink-0 place-items-center rounded-full font-bold"
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.4), backgroundColor: staffColor(id || name), color: STAFF_INK }}>{initials}</span>
+    <span aria-hidden className={`grid shrink-0 place-items-center rounded-full font-bold ${className}`}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.4), backgroundColor: staffColor(email || name), color: STAFF_INK }}>{initials}</span>
   )
 }
 

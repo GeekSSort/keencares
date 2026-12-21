@@ -16,11 +16,12 @@ import type { CSSProperties } from "react"
  */
 
 export const PAY = {
-  cash: "#00873F", // green: notes in the drawer (the shop's own green)
+  cash: "#00873F", // green: notes in the drawer (the shop's own green); cash on delivery too
   bkash: "#E2136E", // bKash's own pink, which every cashier knows
   card: "#2563EB", // blue
   due: "#E07B00", // orange: credit, baki, money still owed
   points: "#7C3AED", // purple: loyalty points
+  online: "#0E9384", // teal: paid online before delivery (a website order paid by bKash or card through the gateway)
   refund: "#D92D20", // red: money given back
 } as const
 export type PayKey = keyof typeof PAY
@@ -49,13 +50,22 @@ export type ModeKey = keyof typeof MODE
  * import this file); staff-color.unit.spec.ts fails when the two differ. Light enough for dark ink on top.
  */
 export const STAFF = ["#E0FA58", "#9EE6B8", "#9CCBFF", "#FFC59E", "#FFB3CF", "#C9B8FF", "#F3D98A", "#8EE3E0"] as const
-export function staffColor(id: string | null | undefined): string {
+/** Keyed on the login's e-mail (any case), which History stores too. */
+export function staffColor(email: string | null | undefined): string {
   let h = 2166136261
-  for (const ch of String(id || "")) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0 }
+  for (const ch of String(email || "").trim().toLowerCase()) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0 }
   return STAFF[h % STAFF.length]
 }
 /** Ink that reads on a staff colour. */
 export const STAFF_INK = "#0E281A"
+
+/**
+ * The same STATUS meaning in Medusa's tag tones, for the admin's StatCard, Callout and Badge (which take a tone name).
+ * A website order's stage: needs someone (amber), on its way through the shop (blue), finished (green), stopped (red),
+ * closed and out of the way (grey).
+ */
+export const STATUS_TONE = { ok: "green", warn: "orange", bad: "red", info: "blue", off: "grey" } as const
+export const STAGE_STATUS = { to_confirm: "warn", to_ship: "info", in_transit: "info", delivered: "ok", returned: "bad", cancelled: "off" } as const
 
 /** The colour mixed into nothing: a tint that works on a light or a dark page. */
 export const tint = (color: string, pct = 12) => `color-mix(in srgb, ${color} ${pct}%, transparent)`
