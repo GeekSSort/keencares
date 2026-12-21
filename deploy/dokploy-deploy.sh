@@ -118,14 +118,18 @@ run_checks() {
   if [ -n "${KC_CHECK_CMD:-}" ]; then bash -c "$KC_CHECK_CMD"; return; fi
   local ENVF; ENVF="$(compose_dir)/.env"
   local val SHOP API PK ok=1
+  # tries of 5 s per check. The backend can take 5 to 6 minutes to boot when the server is busy (staging, 21 Dec 2026: 6 min, a rollback
+  # failed the same way, production's boot that morning took 1.5 min), so the first check waits about 8 minutes. After one failure the
+  # backend is not coming, so the rest only try briefly instead of each waiting out the full time.
+  local tries="${KC_CHECK_TRIES:-100}"
   val() { grep -E "^$1=" "$ENVF" | head -1 | cut -d= -f2- | tr -d '"'; }
   SHOP=$(val SHOP_DOMAIN); API=$(val API_DOMAIN); PK=$(val MEDUSA_PUBLISHABLE_KEY)
   get() { curl -sk -m 40 --resolve "$1:443:127.0.0.1" -o /dev/null -w '%{http_code}' "https://$1$2" -H "x-publishable-api-key: $PK"; }
   check() { # <label> <host> <path>
-    # the backend answers only after its health check passes (up to ~90 s start period plus migrations), and Traefik hides it until then
+    # the backend answers only after its health check passes (up to ~90 s start period plus migrations, 5 to 6 minutes on a busy server), and Traefik hides it until then
     local _
-    for _ in $(seq 1 40); do [ "$(get "$2" "$3")" = 200 ] && { say "    ok   $1  https://$2$3"; return 0; }; sleep 5; done
-    say "    FAIL $1  https://$2$3 (HTTP $(get "$2" "$3"))"; ok=0
+    for _ in $(seq 1 "$tries"); do [ "$(get "$2" "$3")" = 200 ] && { say "    ok   $1  https://$2$3"; return 0; }; sleep 5; done
+    say "    FAIL $1  https://$2$3 (HTTP $(get "$2" "$3"))"; ok=0; tries=3
   }
   check "API  " "$API"  /health
   check "Admin" "$API"  /app/login
