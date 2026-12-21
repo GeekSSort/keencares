@@ -20,6 +20,14 @@ type Bridge = {
 }
 const bridge = (): Bridge | null => ((window as any).kcDesktop?.inApp ? (window as any).kcDesktop : null)
 
+// plain outline icons (24 x 24), drawn here so the till's own bundle needs no icon set
+const GRID = "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"
+const LOCK = "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"
+const Icon = ({ d }: { d: string }) => (
+  <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d={d} /></svg>
+)
+const btn = "flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium"
+
 const initials = (name: string) => (name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("") || "?").toUpperCase()
 
 /**
@@ -75,7 +83,7 @@ export function DesktopBar() {
   const keyHint = "ml-auto text-xs text-ui-fg-muted"
 
   return (
-    <div className="kc-desktop-bar flex min-h-10 flex-wrap items-center gap-x-3 gap-y-1 border-b border-ui-border-base bg-ui-bg-base px-3 py-1 text-xs text-ui-fg-subtle">
+    <div className="kc-desktop-bar flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 border-b border-ui-border-base bg-ui-bg-base px-3 py-1 text-xs text-ui-fg-subtle">
       <span className="font-medium text-ui-fg-base">KeenCares</span>
       {note && (
         <span role="status" className={`rounded-full px-2 py-0.5 font-medium ${note.tone}`}>
@@ -92,15 +100,17 @@ export function DesktopBar() {
           )}
         </span>
       )}
-      <span className="ml-auto flex items-center gap-1">
-        {s.pinsOn && b.lock && (
-          <button type="button" className="rounded-full px-3 py-1.5 font-medium hover:bg-ui-bg-base-hover hover:text-ui-fg-base" onClick={() => b.lock?.()} title={t("Lock the till", "টিল লক করুন")}>
-            {t("Lock", "লক")} <kbd className="opacity-60">{k}L</kbd>
+      <span className="ml-auto flex items-center gap-2">
+        <button type="button" className={btn + " border border-ui-border-base bg-ui-bg-base text-ui-fg-base shadow-xs hover:bg-ui-bg-base-hover"}
+          onClick={() => b.backOffice()} title={t("Open the back office", "ব্যাক অফিস খুলুন")} data-testid="desktop-back-office">
+          <Icon d={GRID} />{t("Back office", "ব্যাক অফিস")}<kbd className="opacity-50">{k}2</kbd>
+        </button>
+        {b.lock && (
+          <button type="button" className={btn + " bg-[#0E281A] text-white hover:bg-[#1c3d2b]"} onClick={() => b.lock?.()} data-testid="desktop-lock"
+            title={s.pinsOn ? t("Lock the till: the next person signs in with their PIN", "টিল লক করুন: পরের জন নিজের পিন দিয়ে ঢুকবেন") : t("Log out of this computer", "এই কম্পিউটার থেকে লগ আউট")}>
+            <Icon d={LOCK} />{s.pinsOn ? t("Lock", "লক") : t("Log out", "লগ আউট")}<kbd className="opacity-60">{k}L</kbd>
           </button>
         )}
-        <button type="button" className="rounded-full px-3 py-1.5 font-medium hover:bg-ui-bg-base-hover hover:text-ui-fg-base" onClick={() => b.backOffice()}>
-          {t("Back office", "ব্যাক অফিস")} <kbd className="opacity-60">{k}2</kbd>
-        </button>
         <div ref={box} className="relative">
           <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
             className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 hover:bg-ui-bg-base-hover" data-testid="desktop-account">

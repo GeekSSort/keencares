@@ -66,7 +66,7 @@ if (location.protocol === "file:") {
 
 /**
  * The back office (the admin on the server) has no way back to the app's till but a key, and its own "Log out"
- * means nothing here. A small pill at the top: ← Till, who is signed in, Lock. Only in the app's main window
+ * means nothing here. A small pill at the top: ← Till, who is signed in, Lock (Log out while nobody has a PIN). Only in the app's main window
  * (desktop:who answers null elsewhere), only on admin pages, never on the sign-in page.
  */
 function backOfficePill() {
@@ -87,11 +87,12 @@ function backOfficePill() {
       .till{background:#E0FA58;color:#0E281A} .till:hover{background:#d2ee45}
       .who{display:flex;align-items:center;gap:6px;padding:0 10px;color:#CFE3D6;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .who i{width:10px;height:10px;border-radius:50%;flex:none}
+      .lock{border:1px solid rgba(255,255,255,.28);margin-left:2px} .lock:hover{background:rgba(255,255,255,.16)}
       kbd{font:inherit;opacity:.6}
     </style><div class="p" role="toolbar" aria-label="KeenCares">
       <button class="till" type="button" data-a="till">← ${t("Till", "টিল")} <kbd>${k}1</kbd></button>
       ${who.name ? `<span class="who"></span>` : ""}
-      ${who.pinsOn ? `<button type="button" data-a="lock">${t("Lock", "লক")} <kbd>${k}L</kbd></button>` : ""}
+      <button class="lock" type="button" data-a="lock" title="${who.pinsOn ? t("Lock the till", "টিল লক করুন") : t("Log out of this computer", "এই কম্পিউটার থেকে লগ আউট")}"><svg aria-hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>${who.pinsOn ? t("Lock", "লক") : t("Log out", "লগ আউট")} <kbd>${k}L</kbd></button>
     </div>`
     const name = root.querySelector(".who")
     if (name) { const c = document.createElement("i"); c.style.background = /^#[0-9a-f]{6}$/i.test(who.color || "") ? who.color : "#E0FA58"; name.append(c, document.createTextNode(who.name)) }

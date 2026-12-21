@@ -13,6 +13,7 @@ const { app, BrowserWindow, Menu, dialog, ipcMain, net, powerMonitor, protocol, 
 const crypto = require("node:crypto")
 const fs = require("node:fs")
 const path = require("node:path")
+const APP_ICON = path.join(__dirname, "assets", process.platform === "win32" ? "icon-win.png" : "icon.png")
 const { totals, taka } = require("./till-math")
 const { pickBatch, readQueue } = require("./till-queue")
 const { DRAWER_PULSE, receiptPrinterHealth, sendRaw } = require("./printer")
@@ -250,6 +251,7 @@ function openMain() {
     autoHideMenuBar: counter,
     backgroundColor: "#F4F8F1",
     title: "KeenCares",
+    icon: APP_ICON,
     webPreferences: WEB,
   })
   if (store.get("window", null)?.maximized) win.maximize()
@@ -316,7 +318,7 @@ async function loggedOut() {
 
 function openSetup() {
   if (setupWin) return setupWin.focus()
-  setupWin = new BrowserWindow({ width: 640, height: 800, minWidth: 560, minHeight: 640, parent: win || undefined, modal: !!win, autoHideMenuBar: true, backgroundColor: "#0D331D", webPreferences: WEB })
+  setupWin = new BrowserWindow({ width: 640, height: 800, minWidth: 560, minHeight: 640, parent: win || undefined, modal: !!win, autoHideMenuBar: true, backgroundColor: "#0D331D", icon: APP_ICON, webPreferences: WEB })
   setupWin.loadFile("setup.html")
   if (process.env.KC_SMOKE && !server.device()) setupWin.webContents.once("did-finish-load", () => setTimeout(async () => { fs.writeFileSync(process.env.KC_SMOKE, (await setupWin.webContents.capturePage()).toPNG()); app.exit(0) }, 1500))
   // closed before "Open the till": nothing is open, so the app ends (it may have signed in already; the next start opens the till)
@@ -575,7 +577,8 @@ ipcMain.handle("lock:offline", (e) => { if (onLockPage(e) && readJson(CATALOG(),
 ipcMain.handle("lock:lang", (e, lang) => { if (onLockPage(e)) savePrefs({ lang: lang === "bn" ? "bn" : "en" }) })
 ipcMain.handle("lock:settings", (e) => { if (onLockPage(e)) openSetup() })
 /* the till and the back office: lock, go back to the till, who is signed in */
-ipcMain.handle("desktop:lock", (e) => { if (anyOurs(e)) lock("") })
+// the Lock / Log out button: with staff PINs it locks; without any it asks (back to work, set up PINs, sign the computer out)
+ipcMain.handle("desktop:lock", (e) => { if (anyOurs(e)) return server.pinsOn() ? lock("") : loggedOut() })
 ipcMain.handle("desktop:till", (e) => { if (anyOurs(e)) goTill() })
 ipcMain.handle("desktop:who", (e) => {
   if (!anyOurs(e) || e.sender !== win?.webContents) return null
@@ -594,7 +597,7 @@ function menu() {
       item("Back office", "CmdOrCtrl+2", () => openBackOffice()),
       item("Offline till", "CmdOrCtrl+3", () => win?.loadFile("till.html")),
       { type: "separator" },
-      { label: server?.pinsOn() ? "Lock / switch person" : "Lock…", accelerator: "CmdOrCtrl+L", enabled: !lockedNow, click: () => lock("") },
+      { label: server?.pinsOn() ? "Lock / switch person" : "Log out…", accelerator: "CmdOrCtrl+L", enabled: !lockedNow, click: () => (server.pinsOn() ? lock("") : loggedOut()) },
       { type: "separator" },
       item("Back", process.platform === "darwin" ? "Cmd+[" : "Alt+Left", () => win?.webContents.navigationHistory.canGoBack() && win.webContents.navigationHistory.goBack()),
       item("Forward", process.platform === "darwin" ? "Cmd+]" : "Alt+Right", () => win?.webContents.navigationHistory.canGoForward() && win.webContents.navigationHistory.goForward()),
@@ -631,6 +634,8 @@ if (!app.requestSingleInstanceLock()) app.quit()
 app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus() } })
 
 app.whenReady().then(async () => {
+  // the installed app takes its icon from the build; started from the code (npm start) the Dock showed Electron's
+  if (process.platform === "darwin" && app.dock) app.dock.setIcon(APP_ICON)
   // the till's data lives in an encrypted database; without a password store the app refuses to run unprotected
   try {
     store = openStore(app.getPath("userData"), safeStorage, require("better-sqlite3-multiple-ciphers"))
