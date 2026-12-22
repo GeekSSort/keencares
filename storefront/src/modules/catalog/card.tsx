@@ -34,7 +34,7 @@ function Buy({ item, className = BTN }: { item: CatalogItem; className?: string 
 
 /** A product as the Figma card: white photo tile, the name, the price with the old one crossed out, and the button. */
 // memo: a filter tick re-renders the catalogue, but a card's `item` is the same object, so up to 300 cards no longer redraw each time
-export const CatalogCard = memo(function CatalogCard({ item, eager, mark }: { item: CatalogItem; eager?: boolean; mark?: boolean }) {
+export const CatalogCard = memo(function CatalogCard({ item, eager, first, mark }: { item: CatalogItem; eager?: boolean; /** the first two cards of the page: their photo is the largest thing on a phone, so it is fetched first */ first?: boolean; mark?: boolean }) {
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-[10px] bg-white small:overflow-visible small:rounded-none small:bg-transparent" data-product-card data-track-item={item.track}>
       <LocalizedClientLink href={`/products/${item.handle}`} className="group flex flex-1 flex-col" title={item.title}>
@@ -46,6 +46,7 @@ export const CatalogCard = memo(function CatalogCard({ item, eager, mark }: { it
                 alt={item.title}
                 fill
                 loading={eager ? "eager" : undefined}
+                fetchPriority={first ? "high" : undefined}
                 sizes="(max-width: 1024px) 33vw, 250px"
                 className="object-contain mix-blend-multiply transition-transform duration-500 group-hover:scale-[1.04]"
               />

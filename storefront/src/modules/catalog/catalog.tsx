@@ -198,7 +198,7 @@ export default function Catalog({
                 {list.length ? list.map((i) => <li key={i.id}><CatalogRow item={i} /></li>) : empty}
               </ul>
               <ul className="grid grid-cols-3 gap-1.5 small:hidden">
-                {list.slice(0, shown).map((i, k) => <li key={i.id}><CatalogCard item={i} eager={k < 6} mark={mark} /></li>)}
+                {list.slice(0, shown).map((i, k) => <li key={i.id}><CatalogCard item={i} eager={k < 6} first={k < 2} mark={mark} /></li>)}
               </ul>
             </>
           ) : (
@@ -206,7 +206,7 @@ export default function Catalog({
               {list.length
                 ? list.map((i, k) => (
                     <li key={i.id} className={k < shown ? "" : "max-small:hidden"}>
-                      <CatalogCard item={i} eager={k < 6} mark={mark} />
+                      <CatalogCard item={i} eager={k < 6} first={k < 2} mark={mark} />
                     </li>
                   ))
                 : empty}
