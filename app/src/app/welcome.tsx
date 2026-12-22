@@ -9,6 +9,7 @@ import { Icon } from '@/components/icon'
 import { Press, pop, rise } from '@/components/motion'
 import { Btn, H, ScreenStatusBar, T } from '@/components/ui'
 import { taka } from '@/lib/api'
+import { useCurtainUp } from '@/lib/opening'
 import { useDelivery } from '@/lib/shop'
 import { C, M, S } from '@/lib/theme'
 import { welcomed } from '@/lib/welcome'
@@ -27,6 +28,7 @@ function useTurn({ x, i, width }: Turn) {
 }
 const Photo = ({ turn, pic, open, height, top, children }: { turn: Turn; pic: number; open: boolean; height: number; top: number; children: ReactNode }) => {
   const { photo, sticker } = useTurn(turn)
+  const seen = useCurtainUp()
   return (
     <View style={{ height, overflow: 'hidden' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Animated.View style={[{ flex: 1 }, photo]}>
@@ -34,7 +36,7 @@ const Photo = ({ turn, pic, open, height, top, children }: { turn: Turn; pic: nu
         <Animated.View style={{ flex: 1, transform: [{ scale: open ? 1.07 : 1 }], transitionProperty: 'transform', transitionDuration: 7000, transitionTimingFunction: 'ease-out' }}><Image source={pic} contentFit="cover" contentPosition="top" style={{ flex: 1 }} /></Animated.View>
       </Animated.View>
       <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: top + 90, experimental_backgroundImage: 'linear-gradient(rgba(10,17,13,0.6), rgba(10,17,13,0))' }} />
-      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }, sticker]}><Animated.View entering={pop(450)} style={{ flex: 1 }}>{children}</Animated.View></Animated.View>
+      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }, sticker]}>{seen && <Animated.View entering={pop(450)} style={{ flex: 1 }}>{children}</Animated.View>}</Animated.View>
     </View>
   )
 }
@@ -53,6 +55,7 @@ export default function Welcome() {
   const [at, setAt] = useState(0)
   const pager = useRef<ScrollViewInstance>(null)
   const x = useSharedValue(0)
+  const seen = useCurtainUp()
   const onScroll = useAnimatedScrollHandler((e) => { x.set(e.contentOffset.x) })
   const done = () => { welcomed(); router.replace('/join') }
   const go = (n: number) => { if (n > 2) return done(); setAt(n); pager.current?.scrollTo({ x: n * width }) }
@@ -85,7 +88,7 @@ export default function Welcome() {
         {pages.map((p, i) => (
           <View key={p.title} accessibilityElementsHidden={i !== at} importantForAccessibility={i === at ? 'auto' : 'no-hide-descendants'} style={{ width }}>
             <Photo turn={{ x, i, width }} pic={p.pic} open={i === at} height={photo} top={insets.top}>{p.extra}</Photo>
-            <View style={{ flex: 1, marginTop: -28, borderTopLeftRadius: 32, borderTopRightRadius: 32, backgroundColor: C.bg, paddingHorizontal: S.xl, paddingTop: S.xl }}><Words turn={{ x, i, width }}><Animated.View entering={rise(2)}><H size={44} head>{p.title}</H></Animated.View><Animated.View entering={rise(4)}><T size="l">{p.text}</T></Animated.View></Words></View>
+            <View style={{ flex: 1, marginTop: -28, borderTopLeftRadius: 32, borderTopRightRadius: 32, backgroundColor: C.bg, paddingHorizontal: S.xl, paddingTop: S.xl }}><Words turn={{ x, i, width }}>{seen && <><Animated.View entering={rise(2)}><H size={44} head>{p.title}</H></Animated.View><Animated.View entering={rise(4)}><T size="l">{p.text}</T></Animated.View></>}</Words></View>
           </View>
         ))}
       </Animated.ScrollView>

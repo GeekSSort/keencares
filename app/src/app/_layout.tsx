@@ -8,9 +8,10 @@ import * as Linking from 'expo-linking'
 import { router, Stack } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { Flight } from '@/components/flight'
+import { Opening } from '@/components/opening'
 import { Toast } from '@/components/toast'
 import { getHome } from '@/lib/api'
 import { ShopProvider } from '@/lib/store'
@@ -18,6 +19,7 @@ import { C } from '@/lib/theme'
 import { WELCOMED } from '@/lib/welcome'
 
 SplashScreen.preventAutoHideAsync()
+SplashScreen.setOptions({ fade: false, duration: 0 }) // the opening starts on the same picture, so there is nothing to fade
 // Home's data (banners, categories, winter tag, region) is one request: start it now, while the fonts load
 getHome().catch(() => {})
 
@@ -40,9 +42,12 @@ export default function RootLayout() {
   useEffect(() => {
     if (!ready) return
     if (fresh) router.replace('/welcome')
-    SplashScreen.hideAsync()
   }, [ready, fresh])
-  if (!ready) return null
+  const [opening, setOpening] = useState(true)
+  const opened = useCallback(() => setOpening(false), [])
+  // whether this is the first time decides the opening's pace, and is known a few milliseconds after the start
+  const film = opening && fresh !== null ? <Opening key="opening" ready={ready} quick={!fresh} onGone={opened} /> : null
+  if (!ready) return film
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}><ShopProvider>
@@ -56,6 +61,7 @@ export default function RootLayout() {
       </Stack>
       <Toast />
       <Flight />
+      {film}
     </ShopProvider></GestureHandlerRootView>
   )
 }
