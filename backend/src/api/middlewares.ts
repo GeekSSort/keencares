@@ -190,6 +190,9 @@ export default defineMiddlewares({
     { matcher: "/auth/user/emailpass", method: "POST", middlewares: [failedTryLimit(10, 10 * 60_000), forgiveEmailCase] },
     // the 6-character rule was only in the browser; Medusa takes any password (lib/customer-guard.ts)
     { matcher: "/auth/customer/emailpass/register", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), requirePassword] },
+    // staff logins are made by the owner (lib/staff.ts calls the auth module directly, not this route), but the public
+    // /auth/user/emailpass/register endpoint still exists and otherwise had no limit: cap it so it can't be used to churn auth identities
+    { matcher: "/auth/user/emailpass/register", method: "POST", middlewares: [rateLimit(10, 10 * 60_000)] },
     // sign-up: the phone typed there is not verified, so it must not become customer.phone (lib/customer-guard.ts)
     { matcher: "/store/customers", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), unverifiedSignupPhone] },
     { matcher: "/store/otp/request", method: "POST", middlewares: [rateLimit(8, 10 * 60_000)] },
