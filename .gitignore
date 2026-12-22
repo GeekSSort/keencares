@@ -6,6 +6,12 @@
 !**/.env.example
 !**/.env.template
 
+# Android signing keys (they live outside the repo: tools/android-keys.sh)
+*.jks
+*.keystore
+keenadmin.properties
+keencares.properties
+
 # dependencies / builds / caches
 node_modules/
 .next/

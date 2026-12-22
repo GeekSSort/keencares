@@ -53,10 +53,11 @@ forwarding is lost when the phone disconnects; run `adb reverse tcp:8000 tcp:800
 Run `npm run apk` again without `KC_ADMIN_URL` before sharing a build, or it will keep pointing at your machine.
 
 ## Release for the Play Store
-1. Create a signing key once and keep it safe (losing it means you can never update the app):
-   `keytool -genkey -v -keystore keencares.jks -keyalg RSA -keysize 2048 -validity 10000 -alias keencares`
-2. Add the key to `android/app/build.gradle` (`signingConfigs`) or sign in Android Studio
-   (Build > Generate Signed App Bundle). Never commit the `.jks` file or its passwords.
+1. Make the signing keys once: `bash tools/android-keys.sh` in the repository root. It asks for a password per app and keeps the keys
+   in `~/.keencares/android-signing`, outside the repository. **Back up that folder and the passwords: without the same key, nobody
+   who has the app can update it.** Never commit a `.jks` file or its password.
+2. `npm run apk:release` builds a signed APK to hand out (Firebase App Distribution):
+   `android/app/build/outputs/apk/release/app-release.apk`. Without the key it is `app-release-unsigned.apk` and does not install.
 3. Raise `versionCode` and `versionName` in `android/app/build.gradle` for every upload.
 4. `npm run release` builds `android/app/build/outputs/bundle/release/app-release.aab`.
 

@@ -31,6 +31,12 @@ For an iPhone: `npx expo run:ios --device` (needs Xcode and your Apple developer
 After the first build, `npx expo start` is enough unless a native dependency changes. Mobile-number sign-in (SMS code, phone + password) is switched off, as on the website; set
 `EXPO_PUBLIC_PHONE_LOGIN=1` to bring it back (the SMS code is then printed in the backend log, `[otp:dev] <phone> -> <code>`).
 
+## Build an APK to hand out
+`npm run apk:release` builds a signed APK that uses the **live shop**: `android/app/build/outputs/apk/release/app-release.apk`.
+Orders placed in it are real orders. It needs, once:
+1. The signing keys: `bash tools/android-keys.sh` in the repository root (see `mobile/README.md`).
+2. The live shop's publishable key in `app/.env.production.local` (not committed): `EXPO_PUBLIC_MEDUSA_KEY=pk_...`
+
 ## Where things are
 - `src/app/` screens (Expo Router): `(tabs)/` holds Home, Categories, Search, Bag, Account; plus `product/[handle]`,
   `category/[handle]`, `checkout`, `order/[id]`.
