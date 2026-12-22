@@ -1,11 +1,15 @@
 import { useLocalSearchParams, router } from 'expo-router'
-import { useState, type ReactNode } from 'react'
-import { Pressable, ScrollView, Share, View, useWindowDimensions } from 'react-native'
+import { useRef, useState, type ReactNode } from 'react'
+import { Pressable, ScrollView, Share, View, useWindowDimensions, type ViewInstance } from 'react-native'
+import Animated, { FadeInDown, interpolate, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { scheduleOnRN } from 'react-native-worklets'
 import { Disc } from '@/components/art'
 import { BagButton, openCategory } from '@/components/browse'
+import { FLIGHT_MS, flyToBag } from '@/components/flight'
 import { FreeDelivery } from '@/components/free-delivery'
 import { Icon, type Glyph } from '@/components/icon'
+import { Press, pop } from '@/components/motion'
 import { Dots } from '@/components/posters'
 import { Cutout, Photo, ProductRail, Stepper } from '@/components/products'
 import { Btn, Card, Chip, H, Notice, Old, Round, Row, ScreenStatusBar, Sheet, Skeleton, T, back, tabular } from '@/components/ui'
@@ -31,9 +35,9 @@ function Fold({ icon, title, last, start = false, children }: { icon: Glyph; tit
   return (
     <View style={{ borderBottomWidth: last ? 0 : 1, borderBottomColor: C.line }}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen((o) => !o)} style={({ pressed }) => ({ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: S.md, opacity: pressed ? 0.6 : 1 })}>
-        <Icon name={icon} size={21} color={C.green} /><T bold style={{ flex: 1 }}>{title}</T><Icon name={open ? 'caret-up' : 'caret-down'} size={16} color={C.muted} />
+        <Icon name={icon} size={21} color={C.green} /><T bold style={{ flex: 1 }}>{title}</T><Animated.View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }], transitionProperty: 'transform', transitionDuration: 180 }}><Icon name="caret-down" size={16} color={C.muted} /></Animated.View>
       </Pressable>
-      {open && <View style={{ paddingBottom: S.lg, gap: S.sm }}>{children}</View>}
+      {open && <Animated.View entering={start ? undefined : FadeInDown.duration(180)} style={{ paddingBottom: S.lg, gap: S.sm }}>{children}</Animated.View>}
     </View>
   )
 }
@@ -60,6 +64,8 @@ export default function ProductScreen() {
   const [photo, setPhoto] = useState(0)
   const [busy, setBusy] = useState(false)
   const [added, setAdded] = useState(0) // how many packs the last tap put in the bag
+  const [told, setTold] = useState(false) // the panel that says so is open
+  const picture = useRef<ViewInstance>(null)
   const [problem, setProblem] = useState('')
   const [past, setPast] = useState(false) // the photo has gone up, so the buttons need a bar behind them
 
@@ -73,6 +79,13 @@ export default function ProductScreen() {
     </View>
   )
   const stage = Math.min(width, 440) * 0.92 + insets.top
+  // the photo goes up slower than the page, and grows when the page is pulled down
+  const y = useSharedValue(0)
+  const onScroll = useAnimatedScrollHandler((e) => { y.set(e.contentOffset.y) })
+  const line = stage - 32 - insets.top - 64
+  useAnimatedReaction(() => y.get() > line, (now, before) => { if (now !== before) scheduleOnRN(setPast, now) }, [line])
+  const dots = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [0, 60], [1, 0], 'clamp') }))
+  const drift = useAnimatedStyle(() => ({ transform: [{ translateY: interpolate(y.get(), [-200, 0, stage], [-100, 0, stage * 0.4]) }, { scale: interpolate(y.get(), [-200, 0], [1.45, 1], 'clamp') }] }))
   if (!p) return (
     <View style={{ flex: 1 }}>
       <ScreenStatusBar style="dark" />
@@ -105,19 +118,24 @@ export default function ProductScreen() {
   const toBag = async () => {
     if (!v) return
     setBusy(true); setProblem('')
-    try { await add(v.id, qty); setAdded(qty); setQty(1) } catch (e: any) { setProblem(e.message) } finally { setBusy(false) }
+    // the photo flies at the tap; the panel waits for the shop's yes, and for the photo to land
+    const landed = flyToBag(picture.current, images[photo] ?? p.thumbnail).then((flew) => new Promise((done) => setTimeout(done, flew ? FLIGHT_MS + 100 : 0)))
+    try { await add(v.id, qty); await landed; setAdded(qty); setQty(1); setTold(true) } catch (e: any) { setProblem(e.message) } finally { setBusy(false) }
   }
 
   return (
     <View style={{ flex: 1 }}>
       <ScreenStatusBar style="dark" />
-      <ScrollView scrollEventThrottle={32} onScroll={(e) => setPast(e.nativeEvent.contentOffset.y > stage - 32 - insets.top - 64)} contentContainerStyle={{ paddingBottom: S.xxl }}>
-        <View style={{ height: stage, backgroundColor: C.photo, overflow: 'hidden', isolation: 'isolate' }}>
+      <Animated.ScrollView scrollEventThrottle={16} onScroll={onScroll} contentContainerStyle={{ paddingBottom: S.xxl }}>
+        <View style={{ height: stage, backgroundColor: C.photo, overflow: 'hidden' }}>
+          <Animated.View style={[{ flex: 1, backgroundColor: C.photo, isolation: 'isolate' }, drift]}>
+          <View ref={picture} collapsable={false} pointerEvents="none" style={{ position: 'absolute', left: '32%', width: '36%', top: '40%', height: '36%' }} />
           <Disc size={width * 1.15} color={TINT.blue.soft} style={{ left: -width * 0.075, top: insets.top - 30 }} />
           <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEventThrottle={32} onScroll={(e) => setPhoto(Math.round(e.nativeEvent.contentOffset.x / width))} style={{ mixBlendMode: 'multiply' }}>
             {images.map((u, i) => <View key={u} accessible accessibilityRole="image" accessibilityLabel={images.length > 1 ? `${p.title}, photo ${i + 1} of ${images.length}` : p.title} style={{ width, height: stage, paddingTop: insets.top + 44, paddingBottom: 64, paddingHorizontal: 44 }}><Cutout source={u} w={828} style={{ flex: 1 }} /></View>)}
           </ScrollView>
-          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 44 }}><Dots n={images.length} at={photo} /></View>
+          </Animated.View>
+          <Animated.View style={[{ position: 'absolute', left: 0, right: 0, bottom: 44 }, dots]}><Dots n={images.length} at={photo} /></Animated.View>
         </View>
 
         <View style={{ marginTop: -32, borderTopLeftRadius: 32, borderTopRightRadius: 32, backgroundColor: C.bg, paddingHorizontal: M, paddingTop: S.xl, gap: S.xl }}>
@@ -146,9 +164,9 @@ export default function ProductScreen() {
                 {[1, 2, 3].map((n) => {
                   const on = qty === n
                   return (
-                    <Pressable key={n} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setQty(n)} style={{ flex: 1, height: 82, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: on ? C.lime : C.card, borderWidth: on ? 2 : 1, borderColor: on ? C.ink : C.edge }}>
+                    <Press key={n} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setQty(n)} style={{ flex: 1, height: 82, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 5, backgroundColor: on ? C.lime : C.card, borderWidth: 1.5, borderColor: on ? C.ink : C.edge }}>
                       <T bold>{n} pack{n > 1 ? 's' : ''}</T><H size={24} color={C.ink} style={tabular}>{taka(now * n)}</H>
-                    </Pressable>
+                    </Press>
                   )
                 })}
               </View>
@@ -164,7 +182,7 @@ export default function ProductScreen() {
           {parts.length > 0 && <Card style={{ paddingVertical: 0 }}>{parts.map((f, i) => <Fold key={f.title} icon={f.icon} title={f.title} start={i === 0} last={i === parts.length - 1}>{f.body}</Fold>)}</Card>}
           <ProductRail title="More like this" products={like.data || []} more="See all" onMore={() => aisle && openCategory(aisle.handle)} />
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
       <View style={{ backgroundColor: C.card, borderTopLeftRadius: 28, borderTopRightRadius: 28, boxShadow: '0px -8px 28px rgba(14,40,26,0.12)', paddingHorizontal: M, paddingTop: 14, paddingBottom: Math.max(insets.bottom, S.md) + S.xs, gap: S.sm }}>
         {!!problem && <T semi size="s" color={C.red}>{problem}</T>}
@@ -174,17 +192,17 @@ export default function ProductScreen() {
       </View>
       {top}
 
-      <Sheet visible={added > 0} onClose={() => setAdded(0)}>
+      <Sheet visible={told} onClose={() => setTold(false)}>
         <View style={{ paddingHorizontal: M, gap: S.lg }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: C.lime, alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={26} /></View>
+            <Animated.View entering={pop(180)} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: C.lime, alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={26} /></Animated.View>
             <View style={{ flex: 1, gap: S.xs }}><H size={32} head>In your bag</H><T dim size="s" numberOfLines={2}>{p.title}, {added} pack{added === 1 ? '' : 's'}</T></View>
             <Photo source={p.thumbnail} size={60} w={256} />
           </View>
           <FreeDelivery cart={cart} />
           <View style={{ gap: 10 }}>
-            <Btn title="See my bag" onPress={() => { setAdded(0); router.navigate('/bag') }} />
-            <Btn title="Keep shopping" kind="soft" onPress={() => setAdded(0)} />
+            <Btn title="See my bag" onPress={() => { setTold(false); router.navigate('/bag') }} />
+            <Btn title="Keep shopping" kind="soft" onPress={() => setTold(false)} />
           </View>
         </View>
       </Sheet>

@@ -1,10 +1,12 @@
 import { Image } from 'expo-image'
 import { router } from 'expo-router'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { BackHandler, Pressable, ScrollView, View, useWindowDimensions, type ScrollViewInstance } from 'react-native'
+import { BackHandler, View, useWindowDimensions, type ScrollViewInstance } from 'react-native'
+import Animated, { interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Ring, Seal } from '@/components/art'
 import { Icon } from '@/components/icon'
+import { Press, pop, rise } from '@/components/motion'
 import { Btn, H, ScreenStatusBar, T } from '@/components/ui'
 import { taka } from '@/lib/api'
 import { useDelivery } from '@/lib/shop'
@@ -13,6 +15,36 @@ import { welcomed } from '@/lib/welcome'
 
 const card = { position: 'absolute' as const, backgroundColor: '#FFFFFF', borderRadius: 24, padding: 14, boxShadow: '0px 14px 30px rgba(14,40,26,0.18)' }
 
+type Turn = { x: SharedValue<number>; i: number; width: number }
+/** What the finger does to a page while it turns: the photo lags behind, its sticker grows into place, the words come in after it. */
+function useTurn({ x, i, width }: Turn) {
+  // `off`: -1 the page is still to come, 0 it is open, 1 it has gone. Each style reads `x` itself: read inside a helper, it would not follow the finger
+  return {
+    photo: useAnimatedStyle(() => ({ transform: [{ translateX: (x.get() / width - i) * width * 0.28 }] })),
+    sticker: useAnimatedStyle(() => { const off = x.get() / width - i; return { opacity: interpolate(Math.abs(off), [0, 0.6], [1, 0], 'clamp'), transform: [{ scale: interpolate(Math.abs(off), [0, 0.8], [1, 0.5], 'clamp') }, { rotate: `${interpolate(off, [-1, 1], [24, -24], 'clamp')}deg` }] } }),
+    words: useAnimatedStyle(() => { const off = x.get() / width - i; return { opacity: interpolate(Math.abs(off), [0, 0.7], [1, 0], 'clamp'), transform: [{ translateX: -off * width * 0.25 }] } }),
+  }
+}
+const Photo = ({ turn, pic, open, height, top, children }: { turn: Turn; pic: number; open: boolean; height: number; top: number; children: ReactNode }) => {
+  const { photo, sticker } = useTurn(turn)
+  return (
+    <View style={{ height, overflow: 'hidden' }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Animated.View style={[{ flex: 1 }, photo]}>
+        {/* the open picture comes slowly nearer */}
+        <Animated.View style={{ flex: 1, transform: [{ scale: open ? 1.07 : 1 }], transitionProperty: 'transform', transitionDuration: 7000, transitionTimingFunction: 'ease-out' }}><Image source={pic} contentFit="cover" contentPosition="top" style={{ flex: 1 }} /></Animated.View>
+      </Animated.View>
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: top + 90, experimental_backgroundImage: 'linear-gradient(rgba(10,17,13,0.6), rgba(10,17,13,0))' }} />
+      <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }, sticker]}><Animated.View entering={pop(450)} style={{ flex: 1 }}>{children}</Animated.View></Animated.View>
+    </View>
+  )
+}
+const Words = ({ turn, children }: { turn: Turn; children: ReactNode }) => <Animated.View style={[{ gap: S.sm }, useTurn(turn).words]}>{children}</Animated.View>
+/** One part of the line at the top; it fills as the page turns. */
+function Part({ x, i, width }: Turn) {
+  const fill = useAnimatedStyle(() => ({ width: `${interpolate(x.get() / width - i, [-1, 0], [0, 100], 'clamp')}%` }))
+  return <View style={{ flex: 1, height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.4)' }}><Animated.View style={[{ height: 4, backgroundColor: '#FFFFFF' }, fill]} /></View>
+}
+
 /** The first launch: three pages that say what the shop is, then join, sign in or look around. */
 export default function Welcome() {
   const { width, height } = useWindowDimensions()
@@ -20,6 +52,8 @@ export default function Welcome() {
   const d = useDelivery()
   const [at, setAt] = useState(0)
   const pager = useRef<ScrollViewInstance>(null)
+  const x = useSharedValue(0)
+  const onScroll = useAnimatedScrollHandler((e) => { x.set(e.contentOffset.x) })
   const done = () => { welcomed(); router.replace('/join') }
   const go = (n: number) => { if (n > 2) return done(); setAt(n); pager.current?.scrollTo({ x: n * width }) }
   // the phone's Back turns to the page before; on the first page it leaves the app as usual
@@ -47,21 +81,17 @@ export default function Welcome() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <ScreenStatusBar style="light" />
-      <ScrollView ref={pager} horizontal pagingEnabled bounces={false} overScrollMode="never" showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e) => setAt(Math.max(0, Math.min(2, Math.round(e.nativeEvent.contentOffset.x / width))))}>
+      <Animated.ScrollView ref={pager as never} onScroll={onScroll} scrollEventThrottle={16} horizontal pagingEnabled bounces={false} overScrollMode="never" showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e) => setAt(Math.max(0, Math.min(2, Math.round(e.nativeEvent.contentOffset.x / width))))}>
         {pages.map((p, i) => (
           <View key={p.title} accessibilityElementsHidden={i !== at} importantForAccessibility={i === at ? 'auto' : 'no-hide-descendants'} style={{ width }}>
-            <View style={{ height: photo }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Image source={p.pic} contentFit="cover" contentPosition="top" style={{ flex: 1 }} />
-              <View style={{ position: 'absolute', left: 0, right: 0, top: 0, height: insets.top + 90, experimental_backgroundImage: 'linear-gradient(rgba(10,17,13,0.6), rgba(10,17,13,0))' }} />
-              {p.extra}
-            </View>
-            <View style={{ flex: 1, marginTop: -28, borderTopLeftRadius: 32, borderTopRightRadius: 32, backgroundColor: C.bg, paddingHorizontal: S.xl, paddingTop: S.xl, gap: S.sm }}><H size={44} head>{p.title}</H><T size="l">{p.text}</T></View>
+            <Photo turn={{ x, i, width }} pic={p.pic} open={i === at} height={photo} top={insets.top}>{p.extra}</Photo>
+            <View style={{ flex: 1, marginTop: -28, borderTopLeftRadius: 32, borderTopRightRadius: 32, backgroundColor: C.bg, paddingHorizontal: S.xl, paddingTop: S.xl }}><Words turn={{ x, i, width }}><Animated.View entering={rise(2)}><H size={44} head>{p.title}</H></Animated.View><Animated.View entering={rise(4)}><T size="l">{p.text}</T></Animated.View></Words></View>
           </View>
         ))}
-      </ScrollView>
+      </Animated.ScrollView>
       <View pointerEvents="box-none" style={{ position: 'absolute', left: M, right: M, top: insets.top + S.md, gap: S.md }}>
-        <View accessible accessibilityLabel={`Page ${at + 1} of 3`} style={{ flexDirection: 'row', gap: 6 }}>{pages.map((p, i) => <View key={p.title} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= at ? '#FFFFFF' : 'rgba(255,255,255,0.4)' }} />)}</View>
-        <Pressable testID="welcome-skip" accessibilityRole="button" onPress={done} style={({ pressed }) => ({ alignSelf: 'flex-end', height: 44, borderRadius: 22, paddingHorizontal: 18, backgroundColor: 'rgba(255,255,255,0.9)', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><T bold size="s">Skip</T></Pressable>
+        <View accessible accessibilityLabel={`Page ${at + 1} of 3`} style={{ flexDirection: 'row', gap: 6 }}>{pages.map((p, i) => <Part key={p.title} x={x} i={i} width={width} />)}</View>
+        <Press testID="welcome-skip" accessibilityRole="button" onPress={done} style={{ alignSelf: 'flex-end', height: 44, borderRadius: 22, paddingHorizontal: 18, backgroundColor: 'rgba(255,255,255,0.9)', justifyContent: 'center' }}><T bold size="s">Skip</T></Press>
       </View>
       <View style={{ position: 'absolute', left: M, right: M, bottom: Math.max(insets.bottom, S.lg) + S.xs }}><Btn testID="welcome-next" title={at === 2 ? 'Get started' : 'Next'} onPress={() => go(at + 1)} /></View>
     </View>

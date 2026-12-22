@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
 import { Pressable, View } from 'react-native'
 import { Ring } from '@/components/art'
+import { Fill } from '@/components/motion'
 import { Photo, oneTap, openProduct, useQuickAdd } from '@/components/products'
 import { Btn, Card, H, T, tabular } from '@/components/ui'
 import { priceOf, taka } from '@/lib/api'
@@ -60,7 +61,7 @@ export function RunningLow() {
         <Photo source={item.product.thumbnail} size={76} w={256} />
         <View style={{ flex: 1, gap: S.sm }}>
           <T semi color="#FFFFFF" numberOfLines={2} style={{ lineHeight: 20 }}>{item.product.title}</T>
-          <View style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.18)' }}><View style={{ height: 8, borderRadius: 4, width: `${Math.max(4, Math.min(100, Math.round(partOf(item) * 100)))}%`, backgroundColor: C.lime }} /></View>
+          <View style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.18)' }}><Fill part={partOf(item)} color={C.lime} height={8} /></View>
           <T size="s" color={C.onDeep}>{daysWords(item.daysLeft!)}</T>
         </View>
       </Pressable>

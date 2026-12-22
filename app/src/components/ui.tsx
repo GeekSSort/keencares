@@ -1,9 +1,13 @@
 import { router, useIsFocused } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { useState, type ReactNode, type Ref } from 'react'
-import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ScrollViewProps, type StyleProp, type TextInputInstance, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native'
+import { useEffect, useState, type ReactNode, type Ref } from 'react'
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ScrollViewProps, type StyleProp, type TextInputInstance, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native'
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler'
+import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { scheduleOnRN } from 'react-native-worklets'
 import { Icon, type Glyph } from '@/components/icon'
+import { Breath, Bump, Change, Press, pop, useShake } from '@/components/motion'
 import { C, F, FONT, M, R, S, TAB_BAR } from '@/lib/theme'
 
 /**
@@ -32,6 +36,8 @@ export function Scroller({ shade, children, ...rest }: ScrollViewProps & { shade
   return <View style={{ flex: 1 }}><ScrollView {...rest} {...scroll}>{children}</ScrollView>{strip}</View>
 }
 
+/** "৳1,690" as a number, so a changed amount rolls the right way. */
+const amount = (s: string) => Number(s.replace(/[^\d.]/g, '')) || 0
 export const tabular = { fontVariant: ['tabular-nums' as const] }
 
 /** Reading text. `dim` is second-level; `semi` and `bold` are the two heavier weights. */
@@ -47,8 +53,6 @@ export function H({ size = 26, color = C.deep, head, style, ...rest }: TextProps
 /** An old price: crossed out, quiet. */
 export const Old = ({ children, size = 's' }: { children: string; size?: keyof typeof F }) => <T dim size={size} style={[tabular, { textDecorationLine: 'line-through' }]}>{children}</T>
 
-const press = (pressed: boolean) => ({ transform: [{ scale: pressed ? 0.97 : 1 }] })
-
 /**
  * The buttons. `main` (ink, with a lime circle) is the one thing to do on a screen; `lime` is the same on dark or for buying again;
  * `green` buys (Checkout, Place order) and shows the amount as `price`. `soft` is the second choice, `sage` a quiet one in a card, `text` a link.
@@ -61,55 +65,61 @@ export function Btn({ title, sub, price, kind = 'main', icon, onPress, loading, 
   const fg = color ?? { main: '#FFFFFF', lime: C.ink, green: '#FFFFFF', soft: C.ink, sage: C.ink, text: C.link }[kind]
   const box = { accessibilityRole: 'button' as const, accessibilityState: { disabled: !!off, busy: !!loading }, disabled: off, onPress, testID }
   if (!big && !price) return (
-    <Pressable {...box} style={({ pressed }) => [{ minHeight: kind === 'text' ? 44 : 50, borderRadius: R.pill, paddingHorizontal: S.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: S.sm, backgroundColor: bg, borderWidth: kind === 'soft' ? 1 : 0, borderColor: C.edge, opacity: off ? 0.5 : 1 }, press(pressed), style]}>
+    <Press {...box} style={[{ minHeight: kind === 'text' ? 44 : 50, borderRadius: R.pill, paddingHorizontal: S.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: S.sm, backgroundColor: bg, borderWidth: kind === 'soft' ? 1 : 0, borderColor: C.edge, opacity: off ? 0.5 : 1 }, style]}>
       {loading ? <ActivityIndicator color={fg} /> : icon ? <Icon name={icon} size={19} color={fg} /> : null}
       <T bold color={fg} style={{ textAlign: 'center' }}>{title}</T>
-    </Pressable>
+    </Press>
   )
   const round = kind === 'lime' ? C.ink : C.lime
   return (
-    <Pressable {...box} style={({ pressed }) => [{ minHeight: big ? 62 : 50, borderRadius: 31, paddingLeft: big ? 26 : 20, paddingRight: big ? 8 : 20, flexDirection: 'row', alignItems: 'center', gap: S.sm, backgroundColor: bg, opacity: off && !loading ? 0.45 : 1 }, press(pressed), style]}>
+    <Press {...box} style={[{ minHeight: big ? 62 : 50, borderRadius: 31, paddingLeft: big ? 26 : 20, paddingRight: big ? 8 : 20, flexDirection: 'row', alignItems: 'center', gap: S.sm, backgroundColor: bg, opacity: off && !loading ? 0.45 : 1 }, style]}>
       {!big && icon ? <Icon name={icon} size={19} color={fg} /> : null}
       <View style={{ flex: 1 }}>
         <T bold size={big ? 'l' : 'b'} color={fg} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ lineHeight: 24 }}>{title}</T>
         {!!sub && <T size="s" color={fg} numberOfLines={1} style={{ opacity: 0.85, lineHeight: 17 }}>{sub}</T>}
       </View>
       {loading ? <View style={{ width: 46, alignItems: 'center' }}><ActivityIndicator color={fg} /></View>
-        : big && price ? <View style={{ height: 46, borderRadius: 23, paddingHorizontal: 18, backgroundColor: C.lime, justifyContent: 'center' }}><H size={24} color={C.ink} style={tabular}>{price}</H></View>
-        : big ? <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: round, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon ?? 'arrow-right'} size={20} color={round === C.lime ? C.ink : C.lime} /></View>
+        : big && price ? <View style={{ height: 46, borderRadius: 23, paddingHorizontal: 18, backgroundColor: C.lime, justifyContent: 'center', overflow: 'hidden' }}><Change value={amount(price)}><H size={24} color={C.ink} style={tabular}>{price}</H></Change></View>
+        : big ? <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: round, alignItems: 'center', justifyContent: 'center' }}><Change value={icon ?? 'arrow-right'}><Icon name={icon ?? 'arrow-right'} size={20} color={round === C.lime ? C.ink : C.lime} /></Change></View>
         : <H size={24} color={fg} style={tabular}>{price}</H>}
-    </Pressable>
+    </Press>
   )
 }
 
 /** A round button that is only an icon. `count` is the number on the bag. */
 export function Round({ icon, label, onPress, bg = C.card, color = C.ink, size = 44, count = 0, testID, disabled, loading }: { icon: Glyph; label: string; onPress?: () => void; bg?: string; color?: string; size?: number; count?: number; testID?: string; disabled?: boolean; loading?: boolean }) {
   return (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled, busy: !!loading }} disabled={disabled || loading} hitSlop={4} onPress={onPress}
-      style={({ pressed }) => [{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }, press(pressed)]}>
-      {loading ? <ActivityIndicator size="small" color={color} /> : <Icon name={icon} size={Math.round(size * 0.45)} color={color} />}
+    <Press scale={0.9} testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled, busy: !!loading }} disabled={disabled || loading} hitSlop={4} onPress={onPress}
+      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+      {loading ? <ActivityIndicator size="small" color={color} /> : <Change value={icon}><Icon name={icon} size={Math.round(size * 0.45)} color={color} /></Change>}
       {count > 0 && <Badge n={count} style={{ position: 'absolute', top: -3, right: -3 }} />}
-    </Pressable>
+    </Press>
   )
 }
+/** The number on a bag. It bounces when the photo of what was added lands on it (`flight.tsx`). */
+const BADGE_WAIT = 380
 export const Badge = ({ n, dark, style }: { n: number; dark?: boolean; style?: StyleProp<ViewStyle> }) => (
-  <View style={[{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: dark ? C.ink : C.lime, alignItems: 'center', justifyContent: 'center' }, style]}>
-    <T bold size="xs" color={dark ? '#FFFFFF' : C.ink} style={[tabular, { lineHeight: 17 }]}>{n}</T>
-  </View>
+  <Animated.View entering={pop()} style={style}>
+    <Bump on={n} delay={BADGE_WAIT} style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: dark ? C.ink : C.lime, alignItems: 'center', justifyContent: 'center' }}>
+      <T bold size="xs" color={dark ? '#FFFFFF' : C.ink} style={[tabular, { lineHeight: 17 }]}>{n}</T>
+    </Bump>
+  </Animated.View>
 )
 
 /** A label over a box to type in, with its error or a short note under it. */
-export function Field({ label, error, note, icon, right, style, ref, ...rest }: TextInputProps & { ref?: Ref<TextInputInstance>; label: string; error?: string; note?: string; icon?: Glyph; right?: ReactNode }) {
+export function Field({ label, error, note, icon, right, style, ref, onFocus, onBlur, ...rest }: TextInputProps & { ref?: Ref<TextInputInstance>; label: string; error?: string; note?: string; icon?: Glyph; right?: ReactNode }) {
+  const [here, setHere] = useState(false)
+  const shake = useShake(error)
   return (
-    <View style={{ gap: 6 }}>
+    <Animated.View style={[{ gap: 6 }, shake]}>
       <T semi size="s">{label}</T>
-      <View style={{ minHeight: 54, borderRadius: R.sm + 2, borderWidth: error ? 2 : 1.5, borderColor: error ? C.red : C.edge, backgroundColor: C.card, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: S.lg, paddingRight: right ? 5 : S.md }}>
+      <Animated.View style={{ minHeight: 54, borderRadius: R.sm + 2, borderWidth: 1.5, borderColor: error ? C.red : here ? C.green : C.edge, transitionProperty: 'borderColor', transitionDuration: 160, backgroundColor: C.card, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: S.lg, paddingRight: right ? 5 : S.md }}>
         {icon ? <Icon name={icon} size={20} color={C.muted} /> : null}
-        <TextInput ref={ref} accessibilityLabel={label} placeholderTextColor={C.muted} {...rest} style={[{ flex: 1, minHeight: 50, paddingVertical: 0, fontFamily: FONT.medium, fontSize: F.b, color: C.ink }, style]} />
+        <TextInput ref={ref} accessibilityLabel={label} placeholderTextColor={C.muted} {...rest} onFocus={(e) => { setHere(true); onFocus?.(e) }} onBlur={(e) => { setHere(false); onBlur?.(e) }} style={[{ flex: 1, minHeight: 50, paddingVertical: 0, fontFamily: FONT.medium, fontSize: F.b, color: C.ink }, style]} />
         {right}
-      </View>
+      </Animated.View>
       {!!error ? <T semi size="s" color={C.red}>{error}</T> : !!note && <T dim size="s">{note}</T>}
-    </View>
+    </Animated.View>
   )
 }
 
@@ -134,11 +144,11 @@ export function Row({ icon, title, sub, right, onPress, last, danger }: { icon: 
 
 export function Chip({ title, on, icon, bg, onPress, label, role = 'button' }: { title: string; on?: boolean; icon?: Glyph; bg?: string; onPress: () => void; label?: string; role?: 'button' | 'tab' | 'link' }) {
   return (
-    <Pressable accessibilityRole={role} accessibilityLabel={label} accessibilityState={on === undefined ? undefined : { selected: on }} onPress={onPress}
-      style={({ pressed }) => [{ height: 44, borderRadius: 22, paddingHorizontal: S.lg, flexDirection: 'row', alignItems: 'center', gap: S.sm, backgroundColor: on ? C.ink : bg ?? C.card, borderWidth: 1, borderColor: on ? C.ink : bg ?? C.line }, press(pressed)]}>
+    <Press accessibilityRole={role} accessibilityLabel={label} accessibilityState={on === undefined ? undefined : { selected: on }} onPress={onPress}
+      style={{ height: 44, borderRadius: 22, paddingHorizontal: S.lg, flexDirection: 'row', alignItems: 'center', gap: S.sm, backgroundColor: on ? C.ink : bg ?? C.card, borderWidth: 1, borderColor: on ? C.ink : bg ?? C.line }}>
       {icon ? <Icon name={icon} size={17} color={on ? '#FFFFFF' : C.ink} /> : null}
       <T semi size="s" color={on ? '#FFFFFF' : C.ink}>{title}</T>
-    </Pressable>
+    </Press>
   )
 }
 
@@ -175,19 +185,38 @@ export const Foot = ({ children }: { children: ReactNode }) => (
   <View style={{ backgroundColor: C.bg, borderTopWidth: 1, borderTopColor: C.line, paddingHorizontal: M, paddingTop: S.md, paddingBottom: Math.max(useSafeAreaInsets().bottom, S.md) + S.xs, gap: S.sm }}>{children}</View>
 )
 
-/** A panel that slides up over the screen; a tap beside it or Back closes it. */
+/** A panel that slides up over the screen. It closes with a tap beside it, with Back, or pulled down by its top. */
 export function Sheet({ visible, onClose, title, children, full }: { visible: boolean; onClose: () => void; title?: string; children: ReactNode; full?: boolean }) {
   const insets = useSafeAreaInsets()
+  const { height } = useWindowDimensions()
+  const [there, setThere] = useState(visible) // it stays until it has slid away
+  if (visible && !there) setThere(true)
+  const y = useSharedValue(height)
+  useEffect(() => {
+    if (!there) return
+    if (visible) y.set(withSpring(0, { duration: 320, dampingRatio: 0.9 }))
+    else y.set(withTiming(height, { duration: 200 }, () => { scheduleOnRN(setThere, false) }))
+  }, [visible, there, height, y])
+  const pull = Gesture.Pan()
+    .onUpdate((e) => { y.set(Math.max(0, e.translationY)) })
+    .onEnd((e) => { if (e.translationY > 110 || e.velocityY > 800) scheduleOnRN(onClose); else y.set(withSpring(0, { duration: 320, dampingRatio: 0.85, velocity: e.velocityY })) })
+  const panel = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }))
+  const shade = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [0, height * 0.6], [1, 0], 'clamp') }))
+  if (!there) return null
   return (
-    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(10,17,13,0.55)' }]} />
-        <View style={{ height: full ? '88%' : undefined, maxHeight: '90%', backgroundColor: C.bg, borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingTop: S.md, paddingBottom: Math.max(insets.bottom, S.md) + S.xs }}>
-          <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: C.edge, alignSelf: 'center', marginBottom: S.md }} />
-          {!!title && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: M, paddingBottom: S.md }}><H size={32} head>{title}</H><Round icon="x" label="Close" onPress={onClose} /></View>}
+    <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+      <GestureHandlerRootView style={{ flex: 1, justifyContent: 'flex-end' }}>
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(10,17,13,0.55)' }, shade]}><Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={{ flex: 1 }} /></Animated.View>
+        <Animated.View style={[{ height: full ? '88%' : undefined, maxHeight: '90%', backgroundColor: C.bg, borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingBottom: Math.max(insets.bottom, S.md) + S.xs }, panel]}>
+          <GestureDetector gesture={pull}>
+            <View collapsable={false} style={{ paddingTop: S.md }}>
+              <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: C.edge, alignSelf: 'center', marginBottom: S.md }} />
+              {!!title && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: M, paddingBottom: S.md }}><H size={32} head>{title}</H><Round icon="x" label="Close" onPress={onClose} /></View>}
+            </View>
+          </GestureDetector>
           {children}
-        </View>
-      </View>
+        </Animated.View>
+      </GestureHandlerRootView>
     </Modal>
   )
 }
@@ -197,7 +226,7 @@ export const Rail = ({ children, gap = 10 }: { children: ReactNode; gap?: number
   <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -M }} contentContainerStyle={{ gap, paddingHorizontal: M }}>{children}</ScrollView>
 )
 
-export const Skeleton = ({ height = 16, width = '100%', radius = R.sm, color = C.sage }: { height?: number; width?: number | `${number}%`; radius?: number; color?: string }) => <View style={{ height, width, borderRadius: radius, backgroundColor: color }} />
+export const Skeleton = ({ height = 16, width = '100%', radius = R.sm, color = C.sage }: { height?: number; width?: number | `${number}%`; radius?: number; color?: string }) => <Breath style={{ height, width, borderRadius: radius, backgroundColor: color }} />
 
 /** Something failed or there is nothing to show: say it, and offer the next step. */
 export function Notice({ icon, title, body, children }: { icon: Glyph; title: string; body?: string; children?: ReactNode }) {
@@ -215,7 +244,7 @@ export function Sums({ rows, total }: { rows: [string, string][]; total: [string
   return (
     <View>
       {rows.map(([l, r]) => <View key={l} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: S.md, minHeight: 30, alignItems: 'center' }}><T dim>{l}</T><T semi style={[tabular, { flexShrink: 1, textAlign: 'right' }]}>{r}</T></View>)}
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: S.sm, paddingTop: S.md, borderTopWidth: 1, borderTopColor: C.edge, borderStyle: Platform.OS === 'ios' ? 'solid' : 'dashed' }}><T bold>{total[0]}</T><H size={34} color={C.ink} style={tabular}>{total[1]}</H></View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: S.sm, paddingTop: S.md, borderTopWidth: 1, borderTopColor: C.edge, borderStyle: Platform.OS === 'ios' ? 'solid' : 'dashed' }}><T bold>{total[0]}</T><Change value={amount(total[1])}><H size={34} color={C.ink} style={tabular}>{total[1]}</H></Change></View>
     </View>
   )
 }

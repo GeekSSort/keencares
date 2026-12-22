@@ -2,6 +2,7 @@ import { Image } from 'expo-image'
 import { router } from 'expo-router'
 import { useState, type ReactElement } from 'react'
 import { Linking, Pressable, ScrollView, View, useWindowDimensions } from 'react-native'
+import Animated from 'react-native-reanimated'
 import { SITE, listBanners, media, thumb } from '@/lib/api'
 import { C, M, R, S } from '@/lib/theme'
 import { useLoad } from '@/lib/use-load'
@@ -62,6 +63,6 @@ export function Posters({ instead = null }: { instead?: ReactElement | null }) {
 /** Which of several pictures is showing. */
 export const Dots = ({ n, at }: { n: number; at: number }) => n < 2 ? null : (
   <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={{ flexDirection: 'row', gap: 6, justifyContent: 'center' }}>
-    {Array.from({ length: n }, (_, i) => <View key={i} style={{ width: i === at ? 22 : 8, height: 8, borderRadius: 4, backgroundColor: i === at ? C.ink : 'rgba(14,40,26,0.2)' }} />)}
+    {Array.from({ length: n }, (_, i) => <Animated.View key={i} style={{ width: i === at ? 22 : 8, height: 8, borderRadius: 4, backgroundColor: i === at ? C.ink : 'rgba(14,40,26,0.2)', transitionProperty: ['width', 'backgroundColor'], transitionDuration: 200 }} />)}
   </View>
 )

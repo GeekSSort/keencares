@@ -1,8 +1,11 @@
 import { Image } from 'expo-image'
 import { router } from 'expo-router'
-import { useEffect, useState, type ReactElement } from 'react'
-import { FlatList, Platform, Pressable, View, type StyleProp, type ViewStyle, useWindowDimensions } from 'react-native'
+import { useEffect, useRef, useState, type ReactElement, type RefObject } from 'react'
+import { FlatList, Platform, Pressable, View, type StyleProp, type ViewInstance, type ViewStyle, useWindowDimensions } from 'react-native'
+import Animated from 'react-native-reanimated'
+import { flyToBag } from '@/components/flight'
 import { Icon } from '@/components/icon'
+import { Change, useSink } from '@/components/motion'
 import { say } from '@/components/toast'
 import { H, Old, Rail, Round, Section, Skeleton, T, tabular, useShade } from '@/components/ui'
 import { discountPill, inStock, media, priceOf, taka, thumb, type Product, type Variant } from '@/lib/api'
@@ -45,15 +48,18 @@ function useDiscountPill() {
 export const oneTap = (p: Product) => (p.variants?.length ?? 0) === 1 && inStock(p.variants![0]) && String(p.metadata?.kc_restricted) !== 'true'
 
 /** Puts a product in the bag from a list and says so; a refusal (sold out meanwhile, needs a prescription) is said too. */
-export function useQuickAdd(p: Product) {
+export function useQuickAdd(p: Product, photo?: RefObject<ViewInstance | null>) {
   const { add } = useShop()
   const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false) // the plus is a tick for a moment
+  useEffect(() => { if (!done) return; const t = setTimeout(() => setDone(false), 1400); return () => clearTimeout(t) }, [done])
   const go = async () => {
     if (!oneTap(p)) return openProduct(p.handle)
     setBusy(true)
-    try { await add(p.variants![0].id); say({ text: 'In your bag', bag: true }) } catch (e: any) { say({ text: e.message, bad: true }) } finally { setBusy(false) }
+    flyToBag(photo?.current ?? null, p.thumbnail) // at the tap, like the number on the bag; the tick and the words wait for the shop's yes
+    try { await add(p.variants![0].id); setDone(true); say({ text: 'In your bag', bag: true }) } catch (e: any) { say({ text: e.message, bad: true }) } finally { setBusy(false) }
   }
-  return { busy, go }
+  return { busy, done, go }
 }
 
 const Price = ({ v, size = 24 }: { v?: Variant; size?: number }) => {
@@ -67,20 +73,22 @@ export function ProductCard({ p, width }: { p: Product; width?: number }) {
   const { now, was } = priceOf(v)
   const pill = useDiscountPill()
   const { fontScale } = useWindowDimensions() // the two fixed heights below grow with the phone's text size
-  const { busy, go } = useQuickAdd(p)
+  const photo = useRef<ViewInstance>(null)
+  const { busy, done, go } = useQuickAdd(p, photo)
+  const { press, sink } = useSink(0.98)
   const have = p.variants?.some(inStock)
   return (
-    <View style={{ width, flex: width ? undefined : 1, backgroundColor: C.card, borderRadius: R.lg, borderWidth: 1, borderColor: C.line, overflow: 'hidden' }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${p.title}, ${have ? taka(now) : 'out of stock'}`} onPress={() => openProduct(p.handle)} style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
-        <Photo source={p.thumbnail} width="100%" height={width ? 118 : 138} radius={0} w={384} inset={0.07} />
+    <Animated.View style={[{ width, flex: width ? undefined : 1, backgroundColor: C.card, borderRadius: R.lg, borderWidth: 1, borderColor: C.line, overflow: 'hidden' }, sink]}>
+      <Pressable {...press} accessibilityRole="button" accessibilityLabel={`${p.title}, ${have ? taka(now) : 'out of stock'}`} onPress={() => openProduct(p.handle)}>
+        <View ref={photo} collapsable={false}><Photo source={p.thumbnail} width="100%" height={width ? 118 : 138} radius={0} w={384} inset={0.07} /></View>
         {pill && have && was > now && <View style={{ position: 'absolute', left: 8, top: 8, height: 24, borderRadius: 12, paddingHorizontal: 9, backgroundColor: C.lime, justifyContent: 'center' }}><T bold size="xs" style={tabular}>{Math.round(((was - now) / was) * 100)}% off</T></View>}
         <View style={{ padding: S.md, paddingTop: 10, gap: S.sm }}>
           <T semi size="s" numberOfLines={2} style={{ lineHeight: 18, height: Math.ceil(36 * fontScale) }}>{p.title}</T>
           <View style={{ height: Math.ceil(46 * Math.max(1, fontScale)), justifyContent: 'center' }}>{have ? <Price v={v} /> : <T semi dim size="s">Out of stock</T>}</View>
         </View>
       </Pressable>
-      {have && <View style={{ position: 'absolute', right: 10, bottom: 12 }}><Round icon="plus" label={oneTap(p) ? `Add ${p.title}` : `Choose ${p.title}`} bg={C.lime} loading={busy} onPress={go} /></View>}
-    </View>
+      {have && <View style={{ position: 'absolute', right: 10, bottom: 12 }}><Round icon={done ? 'check' : 'plus'} label={oneTap(p) ? `Add ${p.title}` : `Choose ${p.title}`} bg={C.lime} loading={busy} onPress={go} /></View>}
+    </Animated.View>
   )
 }
 
@@ -88,19 +96,20 @@ export function ProductCard({ p, width }: { p: Product; width?: number }) {
 export function ProductLine({ p, words = '' }: { p: Product; words?: string }) {
   const v = p.variants?.[0]
   const { now, was } = priceOf(v)
-  const { busy, go } = useQuickAdd(p)
+  const photo = useRef<ViewInstance>(null)
+  const { busy, done, go } = useQuickAdd(p, photo)
   const have = p.variants?.some(inStock)
   const at = words ? p.title.toLowerCase().indexOf(words.toLowerCase()) : -1
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.md, paddingVertical: S.md, borderBottomWidth: 1, borderBottomColor: C.line }}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${p.title}, ${have ? taka(now) : 'out of stock'}`} onPress={() => openProduct(p.handle)} style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: S.md, opacity: pressed ? 0.7 : 1 })}>
-        <Photo source={p.thumbnail} size={76} w={256} />
+        <View ref={photo} collapsable={false}><Photo source={p.thumbnail} size={76} w={256} /></View>
         <View style={{ flex: 1, gap: 5 }}>
           <T numberOfLines={2}>{at < 0 ? p.title : <>{p.title.slice(0, at)}<T bold style={{ backgroundColor: C.lime }}>{p.title.slice(at, at + words.length)}</T>{p.title.slice(at + words.length)}</>}</T>
           {have ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: S.sm }}><H size={24} color={C.ink} style={tabular}>{taka(now)}</H>{was > now ? <Old>{taka(was)}</Old> : null}</View> : <T semi dim size="s">Out of stock</T>}
         </View>
       </Pressable>
-      {have && <Round icon="plus" label={`Add ${p.title}`} bg={C.lime} loading={busy} onPress={go} />}
+      {have && <Round icon={done ? 'check' : 'plus'} label={`Add ${p.title}`} bg={C.lime} loading={busy} onPress={go} />}
     </View>
   )
 }
@@ -154,7 +163,7 @@ export function Stepper({ value, onChange, min = 1, max = 20, canRemove, disable
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width, height, borderRadius: height / 2, backgroundColor: C.sage, opacity: disabled ? 0.5 : 1 }}>
       <Pressable accessibilityRole="button" accessibilityLabel={atMin && canRemove ? `Remove ${label}` : `One fewer ${label}`} hitSlop={4} disabled={disabled || (atMin && !canRemove)} onPress={() => onChange(value - 1)} style={[side, { opacity: atMin && !canRemove ? 0.3 : 1 }]}><Icon name={atMin && canRemove ? 'trash' : 'minus'} size={16} /></Pressable>
-      <T bold style={[tabular, { minWidth: 20, textAlign: 'center' }]}>{value}</T>
+      <Change value={value}><T bold style={[tabular, { minWidth: 20, textAlign: 'center' }]}>{value}</T></Change>
       <Pressable accessibilityRole="button" accessibilityLabel={`One more ${label}`} hitSlop={4} disabled={disabled || value >= max} onPress={() => onChange(value + 1)} style={[side, { opacity: value >= max ? 0.3 : 1 }]}><Icon name="plus" size={16} /></Pressable>
     </View>
   )

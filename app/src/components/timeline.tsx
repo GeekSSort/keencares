@@ -1,4 +1,5 @@
 import { View } from 'react-native'
+import Animated, { useReducedMotion } from 'react-native-reanimated'
 import { Icon, type Glyph } from '@/components/icon'
 import { T } from '@/components/ui'
 import { C, S } from '@/lib/theme'
@@ -18,17 +19,19 @@ export const stepOf = (t: Tracked) => Math.max(0, t.steps.reduce((n, s, i) => (s
 export const stageWords = (t: Tracked) => t.cancelled ? 'Cancelled' : ['We have your order', 'We are packing it', 'On its way to you', 'Delivered'][stepOf(t)] ?? 'We have your order'
 
 const STEPS: [Glyph, string][] = [['check', 'Placed'], ['phone', 'Confirmed'], ['truck', 'On the way'], ['house-line', 'Delivered']]
-/** The four steps as one line of icons. `dark` is for the deep-green cards. */
+/** The four steps as one line of icons: where it is now breathes, and a light runs along the way to the next. `dark` is for the deep-green cards. */
 export function Progress({ at, dark }: { at: number; dark?: boolean }) {
   const on = dark ? C.lime : C.green, off = dark ? 'rgba(255,255,255,0.18)' : '#E3E9E1'
+  const moving = !useReducedMotion() && at < 3
   return (
     <View accessible accessibilityLabel={`Step ${at + 1} of 4: ${STEPS[at][1]}`} style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
       {STEPS.map(([icon, label], i) => {
         const done = i <= at
         return (
           <View key={label} style={{ flex: 1, alignItems: 'center', gap: 9 }}>
-            {i > 0 && <View style={{ position: 'absolute', top: 20, left: '-50%', right: '50%', marginHorizontal: 22, height: 4, backgroundColor: done ? on : off }} />}
-            <View style={{ width: 54, height: 54, borderRadius: 27, margin: -5, alignItems: 'center', justifyContent: 'center', backgroundColor: i === at ? (dark ? '#3B5E37' : '#D3EBDD') : 'transparent' }}>
+            {i > 0 && <View style={{ position: 'absolute', top: 20, left: '-50%', right: '50%', marginHorizontal: 22, height: 4, overflow: 'hidden', backgroundColor: done ? on : off }}>{moving && i === at + 1 && <Animated.View style={{ width: '45%', height: 4, borderRadius: 2, backgroundColor: on, animationName: { from: { transform: [{ translateX: '-100%' }] }, to: { transform: [{ translateX: '225%' }] } }, animationDuration: 1800, animationIterationCount: 'infinite', animationTimingFunction: 'ease-in-out' }} />}</View>}
+            <View style={{ width: 54, height: 54, margin: -5, alignItems: 'center', justifyContent: 'center' }}>
+              {i === at && <Animated.View style={[{ position: 'absolute', width: 54, height: 54, borderRadius: 27, backgroundColor: dark ? '#3B5E37' : '#D3EBDD' }, moving && { animationName: { from: { transform: [{ scale: 0.88 }] }, to: { transform: [{ scale: 1.1 }] } }, animationDuration: 1000, animationIterationCount: 'infinite', animationDirection: 'alternate', animationTimingFunction: 'ease-in-out' }]} />}
               <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: done ? on : dark ? '#3A5746' : off }}>
                 <Icon name={icon} size={20} color={done ? (dark ? C.ink : '#FFFFFF') : dark ? C.onDeep : C.muted} />
               </View>

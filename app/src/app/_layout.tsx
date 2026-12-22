@@ -9,6 +9,8 @@ import { router, Stack } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useState } from 'react'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { Flight } from '@/components/flight'
 import { Toast } from '@/components/toast'
 import { getHome } from '@/lib/api'
 import { ShopProvider } from '@/lib/store'
@@ -43,7 +45,7 @@ export default function RootLayout() {
   if (!ready) return null
 
   return (
-    <ShopProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}><ShopProvider>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}>
         <Stack.Screen name="(tabs)" />
@@ -53,6 +55,7 @@ export default function RootLayout() {
         <Stack.Screen name="order/[id]" options={{ gestureEnabled: false, animation: 'fade' }} />
       </Stack>
       <Toast />
-    </ShopProvider>
+      <Flight />
+    </ShopProvider></GestureHandlerRootView>
   )
 }
