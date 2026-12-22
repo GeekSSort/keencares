@@ -69,8 +69,33 @@ const nextConfig = {
   poweredByHeader: false,
   // nothing in the shop links to /search (the search box and the site's SearchAction use /store?q=), but people and search engines try it
   // (it was a 404): send it to the product list, which keeps the ?q= the visitor typed
+  //
+  // The shop used to be Shopify, and Google still lists those addresses (Search Console, 19-20 Dec 2026: /blogs/news/<article> got
+  // impressions and answered 404). Permanent redirects hand each old address to its new page so the ranking and the visitors follow.
+  // Redirects run before the proxy, so these are plain addresses. A product address (/products/<handle>) is the same on both shops.
   async redirects() {
-    return [{ source: "/search", destination: "/store", permanent: false }]
+    return [
+      { source: "/search", destination: "/store", permanent: false },
+      // old blog: /blogs/news/<article> (any blog name) -> /blog/<article>; the blog's own pages and tag lists -> /blog
+      { source: "/blogs/:blog/tagged/:tag*", destination: "/blog", permanent: true },
+      { source: "/blogs/:blog/:slug+", destination: "/blog/:slug+", permanent: true },
+      { source: "/blogs/:blog", destination: "/blog", permanent: true },
+      { source: "/blogs", destination: "/blog", permanent: true },
+      // Shopify's default pages and policies
+      { source: "/pages/contact", destination: "/contact", permanent: true },
+      { source: "/pages/contact-us", destination: "/contact", permanent: true },
+      { source: "/pages/about", destination: "/about", permanent: true },
+      { source: "/pages/about-us", destination: "/about", permanent: true },
+      { source: "/pages/faq", destination: "/faq", permanent: true },
+      { source: "/pages/faqs", destination: "/faq", permanent: true },
+      { source: "/policies/refund-policy", destination: "/returns", permanent: true },
+      { source: "/policies/shipping-policy", destination: "/delivery", permanent: true },
+      { source: "/policies/privacy-policy", destination: "/privacy", permanent: true },
+      { source: "/policies/terms-of-service", destination: "/terms", permanent: true },
+      // the whole catalogue list, and Shopify's own sitemap files (/sitemap_products_1.xml and so on)
+      { source: "/collections/all", destination: "/store", permanent: true },
+      { source: "/sitemap_:name", destination: "/sitemap.xml", permanent: true },
+    ]
   },
 
   async headers() {
