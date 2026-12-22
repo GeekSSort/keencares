@@ -1,41 +1,58 @@
-import { BalooDa2_500Medium, BalooDa2_600SemiBold, BalooDa2_700Bold, BalooDa2_800ExtraBold, useFonts } from '@expo-google-fonts/baloo-da-2'
-import { Stack } from 'expo-router'
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { HindSiliguri_400Regular } from '@expo-google-fonts/hind-siliguri/400Regular'
+import { HindSiliguri_500Medium } from '@expo-google-fonts/hind-siliguri/500Medium'
+import { HindSiliguri_600SemiBold } from '@expo-google-fonts/hind-siliguri/600SemiBold'
+import { HindSiliguri_700Bold } from '@expo-google-fonts/hind-siliguri/700Bold'
+import { useFonts } from 'expo-font'
+import * as Linking from 'expo-linking'
+import { router, Stack } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { Toast } from '@/components/toast'
 import { getHome } from '@/lib/api'
 import { ShopProvider } from '@/lib/store'
-import { C, F, FONT } from '@/lib/theme'
+import { C } from '@/lib/theme'
+import { WELCOMED } from '@/lib/welcome'
 
 SplashScreen.preventAutoHideAsync()
-// the Shop screen's data (banners, categories, winter tag, region) is one request: start it now, while the fonts load
+// Home's data (banners, categories, winter tag, region) is one request: start it now, while the fonts load
 getHome().catch(() => {})
 
+/**
+ * Whether to open on the welcome pages: only the first time, never for someone who already used the app (an older version left a
+ * bag or a sign-in), and never when a link opened the app at a product or an order.
+ */
+async function isNew() {
+  const [[, seen], [, cart], [, token]] = await AsyncStorage.multiGet([WELCOMED, 'kc-cart-id', 'kc-token'])
+  if (seen || cart || token) return false
+  const url = await Linking.getInitialURL()
+  return !url || !Linking.parse(url).path
+}
+
 export default function RootLayout() {
-  // one rounded face for everything: it carries Latin, digits, the taka sign and Bangla
-  const [ready] = useFonts({ BalooDa2_500Medium, BalooDa2_600SemiBold, BalooDa2_700Bold, BalooDa2_800ExtraBold })
-  useEffect(() => { if (ready) SplashScreen.hideAsync() }, [ready])
+  const [fonts, failed] = useFonts({ HindSiliguri_400Regular, HindSiliguri_500Medium, HindSiliguri_600SemiBold, HindSiliguri_700Bold, 'AnekBangla-CondensedExtraBold': require('../../assets/fonts/AnekBangla-CondensedExtraBold.ttf') })
+  const [fresh, setFresh] = useState<boolean | null>(null)
+  useEffect(() => { isNew().then(setFresh, () => setFresh(false)) }, [])
+  const ready = (fonts || !!failed) && fresh !== null // a font that will not load must not keep the shop shut
+  useEffect(() => {
+    if (!ready) return
+    if (fresh) router.replace('/welcome')
+    SplashScreen.hideAsync()
+  }, [ready, fresh])
   if (!ready) return null
 
   return (
     <ShopProvider>
       <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerShadowVisible: false,
-          headerTintColor: C.ink,
-          headerStyle: { backgroundColor: C.bg },
-          headerTitleStyle: { fontFamily: FONT.bold, fontSize: F.b },
-          headerBackButtonDisplayMode: 'minimal',
-          contentStyle: { backgroundColor: C.bg },
-        }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="product/[handle]" options={{ title: '', headerTransparent: true, headerTintColor: '#FFFFFF', headerStyle: { backgroundColor: 'transparent' } }} />
-        <Stack.Screen name="category/[handle]" options={{ title: '' }} />
-        <Stack.Screen name="checkout" options={{ title: 'Checkout' }} />
-        <Stack.Screen name="orders/[id]" options={{ title: 'Order' }} />
-        <Stack.Screen name="order/[id]" options={{ headerShown: false, gestureEnabled: false, contentStyle: { backgroundColor: C.field } }} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="welcome" options={{ animation: 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="join" options={{ animation: 'fade' }} />
+        <Stack.Screen name="search" options={{ animation: 'fade' }} />
+        <Stack.Screen name="order/[id]" options={{ gestureEnabled: false, animation: 'fade' }} />
       </Stack>
+      <Toast />
     </ShopProvider>
   )
 }
