@@ -21,7 +21,7 @@ export const PUBLIC_CACHE_CONTROL = "max-age=120, stale-while-revalidate=1800"
 export const CDN_CACHE_HEADER = "Cloudflare-CDN-Cache-Control"
 
 /** pages that look the same to every visitor with none of the cookies below */
-export const PUBLIC_EXACT = ["/", "/store", "/blog", "/bundles", "/categories", "/winter", "/about", "/contact", "/delivery", "/faq", "/returns", "/terms", "/privacy"]
+export const PUBLIC_EXACT = ["/", "/store", "/blog", "/bundles", "/categories", "/brands", "/winter", "/about", "/contact", "/delivery", "/faq", "/returns", "/terms", "/privacy"]
 export const PUBLIC_PREFIXES = ["/products/", "/categories/", "/collections/", "/blog/", "/offers/", "/lp/"]
 /** pages that are about one person (the bag, checkout, account, an order, tracking, a confirmation): never shared */
 export const PRIVATE_PAGES = ["cart", "checkout", "account", "order", "confirm", "track"]

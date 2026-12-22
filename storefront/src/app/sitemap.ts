@@ -53,7 +53,7 @@ async function build(): Promise<{ list: MetadataRoute.Sitemap; complete: boolean
   const brandProducts = new Map<string, number>()
   for (const p of products) if (p.collection?.handle) brandProducts.set(p.collection.handle, (brandProducts.get(p.collection.handle) ?? 0) + 1)
   const liveBrands = (brands?.collections ?? []).filter((c) => isSafeHandle(c.handle) && (brandProducts.get(c.handle) ?? 0) > 0)
-  const info = ["about", "contact", "faq", "delivery", "returns", "terms", "privacy", "blog", "bundles", "store", "categories"]
+  const info = ["about", "contact", "faq", "delivery", "returns", "terms", "privacy", "blog", "bundles", "store", "categories", "brands"]
   const list: MetadataRoute.Sitemap = [
     // Google ignores changefreq and priority, so they are not written
     { url: base },
