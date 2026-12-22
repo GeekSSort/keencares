@@ -44,7 +44,9 @@ export const forgetRole = (userId: string) => cache.delete(userId)
 // what a cashier may call: the till itself, in full...
 const TILL = /^\/admin\/kc\/(counter\/(items|sales|returns|barcode|customer|closing|dues|held|offline|loyalty)|print)(\/|$)/
 // ...and the few things the admin screen needs to load, read-only
-const SHELL = /^\/admin\/(users\/me|product-categories|stores|notifications|feature-flags)(\/|$)/
+const SHELL = /^\/admin\/(users\/me|product-categories|stores|feature-flags)(\/|$)/
+// the admin bell (Medusa's notification feed) is handled on its own: a cashier's bell loads but shows nothing
+const NOTIF_PATH = /^\/admin\/notifications(\/|$)/
 
 const STORE_PATH = /^\/admin\/stores(\/|$)/
 /** The shop's settings a cashier must not read: saved provider keys (encrypted), the ad account, the owner's rules (his phone number). */
@@ -66,6 +68,18 @@ export function scrubStoreForCashier<T>(body: T): T {
   return body
 }
 
+/**
+ * Pure: a notification-list response with nothing in it (the bell's shape kept). The admin bell's feed carries website
+ * order, payment and SMS content — confirm links, OTP codes, customer phone numbers — none of which a cashier may read.
+ */
+export function emptyFeed<T>(body: T): T {
+  const b = body as any
+  if (b && typeof b === "object" && ("notifications" in b || Array.isArray(b.notifications))) {
+    return { ...b, notifications: [], count: 0 }
+  }
+  return body
+}
+
 /** Refuses everything outside the till for cashiers. The rule lives on the server, so hiding menus is not the protection. */
 export async function cashierGuard(req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) {
   const auth = (req as any).auth_context
@@ -80,6 +94,12 @@ export async function cashierGuard(req: MedusaRequest, res: MedusaResponse, next
   if (req.method === "GET" && STORE_PATH.test(path)) {
     const json = res.json.bind(res)
     res.json = ((body: unknown) => json(scrubStoreForCashier(body))) as typeof res.json
+    return next()
+  }
+  // the admin bell loads for a cashier, but its feed is blanked: it would otherwise carry website-order, payment and SMS content
+  if (req.method === "GET" && NOTIF_PATH.test(path)) {
+    const json = res.json.bind(res)
+    res.json = ((body: unknown) => json(emptyFeed(body))) as typeof res.json
     return next()
   }
   if (TILL.test(path) || (req.method === "GET" && SHELL.test(path))) return next()

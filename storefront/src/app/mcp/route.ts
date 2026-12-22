@@ -31,9 +31,19 @@ async function handle(msg: any) {
   }
 }
 
+// A read-only catalogue endpoint needs only a small request; these caps stop an unbounded JSON-RPC batch (each
+// search can be heavy) or a huge body from being a cheap way to tie the server up.
+const MAX_BODY_BYTES = 64 * 1024
+const MAX_BATCH = 20
+
 export async function POST(req: Request) {
+  const text = await req.text()
+  if (text.length > MAX_BODY_BYTES) return Response.json(fail(null, -32600, "Request too large"), { status: 413 })
   let body: any
-  try { body = await req.json() } catch { return Response.json(fail(null, -32700, "Parse error"), { status: 400 }) }
+  try { body = JSON.parse(text) } catch { return Response.json(fail(null, -32700, "Parse error"), { status: 400 }) }
+  if (Array.isArray(body) && body.length > MAX_BATCH) {
+    return Response.json(fail(null, -32600, `Too many requests in one batch (max ${MAX_BATCH})`), { status: 400 })
+  }
   const out = Array.isArray(body) ? (await Promise.all(body.map(handle))).filter(Boolean) : await handle(body)
   if (out === null || (Array.isArray(out) && !out.length)) return new Response(null, { status: 202 })
   return Response.json(out, { headers: { "access-control-allow-origin": "*", "cache-control": "no-store" } })
