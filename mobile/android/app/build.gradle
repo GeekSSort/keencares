@@ -1,5 +1,13 @@
 apply plugin: 'com.android.application'
 
+// The release key is outside the repository (tools/android-keys.sh makes it). Without it a release is left unsigned, so it does not
+// install and cannot be handed out by mistake.
+def kcSigning = new Properties()
+def kcSigningDir = System.getenv("KC_ANDROID_SIGNING_DIR") ?: "${System.getProperty('user.home')}/.keencares/android-signing"
+def kcSigningFile = new File(kcSigningDir, "keenadmin.properties")
+if (kcSigningFile.exists()) kcSigningFile.withInputStream { kcSigning.load(it) }
+else logger.warn("No signing key in ${kcSigningDir}: a release build will be unsigned. Run: bash tools/android-keys.sh")
+
 android {
     namespace = "com.keencares.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,7 +15,8 @@ android {
         applicationId "com.keencares.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
+        // GitHub numbers its builds (.github/workflows/android.yml); a build made by hand is 1
+        versionCode((System.getenv("KC_ANDROID_VERSION_CODE") ?: "1") as Integer)
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -16,8 +25,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (kcSigning.storeFile) {
+            release {
+                storeFile file(kcSigning.storeFile)
+                storePassword kcSigning.storePassword
+                keyAlias kcSigning.keyAlias
+                keyPassword kcSigning.keyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig signingConfigs.findByName("release")
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
