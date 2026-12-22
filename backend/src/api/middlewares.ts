@@ -8,6 +8,7 @@ import { blockIdentityEdits, requirePassword, unverifiedSignupPhone } from "../l
 import { guardCartMetadata } from "../lib/cart-guard"
 import { freshSession } from "../lib/session-guard"
 import { forgiveEmailCase } from "../lib/signin-case"
+import { accountLoginLock } from "../lib/login-guard"
 import { lockBundleQuantity, removeWholeBundle } from "../lib/bundle-guards"
 import { BannerBody, BannerUpdateBody } from "./admin/kc/banners/validators"
 import { AdLeadBody, AdPageBody, AdPageUpdateBody } from "./admin/kc/ad-pages/validators"
@@ -184,10 +185,11 @@ export default defineMiddlewares({
     { matcher: "/admin/kc/counter/expiry", method: "POST", middlewares: [validateAndTransformBody(ExpiryBody)] },
     { matcher: "/admin/kc/counter/barcode", method: "POST", middlewares: [validateAndTransformBody(BarcodeBody)] },
     // sign in and sign up with an email and password: a wrong guess costs the attacker an attempt, per shopper IP
-    // (the storefront forwards it on non-GET calls); 10 in 10 minutes is far above a person fumbling a password
-    { matcher: "/auth/customer/emailpass", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), forgiveEmailCase] },
+    // (the storefront forwards it on non-GET calls); 10 in 10 minutes is far above a person fumbling a password.
+    // accountLoginLock adds a second lock keyed on the e-mail, so guessing spread across many IPs still trips (lib/login-guard.ts)
+    { matcher: "/auth/customer/emailpass", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), forgiveEmailCase, accountLoginLock()] },
     // staff too: the e-mail typed with a capital is the same person (lib/signin-case.ts), and wrong passwords are limited (right ones are not counted)
-    { matcher: "/auth/user/emailpass", method: "POST", middlewares: [failedTryLimit(10, 10 * 60_000), forgiveEmailCase] },
+    { matcher: "/auth/user/emailpass", method: "POST", middlewares: [failedTryLimit(10, 10 * 60_000), forgiveEmailCase, accountLoginLock()] },
     // the 6-character rule was only in the browser; Medusa takes any password (lib/customer-guard.ts)
     { matcher: "/auth/customer/emailpass/register", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), requirePassword] },
     // sign-up: the phone typed there is not verified, so it must not become customer.phone (lib/customer-guard.ts)

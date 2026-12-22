@@ -3,7 +3,7 @@
 Moved out of `CLAUDE.md`, word for word. "Above" and "below" may now mean another note: search `docs/dev/notes/` for the heading.
 
 ## Conventions: rate limits
-- **Rate limits** are in-memory per IP (`lib/rate-limit.ts`). Email sign-in, register and `POST /store/customers` allow 10 tries in 10 minutes (`api/middlewares.ts`); staff sign-in allows 10 failed tries in 10 minutes and never counts a right one (`failedTryLimit`); the sign-in form shows "too many attempts" in both languages. That's fine for the single-server setup; move to Redis if you ever scale out.
+- **Rate limits** are in-memory per IP (`lib/rate-limit.ts`). Email sign-in, register and `POST /store/customers` allow 10 tries in 10 minutes (`api/middlewares.ts`); staff sign-in allows 10 failed tries in 10 minutes and never counts a right one (`failedTryLimit`); the sign-in form shows "too many attempts" in both languages. On top of the per-IP limit, e-mail sign-in also has a **per-account lock** keyed on the e-mail (`accountLoginLock` in `lib/login-guard.ts`, 20 wrong in 15 minutes then a 15-minute lock), so guessing spread across many addresses still trips; phone sign-in has the same, keyed on the number (8 in 15 minutes). That's fine for the single-server setup; move to Redis if you ever scale out.
   - The IP comes from `clientIp()`: `X-Forwarded-For` is believed only when the peer is on a private address (Caddy, the storefront container, localhost). The storefront forwards the shopper's IP on non-GET `sdk.client.fetch` calls (`lib/config.ts`). Checked by `yarn test:unit`.
 
 ## Customer sign-in (email and password by default)
