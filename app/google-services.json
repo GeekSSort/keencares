@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "376048791630",
+    "project_id": "keencaresstorefront",
+    "storage_bucket": "keencaresstorefront.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:376048791630:android:3630876c10f8be900e531f",
+        "android_client_info": {
+          "package_name": "com.keencares.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBF1YrfHbsa2SdsO9WuvXixCc7GK5A50rk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:376048791630:android:a653b879140b5b480e531f",
+        "android_client_info": {
+          "package_name": "com.keencares.shop"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBF1YrfHbsa2SdsO9WuvXixCc7GK5A50rk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
