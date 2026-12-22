@@ -2,15 +2,14 @@ import * as Haptics from 'expo-haptics'
 import { router } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Image } from 'expo-image'
-import { Keyboard, KeyboardAvoidingView, Pressable, View, type ScrollViewInstance, type TextInputInstance } from 'react-native'
+import { Keyboard, KeyboardAvoidingView, Pressable, useWindowDimensions, View, type ScrollViewInstance, type TextInputInstance } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Disc } from '@/components/art'
 import { Icon } from '@/components/icon'
 import { PhoneSignIn } from '@/components/phone-sign-in'
 import { Bar, Btn, Field, Foot, Round, ScreenStatusBar, Scroller, T, Title } from '@/components/ui'
 import { api, normalizeBdPhone } from '@/lib/api'
 import { useShop } from '@/lib/store'
-import { C, S, TINT } from '@/lib/theme'
+import { C, S } from '@/lib/theme'
 
 // Mobile-number sign-in (SMS code, phone + password) is kept but switched off, as on the website: EXPO_PUBLIC_PHONE_LOGIN=1 turns it on.
 const PHONE_LOGIN = process.env.EXPO_PUBLIC_PHONE_LOGIN === '1'
@@ -21,6 +20,8 @@ export const signedInHome = () => { if (router.canDismiss()) router.dismissAll()
 export function AccountForm({ register }: { register?: boolean }) {
   const { signIn } = useShop()
   const insets = useSafeAreaInsets()
+  const tall = useWindowDimensions().height
+  const photo = tall < 740 ? 140 : 250 // a small phone keeps room for the boxes
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
@@ -66,16 +67,10 @@ export function AccountForm({ register }: { register?: boolean }) {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <ScreenStatusBar style="dark" />
-      <Scroller ref={page} shade={register ? C.bg : TINT.mint.bg} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: S.xl }}>
-        {!register && <Disc size={510} color={TINT.mint.bg} style={{ left: -60, top: -230 + insets.top }} />}
+      <Scroller ref={page} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: S.xl }}>
+        {!register && <Image source={require('../../assets/welcome/people-signin.jpg')} contentFit="cover" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: insets.top + photo, borderBottomLeftRadius: 36, borderBottomRightRadius: 36 }} />}
         <Bar />
-        {!register && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 160 }}>
-            {([[require('../../assets/welcome/glyc.jpg'), 92, 116, '-8deg'], [require('../../assets/welcome/aveeno.jpg'), 100, 136, '0deg'], [require('../../assets/welcome/mag.jpg'), 92, 116, '8deg']] as const).map(([src, width, height, rotate], i) => (
-              <View key={i} style={{ width, height, borderRadius: 26, backgroundColor: '#FFFFFF', padding: 10, transform: [{ rotate }] }}><Image source={src} contentFit="contain" style={{ flex: 1 }} /></View>
-            ))}
-          </View>
-        )}
+        {!register && <View style={{ height: photo - 56 }} />}
         <View style={{ paddingHorizontal: 20, paddingTop: S.md, gap: 20 }}>
           <Title sub={register ? 'See your orders and buy again in one tap.' : 'Your orders and your shelf are waiting.'}>{register ? 'Create your account' : 'Welcome back'}</Title>
           {byPhone ? <PhoneSignIn onDone={signedInHome} /> : (

@@ -1,6 +1,7 @@
+import { Image } from 'expo-image'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState, type ReactNode } from 'react'
-import { AccessibilityInfo, Animated, View } from 'react-native'
+import { AccessibilityInfo, Animated, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Confetti, Seal } from '@/components/art'
 import { Icon, type Glyph } from '@/components/icon'
@@ -22,6 +23,7 @@ const Next = ({ icon, title, sub, last }: { icon: Glyph; title: string; sub: str
 export default function OrderPlaced() {
   const id = String(useLocalSearchParams<{ id: string }>().id)
   const insets = useSafeAreaInsets()
+  const tall = useWindowDimensions().height
   const { data: o, error } = useLoad(() => retrieveOrder(id), id)
   const [pop] = useState(() => new Animated.Value(0))
   useEffect(() => {
@@ -31,9 +33,12 @@ export default function OrderPlaced() {
   return (
     <View style={{ flex: 1, backgroundColor: C.lime }}>
       <ScreenStatusBar style="dark" />
-      <Scroller shade={C.lime} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + S.xxl, paddingHorizontal: M, paddingBottom: S.lg, gap: S.xl }}>
+      <Scroller shade={C.lime} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + S.lg, paddingHorizontal: M, paddingBottom: S.lg, gap: S.xl }}>
         <Confetti />
-        <Animated.View style={{ alignSelf: 'center', transform: [{ scale: pop }] }}><Seal size={160} color={C.deep}><Icon name="check" size={78} color={C.lime} /></Seal></Animated.View>
+        <View style={{ marginBottom: 24 }}>
+          <Image source={require('../../../assets/welcome/people-order.jpg')} contentFit="cover" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ height: tall < 740 ? 150 : 230, borderRadius: 28 }} />
+          <Animated.View style={{ position: 'absolute', alignSelf: 'center', bottom: -44, transform: [{ scale: pop }] }}><Seal size={96} color={C.deep}><Icon name="check" size={46} color={C.lime} /></Seal></Animated.View>
+        </View>
         <View style={{ gap: S.sm }}>
           <H size={56} head style={{ textAlign: 'center' }}>Order placed!</H>
           <T size="l" style={{ textAlign: 'center' }}>Thank you{name ? `, ${name}` : ''}.{o ? <> Your order is <T bold size="l">#{o.display_id}</T>.</> : null}</T>
