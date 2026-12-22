@@ -15,9 +15,12 @@ const file = join(app, '.env.production.local')
 const key = existsSync(file) ? readFileSync(file, 'utf8').match(/^EXPO_PUBLIC_MEDUSA_KEY=["']?(pk_\w+)/m)?.[1] : null
 if (!key) stop('put EXPO_PUBLIC_MEDUSA_KEY=pk_... (live admin > Settings > Publishable API keys) in app/.env.production.local')
 
-const res = await fetch(`${API}/store/regions`, { headers: { 'x-publishable-api-key': key }, signal: AbortSignal.timeout(20_000) })
+const res = await fetch(`${API}/store/products?limit=1&fields=id`, { headers: { 'x-publishable-api-key': key }, signal: AbortSignal.timeout(20_000) })
   .catch((e) => stop(`${API} did not answer (${e.message})`))
-if (!res.ok) stop(`the live shop refused this publishable key (${res.status}). Is it the live shop's, not this computer's?`)
+const body = await res.json().catch(() => ({}))
+if (!res.ok) stop(`the live shop refused this publishable key (${res.status}): ${body.message || 'no reason given'}`)
+// a key with no sales channel, or the wrong one, would build an app with an empty shop
+if (!body.products?.length) stop('this key sees no products: give it the website\'s sales channel (live admin > Settings > Publishable API keys)')
 
 const run = (cmd, cwd = app) => execSync(cmd, {
   cwd,
