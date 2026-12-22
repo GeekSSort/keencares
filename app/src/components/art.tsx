@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { View, type StyleProp, type ViewStyle } from 'react-native'
-import Svg, { Circle, G, Path, Polygon, Rect } from 'react-native-svg'
+import Svg, { Circle, G, Path, Polygon } from 'react-native-svg'
 import { C } from '@/lib/theme'
 
 /** The app's own drawings. All of them are decoration: a screen reader skips them. */
@@ -37,15 +37,6 @@ export const Parcel = ({ width }: { width: number }) => (
     <Path d="M100 14 190 50v78l-90 36-90-36V50z" fill="#EFC98A" /><Path d="M100 86v78l90-36V50z" fill="#D9AC63" /><Path d="M100 86 10 50l90-36 90 36z" fill="#F7DDAF" />
     <Path d="M55 32l90 36v30l-22 9V77L33 41z" fill={C.green} /><Path d="M145 68v30l-22 9V77z" fill="#006E33" />
     <Path d="M28 98l34 14v18l-34-14z" fill="#FFFFFF" /><Path d="M33 106l22 9M33 113l15 6" stroke={C.ink} strokeWidth={3} strokeLinecap="round" />
-  </Svg>
-)
-
-/** A green front door on a white arch: the parcel arrives here. */
-export const Door = ({ width }: { width: number }) => (
-  <Svg {...hidden} width={width} height={width * 1.46} viewBox="72 28 246 362">
-    <Path d="M108 372V120a87 87 0 0 1 174 0v252z" fill="#FFFFFF" /><Path d="M124 372V122a71 71 0 0 1 142 0v250z" fill={C.green} />
-    <Path d="M144 178v-54a51 51 0 0 1 102 0v54z" fill="#CDEBD9" /><Path d="M195 74v104M144 128h102" stroke={C.green} strokeWidth={7} />
-    <Rect x={144} y={200} width={102} height={150} rx={10} fill="#006E33" /><Circle cx={249} cy={232} r={8} fill={C.lime} /><Rect x={72} y={368} width={246} height={20} rx={10} fill={C.ink} />
   </Svg>
 )
 
