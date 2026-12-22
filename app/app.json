@@ -16,7 +16,8 @@
         "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.keencares.shop"
+      "package": "com.keencares.shop",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "output": "static",
@@ -33,6 +34,7 @@
         }
       ],
       "./plugins/with-ios-scenes",
+      "./plugins/with-release-signing",
       "expo-image",
       "expo-status-bar",
       "expo-web-browser"
