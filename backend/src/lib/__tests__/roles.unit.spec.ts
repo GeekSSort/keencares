@@ -1,4 +1,4 @@
-import { cashierGuard, forgetRole } from "../roles"
+import { cashierGuard, emptyFeed, forgetRole } from "../roles"
 
 /** The cashier guard is the real protection for the owner's pages: hiding menus is not. */
 const run = async (role: "owner" | "cashier" | undefined, method: string, url: string, actor = "user_1") => {
@@ -57,6 +57,41 @@ describe("cashierGuard", () => {
     let passed = false
     await cashierGuard(req, {} as any, () => { passed = true })
     expect(passed).toBe(true)
+  })
+})
+
+describe("cashierGuard and the admin bell (notifications)", () => {
+  // the guard wraps res.json; the route then calls it with the feed. This mimics that call to see what the caller gets.
+  const runFeed = async (role: "owner" | "cashier", feed: unknown[]) => {
+    forgetRole("user_1")
+    const req: any = {
+      method: "GET", baseUrl: "/admin", path: "/notifications", auth_context: { actor_type: "user", actor_id: "user_1" },
+      scope: { resolve: () => ({ retrieveUser: async () => ({ metadata: { kc_role: role } }) }) },
+    }
+    let sent: any, passed = false
+    const res: any = { status: () => ({ json: () => undefined }), json: (b: unknown) => { sent = b } }
+    await cashierGuard(req, res, () => { passed = true })
+    if (passed) res.json({ notifications: feed, count: feed.length, offset: 0, limit: 50 })
+    return { passed, sent }
+  }
+
+  it("blanks a cashier's feed (so no OTP code, confirm link or phone leaks) but still loads the bell", async () => {
+    const r = await runFeed("cashier", [{ id: "notif_1", channel: "sms", data: { text: "Your code is 123456" } }])
+    expect(r.passed).toBe(true)
+    expect(r.sent.notifications).toEqual([])
+    expect(r.sent.count).toBe(0)
+  })
+
+  it("leaves the owner's feed untouched", async () => {
+    const r = await runFeed("owner", [{ id: "notif_1", channel: "sms", data: { text: "anything" } }])
+    expect(r.passed).toBe(true)
+    expect(r.sent.notifications).toHaveLength(1)
+  })
+
+  it("emptyFeed blanks a feed response and leaves other shapes alone", () => {
+    expect(emptyFeed({ notifications: [{ id: "x" }], count: 1, offset: 0 })).toEqual({ notifications: [], count: 0, offset: 0 })
+    expect(emptyFeed({ hello: 1 })).toEqual({ hello: 1 })
+    expect(emptyFeed(null)).toBeNull()
   })
 })
 
