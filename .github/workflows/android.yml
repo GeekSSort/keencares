@@ -1,0 +1,149 @@
+name: Android apps
+# Builds the signed Android apps for the live shop and hands them to the testers through Firebase App Distribution.
+#   - A push to `main` (a promotion from `staging`) that touches mobile/ builds KeenAdmin; one that touches app/ builds KeenCares.
+#   - Run workflow (Actions tab, on main): builds the one you choose, or both.
+# The testers are the Firebase group `testers`; add and remove people there (App Distribution > Testers and Groups), never in this
+# public file. The APK is not attached to the run, because anybody could download it from a public repository.
+# Secrets live in the environment `android-release`, which only `main` can use (tools/android-ci-secrets.sh sets them). Google is not
+# given a key at all: it trusts this repository's main branch (tools/android-ci-google.sh).
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", "mobile/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Which app
+        type: choice
+        options: [both, KeenAdmin, KeenCares]
+        default: both
+
+permissions:
+  contents: read
+
+# one release at a time, so testers get the builds in order
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      apps: ${{ steps.pick.outputs.apps }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Which apps changed
+        id: pick
+        env:
+          CHOICE: ${{ inputs.app }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          admin='{"name":"KeenAdmin","dir":"mobile","key":"keenadmin","package":"com.keencares.app","firebase":"1:376048791630:android:3630876c10f8be900e531f","sha256":"8b54b814e5c3ef90df6687a578fd5a82d5217b40e88bbbcd813086e15a9fb095"}'
+          shop='{"name":"KeenCares","dir":"app","key":"keencares","package":"com.keencares.shop","firebase":"1:376048791630:android:a653b879140b5b480e531f","sha256":"fae165b871b861f332f2570d74dcc07b5eccec7bcc608be4f3a392448e4512be"}'
+          changed() { # the first push of a branch, or a commit that is gone, has nothing to compare with: build
+            git cat-file -e "${BEFORE}^{commit}" 2>/dev/null || return 0
+            ! git diff --quiet "$BEFORE" "$GITHUB_SHA" -- "$1" ':!*.md'
+          }
+          list=()
+          case "$CHOICE" in
+            both) list=("$admin" "$shop") ;;
+            KeenAdmin) list=("$admin") ;;
+            KeenCares) list=("$shop") ;;
+            *) if changed mobile; then list+=("$admin"); fi
+               if changed app; then list+=("$shop"); fi ;;
+          esac
+          echo "apps=[$(IFS=,; echo "${list[*]-}")]" | tee -a "$GITHUB_OUTPUT"
+
+  release:
+    needs: plan
+    if: needs.plan.outputs.apps != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.plan.outputs.apps) }}
+    name: ${{ matrix.app.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: android-release
+    permissions:
+      contents: read
+      id-token: write # to prove to Google which repository and branch this is
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 21 }
+      - name: Packages
+        working-directory: ${{ matrix.app.dir }}
+        run: npm ci
+      # before any key is on the machine, and without its install scripts
+      - name: Firebase tool
+        run: npm install --global --ignore-scripts firebase-tools@16.0.1
+      - name: Signing key
+        env:
+          JKS: ${{ secrets[format('{0}_JKS', matrix.app.key)] }}
+          PASS: ${{ secrets[format('{0}_PASSWORD', matrix.app.key)] }}
+          KEY: ${{ matrix.app.key }}
+        run: |
+          set -euo pipefail
+          if [ -z "$JKS" ] || [ -z "$PASS" ]; then echo "::error::No signing key for $KEY: run 'bash tools/android-ci-secrets.sh' once"; exit 1; fi
+          umask 077; dir="$RUNNER_TEMP/signing"; mkdir -p "$dir"
+          printf '%s' "$JKS" | base64 -d > "$dir/$KEY.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$dir/$KEY.jks" "$PASS" "$KEY" "$PASS" > "$dir/$KEY.properties"
+          # Gradle's standard 2 GB is too little for the customer app's shrinking step
+          mkdir -p ~/.gradle; echo 'org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g' >> ~/.gradle/gradle.properties
+      - name: Build
+        working-directory: ${{ matrix.app.dir }}
+        env:
+          KC_ANDROID_SIGNING_DIR: ${{ runner.temp }}/signing
+          # each build has a higher number than the last, or a phone refuses the update; builds made by hand are 1
+          KC_ANDROID_VERSION_CODE: ${{ github.run_number }}
+          EXPO_PUBLIC_MEDUSA_KEY: ${{ matrix.app.key == 'keencares' && secrets.SHOP_PUBLISHABLE_KEY || '' }}
+          # real phones only (no emulator parts): half the size and half the build
+          ORG_GRADLE_PROJECT_reactNativeArchitectures: armeabi-v7a,arm64-v8a
+        run: |
+          export KC_ANDROID_VERSION_CODE=$((KC_ANDROID_VERSION_CODE + 100))
+          npm run apk:release
+      - name: Check the APK
+        id: apk
+        env:
+          DIR: ${{ matrix.app.dir }}
+          PACKAGE: ${{ matrix.app.package }}
+          SHA: ${{ matrix.app.sha256 }}
+          CODE: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          apk="$DIR/android/app/build/outputs/apk/release/app-release.apk"
+          tools="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$tools/apksigner" verify --print-certs "$apk" | tee certs.txt
+          grep -q "SHA-256 digest: $SHA" certs.txt || { echo "::error::Signed with the wrong key"; exit 1; }
+          "$tools/aapt2" dump badging "$apk" > badging.txt; head -1 badging.txt
+          grep -q "^package: name='$PACKAGE' versionCode='$((CODE + 100))'" badging.txt || { echo "::error::Wrong app or build number"; exit 1; }
+          if grep -q '^application-debuggable' badging.txt; then echo "::error::A debug build"; exit 1; fi
+          echo "path=$apk" >> "$GITHUB_OUTPUT"
+      - name: Remove the signing key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/signing"
+      - name: Sign in to Google (no stored key)
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: projects/376048791630/locations/global/workloadIdentityPools/github/providers/keencares
+          service_account: android-release@keencaresstorefront.iam.gserviceaccount.com
+      - name: Send to the testers
+        env:
+          APK: ${{ steps.apk.outputs.path }}
+          FIREBASE_APP: ${{ matrix.app.firebase }}
+          DIR: ${{ matrix.app.dir }}
+          CODE: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          { echo "Build $((CODE + 100)) (${GITHUB_SHA::7}). It uses the live shop: orders are real orders."
+            echo; echo "Latest changes:"; git log --no-merges -5 --format='- %s' -- "$DIR"; } > notes.txt
+          firebase appdistribution:distribute "$APK" --app "$FIREBASE_APP" --groups testers --release-notes-file notes.txt --non-interactive

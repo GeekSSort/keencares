@@ -7,6 +7,7 @@
     "sync": "cap sync android",
     "apk": "cap sync android && cd android && ./gradlew assembleDebug",
     "apk:local": "adb reverse tcp:8000 tcp:8000 && adb reverse tcp:9000 tcp:9000 && KC_ADMIN_URL=http://localhost:9000 npm run apk && adb install -r android/app/build/outputs/apk/debug/app-debug.apk",
+    "apk:release": "cap sync android && cd android && ./gradlew assembleRelease",
     "release": "cap sync android && cd android && ./gradlew bundleRelease"
   },
   "dependencies": {
@@ -18,8 +19,8 @@
     "@capacitor/cli": "^8.5.3"
   },
   "overrides": {
-    "glob@^13.0.3": "14.0.9",
-    "minimatch@^10.2.2": "11.0.18",
+    "glob": "14.0.9",
+    "minimatch": "11.0.18",
     "tar": "8.1.9",
     "uuid": "11.1.1"
   }
