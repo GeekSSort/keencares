@@ -8,9 +8,9 @@ import { costLookup, PROFIT_FIELDS, profitLine } from "./profit"
 import { Books, assembleBooks } from "./report-books"
 import { kc } from "./kc-service"
 import { readOrders } from "./order-feed"
+import { csvCell as cell } from "./csv"
 
 const r2 = (n: number) => Math.round(n * 100) / 100
-const cell = (v: unknown) => { const s = String(v ?? ""); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s }
 
 /**
  * One Dhaka month of the shop's books for the owner or an accountant: the summary (sales, tax, cost, profit, expenses,

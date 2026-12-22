@@ -7,7 +7,7 @@ import { blockHidden } from "../lib/website"
 import { blockIdentityEdits, requirePassword, unverifiedSignupPhone } from "../lib/customer-guard"
 import { guardCartMetadata } from "../lib/cart-guard"
 import { freshSession } from "../lib/session-guard"
-import { forgiveEmailCase } from "../lib/signin-case"
+import { canonicalizeEmail, forgiveEmailCase } from "../lib/signin-case"
 import { lockBundleQuantity, removeWholeBundle } from "../lib/bundle-guards"
 import { BannerBody, BannerUpdateBody } from "./admin/kc/banners/validators"
 import { AdLeadBody, AdPageBody, AdPageUpdateBody } from "./admin/kc/ad-pages/validators"
@@ -189,9 +189,10 @@ export default defineMiddlewares({
     // staff too: the e-mail typed with a capital is the same person (lib/signin-case.ts), and wrong passwords are limited (right ones are not counted)
     { matcher: "/auth/user/emailpass", method: "POST", middlewares: [failedTryLimit(10, 10 * 60_000), forgiveEmailCase] },
     // the 6-character rule was only in the browser; Medusa takes any password (lib/customer-guard.ts)
-    { matcher: "/auth/customer/emailpass/register", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), requirePassword] },
-    // sign-up: the phone typed there is not verified, so it must not become customer.phone (lib/customer-guard.ts)
-    { matcher: "/store/customers", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), unverifiedSignupPhone] },
+    // register: lower-case the e-mail so one address is one account, not one per spelling (lib/signin-case.ts)
+    { matcher: "/auth/customer/emailpass/register", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), canonicalizeEmail, requirePassword] },
+    // sign-up: the phone typed there is not verified, so it must not become customer.phone (lib/customer-guard.ts); same e-mail rule
+    { matcher: "/store/customers", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), canonicalizeEmail, unverifiedSignupPhone] },
     { matcher: "/store/otp/request", method: "POST", middlewares: [rateLimit(8, 10 * 60_000)] },
     { matcher: "/store/otp/verify", method: "POST", middlewares: [rateLimit(20, 10 * 60_000)] },
     { matcher: "/store/phone-auth/*", method: "POST", middlewares: [rateLimit(15, 10 * 60_000)] },
