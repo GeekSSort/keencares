@@ -13,3 +13,10 @@ export function isShowable(p: HttpTypes.StoreProduct, intimate = false): boolean
     !!p.variants?.some((v: any) => !v.manage_inventory || v.allow_backorder || (v.inventory_quantity ?? 0) > 0)
   )
 }
+
+/** Every version is counted, has none left and takes no backorders. */
+export const isSoldOut = (product: HttpTypes.StoreProduct) =>
+  !!product.variants?.length &&
+  product.variants.every(
+    (v: any) => v.manage_inventory && !v.allow_backorder && (v.inventory_quantity ?? 0) <= 0
+  )
