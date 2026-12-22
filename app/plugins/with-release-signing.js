@@ -27,8 +27,11 @@ function swap(text, from, to) {
   return text.replace(from, () => to);
 }
 
-module.exports = (config) =>
-  withAppBuildGradle(config, (c) => {
+module.exports = (config) => {
+  // GitHub numbers its builds (.github/workflows/android.yml); a build made by hand is 1
+  const code = Number(process.env.KC_ANDROID_VERSION_CODE || 0);
+  if (code) config = { ...config, android: { ...config.android, versionCode: code } };
+  return withAppBuildGradle(config, (c) => {
     let text = swap(c.modResults.contents, '\nandroid {', LOAD);
     text = swap(text, 'signingConfigs {', CONFIG);
     // the release build type is the last one in the template that names the debug key
@@ -37,3 +40,4 @@ module.exports = (config) =>
     c.modResults.contents = text.slice(0, at) + 'signingConfig signingConfigs.findByName("release")' + text.slice(at + 'signingConfig signingConfigs.debug'.length);
     return c;
   });
+};

@@ -32,6 +32,9 @@ After the first build, `npx expo start` is enough unless a native dependency cha
 `EXPO_PUBLIC_PHONE_LOGIN=1` to bring it back (the SMS code is then printed in the backend log, `[otp:dev] <phone> -> <code>`).
 
 ## Build an APK to hand out
+GitHub does this by itself when a change to `app/` reaches `main`, and Firebase sends it to the testers (see "Builds for the testers"
+in `mobile/README.md`). By hand:
+
 `npm run apk:release` builds a signed APK that uses the **live shop**: `android/app/build/outputs/apk/release/app-release.apk`.
 Orders placed in it are real orders. It needs, once:
 1. The signing keys: `bash tools/android-keys.sh` in the repository root (see `mobile/README.md`).

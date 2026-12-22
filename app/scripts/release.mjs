@@ -1,6 +1,6 @@
 // Builds the signed KeenCares APK for the live shop: npm run apk:release
 // The addresses are fixed here because .env.local points at this computer and Expo would put those into the app. The live shop's
-// publishable key comes from .env.production.local (not committed): EXPO_PUBLIC_MEDUSA_KEY=pk_...
+// publishable key comes from .env.production.local (not committed): EXPO_PUBLIC_MEDUSA_KEY=pk_... On GitHub it is a secret.
 import { execSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -12,7 +12,7 @@ const SITE = 'https://keencares.com'
 const stop = (why) => { console.error(`\nStopped: ${why}\n`); process.exit(1) }
 
 const file = join(app, '.env.production.local')
-const key = existsSync(file) ? readFileSync(file, 'utf8').match(/^EXPO_PUBLIC_MEDUSA_KEY=["']?(pk_\w+)/m)?.[1] : null
+const key = existsSync(file) ? readFileSync(file, 'utf8').match(/^EXPO_PUBLIC_MEDUSA_KEY=["']?(pk_\w+)/m)?.[1] : process.env.CI && process.env.EXPO_PUBLIC_MEDUSA_KEY
 if (!key) stop('put EXPO_PUBLIC_MEDUSA_KEY=pk_... (live admin > Settings > Publishable API keys) in app/.env.production.local')
 
 const res = await fetch(`${API}/store/products?limit=1&fields=id`, { headers: { 'x-publishable-api-key': key }, signal: AbortSignal.timeout(20_000) })

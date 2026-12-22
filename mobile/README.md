@@ -52,13 +52,25 @@ forwarding is lost when the phone disconnects; run `adb reverse tcp:8000 tcp:800
 
 Run `npm run apk` again without `KC_ADMIN_URL` before sharing a build, or it will keep pointing at your machine.
 
+## Builds for the testers (automatic)
+`.github/workflows/android.yml`: a push to `main` that touches `mobile/` builds KeenAdmin, one that touches `app/` builds KeenCares
+(both use the live shop). The app is signed, checked and sent by Firebase App Distribution to the group `testers`, who get an e-mail.
+By hand: GitHub > Actions > **Android apps** > Run workflow, on `main`. Builds are numbered from 101 up; one made by hand is 1.
+- **Testers** are added and removed in Firebase > App Distribution > Testers and Groups. Their addresses never go in this public repository.
+- **Set up once:** `bash tools/android-ci-secrets.sh` on the computer with the signing keys (puts them in the GitHub environment
+  `android-release`, which only `main` can use), and `tools/android-ci-google.sh` in Google Cloud Shell (lets `main` upload; no Google
+  key is stored). Run the first again if a key, a password or the shop's publishable key changes.
+- The APK is not attached to the GitHub run, because anybody could download it from a public repository.
+- A phone that has a build made by hand updates to these normally: they are signed with the same key.
+
 ## Release for the Play Store
 1. Make the signing keys once: `bash tools/android-keys.sh` in the repository root. It asks for a password per app and keeps the keys
    in `~/.keencares/android-signing`, outside the repository. **Back up that folder and the passwords: without the same key, nobody
    who has the app can update it.** Never commit a `.jks` file or its password.
 2. `npm run apk:release` builds a signed APK to hand out (Firebase App Distribution):
    `android/app/build/outputs/apk/release/app-release.apk`. Without the key it is `app-release-unsigned.apk` and does not install.
-3. Raise `versionCode` and `versionName` in `android/app/build.gradle` for every upload.
+3. Raise `versionName` in `android/app/build.gradle`, and give each upload a higher build number than the last:
+   `KC_ANDROID_VERSION_CODE=<number>` in front of the build command.
 4. `npm run release` builds `android/app/build/outputs/bundle/release/app-release.aab`.
 
 Google Play reviews web view apps under its "minimum functionality" policy, so the listing should describe the shop,

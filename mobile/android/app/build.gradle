@@ -15,7 +15,8 @@ android {
         applicationId "com.keencares.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
+        // GitHub numbers its builds (.github/workflows/android.yml); a build made by hand is 1
+        versionCode((System.getenv("KC_ANDROID_VERSION_CODE") ?: "1") as Integer)
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
