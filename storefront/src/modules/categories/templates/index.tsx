@@ -14,6 +14,8 @@ import { shopSubcategories } from "@lib/util/subcategories"
 import { HttpTypes } from "@medusajs/types"
 import Catalog from "@modules/catalog/catalog"
 import CatalogHero from "@modules/catalog/hero"
+import HubInfo from "@modules/catalog/hub-info"
+import { brandsOf } from "@lib/util/brands"
 import { categoryCatalogTheme, themeStyle } from "@modules/catalog/theme"
 
 /** an old `?sortBy=` link keeps working: the names the shop's old sort menu used */
@@ -111,6 +113,12 @@ export default async function CategoryTemplate({
           empty: t("No products match these filters.", "এই ফিল্টারে কোনো পণ্য নেই।"),
           done: t("That's all {n} products", "এই {n}টিই পণ্য"),
         }}
+      />
+      <HubInfo
+        name={category.name}
+        items={items}
+        related={brandsOf(products).slice(0, 12).map((b) => ({ href: `/collections/${b.handle}`, label: b.title, n: products.filter((p) => p.collection?.handle === b.handle).length }))}
+        relatedLabel={t("Popular brands in this category", "এই ক্যাটাগরির জনপ্রিয় ব্র্যান্ড")}
       />
     </>
   )

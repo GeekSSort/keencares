@@ -26,7 +26,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const productCategory = await getCategoryByHandle(params.category)
   if (!productCategory) notFound()
 
-  const title = productCategory.name
+  const title = `Buy ${productCategory.name} Online in Bangladesh`
   // a category's own description when it says enough; a one-liner is too thin for a search result
   const description =
     (productCategory.description || "").length >= 70
