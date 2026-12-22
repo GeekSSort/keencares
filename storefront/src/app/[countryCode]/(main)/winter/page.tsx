@@ -6,6 +6,8 @@ import { getTagIds } from "@lib/data/tags"
 import { publicPath } from "@lib/util/country-path"
 import { getBaseURL } from "@lib/util/env"
 import { toCatalogItem } from "@lib/util/catalog-item"
+import { collectionLd } from "@lib/util/collection-ld"
+import { jsonLd } from "@lib/util/json-ld"
 import { OG_IMAGE, ogCommon } from "@lib/util/seo"
 import { isWinterType, typesOf } from "@lib/util/winter"
 import { HttpTypes } from "@medusajs/types"
@@ -46,8 +48,20 @@ export default async function WinterPage(props: Props) {
   const initialType = isWinterType(type) ? type : undefined
 
   const display = await displayP
+  // search engines: the page is a list of products (the first 24 are named; the sitemap reaches the rest)
+  const origin = getBaseURL().replace(/\/$/, "")
+  const url = (path: string) => `${origin}${publicPath(countryCode, path)}`
+  const ld = collectionLd({
+    name: "Winter care",
+    description: "Moisturisers, body lotions, creams, hair oil and shampoos for the dry winter months, original, with cash on delivery all over Bangladesh.",
+    pageUrl: url("/winter"),
+    url,
+    items: rows.map((r) => r.item),
+    crumbs: [], // the hero (modules/winter/hero.tsx) already writes the breadcrumb markup
+  })
   return (
     <div className="bg-white">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
       <WinterHero countryCode={countryCode} sale={sale} />
       <WinterCatalog key={initialType ?? "all"} items={rows.map((r) => r.item)} initialType={initialType} mark={display.photo_mark} />
     </div>
