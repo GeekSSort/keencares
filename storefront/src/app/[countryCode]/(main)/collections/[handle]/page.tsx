@@ -4,7 +4,7 @@ import { notFound } from "next/navigation"
 import { getCollectionByHandle } from "@lib/data/collections"
 import { StoreCollection, StoreRegion } from "@medusajs/types"
 import CollectionTemplate from "@modules/collections/templates"
-import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
+import type { SortOptions } from "@lib/util/sort-products"
 import { publicPath } from "@lib/util/country-path"
 
 type Props = {

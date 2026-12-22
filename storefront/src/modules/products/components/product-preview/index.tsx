@@ -1,4 +1,5 @@
 import { getProductPrice } from "@lib/util/get-product-price"
+import { isSoldOut } from "@lib/util/showable"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import PlaceholderImage from "@modules/common/icons/placeholder-image"
@@ -9,12 +10,6 @@ import PhotoMark from "@modules/common/components/photo-mark"
 import { getT } from "@lib/i18n/server"
 import { getDisplay } from "@lib/data/kc"
 import { cardData } from "@lib/tracking/item"
-
-export const isSoldOut = (product: HttpTypes.StoreProduct) =>
-  !!product.variants?.length &&
-  product.variants.every(
-    (v: any) => v.manage_inventory && !v.allow_backorder && (v.inventory_quantity ?? 0) <= 0
-  )
 
 /**
  * The product card used by every shelf and grid: one rounded box holding the photo well, the name and the price, with a round cart
