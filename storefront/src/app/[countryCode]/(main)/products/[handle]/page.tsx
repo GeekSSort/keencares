@@ -7,19 +7,13 @@ import { getBaseURL } from "@lib/util/env"
 import ProductTemplate from "@modules/products/templates"
 import { HttpTypes } from "@medusajs/types"
 import { publicPath } from "@lib/util/country-path"
-import { OG_IMAGE, UTILITY_PRODUCT_HANDLES, cleanSnippet, ogCommon, productTitle } from "@lib/util/seo"
+import { getProductPrice } from "@lib/util/get-product-price"
+import { OG_IMAGE, UTILITY_PRODUCT_HANDLES, ogCommon, productDescription, productTitle } from "@lib/util/seo"
 import { shareImage } from "@lib/util/share-image"
 
 type Props = {
   params: Promise<{ countryCode: string; handle: string }>
   searchParams: Promise<{ v_id?: string }>
-}
-
-/** ~155-char description: drops pasted "Keywords Included:" SEO spam, then appends the COD hook if it fits. */
-function metaDescription(title: string, raw?: string | null) {
-  const clean = cleanSnippet(raw)
-  if (!clean) return `${title} - original, imported. Cash on delivery in Bangladesh.`
-  return clean.length > 155 ? clean.slice(0, 152).replace(/\s+\S*$/, "") + "…" : clean
 }
 
 function getImagesForVariant(
@@ -57,7 +51,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     notFound()
   }
 
-  const description = metaDescription(product.title, product.description)
+  // price first (the big pharmacy sites show it in their results), then the owner's own words without the writer's leftovers
+  const description = productDescription(product.title, product.description, getProductPrice({ product }).cheapestPrice?.calculated_price)
   const picture = product.thumbnail ? shareImage(product.thumbnail, product.title) : OG_IMAGE
   const canonical = `${getBaseURL()}${publicPath(params.countryCode, `/products/${handle}`)}`
 
