@@ -1,0 +1,15 @@
+appId: com.keencares.shop
+---
+# A clean install opens on the welcome pages, then on "join": read past both to the shop.
+- extendedWaitUntil:
+    visible:
+      id: welcome-skip
+    timeout: 60000
+- tapOn:
+    id: welcome-skip
+- tapOn:
+    id: join-look
+- extendedWaitUntil:
+    visible:
+      id: tab-index
+    timeout: 60000

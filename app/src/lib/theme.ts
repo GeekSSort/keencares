@@ -1,37 +1,48 @@
-// Design tokens for "your medicine shelf" (the direction is written down in the KeenCares App Design folder).
-// Two grounds: the green FIELD is the cabinet (Shelf, Shop, Search), the pale PAGE is one thing up close
-// (a product's details, the bag, checkout, You). Amber is the only colour that buys.
+// Design tokens: the website's look in the hand (design canvas "KeenCares app redesign", December 2026).
+// Warm page, white cards, deep-green ink, brand green, one bright accent (lime) for the thing to tap, pastels for categories.
 export const C = {
-  field: '#007637',
-  plank: '#00592A',
-  plankEdge: '#3FA36A',
-  well: '#FFFFFF',
-  onField: '#FFFFFF',
-  onField2: '#D3EEDB',
-  ruleOnField: 'rgba(255,255,255,0.22)',
-
-  bg: '#F4F8F1', // the page
-  paper: '#E2EEE2', // a panel on the page
-  pagePlank: '#BFD3C1',
-  ink: '#12261B',
-  ink80: 'rgba(18,38,27,0.84)',
-  ink60: '#51655A',
-  line: 'rgba(18,38,27,0.14)',
-  green: '#007637',
-  greenText: '#00652F', // green text on the page
-  accent: '#FFB238', // softgel amber: Refill, Add to bag, Checkout, Place order, and the bag count
-  onAccent: '#2B1A00',
-  red: '#B42318',
+  bg: '#FAF8F4', // the page
+  card: '#FFFFFF',
+  ink: '#0E281A',
+  muted: '#51655A', // second-level text, on the page and on white
+  line: 'rgba(14,40,26,0.1)',
+  edge: 'rgba(14,40,26,0.18)', // the edge of a box to type in
+  green: '#00873F',
+  link: '#00652F', // green text on the page
+  deep: '#0D331D', // big headings, and the dark cards
+  deep2: '#14472A', // a shape drawn on `deep`
+  onDeep: '#BFD3C1', // second-level text on `deep`
+  lime: '#E0FA58', // always with ink on it
+  photo: '#DCEFF8', // behind every product photo
+  sage: '#ECF3E1', // quiet panels and buttons
+  red: '#B3261E',
+  redSoft: '#FBE1DE',
+  amber: '#E49B00',
 } as const
 
-export const S = { xs: 4, sm: 8, md: 12, lg: 16, xl: 22, xxl: 30, xxxl: 44 } as const
+/** Pastels for big soft blocks: a category, a banner, an empty state. `soft` is the paler circle drawn on it. */
+export const TINT = {
+  mint: { bg: '#E3F5D5', soft: '#F1FBE9' }, pink: { bg: '#FBDDE6', soft: '#FDEEF3' }, blue: { bg: '#DCEFF8', soft: '#EDF8FD' }, cream: { bg: '#FFF0CC', soft: '#FFF8E4' },
+  lavender: { bg: '#E4E0F8', soft: '#F1EFFC' }, peach: { bg: '#FBE4D3', soft: '#FDF1E8' }, sea: { bg: '#D9F1E6', soft: '#ECF8F2' }, olive: { bg: '#E9EDDC', soft: '#F4F6EC' },
+} as const
+export type Tint = (typeof TINT)[keyof typeof TINT]
+
+const CATEGORY: Record<string, Tint> = {
+  supplements: TINT.mint, beauty: TINT.pink, 'baby-mom': TINT.blue, 'baby-mom-care': TINT.blue, 'health-care': TINT.cream, 'medical-devices': TINT.lavender, nutrition: TINT.peach,
+  'medical-orthopedic-surgical': TINT.sea, 'orthopedic-surgical': TINT.sea, 'hair-care': TINT.cream, grocery: TINT.olive, 'sexual-wellness': TINT.lavender,
+}
+const ROUND = [TINT.mint, TINT.pink, TINT.blue, TINT.cream, TINT.lavender, TINT.peach, TINT.sea, TINT.olive]
+/** A category's own colour; one made later in the admin takes the next colour by its position. */
+export const tintOf = (handle?: string | null, i = 0): Tint => CATEGORY[handle || ''] ?? ROUND[i % ROUND.length]
+
+export const S = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const
 /** Side margin of every screen. */
-export const M = 20
-// six sizes: meta, secondary, body, section, title, and the hero numeral
-export const F = { s: 13, m: 15, b: 17, t: 22, h: 34, hero: 104 } as const
-// Baloo Da 2: a rounded face that carries Latin, digits, the taka sign and Bangla in one voice
-export const FONT = { body: 'BalooDa2_500Medium', semi: 'BalooDa2_600SemiBold', bold: 'BalooDa2_700Bold', heavy: 'BalooDa2_800ExtraBold' } as const
-export const R = { sm: 12, md: 14, lg: 22, pill: 999 } as const
+export const M = 16
+export const R = { sm: 14, md: 18, lg: 22, xl: 28, pill: 999 } as const
+// text sizes; headings (`H`) take their size in points
+export const F = { xs: 12, s: 14, b: 16, l: 18 } as const
+// Hind Siliguri for reading, Anek Bangla (condensed, extra bold) for headings and prices. Both carry Latin, digits, ৳ and Bangla.
+export const FONT = { body: 'HindSiliguri_400Regular', medium: 'HindSiliguri_500Medium', semi: 'HindSiliguri_600SemiBold', bold: 'HindSiliguri_700Bold', head: 'AnekBangla-CondensedExtraBold' } as const
 
 /** Height of the floating tab bar; tab screens leave this much room at the bottom. */
-export const TAB_BAR = 62
+export const TAB_BAR = 66
