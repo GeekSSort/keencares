@@ -4,6 +4,7 @@ import { getT } from "@lib/i18n/server"
 import { toCatalogItem } from "@lib/util/catalog-item"
 import type { CatalogSort } from "@lib/util/catalog"
 import { themeFor } from "@lib/util/category-theme"
+import { shopSubcategories } from "@lib/util/subcategories"
 import { HttpTypes } from "@medusajs/types"
 import Catalog from "@modules/catalog/catalog"
 import CatalogHero from "@modules/catalog/hero"
@@ -36,10 +37,11 @@ export default async function CollectionTemplate({
   const sale = Math.round(Math.max(0, ...rows.map((r) => r.saving)))
   const theme = themeFor(undefined)
 
-  // the categories this brand's products are in, most products first: links a shopper (and a search engine) can follow from the brand
+  // the categories this brand's products are in, most products first: links a shopper (and a search engine) can follow from the brand.
+  // a product still names a hidden category it is in, and that page is a 404, so the hidden ones are left out
   const byCategory = new Map<string, { handle: string; name: string; n: number }>()
-  for (const p of products) for (const c of p.categories ?? []) {
-    if (!c.handle || !c.name) continue
+  for (const p of products) for (const c of shopSubcategories(p.categories)) {
+    if (!c.name) continue
     byCategory.set(c.handle, { handle: c.handle, name: c.name, n: (byCategory.get(c.handle)?.n ?? 0) + 1 })
   }
   const categories = [...byCategory.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).slice(0, 12)

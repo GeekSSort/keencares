@@ -5,7 +5,7 @@ import { getCategoryByHandle } from "@lib/data/categories"
 import { getBaseURL } from "@lib/util/env"
 import { StoreRegion } from "@medusajs/types"
 import CategoryTemplate from "@modules/categories/templates"
-import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
+import type { SortOptions } from "@lib/util/sort-products"
 import { publicPath } from "@lib/util/country-path"
 import { OG_IMAGE, ogCommon } from "@lib/util/seo"
 

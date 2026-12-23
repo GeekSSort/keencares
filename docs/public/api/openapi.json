@@ -208,7 +208,7 @@
      "Sign in and account"
     ],
     "summary": "Sign in with email and password",
-    "description": "Send the token as `Authorization: Bearer <token>` on every request that needs a signed-in customer. Wrong details give 401 'Invalid email or password'. Keep the token in secure storage (iOS Keychain / Android Keystore).\n\n**Returns:** `{ \"token\": \"<JWT>\" }`",
+    "description": "Send the token as `Authorization: Bearer <token>` on every request that needs a signed-in customer. Wrong details give 401 'Invalid email or password'. Too many wrong tries give 429 'Too many attempts' (limited per address, and per account across addresses); wait a few minutes. Keep the token in secure storage (iOS Keychain / Android Keystore).\n\n**Returns:** `{ \"token\": \"<JWT>\" }`",
     "responses": {
      "200": {
       "description": "OK"
@@ -2119,7 +2119,7 @@
      "Admin app: sign in and roles"
     ],
     "summary": "Staff sign in with email and password",
-    "description": "Send it as `Authorization: Bearer <token>` on every /admin request. No publishable key is needed for /admin. Keep it in secure storage.\n\n**Returns:** `{ \"token\": \"<JWT>\" }`",
+    "description": "Send it as `Authorization: Bearer <token>` on every /admin request. No publishable key is needed for /admin. Too many wrong tries give 429 'Too many attempts' (limited per address, and per account across addresses). Keep it in secure storage.\n\n**Returns:** `{ \"token\": \"<JWT>\" }`",
     "responses": {
      "200": {
       "description": "OK"
