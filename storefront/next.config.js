@@ -94,6 +94,8 @@ const nextConfig = {
       { source: "/policies/terms-of-service", destination: "/terms", permanent: true },
       // the whole catalogue list, and Shopify's own sitemap files (/sitemap_products_1.xml and so on)
       { source: "/collections/all", destination: "/store", permanent: true },
+      // Shopify also gives a product an address inside each collection it is opened from: the most shared kind of old link
+      { source: "/collections/:collection/products/:handle", destination: "/products/:handle", permanent: true },
       { source: "/sitemap_:name", destination: "/sitemap.xml", permanent: true },
     ]
   },
