@@ -30,7 +30,7 @@ Audit of keencares.com, 22 Dec 2026. Written so any person or coding agent can p
 **Gates before saying "we are confident"** (all must be true):
 - G1. Every item marked **CODE** below is merged, deployed and verified on the live site.
 - G2. Search Console shows the sitemap read, and the indexed share of sitemap URLs is at least 90%.
-- G3. At least 80% of products have a brand, a clean name and a clean description (the admin's Products list, or the check in D4).
+- G3. At least 80% of products have a brand, a clean name and a clean description (admin Inventory, filter "Not ready for Google").
 - G4. The top 50 products show importer, batch and expiry facts the shop can stand behind (**OWNER**).
 - G5. A fresh audit scores at least 85; 90 needs real reviews on the top products and outside profiles in place.
 - G6. Three weeks after deploy, Search Console impressions and clicks for product and brand pages are rising week on week.
@@ -78,7 +78,7 @@ Legend: **CODE** a developer or agent does it (pull request). **ADMIN** an edit 
 - [ ] **D1 (ADMIN, H)** Clean the names of the 100 best sellers: single spaces, sensible case, pack size, brand first, no extra asides. Source: sales report in admin; proposals in `fixes/04-titles-and-descriptions.csv` of the audit pack are drafts only (13 of 22 exceed 60 characters with the site suffix).
 - [ ] **D2 (ADMIN, H)** Give every product a brand (Medusa collection) in Products or **Brands** in the admin. Brand pages, product markup and the feed depend on it. Never assign a guess: use the pack.
 - [ ] **D3 (ADMIN, H)** Tidy descriptions: take a database dump, then `APPLY=1 ONCE=descriptions-2026-11 yarn tidy-descriptions` in `backend/` (see `CLAUDE.md`, "Tidying product descriptions"; dry run first). Verify a sample of 20 products afterwards.
-- [ ] **D4 (CODE, M)** Add a read-only report (script or admin page) listing products with no brand, no barcode, a name over 70 characters, a description under 100 characters, or leftover phrases ("Keywords Included", "Focus Keyword"). Output a CSV for the owner. This makes G3 measurable.
+- [x] **D4 (CODE, M)** Admin Inventory > "Missing something?" > **Not ready for Google**: how many products are ready (gate G3), what each other one lacks (no brand, long or untidy name, short description, leftover phrases, listed twice), and a CSV of the whole list. Rules in `backend/src/lib/google-ready.ts`. **Start with the products listed twice** (ADMIN, H): on 23 Dec 2026 the live sitemap had 8 pairs whose addresses differ only by a "-1" at the end, with different prices for the same product. Keep one of each pair and redirect the other address to it (`storefront/next.config.js`).
 - [ ] **D5 (ADMIN, M)** Enter real manufacturer barcodes (GTIN) where the pack prints one. The feed and product markup send only valid ones.
 - [x] **D6 (CODE, M)** Products with no real title are left out of the sitemap (`hasRealName` in `lib/util/seo.ts`). The last-modified date already is the product's own `updated_at`: a product still showing the import date has not been changed since.
 

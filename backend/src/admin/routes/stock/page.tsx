@@ -16,6 +16,7 @@ import { sdk } from "../../lib/sdk"
 import { numberBox } from "../../lib/number-box.js"
 import { bigPriceChange } from "../../lib/checks.js"
 import { useRequestKey } from "../../lib/request-key.js"
+import { GoogleGaps, GoogleSummary } from "./google-gaps.js"
 
 type Status = "in" | "low" | "out" | "uncounted"
 type Row = {
@@ -23,8 +24,10 @@ type Row = {
   thumbnail: string | null; page_done: number; page_total: number; status: Status; stocked: number | null; reserved: number; available: number | null; cost: number | null; price: number | null; was: number | null; expiry: string | null; on_website: boolean
   // the expiry dates still on the shelf, soonest first (dated deliveries, oldest sold first)
   batches: { expiry: string; quantity: number }[]
+  /** what it still lacks for Google; filled only while the "Not ready for Google" filter is on */
+  google: string[]
 }
-type Data = { items: Row[]; count: number; counts: Record<"all" | Status, number> }
+type Data = { items: Row[]; count: number; counts: Record<"all" | Status, number>; google?: { ready: number; total: number } }
 const FILTERS = [
   { key: "all", label: "All products", bn: "সব পণ্য" }, { key: "low", label: "Running low", bn: "কমে গেছে" },
   { key: "out", label: "Out of stock", bn: "স্টক শেষ" }, { key: "uncounted", label: "No quantity yet", bn: "গোনা হয়নি" },
@@ -225,6 +228,7 @@ function StockRow({ row, onSaved, onEdit, startOpen = false }: { row: Row; onSav
                 <T en={`Page ${row.page_done}/${row.page_total} · fill in`} bn={`পেজ ${row.page_done}/${row.page_total} · পূরণ করুন`} />
               </Link>
             )}
+            <GoogleGaps gaps={row.google} />
             {/* more than one date on the shelf: an older delivery sits behind the newer one */}
             {(row.batches.length > 1 || (row.batches[0] && row.batches[0].expiry !== row.expiry)) && (
               <p className="txt-compact-xsmall mt-0.5 flex flex-wrap gap-x-2 tabular-nums">
@@ -409,10 +413,11 @@ const StockPage = () => {
       )}
       <div className="kc-filters flex flex-wrap items-center gap-3 px-6 py-3">
         <Pick label={t("Any category", "সব ক্যাটাগরি")} value={category} onChange={(v) => { setCategory(v); setPage(0) }} options={(categories.data?.product_categories || []).map((c) => ({ value: c.id, label: c.name }))} />
-        <Pick label={t("Missing something?", "কিছু বাদ আছে?")} value={missing} onChange={(v) => { setMissing(v); setPage(0) }} options={[{ value: "cost", label: t("No cost price", "কেনা দাম নেই") }, { value: "barcode", label: t("No barcode", "বারকোড নেই") }, { value: "expiry", label: t("No expiry date", "মেয়াদ দেওয়া নেই") }, { value: "page", label: t("Page details missing", "পেজের তথ্য বাকি") }]} />
+        <Pick label={t("Missing something?", "কিছু বাদ আছে?")} value={missing} onChange={(v) => { setMissing(v); setPage(0) }} options={[{ value: "cost", label: t("No cost price", "কেনা দাম নেই") }, { value: "barcode", label: t("No barcode", "বারকোড নেই") }, { value: "expiry", label: t("No expiry date", "মেয়াদ দেওয়া নেই") }, { value: "page", label: t("Page details missing", "পেজের তথ্য বাকি") }, { value: "google", label: t("Not ready for Google", "গুগলের জন্য তৈরি নয়") }]} />
         <Pick label={t("Shown and hidden", "দেখানো ও লুকানো")} value={website} onChange={(v) => { setWebsite(v); setPage(0) }} options={[{ value: "hidden", label: t("Hidden from website", "ওয়েবসাইটে লুকানো") }, { value: "shown", label: t("On the website", "ওয়েবসাইটে আছে") }]} />
         <ClearFilters on={!!(category || missing || website)} onClear={() => { setCategory(""); setMissing(""); setWebsite(""); setPage(0) }} />
       </div>
+      {missing === "google" && data?.google && <GoogleSummary {...data.google} />}
 
       {isError ? (
         <LoadError what={t("the inventory", "স্টক")} onRetry={() => refetch()} />
