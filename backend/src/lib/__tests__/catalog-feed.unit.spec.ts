@@ -37,13 +37,11 @@ describe("catalogue feed", () => {
 
 describe("catalogue feed: Merchant Center rules", () => {
   const m = (e: Extra) => new Map([["prod_1", e]])
-  it("says identifier_exists no when there is no genuine barcode, and cleans the description", () => {
+  it("leaves the barcode empty when it is not genuine, without claiming the product has none, and cleans the description", () => {
     const own = { ...extra, description: "Strong bones. Keywords Included: x", variants: [{ id: "variant_1", barcode: "200000000008" }] }
     const [r] = feedRows([base], m(own), "https://keencares.com")
     expect(r.gtin).toBe("")
-    expect(r.identifier_exists).toBe("no")
+    expect(toCsv([r])).not.toContain("identifier_exists")
     expect(r.description).toBe("Strong bones.")
-    const [g] = feedRows([base], m(extra), "https://keencares.com")
-    expect(g.identifier_exists).toBe("")
   })
 })

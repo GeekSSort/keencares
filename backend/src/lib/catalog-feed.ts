@@ -24,7 +24,7 @@ export type Extra = {
 
 export const FEED_COLUMNS = [
   "id", "item_group_id", "title", "description", "availability", "condition", "price", "sale_price", "link", "image_link",
-  "additional_image_link", "brand", "gtin", "identifier_exists", "product_type", "custom_label_0", "custom_label_1",
+  "additional_image_link", "brand", "gtin", "product_type", "custom_label_0", "custom_label_1",
 ] as const
 export type FeedRow = Record<(typeof FEED_COLUMNS)[number], string>
 
@@ -62,9 +62,9 @@ export function feedRows(products: FastProduct[], extras: Map<string, Extra>, sh
         image_link: photos[0],
         additional_image_link: photos.slice(1, 11).join(","),
         brand: (x.collection?.title || p.collection?.title || "KeenCares").slice(0, 70),
+        // empty when no genuine barcode is typed in. Never add identifier_exists=no for that: Google wants "no" only when the maker gave the
+        // product no barcode at all, and these are branded products whose barcode is just not in the admin yet
         gtin: gtin(vx),
-        // Google: a product with no barcode must say so, or it waits in review as "missing identifier"
-        identifier_exists: gtin(vx) ? "" : "no",
         product_type: [top?.name, sub?.name].filter(Boolean).join(" > "),
         custom_label_0: top?.name || "",
         custom_label_1: sale ? "on_sale" : "regular",
