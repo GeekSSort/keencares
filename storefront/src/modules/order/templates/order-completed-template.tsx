@@ -49,7 +49,7 @@ export default async function OrderCompletedTemplate({ order }: { order: HttpTyp
   const countryCode = order.shipping_address?.country_code || "bd"
 
   return (
-    <div className="small:pb-16" data-testid="order-complete-container" data-private>
+    <div className="small:pb-16" data-testid="order-complete-container" data-private data-clarity-mask="true">
       {/* one purchase per order, even if this page is reloaded; the backend sends Meta the same Purchase with the same event id */}
       <TrackPurchase orderId={order.id} eventId={purchase.eventId} payload={purchase.payload} subscribeId={subscribeEventId(order.display_id ?? "")} />
       {/* phones: one calm screen with a single celebratory moment (the check) */}

@@ -29,7 +29,7 @@ export default async function ConfirmPage(props: {
     )
   }
   return (
-    <div data-private>
+    <div data-private data-clarity-mask="true">
       <ConfirmOrder initial={order} token={t} />
     </div>
   )
