@@ -1,6 +1,6 @@
 // run: node --experimental-strip-types src/lib/util/seo.check.mts   (from storefront/)
 import assert from "node:assert/strict"
-import { cleanSnippet, productDescription, productTitle, shortName, sitemapSlug, tidyName } from "./seo.ts"
+import { cleanSnippet, hasRealName, productDescription, productTitle, shortName, sitemapSlug, tidyName } from "./seo.ts"
 
 // the search title
 assert.equal(productTitle("NOW Vitamin D-3 5000 IU"), "NOW Vitamin D-3 5000 IU Price in Bangladesh")
@@ -48,5 +48,9 @@ assert.ok(productDescription("X", "word ".repeat(80), "\u09f31").length <= 155)
 assert.equal(sitemapSlug("কোলাজেন"), "%E0%A6%95%E0%A7%8B%E0%A6%B2%E0%A6%BE%E0%A6%9C%E0%A7%87%E0%A6%A8")
 assert.equal(sitemapSlug(sitemapSlug("কোলাজেন")), sitemapSlug("কোলাজেন"))
 assert.equal(sitemapSlug("plain-slug"), "plain-slug")
+
+// a product with no name worth showing stays out of the sitemap
+for (const t of ["", " ", "-", "123", "Untitled", "Copy of Olay Cream", "Test product 2", null, undefined]) assert.equal(hasRealName(t), false, String(t))
+for (const t of ["NOW Zinc", "কোলাজেন", "Glucolab 50 Test Strip", "Test Strips Accu-Chek", "ORS"]) assert.equal(hasRealName(t), true, t)
 
 console.log("seo: all checks passed")

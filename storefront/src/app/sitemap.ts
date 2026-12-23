@@ -2,7 +2,7 @@ import { MetadataRoute } from "next"
 import { getBaseURL } from "@lib/util/env"
 import { publicPath } from "@lib/util/country-path"
 import { isSafeHandle } from "@lib/util/safe-handle"
-import { UTILITY_PRODUCT_HANDLES, sitemapSlug } from "@lib/util/seo"
+import { UTILITY_PRODUCT_HANDLES, hasRealName, sitemapSlug } from "@lib/util/seo"
 
 /**
  * Built on request and kept in memory for an hour. The first version went through `sdk.client.fetch` (which reads the shopper's locale
@@ -28,10 +28,10 @@ async function get<T>(path: string, query: Record<string, string | number>): Pro
   }
 }
 
-type Product = { handle: string; updated_at?: string; collection?: { handle: string } | null }
+type Product = { handle: string; title?: string; updated_at?: string; collection?: { handle: string } | null }
 
 async function allProducts(): Promise<Product[]> {
-  const page = (offset: number) => get<{ products: Product[]; count: number }>("/store/products", { limit: 100, offset, fields: "handle,updated_at,collection.handle" })
+  const page = (offset: number) => get<{ products: Product[]; count: number }>("/store/products", { limit: 100, offset, fields: "handle,title,updated_at,collection.handle" })
   const first = await page(0)
   if (!first) return []
   const rest = await Promise.all(Array.from({ length: Math.max(0, Math.ceil(first.count / 100) - 1) }, (_, i) => page((i + 1) * 100)))
@@ -62,7 +62,7 @@ async function build(): Promise<{ list: MetadataRoute.Sitemap; complete: boolean
     ...(cats?.product_categories ?? []).map((c) => ({ url: `${base}/categories/${c.handle}`, lastModified: c.updated_at })),
     ...liveBrands.map((c) => ({ url: `${base}/collections/${c.handle}` })),
     ...(offers?.offers ?? []).map((o) => ({ url: `${base}/offers/${o.handle}` })),
-    ...products.filter((p) => !UTILITY_PRODUCT_HANDLES.includes(p.handle)).map((p) => ({ url: `${base}/products/${p.handle}`, lastModified: p.updated_at })),
+    ...products.filter((p) => !UTILITY_PRODUCT_HANDLES.includes(p.handle) && hasRealName(p.title)).map((p) => ({ url: `${base}/products/${p.handle}`, lastModified: p.updated_at })),
     ...(blog?.posts ?? []).map((p) => ({ url: `${base}/blog/${sitemapSlug(p.slug)}`, lastModified: p.updated_at || p.published_at })),
   ]
   return { list, complete: products.length > 0 && !!cats && !!blog }

@@ -15,6 +15,12 @@ export const ogCommon = (url: string) => ({ siteName: "KeenCares", url })
 /** Products that exist for the checkout, not for search: left out of the sitemap and marked noindex. */
 export const UTILITY_PRODUCT_HANDLES = ["partial-payment"]
 
+/** False for a product saved with no name worth showing ("", "-", "123", "Untitled", "Copy of ..."): it is kept out of the sitemap until it has one. */
+export const hasRealName = (title?: string | null) => {
+  const t = (title ?? "").trim()
+  return (t.match(/\p{L}/gu) ?? []).length >= 3 && !/^(untitled|copy of\b|test( product)?\b[\s\d]*$|new product$)/i.test(t)
+}
+
 /** A sitemap address: the slug percent-encoded once, so it equals the page's canonical (Bangla slugs are raw UTF-8 otherwise). */
 export const sitemapSlug = (slug: string) => encodeURI(decodeURI(slug))
 
