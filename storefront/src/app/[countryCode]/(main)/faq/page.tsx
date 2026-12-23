@@ -8,6 +8,7 @@ import InfoPage from "@modules/info/info-page"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { Metadata } from "next"
 import { jsonLd as toLd } from "@lib/util/json-ld"
+import { faqId } from "@lib/tracking/events"
 
 export const metadata: Metadata = {
   title: "FAQ",
@@ -46,8 +47,8 @@ export default async function FaqPage(props: { params: Promise<{ countryCode: st
               {g.title}
             </h2>
             <div className="overflow-hidden rounded-2xl bg-blk-paper [&>*+*]:border-t [&>*+*]:border-blk-ink/10">
-              {g.items.map((i) => (
-                <details key={i.q} className="group">
+              {g.items.map((i, n) => (
+                <details key={i.q} data-faq={faqId(i.q, n)} data-faq-context="faq" className="group">
                   <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-3 px-4 py-3 text-[16px] font-medium leading-snug transition-colors active:bg-blk-ink/5 [&::-webkit-details-marker]:hidden">
                     <span className="flex-1">{i.q}</span>
                     <Icon name="down" size={18} className="shrink-0 text-blk-ink/70 transition-transform duration-300 group-open:rotate-180" />
@@ -82,8 +83,8 @@ export default async function FaqPage(props: { params: Promise<{ countryCode: st
               {g.title}
             </h2>
             <div className="grid gap-2">
-              {g.items.map((i) => (
-                <details key={i.q} className="group rounded-[20px] border-2 border-blk-ink bg-white open:shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-shadow">
+              {g.items.map((i, n) => (
+                <details key={i.q} data-faq={faqId(i.q, n)} data-faq-context="faq" className="group rounded-[20px] border-2 border-blk-ink bg-white open:shadow-[4px_4px_0_rgb(var(--kc-shadow))] transition-shadow">
                   <summary className="flex min-h-[56px] cursor-pointer list-none items-center gap-3 px-5 py-3 text-[16px] font-bold [&::-webkit-details-marker]:hidden">
                     <span className="flex-1">{i.q}</span>
                     <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blk-paper text-[20px] leading-none transition-transform duration-300 group-open:rotate-45 group-open:bg-blk-lime">+</span>

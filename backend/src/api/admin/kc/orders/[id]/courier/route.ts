@@ -71,7 +71,7 @@ export async function POST(req: MedusaRequest<CourierBookBodyType>, res: MedusaR
       // after the courier call the parcel exists: say so, so staff press Book again (it finishes the record) instead of booking another
       const held = info ? ` The parcel IS booked with ${courierLabel(info.name)} (tracking ${info.tracking_code}); press Book again to finish recording it. Do not book it in the courier's panel.` : ""
       req.scope.resolve("logger").warn(`[courier] booking KC${order.display_id}: ${e.message}${held ? " (parcel already booked)" : ""}`)
-      return { status: 400, body: { message: `${e.message}.${held}`.replace("..", ".") } }
+      return { status: 400, body: { message: `${e.message}.${held}`.replace(/\.{2,}/g, ".") } }
     }
   })
   res.status(result.status).json(result.body)

@@ -5,9 +5,11 @@ import { useDraft } from "../../lib/drafts"
 import { T, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 import NewPassword from "./new-password"
+import StaffPin from "./staff-pin"
+import { StaffAvatar } from "../color-code"
 
 type Role = "owner" | "cashier"
-export type Staff = { id: string; email: string; name: string; role: Role }
+export type Staff = { id: string; email: string; name: string; role: Role; pin?: boolean }
 export const useStaff = () => useQuery({ queryKey: ["kc-staff"], queryFn: () => sdk.client.fetch<{ staff: Staff[]; me: string | null }>("/admin/kc/staff") })
 
 /** Shop settings: who can sign in, what each may do, a new password, remove, and add a new person. */
@@ -59,6 +61,7 @@ const StaffSettings = () => {
             const mine = s.id === data.me
             return (
               <li key={s.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-ui-border-base p-3">
+                <StaffAvatar email={s.email} name={s.name || s.email} size={36} />
                 <div className="min-w-0 flex-1 basis-48">
                   <Text size="small" weight="plus" className="break-words">{s.name || s.email}{mine && <Badge size="2xsmall" color="green" className="ml-2">{t("You", "আপনি")}</Badge>}</Text>
                   {s.name && <Text size="small" className="break-words text-ui-fg-subtle">{s.email}</Text>}
@@ -82,6 +85,9 @@ const StaffSettings = () => {
                     <Button size="small" variant="transparent" className="text-ui-fg-error" disabled={remove.isPending} onClick={async () => { if (await ask(t(`Remove ${s.email}?`, `${s.email}-কে সরাবেন?`), t("They can no longer sign in, here or at the counter. Their past sales stay.", "আর লগইন করতে পারবে না, কাউন্টারেও না। আগের বিক্রির হিসাব থেকে যাবে।"), t("Remove", "সরান"))) remove.mutate(s.id) }}><T en="Remove" bn="সরান" /></Button>
                   </>
                 )}
+                <div className="flex w-full flex-wrap items-center gap-2 border-t border-ui-border-base pt-2">
+                  <StaffPin id={s.id} who={s.name || s.email} has={!!s.pin} />
+                </div>
               </li>
             )
           })}

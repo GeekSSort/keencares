@@ -1,86 +1,620 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>KeenCares settings</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<html lang="en"><head><meta charset="utf-8"><title>Set up KeenCares</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta name="color-scheme" content="light">
+<!--
+  First run (and Settings later): a few short steps instead of one long form.
+  Welcome > the shop's address (checked while typed) > a staff sign-in (this computer gets its own key) >
+  what the computer is for > the receipt printer, with a real test receipt and a drawer test > ready.
+  Opened again once set up, it starts on the summary, each part with its own Change.
+  English and Bangla; nothing here is sent anywhere but the shop's own server, through the app.
+-->
 <style>
+  :root {
+    --ink: #0E281A; --deep: #0D331D; --leaf: #00873F; --lime: #E0FA58; --paper: #F6F7F2; --line: rgba(14,40,26,.12);
+    --muted: #51655A; --soft: #ECF3E1; --warn: #B4570A; --bad: #B42318; --good: #00873F;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; background: #007637; color: #fff; font: 15px/1.45 -apple-system, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  main { padding: 28px 30px 24px; }
-  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.3px; }
-  p.lead { margin: 0 0 22px; color: #D3EEDB; }
-  label, legend { display: block; font-weight: 600; margin: 16px 0 6px; padding: 0; }
-  input[type=text], select { width: 100%; height: 44px; border: 0; border-radius: 12px; padding: 0 14px; font: inherit; color: #12261B; background: #fff; }
-  input:focus-visible, select:focus-visible, button:focus-visible { outline: 3px solid #FFB238; outline-offset: 2px; }
-  fieldset { border: 0; margin: 16px 0 0; padding: 0; }
-  legend { margin: 0 0 6px; }
-  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .modes label { margin: 0; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.14); cursor: pointer; font-weight: 600; }
-  .modes span { display: block; font-weight: 400; color: #D3EEDB; font-size: 13px; }
-  .modes input { position: absolute; opacity: 0; }
-  .modes label:has(input:checked) { background: #fff; color: #00592A; }
-  .modes label:has(input:checked) span { color: #51655A; }
-  .modes label:has(input:focus-visible) { outline: 3px solid #FFB238; outline-offset: 2px; }
-  .hint { color: #D3EEDB; font-size: 13px; margin: 6px 0 0; }
-  #problem { min-height: 20px; margin: 14px 0 0; font-weight: 600; color: #FFE3A8; }
-  button { height: 48px; padding: 0 26px; border: 0; border-radius: 24px; background: #FFB238; color: #2B1A00; font: 700 16px inherit; cursor: pointer; margin-top: 8px; }
-  button:disabled { opacity: .6; cursor: default; }
-  .counter-only[hidden] { display: none; }
-  small { display: block; margin-top: 16px; color: #A9D5B8; }
-</style></head><body>
-<main>
-  <h1>Set up this computer</h1>
-  <p class="lead">Two questions. You can change them later from the KeenCares menu, under Settings.</p>
-  <form id="f">
-    <label for="server">The shop's admin address</label>
-    <input id="server" type="text" autocomplete="off" spellcheck="false" placeholder="shop.keencares.com" required>
-    <p class="hint">The address you type in a browser to open the admin, without "/app".</p>
+  html, body { height: 100%; }
+  body { margin: 0; display: flex; flex-direction: column; background: var(--paper); color: var(--ink);
+    font: 15px/1.5 -apple-system, "Segoe UI", "Nirmala UI", "Noto Sans Bengali", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  body.bn { font-size: 16px; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--leaf); outline-offset: 2px; }
 
-    <fieldset>
-      <legend>What is this computer for?</legend>
-      <div class="modes">
-        <label><input type="radio" name="mode" value="counter" checked>The counter<span>Opens the till, full screen, when the computer starts.</span></label>
-        <label><input type="radio" name="mode" value="owner">The owner's computer<span>Opens the dashboard. Prints the usual way.</span></label>
-      </div>
-    </fieldset>
+  /* ---- top: logo, language, progress ---- */
+  header { background: var(--deep); color: #fff; padding: 18px 28px 16px; flex: none; position: relative; overflow: hidden; }
+  header::after { content: ""; position: absolute; right: -60px; top: -80px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, rgba(224,250,88,.22), transparent 65%); pointer-events: none; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .top img { height: 30px; display: block; }
+  .langs { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.1); }
+  .langs button { border: 0; background: none; color: #CFE3D6; padding: 5px 12px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 600; }
+  .langs button[aria-pressed=true] { background: var(--lime); color: var(--ink); }
+  ol.steps { list-style: none; display: flex; gap: 6px; margin: 18px 0 0; padding: 0; }
+  ol.steps li { flex: 1; min-width: 0; }
+  ol.steps li[hidden], ol.steps[hidden] { display: none; }
+  ol.steps .bar { height: 4px; border-radius: 4px; background: rgba(255,255,255,.18); overflow: hidden; }
+  ol.steps .bar::after { content: ""; display: block; height: 100%; width: 0; background: var(--lime); transition: width .35s ease; }
+  ol.steps li.past .bar::after, ol.steps li.now .bar::after { width: 100%; }
+  ol.steps span { display: block; margin-top: 6px; font-size: 12px; color: #A9C9B4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  ol.steps li.now span { color: #fff; font-weight: 600; }
 
-    <div class="counter-only">
-      <label for="receipt">Receipt printer</label>
-      <select id="receipt"></select>
-      <p class="hint">Receipts go straight to it, with no print window. Choose "Ask every time" to keep the print window.</p>
-      <label for="label">Barcode label printer</label>
-      <select id="label"></select>
+  /* ---- the step ---- */
+  main { flex: 1; overflow: auto; padding: 26px 28px 20px; }
+  section[hidden] { display: none; }
+  section.in { animation: step-in .28s ease both; }
+  @keyframes step-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { section.in { animation: none; } ol.steps .bar::after { transition: none; } }
+  h1 { font-size: 26px; line-height: 1.2; letter-spacing: -.3px; margin: 0 0 6px; }
+  p.lead { margin: 0 0 22px; color: var(--muted); }
+  label.f { display: block; font-weight: 600; margin: 16px 0 6px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  input[type=text], input[type=email], input[type=password], select {
+    width: 100%; height: 48px; border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; background: #fff; }
+  input:focus, select:focus { border-color: var(--leaf); }
+  .field { position: relative; }
+  .field .show { position: absolute; right: 6px; top: 6px; height: 36px; padding: 0 12px; border: 0; border-radius: 9px; background: var(--soft); cursor: pointer; font-size: 13px; font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 13px; }
+  .chip:hover { border-color: var(--leaf); }
+
+  /* status lines: checking, good, bad */
+  .status { display: flex; align-items: center; gap: 8px; min-height: 24px; margin-top: 10px; font-size: 14px; font-weight: 600; }
+  .status[data-s=good] { color: var(--good); } .status[data-s=bad] { color: var(--bad); } .status[data-s=warn] { color: var(--warn); } .status[data-s=wait], .status[data-s=wait-none] { color: var(--muted); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; flex: none; }
+  .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; flex: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .problem { min-height: 22px; margin: 14px 0 0; font-weight: 600; color: var(--bad); }
+
+  /* welcome */
+  .hero { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 22px; background: var(--deep); margin-bottom: 18px; }
+  .hero svg { width: 40px; height: 40px; }
+  .need { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 10px; }
+  .need li { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; background: #fff; border: 1px solid var(--line); border-radius: 16px; }
+  .need b { display: block; }
+  .need small { color: var(--muted); }
+  .ico { width: 36px; height: 36px; border-radius: 11px; background: var(--soft); display: grid; place-items: center; flex: none; color: var(--leaf); }
+  .ico svg { width: 20px; height: 20px; }
+
+  /* signed-in card */
+  .card { padding: 14px 16px; background: #fff; border: 1px solid var(--line); border-radius: 16px; display: flex; gap: 12px; align-items: center; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--lime); color: var(--ink); display: grid; place-items: center; font-weight: 700; flex: none; }
+  .card .who { flex: 1; min-width: 0; }
+  .card .who b, .card .who small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .who small { color: var(--muted); }
+  .note { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: var(--soft); font-size: 13px; color: #2C4436; display: flex; gap: 10px; }
+  .note svg { width: 18px; height: 18px; flex: none; margin-top: 1px; color: var(--leaf); }
+
+  /* what this computer is for */
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .mode { position: relative; display: block; padding: 18px 16px 16px; border-radius: 18px; background: #fff; border: 2px solid var(--line); cursor: pointer; }
+  .mode input { position: absolute; opacity: 0; }
+  .mode:has(input:checked) { border-color: var(--leaf); background: #F4FBEF; }
+  .mode:has(input:focus-visible) { outline: 3px solid var(--leaf); outline-offset: 2px; }
+  .mode .ico { width: 44px; height: 44px; border-radius: 13px; margin-bottom: 12px; }
+  .mode .ico svg { width: 24px; height: 24px; }
+  .mode b { display: block; font-size: 16px; }
+  .mode small { display: block; color: var(--muted); margin-top: 4px; }
+  .mode .tick { position: absolute; right: 12px; top: 12px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); }
+  .mode:has(input:checked) .tick { border-color: var(--leaf); background: var(--leaf) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/14px no-repeat; }
+
+  /* printer */
+  .row { display: flex; gap: 8px; align-items: stretch; }
+  .row > :first-child { flex: 1; min-width: 0; }
+  .btn2 { height: 48px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-weight: 600; white-space: nowrap; }
+  .btn2:hover { border-color: var(--leaf); }
+  .btn2:disabled { opacity: .55; cursor: default; }
+  .test { margin-top: 14px; padding: 14px 16px; border-radius: 16px; background: #fff; border: 1px solid var(--line); }
+  .test > .status { margin-top: 0; }
+  .test .q { margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .test[hidden], .q[hidden], .tips[hidden] { display: none; }
+  .tips { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: #2C4436; }
+  details { margin-top: 16px; }
+  summary { cursor: pointer; font-weight: 600; color: var(--leaf); }
+
+  /* ready */
+  .head { display: flex; align-items: center; gap: 16px; margin-bottom: 6px; }
+  .head h1 { margin: 0; }
+  .done { width: 52px; height: 52px; border-radius: 50%; background: var(--lime); display: grid; place-items: center; flex: none; }
+  .done[hidden] { display: none; }
+  .done svg { width: 28px; height: 28px; }
+  .done path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: draw .5s .15s ease forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) { .done path { animation: none; stroke-dashoffset: 0; } }
+  .sum { list-style: none; padding: 0; margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .sum li { display: flex; gap: 12px; align-items: center; padding: 9px 14px; border-top: 1px solid var(--line); }
+  .sum li:first-child { border-top: 0; }
+  .sum li[hidden] { display: none; }
+  .sum .k { width: 34%; flex: none; color: var(--muted); font-size: 13px; }
+  .sum .v { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sum .v small { font-weight: 400; color: var(--muted); }
+  .sum button { border: 0; background: none; color: var(--leaf); font-weight: 600; cursor: pointer; padding: 6px 4px; }
+  .keys { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .keys div { padding: 8px 12px; border-radius: 12px; background: #fff; border: 1px solid var(--line); font-size: 13px; }
+  .sum select.mini { width: auto; height: 34px; padding: 0 28px 0 10px; font-size: 13px; }
+  .out { display: flex; justify-content: center; margin-top: 14px; }
+  .out button { border: 0; background: none; color: var(--bad); font-weight: 600; cursor: pointer; padding: 8px; font-size: 13px; }
+  kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin-right: 6px; border-radius: 6px; background: var(--ink); color: #fff; font: 600 12px/1.6 ui-monospace, "SF Mono", Consolas, monospace; text-align: center; }
+
+  /* ---- bottom: back and the main action ---- */
+  footer { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 28px; border-top: 1px solid var(--line); background: #fff; }
+  .back { border: 0; background: none; padding: 10px 6px; cursor: pointer; color: var(--muted); font-weight: 600; }
+  .back[hidden] { visibility: hidden; display: block; }
+  .go { display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 8px 0 24px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 700; font-size: 16px; cursor: pointer; }
+  .go i { width: 38px; height: 38px; border-radius: 50%; background: var(--lime); display: grid; place-items: center; }
+  .go i svg { width: 18px; height: 18px; }
+  .go:disabled { opacity: .45; cursor: default; }
+  .go[data-busy] i svg { display: none; }
+  .go[data-busy] i::after { content: ""; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--ink); border-right-color: transparent; animation: spin .8s linear infinite; }
+  .ver { font-size: 12px; color: var(--muted); }
+  .link { border: 0; background: none; color: var(--leaf); font-weight: 600; cursor: pointer; padding: 0; text-decoration: underline; }
+</style></head>
+<body>
+<header>
+  <div class="top">
+    <img src="assets/logo-light.svg" alt="KeenCares">
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">English</button>
+      <button type="button" data-lang="bn" aria-pressed="false">বাংলা</button>
     </div>
+  </div>
+  <ol class="steps" id="progress" aria-label="Steps">
+    <li data-for="shop"><div class="bar"></div><span data-t="Shop|দোকান"></span></li>
+    <li data-for="signin"><div class="bar"></div><span data-t="Sign in|সাইন ইন"></span></li>
+    <li data-for="use"><div class="bar"></div><span data-t="This computer|এই কম্পিউটার"></span></li>
+    <li data-for="printer"><div class="bar"></div><span data-t="Printer|প্রিন্টার"></span></li>
+    <li data-for="ready"><div class="bar"></div><span data-t="Ready|তৈরি"></span></li>
+  </ol>
+</header>
 
-    <p id="problem" role="alert"></p>
-    <button id="save" type="submit">Save and open</button>
-    <small id="version"></small>
-  </form>
+<main id="main">
+  <!-- 0. welcome -->
+  <section data-step="welcome" hidden>
+    <div class="hero"><svg viewBox="0 0 24 24" fill="none" stroke="#E0FA58" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
+    <h1 data-t="Let's set up this computer|চলুন কম্পিউটারটি সেট আপ করি"></h1>
+    <p class="lead" data-t="It takes about a minute. Have these ready:|এক মিনিটের মতো লাগবে। এগুলো হাতের কাছে রাখুন:"></p>
+    <ul class="need">
+      <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span>
+        <div><b data-t="A staff login|একটি স্টাফ লগইন"></b><small data-t="The e-mail and password of the person who will use this computer. A cashier's login is best at the counter.|যিনি এই কম্পিউটারে কাজ করবেন তাঁর ই-মেইল ও পাসওয়ার্ড। কাউন্টারে ক্যাশিয়ারের লগইন সবচেয়ে ভালো।"></small></div></li>
+      <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg></span>
+        <div><b data-t="The receipt printer, switched on|রসিদ প্রিন্টার, চালু অবস্থায়"></b><small data-t="Only for the counter. We will print a test receipt to check it.|শুধু কাউন্টারের জন্য। পরীক্ষার জন্য একটি রসিদ প্রিন্ট হবে।"></small></div></li>
+      <li><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/></svg></span>
+        <div><b data-t="The internet|ইন্টারনেট"></b><small data-t="Needed once now. Later the till keeps selling when the internet drops.|এখন একবার লাগবে। পরে ইন্টারনেট চলে গেলেও বিক্রি চলবে।"></small></div></li>
+    </ul>
+  </section>
+
+  <!-- 1. the shop's address -->
+  <section data-step="shop" hidden>
+    <h1 data-t="Where is the shop?|দোকানের ঠিকানা কী?"></h1>
+    <p class="lead" data-t="The address you use to open the admin in a browser, without /app.|ব্রাউজারে অ্যাডমিন খুলতে যে ঠিকানা লেখেন, /app ছাড়া।"></p>
+    <label class="f" for="server" data-t="Shop address|দোকানের ঠিকানা"></label>
+    <input id="server" type="text" autocomplete="off" spellcheck="false" placeholder="api.keencares.com" inputmode="url">
+    <div class="chips"><button type="button" class="chip" data-fill="api.keencares.com">api.keencares.com</button></div>
+    <div class="status" id="shopStatus" aria-live="polite"></div>
+  </section>
+
+  <!-- 2. sign in -->
+  <section data-step="signin" hidden>
+    <h1 data-t="Sign in once|একবার সাইন ইন করুন"></h1>
+    <p class="lead" data-t="With the login of the person who will use this computer.|যিনি এই কম্পিউটারে কাজ করবেন তাঁর লগইন দিয়ে।"></p>
+    <div id="signedCard" hidden>
+      <div class="card"><div class="avatar" id="avatar"></div><div class="who"><b id="whoName"></b><small id="whoMore"></small></div>
+        <button type="button" class="link" id="otherLogin" data-t="Use another login|অন্য লগইন"></button></div>
+    </div>
+    <div id="signinForm">
+      <label class="f" for="email" data-t="Staff e-mail|স্টাফের ই-মেইল"></label>
+      <input id="email" type="email" autocomplete="username" spellcheck="false">
+      <label class="f" for="password" data-t="Password|পাসওয়ার্ড"></label>
+      <div class="field"><input id="password" type="password" autocomplete="current-password" style="padding-right:84px">
+        <button type="button" class="show" id="showPw" data-t="Show|দেখুন"></button></div>
+      <label class="f" for="computer" data-t="Name for this computer|এই কম্পিউটারের নাম"></label>
+      <input id="computer" type="text" autocomplete="off" maxlength="60">
+      <p class="hint" data-t="The owner sees this name in Shop settings, Till computers.|মালিক এই নামটি শপ সেটিংস > টিল কম্পিউটারে দেখবেন।"></p>
+    </div>
+    <div class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      <span data-t="The password is not kept. This computer gets its own key, which the owner can switch off at any time.|পাসওয়ার্ড রাখা হয় না। এই কম্পিউটার নিজের একটি চাবি পায়, যা মালিক যেকোনো সময় বন্ধ করতে পারেন।"></span></div>
+    <p class="problem" id="signinProblem" role="alert"></p>
+  </section>
+
+  <!-- 3. what this computer is for -->
+  <section data-step="use" hidden>
+    <h1 data-t="What is this computer for?|এই কম্পিউটার কী কাজে লাগবে?"></h1>
+    <p class="lead" data-t="You can change it later.|পরে বদলানো যাবে।"></p>
+    <div class="modes" role="radiogroup">
+      <label class="mode"><input type="radio" name="mode" value="counter" checked><span class="tick"></span>
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18l-1.5 11h-15z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg></span>
+        <b data-t="The counter|কাউন্টার"></b><small data-t="Opens the till, full screen, when the computer starts. Receipts print by themselves.|কম্পিউটার চালু হলে পুরো স্ক্রিনে টিল খোলে। রসিদ নিজে থেকে প্রিন্ট হয়।"></small></label>
+      <label class="mode"><input type="radio" name="mode" value="owner"><span class="tick"></span>
+        <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+        <b data-t="The office|অফিস"></b><small data-t="Opens the dashboard: orders, stock and the books. Prints the usual way.|ড্যাশবোর্ড খোলে: অর্ডার, স্টক ও হিসাব। সাধারণভাবে প্রিন্ট হয়।"></small></label>
+    </div>
+  </section>
+
+  <!-- 4. printer -->
+  <section data-step="printer" hidden>
+    <h1 data-t="The receipt printer|রসিদ প্রিন্টার"></h1>
+    <p class="lead" data-t="Receipts go straight to it, with no print window.|রসিদ সরাসরি এতে যায়, প্রিন্ট উইন্ডো ছাড়াই।"></p>
+    <label class="f" for="receipt" data-t="Receipt printer|রসিদ প্রিন্টার"></label>
+    <div class="row"><select id="receipt"></select><button type="button" class="btn2" id="refresh" data-t="Refresh|রিফ্রেশ"></button></div>
+    <div class="status" id="printerStatus" aria-live="polite"></div>
+    <div class="row" style="margin-top:12px"><button type="button" class="btn2" id="testPrint" style="flex:1" data-t="Print a test receipt|একটি পরীক্ষার রসিদ প্রিন্ট করুন"></button></div>
+    <div class="test" id="testBox" hidden>
+      <div class="status" id="testStatus" aria-live="polite"></div>
+      <div class="q" id="testQ" hidden>
+        <span data-t="Did it come out with the ruler straight across?|রুলারটি কি সোজা আড়াআড়ি এসেছে?"></span>
+        <button type="button" class="btn2" id="testYes" style="height:38px" data-t="Yes, it's right|হ্যাঁ, ঠিক আছে"></button>
+        <button type="button" class="btn2" id="testNo" style="height:38px" data-t="No|না"></button>
+      </div>
+      <ul class="tips" id="tips" hidden>
+        <li data-t="Nothing came out: check the paper roll, the power and the cable, then press Refresh.|কিছুই আসেনি: কাগজের রোল, পাওয়ার ও তার দেখুন, তারপর রিফ্রেশ চাপুন।"></li>
+        <li data-t="Cut off or too small: set the roll (58 or 80 mm) in Shop settings, Till receipt.|কাটা বা ছোট: শপ সেটিংস > টিল রসিদে রোল (৫৮ বা ৮০ মিমি) ঠিক করুন।"></li>
+        <li data-t="Off to one side: the till's Printer button can move it.|একপাশে সরে আছে: টিলের প্রিন্টার বোতাম দিয়ে সরানো যায়।"></li>
+      </ul>
+    </div>
+    <details id="more">
+      <summary data-t="Cash drawer and barcode labels|ক্যাশ ড্রয়ার ও বারকোড লেবেল"></summary>
+      <label class="f" for="drawer" data-t="Cash drawer (optional)|ক্যাশ ড্রয়ার (ঐচ্ছিক)"></label>
+      <div class="row"><input id="drawer" type="text" autocomplete="off" spellcheck="false">
+        <button type="button" class="btn2" id="testDrawer" data-t="Open it|খুলুন"></button></div>
+      <p class="hint" data-t="Leave empty when the drawer is plugged into the receipt printer. For a network printer type its address, such as 192.168.1.50:9100.|ড্রয়ার রসিদ প্রিন্টারে লাগানো থাকলে খালি রাখুন। নেটওয়ার্ক প্রিন্টারের জন্য ঠিকানা লিখুন, যেমন 192.168.1.50:9100।"></p>
+      <div class="status" id="drawerStatus" aria-live="polite"></div>
+      <label class="f" for="label" data-t="Barcode label printer|বারকোড লেবেল প্রিন্টার"></label>
+      <select id="label"></select>
+    </details>
+  </section>
+
+  <!-- 5. ready (and the summary when opened again) -->
+  <section data-step="ready" hidden>
+    <div class="head"><div class="done" id="doneMark"><svg viewBox="0 0 24 24" fill="none" stroke="#0E281A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h1 id="readyTitle"></h1></div>
+    <p class="lead" id="readyLead"></p>
+    <ul class="sum">
+      <li><span class="k" data-t="Shop|দোকান"></span><span class="v" id="sShop"></span><button type="button" data-go="shop" data-t="Change|বদলান"></button></li>
+      <li><span class="k" data-t="Signed in as|সাইন ইন"></span><span class="v" id="sUser"></span><button type="button" data-go="signin" data-t="Change|বদলান"></button></li>
+      <li><span class="k" data-t="This computer|এই কম্পিউটার"></span><span class="v" id="sUse"></span><button type="button" data-go="use" data-t="Change|বদলান"></button></li>
+      <li id="sPrinterRow"><span class="k" data-t="Receipts|রসিদ"></span><span class="v" id="sPrinter"></span><button type="button" data-go="printer" data-t="Change|বদলান"></button></li>
+      <li id="sPinsRow"><span class="k" data-t="Staff PINs|স্টাফ পিন"></span><span class="v" id="sPins"></span><button type="button" id="managePins" data-t="Manage|ঠিক করুন"></button></li>
+      <li id="sLockRow"><span class="k" data-t="Lock after|লক হবে"></span><span class="v"><select class="mini" id="lockAfter" aria-label="Lock after"></select></span></li>
+    </ul>
+    <div class="keys" id="keys">
+      <div><kbd data-key="1"></kbd><span data-t="The till|টিল"></span></div>
+      <div><kbd data-key="2"></kbd><span data-t="Back office|ব্যাক অফিস"></span></div>
+      <div id="lockKey"><kbd data-key="L"></kbd><span data-t="Lock / switch person|লক / অন্য ব্যক্তি"></span></div>
+      <div><kbd>F2</kbd><span data-t="Next step of a sale|বিক্রির পরের ধাপ"></span></div>
+      <div><kbd>F7</kbd><span data-t="Cash, exact|নগদ, যথাযথ"></span></div>
+    </div>
+    <p class="problem" id="saveProblem" role="alert"></p>
+    <div class="out" id="outRow" hidden><button type="button" id="signOut" data-t="Sign this computer out of the shop…|এই কম্পিউটার দোকান থেকে সাইন আউট করুন…"></button></div>
+  </section>
 </main>
+
+<footer>
+  <button type="button" class="back" id="back" data-t="← Back|← পেছনে"></button>
+  <span class="ver" id="version"></span>
+  <button type="button" class="go" id="go"><span id="goText"></span><i><svg viewBox="0 0 24 24" fill="none" stroke="#0E281A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></button>
+</footer>
+
 <script>
   const $ = (id) => document.getElementById(id)
-  const counterOnly = document.querySelector(".counter-only")
-  const showMode = () => { counterOnly.hidden = document.querySelector("input[name=mode]:checked").value !== "counter" }
-  document.querySelectorAll("input[name=mode]").forEach((r) => r.addEventListener("change", showMode))
-  window.kcSetup.get().then(({ settings, printers, version }) => {
-    $("server").value = settings.server
-    document.querySelector(`input[name=mode][value=${settings.mode}]`).checked = true
-    for (const [id, chosen] of [["receipt", settings.receiptPrinter], ["label", settings.labelPrinter]]) {
-      const options = [["", "Ask every time"], ...printers.map((p) => [p.name, p.label])]
-      // a printer that was chosen but is switched off right now stays in the list
-      if (chosen && !printers.some((p) => p.name === chosen)) options.push([chosen, chosen + " (not connected)"])
-      for (const [value, text] of options) { const o = document.createElement("option"); o.value = value; o.textContent = text; $(id).append(o) }
-      $(id).value = chosen
+  const S = window.kcSetup
+  let lang = "en"
+  const t = (en, bn) => (lang === "bn" ? bn : en)
+  const tr = (pair) => { const [en, bn] = pair.split("|"); return t(en, bn ?? en) }
+
+  // what we know so far
+  const state = {
+    registered: false, server: "", checkedAt: "", shopOk: false, user: null, computer: "", suggested: "",
+    mode: "counter", receipt: "", label: "", drawer: "", printers: [], tested: false, opened: false, version: "",
+    mac: false, locked: false, pins: 0, lockAfter: 5, lockChoices: [0, 2, 5, 10, 30],
+  }
+  const key = (k) => (state.mac ? "⌘" : "Ctrl ") + k
+  const STEPS = ["welcome", "shop", "signin", "use", "printer", "ready"]
+  let step = "welcome"
+  const order = () => STEPS.filter((s) => s !== "printer" || state.mode === "counter")
+
+  /* ---------- language ---------- */
+  function applyLang() {
+    document.documentElement.lang = lang
+    document.body.classList.toggle("bn", lang === "bn")
+    for (const el of document.querySelectorAll("[data-t]")) el.textContent = tr(el.dataset.t)
+    for (const b of document.querySelectorAll("[data-lang]")) b.setAttribute("aria-pressed", String(b.dataset.lang === lang))
+    $("drawer").placeholder = t("Plugged into the receipt printer", "রসিদ প্রিন্টারে লাগানো")
+    fillPrinters()
+    render()
+  }
+  document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => { lang = b.dataset.lang; S.lang(lang); applyLang() }))
+
+  // the server's messages are in English; the common ones get a Bangla line too
+  const BN = [
+    [/wrong/i, "ই-মেইল বা পাসওয়ার্ড ভুল।"],
+    [/too many tries/i, "অনেকবার চেষ্টা হয়েছে। কয়েক মিনিট পর আবার চেষ্টা করুন।"],
+    [/could not be reached|did not answer|timed? ?out/i, "দোকানের সার্ভারে পৌঁছানো যায়নি। ইন্টারনেট দেখুন।"],
+  ]
+  const say = (msg) => { if (lang !== "bn") return msg; const hit = BN.find(([re]) => re.test(msg)); return hit ? hit[1] : msg }
+
+  /* ---------- moving between steps ---------- */
+  function show(next) {
+    step = next
+    for (const s of document.querySelectorAll("section[data-step]")) {
+      const on = s.dataset.step === step
+      s.hidden = !on
+      s.classList.toggle("in", on)
     }
-    $("version").textContent = "KeenCares desktop " + version
-    showMode()
-    $("server").focus()
+    $("main").scrollTop = 0
+    render()
+    focusFirst()
+    if (step === "printer") checkPrinter()
+  }
+  function focusFirst() {
+    const el = { shop: $("server"), signin: signinTarget(), printer: $("receipt") }[step]
+    ;(el || $("go")).focus()
+  }
+  // opened again once set up: the last screen is a summary of this computer, not the end of the steps
+  const summaryOnly = () => step === "ready" && !state.opened && state.registered && state.startedSetUp
+  function signinTarget() {
+    if ($("signinForm").hidden) return null
+    return $("email").value ? $("password") : $("email")
+  }
+  function render() {
+    const steps = order()
+    const at = steps.indexOf(step)
+    for (const li of $("progress").children) {
+      const i = steps.indexOf(li.dataset.for)
+      li.hidden = i < 0
+      li.classList.toggle("past", i >= 0 && i < at)
+      li.classList.toggle("now", i === at)
+    }
+    $("progress").hidden = step === "welcome" || summaryOnly()
+    $("back").hidden = step === "welcome" || (step === "ready" && state.registered && !state.opened) || at <= 0
+    const go = $("go")
+    go.disabled = (step === "shop" && !state.shopOk) || (step === "signin" && !state.user && !($("email").value.trim() && $("password").value))
+    $("goText").textContent = {
+      welcome: t("Start", "শুরু করুন"),
+      shop: t("Continue", "এগিয়ে যান"),
+      signin: state.user && $("signinForm").hidden ? t("Continue", "এগিয়ে যান") : t("Sign in", "সাইন ইন"),
+      use: t("Continue", "এগিয়ে যান"),
+      printer: state.receipt ? t("Continue", "এগিয়ে যান") : t("Skip for now", "আপাতত বাদ দিন"),
+      ready: state.mode === "counter" ? t("Open the till", "টিল খুলুন") : t("Open the dashboard", "ড্যাশবোর্ড খুলুন"),
+    }[step]
+    if (step === "ready") renderSummary()
+  }
+  function next() {
+    const steps = order()
+    show(steps[Math.min(steps.length - 1, steps.indexOf(step) + 1)])
+  }
+  $("back").addEventListener("click", () => { const steps = order(); show(steps[Math.max(0, steps.indexOf(step) - 1)]) })
+  document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => { state.opened = true; show(b.dataset.go) }))
+
+  $("go").addEventListener("click", async () => {
+    if ($("go").disabled || $("go").dataset.busy) return
+    if (step === "signin") return signIn()
+    if (step === "ready") return save()
+    next()
   })
-  $("f").addEventListener("submit", async (e) => {
+  // Enter is the main button everywhere (but a button or a select keeps its own Enter)
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.isComposing) return
+    const tag = e.target.tagName
+    if (tag === "BUTTON" || tag === "SELECT" || tag === "SUMMARY") return
+    if (step === "signin" && e.target.id === "email" && !$("password").value) { e.preventDefault(); $("password").focus(); return }
     e.preventDefault()
-    $("problem").textContent = ""
-    $("save").disabled = true
-    $("save").textContent = "Checking the address"
-    const r = await window.kcSetup.save({ server: $("server").value, mode: document.querySelector("input[name=mode]:checked").value, receiptPrinter: $("receipt").value, labelPrinter: $("label").value })
-    if (r && r.error) { $("problem").textContent = r.error; $("save").disabled = false; $("save").textContent = "Save and open" }
+    $("go").click()
+  })
+  const busy = (on) => { if (on) $("go").dataset.busy = "1"; else delete $("go").dataset.busy }
+
+  /* ---------- 1. the shop's address, checked while typed ---------- */
+  let checkTimer = 0, checkNo = 0
+  function shopStatus(s, text) {
+    const el = $("shopStatus")
+    el.dataset.s = s || ""
+    el.replaceChildren()
+    if (!s) return
+    const mark = document.createElement("span"); mark.className = s === "wait" ? "spin" : "dot"
+    const words = document.createElement("span"); words.textContent = text
+    el.append(mark, words)
+  }
+  async function checkShop() {
+    const value = $("server").value.trim()
+    state.shopOk = false
+    render()
+    if (!value) return shopStatus("")
+    const n = ++checkNo
+    shopStatus("wait", t("Looking for the shop…", "দোকান খোঁজা হচ্ছে…"))
+    const r = await S.check(value)
+    if (n !== checkNo) return
+    if (r.ok) {
+      state.shopOk = true
+      if (state.checkedAt && state.checkedAt !== r.at) { state.user = null; state.registered = false } // a new shop needs a new sign-in
+      state.checkedAt = r.at
+      shopStatus("good", t("Found the shop at ", "দোকান পাওয়া গেছে: ") + new URL(r.at).host)
+    } else if (r.error === "bad_address") shopStatus("bad", t("That is not a web address. Type it like api.keencares.com.", "এটি ওয়েব ঠিকানা নয়। এভাবে লিখুন: api.keencares.com"))
+    else if (r.error === "not_shop") shopStatus("bad", t("That address answered, but it is not the shop's server.", "ঠিকানাটি সাড়া দিয়েছে, কিন্তু এটি দোকানের সার্ভার নয়।"))
+    else shopStatus("bad", t("Could not reach it. Check the address and the internet.", "পৌঁছানো যায়নি। ঠিকানা ও ইন্টারনেট দেখুন।"))
+    render()
+  }
+  $("server").addEventListener("input", () => { clearTimeout(checkTimer); state.shopOk = false; render(); checkTimer = setTimeout(checkShop, 450) })
+  document.querySelectorAll("[data-fill]").forEach((c) => c.addEventListener("click", () => { $("server").value = c.dataset.fill; checkShop(); $("server").focus() }))
+
+  /* ---------- 2. sign in ---------- */
+  function showSigned() {
+    const u = state.user
+    $("signedCard").hidden = !u
+    $("signinForm").hidden = !!u
+    if (!u) return
+    const name = u.name || u.email || ""
+    $("avatar").textContent = (name.trim()[0] || "?").toUpperCase()
+    $("whoName").textContent = name
+    const role = u.role === "cashier" ? t("Cashier", "ক্যাশিয়ার") : t("Owner", "মালিক")
+    $("whoMore").textContent = [u.name ? u.email : "", role, state.computer].filter(Boolean).join(" · ")
+  }
+  $("otherLogin").addEventListener("click", () => { $("signedCard").hidden = true; $("signinForm").hidden = false; $("signinProblem").textContent = ""; render(); $("email").focus() })
+  for (const id of ["email", "password"]) $(id).addEventListener("input", render)
+  $("showPw").addEventListener("click", () => {
+    const on = $("password").type === "password"
+    $("password").type = on ? "text" : "password"
+    $("showPw").textContent = on ? t("Hide", "লুকান") : t("Show", "দেখুন")
+  })
+  async function signIn() {
+    if (state.user && $("signinForm").hidden) return next()
+    $("signinProblem").textContent = ""
+    busy(true)
+    $("goText").textContent = t("Signing in…", "সাইন ইন হচ্ছে…")
+    const computer = $("computer").value.trim() || state.suggested
+    const r = await S.signIn({ address: state.checkedAt || $("server").value, email: $("email").value.trim(), password: $("password").value, computer })
+    busy(false)
+    if (!r || r.error) { $("signinProblem").textContent = say((r && r.error) || "Something went wrong."); render(); $("password").select(); return }
+    state.user = r.user; state.registered = true; state.computer = computer; state.server = r.server
+    $("password").value = ""
+    showSigned()
+    next()
+  }
+
+  /* ---------- 3. what it is for ---------- */
+  document.querySelectorAll("input[name=mode]").forEach((r) => r.addEventListener("change", () => { state.mode = r.value; render() }))
+
+  /* ---------- 4. printer ---------- */
+  function fillPrinters() {
+    for (const [id, chosen] of [["receipt", state.receipt], ["label", state.label]]) {
+      // a receipt prints with no window: the printer chosen here, else the computer's default; asking is a choice of its own
+      const def = state.printers.find((p) => p.isDefault)
+      const options = id === "receipt"
+        ? [["", def ? t(`This computer's default printer (${def.label})`, `এই কম্পিউটারের ডিফল্ট প্রিন্টার (${def.label})`) : t("This computer's default printer", "এই কম্পিউটারের ডিফল্ট প্রিন্টার")],
+           ...state.printers.map((p) => [p.name, p.label]), ["ask", t("Ask every time (print window)", "প্রতিবার জিজ্ঞেস করুন (প্রিন্ট উইন্ডো)")]]
+        : [["", t("Ask every time", "প্রতিবার জিজ্ঞেস করুন")], ...state.printers.map((p) => [p.name, p.label])]
+      // a printer chosen before but switched off now stays in the list
+      if (chosen && chosen !== "ask" && !state.printers.some((p) => p.name === chosen)) options.push([chosen, chosen + t(" (not connected)", " (সংযুক্ত নয়)")])
+      const sel = $(id)
+      sel.replaceChildren(...options.map(([value, text]) => { const o = document.createElement("option"); o.value = value; o.textContent = text; return o }))
+      sel.value = chosen
+    }
+  }
+  function status(el, s, text) {
+    el.dataset.s = s || ""
+    el.replaceChildren()
+    if (!s) return
+    const mark = document.createElement("span"); mark.className = s === "wait" ? "spin" : "dot"
+    const words = document.createElement("span"); words.textContent = text
+    el.append(mark, words)
+  }
+  const HEALTH = {
+    ready: ["good", "Ready.", "প্রস্তুত।"], busy: ["good", "Printing.", "প্রিন্ট হচ্ছে।"], attention: ["warn", null, null],
+    offline: ["bad", "Not answering: switch it on and check its cable.", "সাড়া দিচ্ছে না: চালু করুন ও তার দেখুন।"],
+    unknown: ["warn", "Installed. The computer has not said it is ready.", "ইনস্টল করা আছে। প্রস্তুত কিনা কম্পিউটার জানায়নি।"],
+  }
+  async function checkPrinter() {
+    state.receipt = $("receipt").value
+    $("testPrint").disabled = false
+    if (!state.receipt) {
+      if (!state.printers.length) status($("printerStatus"), "warn", t("No printer found on this computer. Plug it in, install its driver, then press Refresh.", "এই কম্পিউটারে কোনো প্রিন্টার পাওয়া যায়নি। লাগান, ড্রাইভার ইনস্টল করুন, তারপর রিফ্রেশ চাপুন।"))
+      else status($("printerStatus"), "wait-none", t("Choose the receipt printer from the list.", "তালিকা থেকে রসিদ প্রিন্টার বেছে নিন।"))
+      render(); return
+    }
+    status($("printerStatus"), "wait", t("Checking the printer…", "প্রিন্টার দেখা হচ্ছে…"))
+    const h = await S.printer({ printer: state.receipt, drawer: $("drawer").value })
+    if (!h || state.receipt !== $("receipt").value) return
+    const [tone, en, bn] = HEALTH[h.state] || ["warn", h.message, h.message]
+    status($("printerStatus"), tone, en ? t(en, bn) : h.message)
+    render()
+  }
+  $("receipt").addEventListener("change", () => { state.tested = false; $("testBox").hidden = true; checkPrinter() })
+  $("label").addEventListener("change", () => { state.label = $("label").value })
+  $("drawer").addEventListener("input", () => { state.drawer = $("drawer").value.trim() })
+  $("refresh").addEventListener("click", async () => {
+    const r = await S.get()
+    state.printers = r.printers || []
+    fillPrinters()
+    checkPrinter()
+  })
+  $("testPrint").addEventListener("click", async () => {
+    $("testBox").hidden = false; $("testQ").hidden = true; $("tips").hidden = true
+    status($("testStatus"), "wait", t("Printing a test receipt…", "পরীক্ষার রসিদ প্রিন্ট হচ্ছে…"))
+    $("testPrint").disabled = true
+    const r = await S.testPrint({ printer: $("receipt").value })
+    $("testPrint").disabled = false
+    if (!r || r.error) { status($("testStatus"), "bad", t("It did not print: ", "প্রিন্ট হয়নি: ") + ((r && r.error) || "")); $("tips").hidden = false; return }
+    status($("testStatus"), "good", r.dialog ? t("Choose the printer in the print window.", "প্রিন্ট উইন্ডোতে প্রিন্টার বেছে নিন।") : t("Sent to the printer.", "প্রিন্টারে পাঠানো হয়েছে।"))
+    $("testQ").hidden = false
+  })
+  $("testYes").addEventListener("click", () => { state.tested = true; $("testQ").hidden = true; status($("testStatus"), "good", t("The printer is checked.", "প্রিন্টার পরীক্ষা হয়েছে।")); $("go").focus() })
+  $("testNo").addEventListener("click", () => { $("tips").hidden = false })
+  $("testDrawer").addEventListener("click", async () => {
+    status($("drawerStatus"), "wait", t("Opening…", "খোলা হচ্ছে…"))
+    const r = await S.testDrawer({ printer: $("receipt").value, drawer: $("drawer").value })
+    status($("drawerStatus"), r && r.ok ? "good" : "bad", r && r.ok ? t("Sent. Did the drawer open?", "পাঠানো হয়েছে। ড্রয়ার কি খুলেছে?") : (r && r.error) || "")
+  })
+
+  /* ---------- 5. ready ---------- */
+  function renderSummary() {
+    const fresh = summaryOnly()
+    $("doneMark").hidden = !!fresh
+    $("readyTitle").textContent = fresh ? t("This computer", "এই কম্পিউটার") : t("All set", "সব ঠিক আছে")
+    $("readyLead").textContent = fresh
+      ? t("Change any part, then open the till.", "যেকোনো অংশ বদলান, তারপর টিল খুলুন।")
+      : state.mode === "counter"
+        ? t("The till opens full screen, and again by itself when the computer starts.", "টিল পুরো স্ক্রিনে খুলবে, আর কম্পিউটার চালু হলে নিজে থেকেই খুলবে।")
+        : t(`The dashboard opens now. The till is one key away: ${key(1)}.`, `এখন ড্যাশবোর্ড খুলবে। টিল এক চাপেই: ${key(1)}।`)
+    $("sShop").textContent = state.checkedAt ? new URL(state.checkedAt).host : "—"
+    const u = state.user
+    $("sUser").textContent = u ? (u.name || u.email) + " · " + (u.role === "cashier" ? t("Cashier", "ক্যাশিয়ার") : t("Owner", "মালিক")) : "—"
+    $("sUse").textContent = state.mode === "counter" ? t("The counter (till)", "কাউন্টার (টিল)") : t("The office (dashboard)", "অফিস (ড্যাশবোর্ড)")
+    $("sPrinterRow").hidden = state.mode !== "counter"
+    const p = state.printers.find((x) => x.name === state.receipt)
+    $("sPrinter").replaceChildren(document.createTextNode(state.receipt ? (p ? p.label : state.receipt) : t("Print window each time", "প্রতিবার প্রিন্ট উইন্ডো")))
+    if (state.tested) { const s = document.createElement("small"); s.textContent = t(" · tested", " · পরীক্ষিত"); $("sPrinter").append(s) }
+    $("keys").hidden = state.mode !== "counter"
+    for (const k of document.querySelectorAll("kbd[data-key]")) k.textContent = key(k.dataset.key)
+    // staff PINs: how many people have one, and how soon the app locks itself (only once set up)
+    $("sPinsRow").hidden = !state.registered
+    $("sPins").textContent = state.pins ? t(`${state.pins} ${state.pins === 1 ? "person has" : "people have"} a PIN · starts locked`, `${state.pins} জনের পিন আছে · লক অবস্থায় খোলে`) : t("None yet · stays signed in", "এখনো নেই · সাইন ইন থাকে")
+    $("managePins").hidden = state.locked
+    $("sLockRow").hidden = !state.pins
+    $("lockKey").hidden = !state.pins
+    const sel = $("lockAfter")
+    sel.replaceChildren(...state.lockChoices.map((m) => { const o = document.createElement("option"); o.value = String(m); o.textContent = m ? t(`${m} minutes with no one using it`, `${m} মিনিট কেউ ব্যবহার না করলে`) : t("Only when I press Lock", "শুধু লক চাপলে"); return o }))
+    sel.value = String(state.lockAfter)
+    $("outRow").hidden = !fresh || state.locked
+  }
+  $("lockAfter").addEventListener("change", () => { state.lockAfter = Number($("lockAfter").value) })
+  $("managePins").addEventListener("click", () => S.staffPins())
+  $("signOut").addEventListener("click", () => S.forget())
+  async function save() {
+    $("saveProblem").textContent = ""
+    busy(true)
+    const r = await S.save({ server: state.checkedAt || $("server").value, mode: state.mode, receiptPrinter: $("receipt").value, labelPrinter: $("label").value, drawerAddress: $("drawer").value, lockAfter: state.lockAfter })
+    busy(false)
+    if (r && r.needSignIn) { state.user = null; showSigned(); show("signin"); return }
+    if (r && r.error) $("saveProblem").textContent = say(r.error)
+  }
+
+  /* ---------- start ---------- */
+  S.get().then((r) => {
+    const st = r.settings || {}
+    lang = r.lang === "bn" ? "bn" : "en"
+    state.version = r.version
+    state.suggested = r.suggestedName || ""
+    state.registered = !!r.registered
+    state.user = r.registered ? r.user : null
+    state.computer = r.computer || ""
+    state.mode = st.mode === "owner" ? "owner" : "counter"
+    state.receipt = st.receiptPrinter || ""
+    state.label = st.labelPrinter || ""
+    state.drawer = st.drawerAddress || ""
+    state.printers = r.printers || []
+    state.mac = !!r.mac; state.locked = !!r.locked; state.pins = r.pins || 0
+    state.lockChoices = r.lockChoices || state.lockChoices
+    state.lockAfter = st.lockAfter ?? 5
+    $("server").value = st.server ? st.server.replace(/^https:\/\//, "") : ""
+    $("computer").value = r.computer || r.suggestedName || ""
+    $("computer").placeholder = r.suggestedName || "Counter PC"
+    $("drawer").value = state.drawer
+    document.querySelector(`input[name=mode][value=${state.mode}]`).checked = true
+    $("version").textContent = "v" + r.version
+    if (state.registered && st.server) { state.checkedAt = st.server; state.shopOk = true; shopStatus("good", t("Found the shop at ", "দোকান পাওয়া গেছে: ") + new URL(st.server).host) }
+    showSigned()
+    applyLang()
+    // set up already: open on the summary; first time: the welcome
+    state.startedSetUp = state.registered
+    show(state.registered ? "ready" : "welcome")
   })
 </script>
 </body></html>

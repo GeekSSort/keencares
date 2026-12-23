@@ -6,6 +6,7 @@ import { useT } from "../../lib/lang"
 import { Day, Row } from "./types"
 import { dayLabel } from "./format"
 import { useMounted } from "./hooks"
+import { STATUS, tint } from "../../lib/colors"
 
 /* ====================================================================================================================
  * Bento layout for wide screens (1280px and up): the same figures as the list layout below, as a grid of tiles with
@@ -22,7 +23,7 @@ export const BHead = ({ children, right }: { children: React.ReactNode; right?: 
   <header className="mb-3 flex items-center justify-between gap-3"><Text size="small" weight="plus" className="text-ui-fg-subtle">{children}</Text>{right}</header>
 )
 export const Chip = ({ children, tone }: { children: React.ReactNode; tone: "up" | "down" | "flat" }) => (
-  <span className="inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-semibold tabular-nums" style={tone === "up" ? { background: `${GREEN}22`, color: GREEN } : tone === "down" ? { background: "#D92D2026", color: "#D92D20" } : { background: "var(--bg-subtle)", color: "var(--fg-subtle)" }}>{children}</span>
+  <span className="inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-semibold tabular-nums" style={tone === "up" ? { background: tint(STATUS.ok, 13), color: STATUS.ok } : tone === "down" ? { background: tint(STATUS.bad, 15), color: STATUS.bad } : { background: "var(--bg-subtle)", color: "var(--fg-subtle)" }}>{children}</span>
 )
 
 /** The last 14 days as a strip of bars: the number grows to fit, today is the green one. */
@@ -63,7 +64,7 @@ export const RateRow = ({ label, value, note, to, alert, pct }: { label: string;
         <Text size="xsmall" className="tabular-nums text-ui-fg-muted">{note}</Text>
       </div>
       <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-ui-bg-subtle" aria-hidden>
-        <div className="h-full rounded-full" style={{ width: mounted ? `${pct ?? 0}%` : "0%", background: alert ? "#E8890C" : GREEN, transition: `width 1000ms ${EASE} 250ms` }} />
+        <div className="h-full rounded-full" style={{ width: mounted ? `${pct ?? 0}%` : "0%", background: alert ? STATUS.warn : STATUS.ok, transition: `width 1000ms ${EASE} 250ms` }} />
       </div>
     </Link>
   )

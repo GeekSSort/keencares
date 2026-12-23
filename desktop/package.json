@@ -1,17 +1,18 @@
 {
   "name": "keencares-desk",
   "productName": "KeenCares",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "The KeenCares admin as a desktop app: the till at the counter, the dashboard for the owner.",
   "author": "KeenCares",
   "private": true,
   "main": "main.js",
   "scripts": {
-    "start": "electron .",
-    "check": "node till-math.check.js && node --check main.js && node --check preload.js && node --check rehearse.js",
+    "start": "npm run build:till && electron .",
+    "check": "node till-math.check.js && node --check main.js && node --check preload.js && node printer.check.js && node --check rehearse.js && node --test test/*.test.js",
     "rehearse": "rm -rf .rehearse && KC_REHEARSE=sell electron . --user-data-dir=.rehearse && KC_REHEARSE=sync electron . --user-data-dir=.rehearse",
-    "dist:mac": "electron-builder --mac --publish never",
-    "dist:win": "electron-builder --win --publish never"
+    "dist:mac": "npm run build:till && electron-builder --mac --publish never",
+    "dist:win": "npm run build:till && electron-builder --win --publish never",
+    "build:till": "node -e \"require('fs').existsSync('till/node_modules')||require('fs').symlinkSync('../../backend/node_modules','till/node_modules','junction')\" && node ../backend/node_modules/vite/bin/vite.js build --config till/vite.config.mjs"
   },
   "devDependencies": {
     "electron": "^45.0.0",
@@ -23,10 +24,18 @@
       "main.js",
       "preload.js",
       "till-math.js",
+      "printer.js",
+      "till-queue.js",
+      "lib/**",
+      "dist-till/**",
       "setup.html",
       "offline.html",
       "till.html",
-      "assets/**"
+      "lock.html",
+      "assets/**",
+      "!assets/background*.png",
+      "!assets/*.bmp",
+      "!assets/installer.nsh"
     ],
     "directories": {
       "output": "dist",
@@ -34,10 +43,34 @@
     },
     "mac": {
       "target": [
-        "dmg"
+        "dmg",
+        "zip"
       ],
       "icon": "assets/icon.png",
-      "category": "public.app-category.business"
+      "category": "public.app-category.business",
+      "artifactName": "KeenCares-Mac.${ext}"
+    },
+    "dmg": {
+      "title": "KeenCares",
+      "background": "assets/background.png",
+      "iconSize": 96,
+      "window": {
+        "width": 540,
+        "height": 380
+      },
+      "contents": [
+        {
+          "x": 150,
+          "y": 205,
+          "type": "file"
+        },
+        {
+          "x": 390,
+          "y": 205,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
     },
     "win": {
       "target": [
@@ -48,17 +81,45 @@
           ]
         }
       ],
-      "icon": "assets/icon.png"
+      "icon": "assets/icon-win.png"
     },
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
       "perMachine": false,
-      "shortcutName": "KeenCares"
-    }
+      "allowToChangeInstallationDirectory": false,
+      "installerSidebar": "assets/installerSidebar.bmp",
+      "uninstallerSidebar": "assets/installerSidebar.bmp",
+      "installerHeader": "assets/installerHeader.bmp",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "shortcutName": "KeenCares",
+      "uninstallDisplayName": "KeenCares",
+      "artifactName": "KeenCares-Setup.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://downloads.keencares.com/desktop"
+      }
+    ],
+    "asarUnpack": [
+      "node_modules/better-sqlite3-multiple-ciphers/**"
+    ]
   },
   "overrides": {
     "minimatch@^10.2.5": "11.0.18",
     "minimatch@^9.0.3": "11.0.18",
-    "tar": "8.1.9"
+    "tar": "8.1.9",
+    "node-gyp": "13.2.0",
+    "semver@~7.7.3": "7.8.6"
+  },
+  "dependencies": {
+    "better-sqlite3-multiple-ciphers": "^13.2.0",
+    "electron-updater": "^6.8.11"
+  },
+  "allowScripts": {
+    "better-sqlite3-multiple-ciphers@13.2.0": true,
+    "electron-winstaller": false
   }
 }

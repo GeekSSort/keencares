@@ -1,5 +1,5 @@
 import { defineRouteConfig } from "@medusajs/admin-sdk"
-import { ArrowLeft, ArrowUpRightOnBox, BuildingStorefront, ChevronRight, Clock, CogSixTooth, Key as KeyIcon, DocumentText, GlobeEurope, Phone, Photo, ReceiptPercent, Share, ShieldCheck, Tag, TruckFast, Users, Window } from "@medusajs/icons"
+import { ArrowLeft, ArrowUpRightOnBox, BuildingStorefront, ChartBar, ChevronRight, Clock, CogSixTooth, ComputerDesktop, Key as KeyIcon, DocumentText, GlobeEurope, Phone, Photo, Receipt, ReceiptPercent, Share, ShieldCheck, Tag, TruckFast, Users, Window } from "@medusajs/icons"
 import { Button, Container, Heading, Text } from "@medusajs/ui"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useRef } from "react"
@@ -11,15 +11,18 @@ import CustomerPassword from "../../components/settings/customer-password"
 import DeliveryFees, { money, useDelivery } from "../../components/settings/delivery"
 import DisplaySettings from "../../components/settings/display"
 import ProductPageSettings from "../../components/settings/product-page"
+import ReceiptSettings, { useReceipt } from "../../components/settings/receipt"
+import TillComputers, { useTillComputers } from "../../components/settings/till-computers"
 import ShopDetails, { useShopDetails, type DetailGroup } from "../../components/settings/shop-details"
 import ShopLanguage from "../../components/settings/shop-language"
 import ShopRules from "../../components/settings/shop-rules"
 import StaffSettings, { useStaff } from "../../components/settings/staff"
+import TrackingSettings, { useTracking } from "../../components/settings/tracking"
 import { Hero, IconChip, type Tone } from "../../components/visual"
 import { useLang, useT } from "../../lib/lang"
 import { sdk } from "../../lib/sdk"
 
-type Key = "staff" | "customer" | "delivery" | "contact" | "hours" | "social" | "words" | "window" | "product" | "rules" | "language"
+type Key = "staff" | "customer" | "delivery" | "contact" | "hours" | "social" | "words" | "window" | "product" | "rules" | "language" | "tracking" | "receipt" | "devices"
 type Row = { key: Key; icon: ReactNode; tone: Tone; title: string; now: string; see?: string; body: ReactNode }
 
 /**
@@ -37,6 +40,10 @@ const ShopSettings = () => {
   const staff = useStaff()
   const display = useQuery({ queryKey: ["kc-display"], queryFn: () => sdk.client.fetch<{ display: { discount_pill: boolean; photo_mark?: boolean } }>("/admin/kc/display") })
   const rules = useQuery({ queryKey: ["kc-rules"], queryFn: () => sdk.client.fetch<{ rules: { cashier_discount_max: number | null; owner_phone: string } }>("/admin/kc/rules") })
+  const tracking = useTracking()
+  const receipt = useReceipt()
+  const devices = useTillComputers()
+  const devicesOn = devices.data?.devices.filter((d) => d.on).length ?? 0
   const top = useRef<HTMLDivElement>(null)
   const unsaved = useUnsaved()
 
@@ -65,8 +72,16 @@ const ShopSettings = () => {
         ? `${display.data.display.photo_mark !== false ? t("Logo on photos", "ছবিতে লোগো") : t("No logo on photos", "ছবিতে লোগো নেই")} · ${display.data.display.discount_pill ? t('"% off" sticker on', '"% ছাড়" স্টিকার চালু') : t('"% off" sticker off', '"% ছাড়" স্টিকার বন্ধ')}`
         : "…" },
     { key: "product", icon: <Window />, tone: "green", title: t("Words on every product page", "প্রতিটি প্রোডাক্ট পেজের লেখা"), see: "/store", body: <ProductPageSettings />, now: t("Promise line, comparison, help block, packs", "প্রতিশ্রুতি, তুলনা, সাহায্য, প্যাক") },
+    { key: "receipt", icon: <Receipt />, tone: "grey", title: t("Till receipt", "কাউন্টারের রসিদ"), body: <ReceiptSettings />,
+      now: receipt.data ? `${receipt.data.receipt.paper} mm · ${receipt.data.receipt.thanks_en || receipt.data.receipt.thanks_bn || t("standard thank-you line", "আগের ধন্যবাদের লাইন")}` : "…" },
+    { key: "devices", icon: <ComputerDesktop />, tone: "blue", title: t("Till computers", "কাউন্টারের কম্পিউটার"), body: <TillComputers />,
+      now: devices.data ? (devices.data.devices.length ? t(`${devicesOn} on, ${devices.data.devices.length - devicesOn} off`, `${devicesOn}টি চালু, ${devices.data.devices.length - devicesOn}টি বন্ধ`) : t("None yet: open the desktop app on the counter PC", "এখনো নেই: কাউন্টারের কম্পিউটারে ডেস্কটপ অ্যাপ খুলুন")) : "…" },
     { key: "rules", icon: <ShieldCheck />, tone: "orange", title: t("Cashier discount and daily SMS", "ক্যাশিয়ারের ছাড় ও রোজকার SMS"), body: <ShopRules />,
       now: r ? `${r.cashier_discount_max === null ? t("No discount limit", "ছাড়ের সীমা নেই") : t(`Cashier up to ${r.cashier_discount_max}%`, `ক্যাশিয়ার সর্বোচ্চ ${r.cashier_discount_max}%`)} · ${r.owner_phone || t("no SMS number", "SMS নম্বর নেই")}` : "…" },
+    { key: "tracking", icon: <ChartBar />, tone: "green", title: t("Ads and analytics tags", "অ্যাড ও অ্যানালিটিক্স ট্যাগ"), body: <TrackingSettings />,
+      now: tracking.data
+        ? [tracking.data.tracking.gtm && "Tag Manager", tracking.data.tracking.ga4 && "GA4", tracking.data.tracking.pixel && (tracking.data.tracking.capi_token !== "none" ? "Meta + server" : "Meta Pixel"), tracking.data.tracking.ads && "Google Ads", tracking.data.tracking.clarity && "Clarity"].filter(Boolean).join(" · ") || t("Nothing connected yet", "এখনও কিছু যুক্ত নেই")
+        : "…" },
     { key: "language", icon: <GlobeEurope />, tone: "purple", title: t("Language of these screens", "অ্যাডমিনের ভাষা"), body: <ShopLanguage />, now: lang === "bn" ? "বাংলা" : "English" },
   ]
   const people: Row[] = [

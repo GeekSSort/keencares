@@ -68,17 +68,28 @@ Set up once, as root on the server:
 
 Restore: `keencares-r2-backup fetch daily/db/keencares-<time>.sql.gz /root/r.sql.gz`, then `bash deploy/restore-dokploy.sh production /root/r.sql.gz --yes` (it saves the current database first). Pictures: fetch the `.tgz` and unpack it into the volume (`docker volume inspect` gives its folder). Tested by `deploy/tests/r2-backup.sh` against a fake bucket.
 
+## Cloudflare Tunnel (every keencares address, 20 Dec 2026)
+
+Visitors reach the server through a Cloudflare Tunnel (`cloudflared`, a systemd service on the server, `Restart=always`), not through the server's address. The tunnel is named `keencares`; its config is `/etc/cloudflared/config.yml` (copy in `deploy/cloudflared/config.yml`) and its key `/etc/cloudflared/<id>.json` (root only, never in the repository). Every keencares address is a DNS record of type "Tunnel" in Cloudflare: the shop, `www`, `api`, `admin`, `stats`, `docs`, the five staging addresses and `deploy`.
+
+- **Dokploy is `https://deploy.keencares.com`**, behind Cloudflare Access (application "Dokploy (private)", policy "Owner emails": a one-time code by e-mail) and then Dokploy's own sign-in. No SSH tunnel is needed any more.
+- The tunnel sends each shop address to Traefik on `https://localhost:443` with the visitor's host name, so Traefik, its routes and its Let's Encrypt certificates are unchanged; `/.well-known/acme-challenge/` goes to `:80` so renewals keep working. The shopper's IP still arrives in `CF-Connecting-IP` (checked).
+- **Add an address:** a rule in the config, `cloudflared tunnel ingress validate`, `systemctl restart cloudflared`, then `cloudflared tunnel route dns --overwrite-dns keencares <host>` (the bare domain must be changed by hand in Cloudflare DNS: CNAME to `<id>.cfargotunnel.com`, Proxied).
+- **Undo for one address:** delete the Traefik rule file below, then in Cloudflare DNS set the address back to an A record `169.58.227.117`, Proxied.
+- **Only the tunnel gets in.** `/etc/dokploy/traefik/dynamic/keencares-tunnel-only.yml` (copy in `deploy/cloudflared/traefik-tunnel-only.yml`) answers 403 to any request for a keencares address that reached the server's own IPv4 address instead of the tunnel: the tunnel and the deploy checks come from inside the machine (`127.0.0.1`, seen by Traefik as `172.18.0.1`), outside visitors keep their real IP. It matches only `*.keencares.com`, so **sortpi.com (the other project on this server) is not affected**; ports 80 and 443 stay open for it. Traefik reloads the file by itself: **undo = delete the file** (then an address set back to a plain A record works again). Before an address is moved off the tunnel, delete the file first. Direct IPv6 (which Traefik sees as the internal `172.18.0.1`, so the rule cannot catch it) is closed in `ufw` instead: the `(v6)` rules for 80 and 443 were deleted on 22 Dec 2026, and only 22 is open over IPv6. **Do not run a plain `ufw allow 80` or `443`: it opens IPv6 again.** A site on this server that needs its own IPv6 address needs them back: `ufw allow proto tcp from ::/0 to any port 80,443`.
+
 ## Automatic deploys (promote and it updates)
 
 The branch flow is `dev` → `staging` → `main` (see CLAUDE.md, "Git"). Nothing deploys from `dev`.
 
 - **Staging:** a push to `staging` (a promotion from `dev`) runs `.github/workflows/deploy-dokploy.yml`.
-- **Production:** a push to `main` (a promotion from `staging`) runs CI, and when CI passes the same workflow deploys production.
+- **Production:** a push to `main` (a promotion from `staging`) runs the same workflow and deploys production at once. CI also runs on that push but does not hold the deploy; look at it if it turns red.
+- **After a good deploy the one-time data scripts and the image-cache warm-up run in the background** (`post_deploy` in `deploy/dokploy-deploy.sh`): the run ends when the shop has been checked, and their lines keep appearing in `/var/log/keencares-deploy.log` (the last one is `background steps finished`). On production the warm-up alone took about 11 minutes. `KC_POST_BACKGROUND=0` runs them in line.
 - **The Run workflow button** (Actions, "Deploy (Dokploy)") deploys either stack by hand, or **rolls it back** (`action: rollback`).
 - Dokploy's own **Deploy** button on a stack always works, even if GitHub is down.
 
 What the workflow does on the server (`deploy/dokploy-deploy.sh`, fetched at the commit being deployed by `deploy/deploy-entry.sh`):
-1. **Production only: back up the database** (`/var/backups/keencares/production-<time>-<sha>.sql.gz`, a backup is kept when it is one of the newest 7 or younger than 14 days: `KC_KEEP_BACKUPS`, `KC_KEEP_DAYS`). No backup, no deploy. These dumps sit on the server's own disk, so they are not a disaster backup: the off-site copy is the nightly R2 backup (next section).
+1. **Production only: back up the database** (`/var/backups/keencares/production-<time>-<sha>.sql.gz`, a backup is kept when it is one of the newest 7 or younger than 14 days: `KC_KEEP_BACKUPS`, `KC_KEEP_DAYS`). No backup, no deploy. These dumps sit on the server's own disk, so they are not a disaster backup: the off-site copy is the nightly R2 backup ("Off-site backup to Cloudflare R2" above).
 2. The first time, remember the healthy running images as the **last good** ones.
 3. Ask Dokploy to rebuild from the branch (the stack's own Autodeploy trigger), and wait for its verdict (up to 30 minutes, queued behind other builds if needed).
 4. **Check the shop:** API health, admin login, the shop, a product page and a category page.

@@ -4,7 +4,7 @@ import { sdk } from "@lib/config"
 import { divisionOf, isInsideDhaka, normalizeBdPhone } from "@lib/util/bd-districts"
 import type { AdBlock, AdPack, AdPic, AdTestimonial } from "@lib/util/ad-page"
 import { getAuthHeaders, setOrderAccess } from "./cookies"
-import { savedAttribution } from "./checkout"
+import { savedAttribution, savedTracking } from "./checkout"
 import { getRegion } from "./regions"
 
 /**
@@ -77,7 +77,7 @@ export async function placeAdOrder(input: AdOrderInput): Promise<AdOrderResult> 
       email: `${phone}@phone.invalid`,
       shipping_address: address,
       billing_address: address,
-      metadata: { kc_note: (input.note || "").slice(0, 300), kc_phone: phone, kc_source: "web", kc_attr: await savedAttribution() },
+      metadata: { kc_note: (input.note || "").slice(0, 300), kc_phone: phone, kc_source: "web", kc_attr: await savedAttribution(), kc_track: await savedTracking() },
     }, {}, headers)
     cartId = cart.id
   } catch (e) {

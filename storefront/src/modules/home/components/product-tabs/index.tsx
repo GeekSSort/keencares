@@ -97,7 +97,7 @@ export default function ProductTabs({ id, title, subtitle, tabs, panels, loadTab
 
         <div className="mt-6 small:mt-[clamp(16px,4vh,48px)]">
           {tabs.map((t) => (
-            <div key={t.key} role="tabpanel" id={`${uid}-panel-${t.key}`} aria-labelledby={`${uid}-tab-${t.key}`} hidden={t.key !== current.key}>
+            <div key={t.key} data-track-list={`home_${t.key.replace(/-/g, "_")}`} data-track-list-name={`Home ${t.key}`} role="tabpanel" id={`${uid}-panel-${t.key}`} aria-labelledby={`${uid}-tab-${t.key}`} hidden={t.key !== current.key}>
               {panels[t.key] ??
                 (loaded[t.key] ? (
                   <ul className={TAB_LIST}>{loaded[t.key]}</ul>

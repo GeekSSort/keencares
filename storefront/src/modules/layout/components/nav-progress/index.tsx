@@ -24,7 +24,7 @@ export default function NavProgress() {
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null
-      if (!a) return
+      if (!a || a.hasAttribute("data-opens-popup")) return // a link that opens a popup on this page (the header's sign-in) goes nowhere
       const go = startsNavigation(
         { href: a.getAttribute("href"), target: a.getAttribute("target"), download: a.hasAttribute("download"), button: e.button, modifier: e.metaKey || e.ctrlKey || e.shiftKey || e.altKey },
         { origin: location.origin, pathname: location.pathname, search: location.search }

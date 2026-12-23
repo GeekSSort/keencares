@@ -1,289 +1,250 @@
-import AsyncStorage from '@react-native-async-storage/async-storage'
-import { Ionicons } from '@expo/vector-icons'
-import { Image } from 'expo-image'
 import { router, useIsFocused } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { useEffect, useState, type ReactElement, type ReactNode } from 'react'
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native'
+import { useEffect, useState, type ReactNode, type Ref } from 'react'
+import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance, type ScrollViewProps, type StyleProp, type TextInputInstance, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native'
+import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler'
+import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { inStock, priceOf, taka, thumb, type Product, type Variant } from '@/lib/api'
+import { scheduleOnRN } from 'react-native-worklets'
+import { Icon, type Glyph } from '@/components/icon'
+import { Breath, Bump, Change, Press, pop, useShake } from '@/components/motion'
 import { C, F, FONT, M, R, S, TAB_BAR } from '@/lib/theme'
 
 /**
  * The status bar for the screen on top. Screens stay mounted under each other (tabs, the stack), and the last bar
- * mounted wins, so only the focused screen may set it: `light` icons on the green field, `dark` on the pale page.
+ * mounted wins, so only the focused screen may set it: `light` icons on deep green, `dark` everywhere else.
  */
 export function ScreenStatusBar({ style }: { style: 'light' | 'dark' }) {
   return useIsFocused() ? <StatusBar style={style} /> : null
 }
 
-type Size = Exclude<keyof typeof F, 'hero'>
 /**
- * Text in one of the five sizes. `h` (titles) is always the heaviest weight. `field` is for text on the green:
- * white, or the pale green when `dim`.
+ * A strip of the screen's own colour behind the clock, there once the page has moved: without it the page's words
+ * run through the time and the battery. `scroll` goes on the list, `strip` after it.
  */
-export function T({ size = 'b', bold, heavy, dim, field, color, style, ...rest }: TextProps & { size?: Size; bold?: boolean; heavy?: boolean; dim?: boolean; field?: boolean; color?: string }) {
+export function useShade(color: string = C.bg) {
+  const height = useSafeAreaInsets().top
+  const [on, setOn] = useState(false)
+  return {
+    strip: on ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height, backgroundColor: color }} /> : null,
+    scroll: { scrollEventThrottle: 32, onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => setOn(e.nativeEvent.contentOffset.y > 4) },
+  }
+}
+/** The page of a screen that starts at the very top of the phone: it scrolls, and `shade` is the colour behind the clock. */
+export function Scroller({ shade, children, ...rest }: ScrollViewProps & { shade?: string; ref?: Ref<ScrollViewInstance> }) {
+  const { strip, scroll } = useShade(shade)
+  return <View style={{ flex: 1 }}><ScrollView {...rest} {...scroll}>{children}</ScrollView>{strip}</View>
+}
+
+/** "৳1,690" as a number, so a changed amount rolls the right way. */
+const amount = (s: string) => Number(s.replace(/[^\d.]/g, '')) || 0
+export const tabular = { fontVariant: ['tabular-nums' as const] }
+
+/** Reading text. `dim` is second-level; `semi` and `bold` are the two heavier weights. */
+export function T({ size = 'b', semi, bold, dim, color, style, ...rest }: TextProps & { size?: keyof typeof F; semi?: boolean; bold?: boolean; dim?: boolean; color?: string }) {
   const fontSize = (StyleSheet.flatten(style) as TextStyle | undefined)?.fontSize ?? F[size]
-  const fontFamily = size === 'h' || heavy ? FONT.heavy : bold ? FONT.bold : FONT.body
+  return <Text {...rest} style={[{ fontFamily: bold ? FONT.bold : semi ? FONT.semi : FONT.body, fontSize, lineHeight: Math.round(fontSize * 1.38), color: color ?? (dim ? C.muted : C.ink), includeFontPadding: false }, style]} />
+}
+
+/** Headings, prices and big numbers: condensed and heavy. `head` marks a real heading for a screen reader. */
+export function H({ size = 26, color = C.deep, head, style, ...rest }: TextProps & { size?: number; color?: string; head?: boolean }) {
+  return <Text accessibilityRole={head ? 'header' : undefined} {...rest} style={[{ fontFamily: FONT.head, fontSize: size, lineHeight: Math.ceil(size * 1.06), color, letterSpacing: -size * 0.008, includeFontPadding: false }, style]} />
+}
+/** An old price: crossed out, quiet. */
+export const Old = ({ children, size = 's' }: { children: string; size?: keyof typeof F }) => <T dim size={size} style={[tabular, { textDecorationLine: 'line-through' }]}>{children}</T>
+
+/**
+ * The buttons. `main` (ink, with a lime circle) is the one thing to do on a screen; `lime` is the same on dark or for buying again;
+ * `green` buys (Checkout, Place order) and shows the amount as `price`. `soft` is the second choice, `sage` a quiet one in a card, `text` a link.
+ */
+type BtnProps = { title: string; sub?: string; price?: string; kind?: 'main' | 'lime' | 'green' | 'soft' | 'sage' | 'text'; icon?: Glyph; onPress?: () => void; loading?: boolean; disabled?: boolean; testID?: string; color?: string; style?: StyleProp<ViewStyle> }
+export function Btn({ title, sub, price, kind = 'main', icon, onPress, loading, disabled, testID, color, style }: BtnProps) {
+  const off = disabled || loading
+  const big = kind === 'main' || kind === 'green' || (kind === 'lime' && !price)
+  const bg = { main: C.ink, lime: C.lime, green: C.green, soft: C.card, sage: C.sage, text: 'transparent' }[kind]
+  const fg = color ?? { main: '#FFFFFF', lime: C.ink, green: '#FFFFFF', soft: C.ink, sage: C.ink, text: C.link }[kind]
+  const box = { accessibilityRole: 'button' as const, accessibilityState: { disabled: !!off, busy: !!loading }, disabled: off, onPress, testID }
+  if (!big && !price) return (
+    <Press {...box} style={[{ minHeight: kind === 'text' ? 44 : 50, borderRadius: R.pill, paddingHorizontal: S.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: S.sm, backgroundColor: bg, borderWidth: kind === 'soft' ? 1 : 0, borderColor: C.edge, opacity: off ? 0.5 : 1 }, style]}>
+      {loading ? <ActivityIndicator color={fg} /> : icon ? <Icon name={icon} size={19} color={fg} /> : null}
+      <T bold color={fg} style={{ textAlign: 'center' }}>{title}</T>
+    </Press>
+  )
+  const round = kind === 'lime' ? C.ink : C.lime
   return (
-    <Text
-      {...rest}
-      // this face's own line box is far taller than its ink; 1.28 keeps lines close without cutting Bangla marks
-      style={[{ fontFamily, fontSize, lineHeight: Math.ceil(fontSize * (fontSize >= 30 ? 1.14 : 1.28)), color: color ?? (field ? (dim ? C.onField2 : C.onField) : dim ? C.ink60 : C.ink), includeFontPadding: false }, style]}
-    />
+    <Press {...box} style={[{ minHeight: big ? 62 : 50, borderRadius: 31, paddingLeft: big ? 26 : 20, paddingRight: big ? 8 : 20, flexDirection: 'row', alignItems: 'center', gap: S.sm, backgroundColor: bg, opacity: off && !loading ? 0.45 : 1 }, style]}>
+      {!big && icon ? <Icon name={icon} size={19} color={fg} /> : null}
+      <View style={{ flex: 1 }}>
+        <T bold size={big ? 'l' : 'b'} color={fg} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ lineHeight: 24 }}>{title}</T>
+        {!!sub && <T size="s" color={fg} numberOfLines={1} style={{ opacity: 0.85, lineHeight: 17 }}>{sub}</T>}
+      </View>
+      {loading ? <View style={{ width: 46, alignItems: 'center' }}><ActivityIndicator color={fg} /></View>
+        : big && price ? <View style={{ height: 46, borderRadius: 23, paddingHorizontal: 18, backgroundColor: C.lime, justifyContent: 'center', overflow: 'hidden' }}><Change value={amount(price)}><H size={24} color={C.ink} style={tabular}>{price}</H></Change></View>
+        : big ? <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: round, alignItems: 'center', justifyContent: 'center' }}><Change value={icon ?? 'arrow-right'}><Icon name={icon ?? 'arrow-right'} size={20} color={round === C.lime ? C.ink : C.lime} /></Change></View>
+        : <H size={24} color={fg} style={tabular}>{price}</H>}
+    </Press>
   )
 }
 
-/** A panel on the page: a pale block with soft corners. No border, no shadow. */
-export function Block({ children, color = C.paper, radius = R.lg, onPress, label, style, outer }: {
-  children: ReactNode; color?: string; radius?: number; onPress?: () => void; label?: string; style?: StyleProp<ViewStyle>; outer?: StyleProp<ViewStyle>
-}) {
-  const face = [{ borderRadius: radius, backgroundColor: color, overflow: 'hidden' as const }, style]
-  return onPress
-    ? <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [outer, { opacity: pressed ? 0.75 : 1 }]}><View style={face}>{children}</View></Pressable>
-    : <View style={outer}><View style={face}>{children}</View></View>
+/** A round button that is only an icon. `count` is the number on the bag. */
+export function Round({ icon, label, onPress, bg = C.card, color = C.ink, size = 44, count = 0, testID, disabled, loading }: { icon: Glyph; label: string; onPress?: () => void; bg?: string; color?: string; size?: number; count?: number; testID?: string; disabled?: boolean; loading?: boolean }) {
+  return (
+    <Press scale={0.9} testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled, busy: !!loading }} disabled={disabled || loading} hitSlop={4} onPress={onPress}
+      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+      {loading ? <ActivityIndicator size="small" color={color} /> : <Change value={icon}><Icon name={icon} size={Math.round(size * 0.45)} color={color} /></Change>}
+      {count > 0 && <Badge n={count} style={{ position: 'absolute', top: -3, right: -3 }} />}
+    </Press>
+  )
+}
+/** The number on a bag. It bounces when the photo of what was added lands on it (`flight.tsx`). */
+const BADGE_WAIT = 380
+export const Badge = ({ n, dark, style }: { n: number; dark?: boolean; style?: StyleProp<ViewStyle> }) => (
+  <Animated.View entering={pop()} style={style}>
+    <Bump on={n} delay={BADGE_WAIT} style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: dark ? C.ink : C.lime, alignItems: 'center', justifyContent: 'center' }}>
+      <T bold size="xs" color={dark ? '#FFFFFF' : C.ink} style={[tabular, { lineHeight: 17 }]}>{n}</T>
+    </Bump>
+  </Animated.View>
+)
+
+/** A label over a box to type in, with its error or a short note under it. */
+export function Field({ label, error, note, icon, right, style, ref, onFocus, onBlur, ...rest }: TextInputProps & { ref?: Ref<TextInputInstance>; label: string; error?: string; note?: string; icon?: Glyph; right?: ReactNode }) {
+  const [here, setHere] = useState(false)
+  const shake = useShake(error)
+  return (
+    <Animated.View style={[{ gap: 6 }, shake]}>
+      <T semi size="s">{label}</T>
+      <Animated.View style={{ minHeight: 54, borderRadius: R.sm + 2, borderWidth: 1.5, borderColor: error ? C.red : here ? C.green : C.edge, transitionProperty: 'borderColor', transitionDuration: 160, backgroundColor: C.card, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: S.lg, paddingRight: right ? 5 : S.md }}>
+        {icon ? <Icon name={icon} size={20} color={C.muted} /> : null}
+        <TextInput ref={ref} accessibilityLabel={label} placeholderTextColor={C.muted} {...rest} onFocus={(e) => { setHere(true); onFocus?.(e) }} onBlur={(e) => { setHere(false); onBlur?.(e) }} style={[{ flex: 1, minHeight: 50, paddingVertical: 0, fontFamily: FONT.medium, fontSize: F.b, color: C.ink }, style]} />
+        {right}
+      </Animated.View>
+      {!!error ? <T semi size="s" color={C.red}>{error}</T> : !!note && <T dim size="s">{note}</T>}
+    </Animated.View>
+  )
 }
 
-/**
- * `buy` (amber) is only for the actions that buy: Refill, Add to bag, Checkout, Place order.
- * `primary` is green on the page; `white` and `quiet` are for the green field; `soft` is a quiet panel button.
- */
-type BtnProps = { title: string; testID?: string; onPress?: () => void; kind?: 'buy' | 'primary' | 'white' | 'quiet' | 'soft' | 'ghost'; loading?: boolean; disabled?: boolean; icon?: keyof typeof Ionicons.glyphMap; iconFirst?: boolean; style?: StyleProp<ViewStyle> }
-export function Btn({ title, testID, onPress, kind = 'primary', loading, disabled, icon, iconFirst, style }: BtnProps) {
-  const off = disabled || loading
-  const bg = { buy: C.accent, primary: C.green, white: '#FFFFFF', quiet: 'rgba(255,255,255,0.18)', soft: C.paper, ghost: 'transparent' }[kind]
-  const fg = { buy: C.onAccent, primary: '#FFFFFF', white: C.plank, quiet: '#FFFFFF', soft: C.ink, ghost: C.greenText }[kind]
-  const glyph = !loading && icon ? <Ionicons name={icon} size={20} color={fg} /> : null
+export const Card = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => (
+  <View style={[{ backgroundColor: C.card, borderRadius: R.lg, borderWidth: 1, borderColor: C.line, padding: S.lg }, style]}>{children}</View>
+)
+
+/** A line in a card: an icon in a soft square, a title, one line under it, and what is at the end (an arrow when it opens something). */
+export function Row({ icon, title, sub, right, onPress, last, danger }: { icon: Glyph; title: string; sub?: string; right?: ReactNode; onPress?: () => void; last?: boolean; danger?: boolean }) {
   return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityState={{ disabled: !!off, busy: !!loading }}
-      disabled={off}
-      onPress={onPress}
-      style={({ pressed }) => [
-        { minHeight: 52, paddingHorizontal: S.xl, borderRadius: R.pill, flexDirection: 'row', gap: S.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: bg, opacity: off ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
-        style,
-      ]}>
-      {loading ? <ActivityIndicator color={fg} /> : null}
-      {iconFirst && glyph}
-      <T bold color={fg}>{title}</T>
-      {!iconFirst && glyph}
+    <Pressable accessibilityRole={onPress ? 'button' : undefined} disabled={!onPress} onPress={onPress}
+      style={({ pressed }) => ({ minHeight: 64, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', gap: S.md, borderBottomWidth: last ? 0 : 1, borderBottomColor: C.line, opacity: pressed ? 0.6 : 1 })}>
+      <View style={{ width: 42, height: 42, borderRadius: R.sm, backgroundColor: danger ? C.redSoft : C.sage, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={21} color={danger ? C.red : C.green} /></View>
+      <View style={{ flex: 1 }}>
+        <T semi color={danger ? C.red : C.ink}>{title}</T>
+        {!!sub && <T dim size="s">{sub}</T>}
+      </View>
+      {right ?? (onPress ? <Icon name="caret-right" size={16} color={C.muted} /> : null)}
     </Pressable>
   )
 }
 
-export function Field({ label, error, ...rest }: TextInputProps & { label: string; error?: string }) {
+export function Chip({ title, on, icon, bg, onPress, label, role = 'button' }: { title: string; on?: boolean; icon?: Glyph; bg?: string; onPress: () => void; label?: string; role?: 'button' | 'tab' | 'link' }) {
   return (
-    <View style={{ gap: S.xs }}>
-      <T bold size="m">{label}</T>
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor={C.ink60}
-        {...rest}
-        style={[{ minHeight: 54, borderRadius: R.md, borderWidth: 1, borderColor: error ? C.red : C.line, backgroundColor: '#FFFFFF', paddingHorizontal: S.lg, paddingVertical: S.md, fontFamily: FONT.body, fontSize: F.b, color: C.ink }, rest.style]}
-      />
-      {!!error && <T size="s" bold color={C.red}>{error}</T>}
+    <Press accessibilityRole={role} accessibilityLabel={label} accessibilityState={on === undefined ? undefined : { selected: on }} onPress={onPress}
+      style={{ height: 44, borderRadius: 22, paddingHorizontal: S.lg, flexDirection: 'row', alignItems: 'center', gap: S.sm, backgroundColor: on ? C.ink : bg ?? C.card, borderWidth: 1, borderColor: on ? C.ink : bg ?? C.line }}>
+      {icon ? <Icon name={icon} size={17} color={on ? '#FFFFFF' : C.ink} /> : null}
+      <T semi size="s" color={on ? '#FFFFFF' : C.ink}>{title}</T>
+    </Press>
+  )
+}
+
+/** The title over a part of a screen, with the way to see more of it. */
+export function Section({ title, more, onMore, style }: { title: string; more?: string; onMore?: () => void; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }, style]}>
+      <H size={26} head style={{ flexShrink: 1 }}>{title}</H>
+      {!!more && <Pressable accessibilityRole="button" accessibilityLabel={`${more}: ${title}`} hitSlop={6} onPress={onMore} style={{ minHeight: 44, justifyContent: 'center', paddingLeft: S.md }}><T bold size="s" color={C.link}>{more}</T></Pressable>}
     </View>
   )
 }
 
-/** Top of a tab screen: its name, on the green field or on the page. */
-export function TopBar({ title, sub, field, children }: { title: string; sub?: string; field?: boolean; children?: ReactNode }) {
-  const top = useSafeAreaInsets().top
+export const back = () => (router.canGoBack() ? router.back() : router.replace('/'))
+/** The row at the top of a screen that was opened from another: Back, a short title, and one more button. */
+export function Bar({ title, right, onBack = back, light }: { title?: string; right?: ReactNode; onBack?: () => void; light?: boolean }) {
   return (
-    <View style={{ backgroundColor: field ? C.field : C.bg, paddingTop: top + S.md, paddingHorizontal: M, paddingBottom: S.md, gap: S.md }}>
-      <View>
-        <T size="h" field={field} accessibilityRole="header">{title}</T>
-        {!!sub && <T size="m" dim field={field}>{sub}</T>}
-      </View>
+    <View style={{ paddingTop: useSafeAreaInsets().top + S.sm, paddingHorizontal: M, paddingBottom: S.sm, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <Round icon="caret-left" label="Back" onPress={onBack} />
+      {!!title && <T bold color={light ? '#FFFFFF' : C.ink}>{title}</T>}
+      {right ?? <View style={{ width: 44 }} />}
+    </View>
+  )
+}
+/** The big name at the top of a screen. */
+export const Title = ({ children, sub, size = 44 }: { children: string; sub?: string; size?: number }) => (
+  <View style={{ gap: 6, paddingHorizontal: S.xs }}><H size={size} head>{children}</H>{!!sub && <T dim>{sub}</T>}</View>
+)
+
+/** Room to leave under a tab screen's content so the floating tab bar never covers it. */
+export const useTabPad = () => TAB_BAR + Math.max(useSafeAreaInsets().bottom, 14) + S.xl
+/** The bar fixed at the bottom of a screen: its main button, in reach of the thumb. */
+export const Foot = ({ children }: { children: ReactNode }) => (
+  <View style={{ backgroundColor: C.bg, borderTopWidth: 1, borderTopColor: C.line, paddingHorizontal: M, paddingTop: S.md, paddingBottom: Math.max(useSafeAreaInsets().bottom, S.md) + S.xs, gap: S.sm }}>{children}</View>
+)
+
+/** A panel that slides up over the screen. It closes with a tap beside it, with Back, or pulled down by its top. */
+export function Sheet({ visible, onClose, title, children, full }: { visible: boolean; onClose: () => void; title?: string; children: ReactNode; full?: boolean }) {
+  const insets = useSafeAreaInsets()
+  const { height } = useWindowDimensions()
+  const [there, setThere] = useState(visible) // it stays until it has slid away
+  if (visible && !there) setThere(true)
+  const y = useSharedValue(height)
+  useEffect(() => {
+    if (!there) return
+    if (visible) y.set(withSpring(0, { duration: 320, dampingRatio: 0.9 }))
+    else y.set(withTiming(height, { duration: 200 }, () => { scheduleOnRN(setThere, false) }))
+  }, [visible, there, height, y])
+  const pull = Gesture.Pan()
+    .onUpdate((e) => { y.set(Math.max(0, e.translationY)) })
+    .onEnd((e) => { if (e.translationY > 110 || e.velocityY > 800) scheduleOnRN(onClose); else y.set(withSpring(0, { duration: 320, dampingRatio: 0.85, velocity: e.velocityY })) })
+  const panel = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }))
+  const shade = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [0, height * 0.6], [1, 0], 'clamp') }))
+  if (!there) return null
+  return (
+    <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+      <GestureHandlerRootView style={{ flex: 1, justifyContent: 'flex-end' }}>
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(10,17,13,0.55)' }, shade]}><Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={{ flex: 1 }} /></Animated.View>
+        <Animated.View style={[{ height: full ? '88%' : undefined, maxHeight: '90%', backgroundColor: C.bg, borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingBottom: Math.max(insets.bottom, S.md) + S.xs }, panel]}>
+          <GestureDetector gesture={pull}>
+            <View collapsable={false} style={{ paddingTop: S.md }}>
+              <View style={{ width: 44, height: 5, borderRadius: 3, backgroundColor: C.edge, alignSelf: 'center', marginBottom: S.md }} />
+              {!!title && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: M, paddingBottom: S.md }}><H size={32} head>{title}</H><Round icon="x" label="Close" onPress={onClose} /></View>}
+            </View>
+          </GestureDetector>
+          {children}
+        </Animated.View>
+      </GestureHandlerRootView>
+    </Modal>
+  )
+}
+
+/** A row that scrolls sideways past the screen's edges. */
+export const Rail = ({ children, gap = 10 }: { children: ReactNode; gap?: number }) => (
+  <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -M }} contentContainerStyle={{ gap, paddingHorizontal: M }}>{children}</ScrollView>
+)
+
+export const Skeleton = ({ height = 16, width = '100%', radius = R.sm, color = C.sage }: { height?: number; width?: number | `${number}%`; radius?: number; color?: string }) => <Breath style={{ height, width, borderRadius: radius, backgroundColor: color }} />
+
+/** Something failed or there is nothing to show: say it, and offer the next step. */
+export function Notice({ icon, title, body, children }: { icon: Glyph; title: string; body?: string; children?: ReactNode }) {
+  return (
+    <View style={{ alignItems: 'center', gap: S.md, paddingHorizontal: S.xl, paddingVertical: 48 }}>
+      <View style={{ width: 104, height: 104, borderRadius: 34, backgroundColor: C.deep, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-6deg' }], marginBottom: S.sm }}><Icon name={icon} size={54} color={C.lime} /></View>
+      <H size={34} head style={{ textAlign: 'center' }}>{title}</H>
+      {!!body && <T dim style={{ textAlign: 'center' }}>{body}</T>}
       {children}
     </View>
   )
 }
-/** Room to leave under a tab screen's content so the floating tab bar never covers it. */
-export const useTabPad = () => TAB_BAR + useSafeAreaInsets().bottom + S.xxl
-
-/** A niche: the white arch a product stands in, feet on the shelf. Half a capsule, standing up. */
-export function Niche({ source, children, dashed, style, w = 384 }: { source?: string | null; children?: ReactNode; dashed?: boolean; style?: StyleProp<ViewStyle>; /** the width the picture is drawn at, to ask the optimizer for about that many pixels */ w?: number }) {
-  return (
-    <View style={[{ borderTopLeftRadius: 999, borderTopRightRadius: 999, borderBottomLeftRadius: R.md, borderBottomRightRadius: R.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
-      dashed ? { borderWidth: 2, borderBottomWidth: 0, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.45)' } : { backgroundColor: C.well }, style]}>
-      {source ? <Image source={thumb(source, w)} contentFit="contain" transition={150} style={{ width: '80%', height: '78%', marginBottom: '7%' }} /> : children}
-    </View>
-  )
-}
-
-/** The shelf seen from the front: full-bleed, with light on its top edge and its shadow on the wall below. */
-export function Plank({ page, style }: { page?: boolean; style?: StyleProp<ViewStyle> }) {
-  const shade = page ? 'rgba(18,38,27,' : 'rgba(0,0,0,'
-  return (
-    <View style={[{ marginHorizontal: -M }, style]}>
-      <View style={{ height: 2, backgroundColor: page ? '#FFFFFF' : C.plankEdge }} />
-      <View style={{ height: 10, backgroundColor: page ? C.pagePlank : C.plank }} />
-      <View style={{ height: 5, backgroundColor: shade + (page ? '0.07)' : '0.16)') }} />
-      <View style={{ height: 5, backgroundColor: shade + (page ? '0.03)' : '0.07)') }} />
-    </View>
-  )
-}
-
-const openProduct = (p: Product) => router.push({ pathname: '/product/[handle]', params: { handle: p.handle } })
-const COLS = 3
-
-/** "26% OFF" over a niche's top-left corner when the price is below the old one and the product is in stock. */
-function Ribbon({ v }: { v?: Variant }) {
-  const { now, was } = priceOf(v)
-  if (!inStock(v) || was <= now) return null
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: 4, top: 6, transform: [{ rotate: '-6deg' }], backgroundColor: '#BDEB3B', borderWidth: 1.5, borderColor: C.ink, borderRadius: 10, paddingHorizontal: 6 }}>
-      <T size="s" heavy color={C.ink} style={{ fontSize: 11, lineHeight: 15 }}>{Math.round(((was - now) / was) * 100)}% OFF</T>
-    </View>
-  )
-}
-
-/** One shelf of the shop: three products standing in niches on a plank, with price and name beneath. */
-function ShelfRow({ products }: { products: Product[] }) {
-  const cells = [...products, ...Array<Product | null>(COLS - products.length).fill(null)]
+/** The lines under a bag or an order: what each part comes to, then the total. */
+export function Sums({ rows, total }: { rows: [string, string][]; total: [string, string] }) {
   return (
     <View>
-      <View style={{ flexDirection: 'row', gap: S.md, alignItems: 'flex-end' }}>
-        {cells.map((p, i) => p ? (
-          <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${p.title}, ${taka(priceOf(p.variants?.[0]).now)}`} onPress={() => openProduct(p)} style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.8 : 1 })}>
-            <Niche source={p.thumbnail} style={{ aspectRatio: 1 / 1.2, borderWidth: 1, borderColor: C.line }} />
-            <Ribbon v={p.variants?.[0]} />
-          </Pressable>
-        ) : <View key={i} style={{ flex: 1 }} />)}
-      </View>
-      <Plank page />
-      <View style={{ flexDirection: 'row', gap: S.md, marginTop: -S.xs }}>
-        {cells.map((p, i) => {
-          if (!p) return <View key={i} style={{ flex: 1 }} />
-          const v = p.variants?.[0]
-          const { now, was } = priceOf(v)
-          return (
-            <Pressable key={p.id} accessible={false} onPress={() => openProduct(p)} style={{ flex: 1 }}>
-              {inStock(v)
-                ? (
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 }}>
-                    <T heavy style={{ fontVariant: ['tabular-nums'] }}>{taka(now)}</T>
-                    {was > now && <T dim size="s" style={{ textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] }}>{taka(was)}</T>}
-                  </View>
-                )
-                : <T bold dim size="m">Out of stock</T>}
-              <T size="s" bold numberOfLines={2}>{p.title}</T>
-            </Pressable>
-          )
-        })}
-      </View>
+      {rows.map(([l, r]) => <View key={l} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: S.md, minHeight: 30, alignItems: 'center' }}><T dim>{l}</T><T semi style={[tabular, { flexShrink: 1, textAlign: 'right' }]}>{r}</T></View>)}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: S.sm, paddingTop: S.md, borderTopWidth: 1, borderTopColor: C.edge, borderStyle: Platform.OS === 'ios' ? 'solid' : 'dashed' }}><T bold>{total[0]}</T><Change value={amount(total[1])}><H size={34} color={C.ink} style={tabular}>{total[1]}</H></Change></View>
     </View>
   )
-}
-
-/** Products as shelves of three, on the pale page (so the posters and tiles above them stand out). Used by Shop, Search and a category. */
-export function ShelfGrid({ products, header, empty, bottom = S.xxl, onRefresh, refreshing, onScrollBeginDrag }: {
-  products: Product[]; header?: ReactElement | null; empty?: ReactElement | null; bottom?: number; onRefresh?: () => void; refreshing?: boolean; onScrollBeginDrag?: () => void
-}) {
-  const rows = Array.from({ length: Math.ceil(products.length / COLS) }, (_, i) => products.slice(i * COLS, i * COLS + COLS))
-  return (
-    <FlatList
-      data={rows}
-      keyExtractor={(r) => r[0].id}
-      style={{ backgroundColor: C.bg }}
-      contentContainerStyle={{ paddingHorizontal: M, gap: S.xl, paddingBottom: bottom }}
-      keyboardShouldPersistTaps="handled"
-      ListHeaderComponent={header ?? undefined}
-      ListEmptyComponent={empty ?? undefined}
-      renderItem={({ item }) => <ShelfRow products={item} />}
-      onRefresh={onRefresh}
-      refreshing={!!refreshing}
-      onScrollBeginDrag={onScrollBeginDrag}
-    />
-  )
-}
-
-/** One capsule: fewer, the number, more. At one, "fewer" becomes "remove" when `canRemove`. */
-export function Stepper({ value, onChange, min = 1, max = 20, canRemove, disabled, label }: { value: number; onChange: (n: number) => void; min?: number; max?: number; canRemove?: boolean; disabled?: boolean; label: string }) {
-  const atMin = value <= min
-  const side = { width: 40, height: 40, alignItems: 'center' as const, justifyContent: 'center' as const }
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', height: 40, borderRadius: 20, backgroundColor: 'rgba(18,38,27,0.07)', opacity: disabled ? 0.5 : 1 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={atMin && canRemove ? `Remove ${label}` : `One fewer ${label}`} hitSlop={6} disabled={disabled || (atMin && !canRemove)} onPress={() => onChange(value - 1)} style={[side, { opacity: atMin && !canRemove ? 0.3 : 1 }]}>
-        <Ionicons name={atMin && canRemove ? 'trash-outline' : 'remove'} size={18} color={C.ink} />
-      </Pressable>
-      <T heavy size="m" style={{ minWidth: 20, textAlign: 'center', fontVariant: ['tabular-nums'] }}>{value}</T>
-      <Pressable accessibilityRole="button" accessibilityLabel={`One more ${label}`} hitSlop={6} disabled={disabled || value >= max} onPress={() => onChange(value + 1)} style={[side, { opacity: value >= max ? 0.3 : 1 }]}>
-        <Ionicons name="add" size={18} color={C.ink} />
-      </Pressable>
-    </View>
-  )
-}
-
-export const Skeleton = ({ height = 16, width = '100%', radius = R.sm, field }: { height?: number; width?: number | `${number}%`; radius?: number; field?: boolean }) => (
-  <View style={{ height, width, borderRadius: radius, backgroundColor: field ? 'rgba(255,255,255,0.16)' : C.paper }} />
-)
-/** Loading shelves: empty niches on a plank. */
-export const GridSkeleton = () => (
-  <View accessibilityLabel="Loading" style={{ gap: S.xl, paddingTop: S.lg }}>
-    {[0, 1].map((r) => (
-      <View key={r}>
-        <View style={{ flexDirection: 'row', gap: S.md }}>{[0, 1, 2].map((i) => <Niche key={i} style={{ flex: 1, aspectRatio: 1 / 1.2, backgroundColor: C.paper }} />)}</View>
-        <Plank page />
-      </View>
-    ))}
-  </View>
-)
-
-/** Empty and error states: say what happened and offer the next step. */
-export function Notice({ icon, title, body, field, children }: { icon: keyof typeof Ionicons.glyphMap; title: string; body?: string; field?: boolean; children?: ReactNode }) {
-  return (
-    <View style={{ alignItems: 'center', gap: S.md, paddingHorizontal: S.xxl, paddingVertical: S.xxxl }}>
-      <Niche style={{ width: 84, height: 100, justifyContent: 'center', backgroundColor: field ? C.well : C.paper }}>
-        <Ionicons name={icon} size={34} color={C.plank} />
-      </Niche>
-      <T size="t" heavy field={field} style={{ textAlign: 'center' }}>{title}</T>
-      {!!body && <T dim field={field} style={{ textAlign: 'center' }}>{body}</T>}
-      {children}
-    </View>
-  )
-}
-
-/** Runs an async loader. `key` says when its inputs changed; `reload` runs it again. The last result stays visible while the next one loads. */
-const memo = new Map<string, { t: number; d: unknown }>()
-const FRESH_MS = 5 * 60_000
-/** What is saved on the phone: `{ t, d }` (when, and the data). An older save that is just the data counts as stale (t = 0). */
-const entryOf = (raw: string | null) => {
-  if (!raw) return undefined
-  try { const v = JSON.parse(raw); return v && typeof v === 'object' && typeof v.t === 'number' && 'd' in v ? (v as { t: number; d: unknown }) : { t: 0, d: v } } catch { return undefined }
-}
-/**
- * Runs `fn` when the screen opens or `key` changes. With `ns`, public catalogue data is also kept (in memory and on the
- * phone): the next visit paints that at once, with no skeleton. A copy younger than `ttl` (5 minutes) is not asked for again
- * at all; an older one is replaced quietly when the fresh answer arrives. `reload()` always asks. Never use `ns` for a
- * customer's own data.
- */
-export function useLoad<D>(fn: () => Promise<D>, key = '', ns?: string, ttl = FRESH_MS) {
-  const [tick, setTick] = useState(0)
-  const id = `${key}:${tick}`
-  const ck = ns ? `kc-cache:${ns}:${key}` : undefined
-  const [res, setRes] = useState<{ id: string; data?: D; error?: string; cached?: boolean }>(() => { const e = ck ? memo.get(ck) : undefined; return e ? { id: '', data: e.d as D, cached: true } : { id: '' } })
-  useEffect(() => {
-    let live = true
-    const load = () => fn().then(
-      (data) => { if (ck) { const e = { t: Date.now(), d: data }; memo.set(ck, e); AsyncStorage.setItem(ck, JSON.stringify(e)).catch(() => {}) } if (live) setRes({ id, data }) },
-      (e) => live && setRes((r) => ({ id, data: r.data, error: r.cached ? undefined : e.message })),
-    )
-    if (!ck) { load(); return () => { live = false } }
-    const saved = memo.has(ck) ? Promise.resolve(memo.get(ck)) : AsyncStorage.getItem(ck).then(entryOf).catch(() => undefined)
-    saved.then((e) => {
-      if (!live) return
-      if (e) { memo.set(ck, e); setRes((r) => (r.id === id ? r : { ...r, data: e.d as D, cached: true })) }
-      if (e && tick === 0 && Date.now() - e.t < ttl) return // fresh enough, and nobody asked to reload: no request
-      load()
-    })
-    return () => { live = false }
-    // fn is a new function on every render; id carries what it depends on
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id])
-  const loading = res.id !== id && !(res.cached && res.data !== undefined)
-  return { data: res.data, error: loading ? undefined : res.error, loading, reload: () => setTick((t) => t + 1) }
 }

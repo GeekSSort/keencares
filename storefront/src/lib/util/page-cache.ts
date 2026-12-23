@@ -30,7 +30,7 @@ export const PRIVATE_PAGES = ["cart", "checkout", "account", "order", "confirm",
 export const PERSONAL_COOKIES = ["_medusa_cart_id", "_medusa_jwt", "_medusa_locale", "kc_lang"]
 export const PERSONAL_COOKIE_PREFIXES = ["_kc_order_"]
 /** cookies the shop sets that never change a page (kept so the check below knows every cookie was thought about) */
-export const HARMLESS_COOKIES = ["_medusa_cache_id", "kc_attr"]
+export const HARMLESS_COOKIES = ["_medusa_cache_id", "kc_attr", "kc_consent", "_fbp", "_fbc"]
 
 export const isPersonalCookie = (name: string) => PERSONAL_COOKIES.includes(name) || PERSONAL_COOKIE_PREFIXES.some((p) => name.startsWith(p))
 

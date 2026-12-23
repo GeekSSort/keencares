@@ -12,12 +12,10 @@ import { useT } from "@lib/i18n/client"
 import { publicPath } from "@lib/util/country-path"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { pillClass } from "@modules/common/components/pill"
+import { trackSearch } from "@lib/tracking/track"
 
 const SearchGlyph = ({ className = "" }: { className?: string }) => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden className={className}>
-    <circle cx="11" cy="11" r="7" />
-    <path d="m20 20-3.5-3.5" />
-  </svg>
+  <Icon name="search" size={20} className={className} />
 )
 
 // answers already had in this visit, shared by the box and the phone screen
@@ -44,6 +42,7 @@ function useSearchRequest(countryCode: string) {
         ctrl.current = null
         setPending(false)
         statSearch(value, known.length)
+        trackSearch(value, known)
         done(known)
         return
       }
@@ -61,6 +60,7 @@ function useSearchRequest(countryCode: string) {
           if (!body.error) {
             answers.set(value, hits)
             statSearch(value, hits.length)
+            trackSearch(value, hits)
           }
           done(hits)
         })

@@ -90,6 +90,24 @@ warm_cache() {
   return 0
 }
 
+# What follows a good deploy (the one-time data scripts, then the cache warm-up) has nothing to do with whether the deploy is good: the shop is already
+# up and checked. It took 1 to 3 minutes on staging and about 11 on production (150 pictures encoded to AVIF on a busy server) while the workflow, and
+# the person watching it, waited. So it runs in the background, detached, its lines going on in the deploy log, and the deploy ends when the shop is
+# checked. Both steps already never fail a deploy. A deploy that starts while the last one's background steps still run only makes a seed say it did
+# not finish (its container was replaced); a seed runs once per database, so the next deploy does it. KC_POST_BACKGROUND=0 runs them in line (the tests).
+post_deploy() {
+  if [ "${KC_POST_BACKGROUND:-1}" != 1 ]; then run_seeds; warm_cache; return 0; fi
+  say "==> one-time data and the cache warm-up go on in the background (the shop is already up); their lines follow in $LOG"
+  (
+    trap '' HUP
+    run_seeds
+    warm_cache
+    say "==> background steps finished"
+  ) >>"$LOG" 2>&1 </dev/null 9>&- &   # 9 is the deploy lock: it must not stay held while these run, or the next deploy waits for them
+  disown 2>/dev/null || true
+  return 0
+}
+
 # Purge Cloudflare's cache right after a deploy, but only when CF_ZONE_ID and CF_API_TOKEN are in the stack's environment (Dokploy). Cloudflare may
 # keep a public page for up to about two minutes (one fresh plus the stale-while-revalidate window, deploy/CLOUDFLARE-CACHE.md), and that page names
 # script files of the build that was just replaced. The token needs only "Zone > Cache Purge". Never fails the deploy: without it the pages expire
@@ -118,14 +136,18 @@ run_checks() {
   if [ -n "${KC_CHECK_CMD:-}" ]; then bash -c "$KC_CHECK_CMD"; return; fi
   local ENVF; ENVF="$(compose_dir)/.env"
   local val SHOP API PK ok=1
+  # tries of 5 s per check. The backend can take 5 to 6 minutes to boot when the server is busy (staging, 21 Dec 2026: 6 min, a rollback
+  # failed the same way, production's boot that morning took 1.5 min), so the first check waits about 8 minutes. After one failure the
+  # backend is not coming, so the rest only try briefly instead of each waiting out the full time.
+  local tries="${KC_CHECK_TRIES:-100}"
   val() { grep -E "^$1=" "$ENVF" | head -1 | cut -d= -f2- | tr -d '"'; }
   SHOP=$(val SHOP_DOMAIN); API=$(val API_DOMAIN); PK=$(val MEDUSA_PUBLISHABLE_KEY)
   get() { curl -sk -m 40 --resolve "$1:443:127.0.0.1" -o /dev/null -w '%{http_code}' "https://$1$2" -H "x-publishable-api-key: $PK"; }
   check() { # <label> <host> <path>
-    # the backend answers only after its health check passes (up to ~90 s start period plus migrations), and Traefik hides it until then
+    # the backend answers only after its health check passes (up to ~90 s start period plus migrations, 5 to 6 minutes on a busy server), and Traefik hides it until then
     local _
-    for _ in $(seq 1 40); do [ "$(get "$2" "$3")" = 200 ] && { say "    ok   $1  https://$2$3"; return 0; }; sleep 5; done
-    say "    FAIL $1  https://$2$3 (HTTP $(get "$2" "$3"))"; ok=0
+    for _ in $(seq 1 "$tries"); do [ "$(get "$2" "$3")" = 200 ] && { say "    ok   $1  https://$2$3"; return 0; }; sleep 5; done
+    say "    FAIL $1  https://$2$3 (HTTP $(get "$2" "$3"))"; ok=0; tries=3
   }
   check "API  " "$API"  /health
   check "Admin" "$API"  /app/login
@@ -312,8 +334,7 @@ main() {
     # purge BEFORE the seeds: they can take up to 15 minutes, and the old pages stay at Cloudflare that whole time, naming script files of the
     # build that was just replaced
     purge_cdn
-    run_seeds
-    warm_cache
+    post_deploy
     say "==> $TARGET is up and answering"; exit 0
   fi
   say "==> $TARGET was deployed but a check failed"

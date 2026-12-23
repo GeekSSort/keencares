@@ -1,21 +1,22 @@
 import { Input, Label, Text } from "@medusajs/ui"
 import { Key } from "../../components/kc"
 import { T, useT } from "../../lib/lang"
-import { TONE } from "../../components/visual"
 import { taka } from "../../lib/kc"
-import { type CustomerInfo, type Payment, type Summary, PAY_ICON, PAY_TONE, SALE_PAYMENTS, tap } from "./types"
-import { digitsOnly } from "../../lib/digits.js"
+import { type CustomerInfo, type Payment, type Summary, SALE_PAYMENTS, tap } from "./types"
+import { PAY, soft, solid } from "../../lib/colors"
+import { PayLogo } from "../../components/color-code"
+import { CustomerFields } from "./customer-fields"
 import { numberBox } from "../../lib/number-box.js"
 
-type Props = { also: { method: Exclude<Payment, "cash">; amount: number } | null; blocked: boolean; cash: boolean; change: number; customer: { data?: CustomerInfo; isLoading: boolean }; discount: string; discountOk: boolean; leavePayment: () => void; limit: number | null; maxOff: number; off: number; onCredit: boolean; payable: number; payment: Payment; phone: string; phoneOk: boolean; promo: { code: string; taka: number } | null; quick: number[]; received: string; redeem: { isPending: boolean; mutate: () => void }; rest: Exclude<Payment, "cash"> | null; sell: { isPending: boolean; mutate: () => void }; setDiscount: (v: string) => void; setPayment: (p: Payment) => void; setPhone: (v: string) => void; setReceived: (v: string) => void; setRest: (m: Exclude<Payment, "cash"> | null) => void; setTrx: (v: string) => void; short: number; step: 0 | 1 | 2; tax: number; taxInfo: Summary["tax"]; total: number; touch: boolean; trx: string }
+type Props = { also: { method: Exclude<Payment, "cash">; amount: number } | null; blocked: boolean; cash: boolean; change: number; customer: { data?: CustomerInfo; isLoading: boolean }; discount: string; discountOk: boolean; leavePayment: () => void; limit: number | null; maxOff: number; off: number; onCredit: boolean; payable: number; payment: Payment; phone: string; name: string; setName: (v: string) => void; phoneOk: boolean; promo: { code: string; taka: number } | null; quick: number[]; received: string; redeem: { isPending: boolean; mutate: () => void }; rest: Exclude<Payment, "cash"> | null; sell: { isPending: boolean; mutate: (handed?: number) => void }; quickCash: (handed: number) => void; quickBlocked: boolean; setDiscount: (v: string) => void; setPayment: (p: Payment) => void; setPhone: (v: string) => void; setReceived: (v: string) => void; setRest: (m: Exclude<Payment, "cash"> | null) => void; setTrx: (v: string) => void; short: number; step: 0 | 1; tax: number; taxInfo: Summary["tax"]; total: number; touch: boolean; trx: string }
 
-export function PaymentStep({ also, blocked, cash, change, customer, discount, discountOk, leavePayment, limit, maxOff, off, onCredit, payable, payment, phone, phoneOk, promo, quick, received, redeem, rest, sell, setDiscount, setPayment, setPhone, setReceived, setRest, setTrx, short, step, tax, taxInfo, total, touch, trx }: Props) {
+export function PaymentStep({ also, blocked, cash, change, customer, discount, discountOk, leavePayment, limit, maxOff, off, onCredit, payable, payment, phone, name, setName, phoneOk, promo, quick, quickCash, quickBlocked, received, redeem, rest, sell, setDiscount, setPayment, setPhone, setReceived, setRest, setTrx, short, step, tax, taxInfo, total, touch, trx }: Props) {
   const tt = useT()
   return (
     <>
           {step === 1 && (
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto border-t border-ui-border-base px-5 py-4"
-              onKeyDown={(e) => { if (e.key === "Enter" && e.target instanceof HTMLInputElement && !blocked) { e.preventDefault(); sell.mutate() } }}>
+              onKeyDown={(e) => { if (e.key === "Enter" && e.target instanceof HTMLInputElement && !blocked) { e.preventDefault(); sell.mutate(undefined) } }}>
               <div className="flex items-end justify-between">
                 <Text size="small" className="tabular-nums text-ui-fg-subtle"><T en="To pay" bn="দিতে হবে" />{off ? <> · <s>{taka(total)}</s> − {taka(off)}</> : null}{tax > 0 ? <> · {taxInfo!.included ? tt(`includes ${taxInfo!.name} ${taka(tax)}`, `${taxInfo!.name} ${taka(tax)} সহ`) : `+ ${taxInfo!.name} ${taka(tax)}`}</> : null}</Text>
                 <p className="text-[40px] font-semibold leading-none tracking-tight tabular-nums text-ui-fg-base">{taka(payable)}</p>
@@ -35,18 +36,18 @@ export function PaymentStep({ also, blocked, cash, change, customer, discount, d
                 </Text>
               ) : phoneOk && !!customer.data?.loyalty && customer.data.loyalty.value ? (
                 <button type="button" disabled={redeem.isPending} onClick={() => redeem.mutate()}
-                  className={`txt-compact-small-plus h-8 rounded-full bg-[#BDEB3B] px-3 tabular-nums text-[#10201A] hover:bg-[#A8D62F] disabled:opacity-50 ${tap}`}>
+                  style={solid(PAY.points)} className={`txt-compact-small-plus h-8 rounded-full px-3 tabular-nums hover:brightness-95 disabled:opacity-50 ${tap}`}>
                   {redeem.isPending ? tt("Using points", "পয়েন্ট ব্যবহার হচ্ছে") : tt(`Use ${customer.data.loyalty.points} points: ৳${customer.data.loyalty.value} off`, `${customer.data.loyalty.points} পয়েন্ট ব্যবহার করুন: ৳${customer.data.loyalty.value} ছাড়`)}
                 </button>
               ) : null}
               <div role="radiogroup" aria-label={tt("How are they paying?", "কীভাবে টাকা দেবে?")} className="grid grid-cols-4 gap-2">
                 {SALE_PAYMENTS.map((p) => {
                   const on = payment === p.key
-                  const Icon = PAY_ICON[p.key]
                   return (
                     <button key={p.key} type="button" role="radio" aria-checked={on} onClick={() => { setPayment(p.key); setRest(null) }}
-                      className={`flex flex-col items-center gap-1.5 rounded-xl border py-3 ${tap} ${TONE[PAY_TONE[p.key]].box} ${on ? "text-ui-fg-base shadow-[0_0_0_2px_#00873F]" : "text-ui-fg-subtle hover:-translate-y-0.5 hover:text-ui-fg-base"}`}>
-                      <span className={TONE[PAY_TONE[p.key]].icon}><Icon /></span>
+                      style={{ ...soft(PAY[p.key], on ? 20 : 10), boxShadow: on ? `0 0 0 3px ${PAY[p.key]}` : `inset 0 -4px 0 ${PAY[p.key]}` }}
+                      className={`flex flex-col items-center gap-1.5 rounded-xl border py-3 ${tap} ${on ? "text-ui-fg-base" : "text-ui-fg-subtle hover:-translate-y-0.5 hover:text-ui-fg-base"}`}>
+                      <span className="flex h-7 items-center"><PayLogo pay={p.key} height={p.key === "bkash" ? 20 : 15} /></span>
                       <span className="txt-compact-small-plus"><T en={p.label} bn={p.bn} /></span>
                       {p.key !== "due" && <Key>{{ cash: "F7", bkash: "F8", card: "F9" }[p.key]}</Key>}
                     </button>
@@ -57,7 +58,7 @@ export function PaymentStep({ also, blocked, cash, change, customer, discount, d
                 <div className="space-y-2">
                   {/* phones: the usual case in one tap. The exact amount is paid and the sale is done */}
                   {!received && (
-                    <button type="button" disabled={blocked} onClick={() => sell.mutate()}
+                    <button type="button" disabled={blocked} onClick={() => sell.mutate(undefined)}
                       className={`flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-[#00873F] text-[17px] font-semibold tabular-nums text-white hover:bg-[#006E33] disabled:bg-ui-bg-disabled disabled:text-ui-fg-disabled max-md:mb-2 md:hidden ${tap}`}>
                       <T en="Exact" bn="ঠিক টাকা" /> {taka(payable)} · <T en="done" bn="সম্পন্ন" />
                     </button>
@@ -66,7 +67,8 @@ export function PaymentStep({ also, blocked, cash, change, customer, discount, d
                   <input id="c-received" min={0} autoFocus={!touch} value={received} {...numberBox((e) => setReceived(e.target.value))} placeholder={String(payable)}
                     className="h-14 w-full rounded-xl bg-ui-bg-field px-4 text-[24px] font-semibold tabular-nums text-ui-fg-base shadow-borders-base outline-hidden transition-shadow [appearance:textfield] placeholder:font-normal placeholder:text-ui-fg-disabled focus:shadow-borders-interactive-with-active [&::-webkit-inner-spin-button]:appearance-none" />
                   <div className="flex flex-wrap gap-1.5">
-                    {quick.map((n) => <button key={n} type="button" onClick={() => setReceived(String(n))} className={`txt-compact-small-plus h-9 rounded-full bg-ui-bg-subtle px-3.5 tabular-nums text-ui-fg-base hover:bg-ui-bg-subtle-hover ${tap} ${n === payable && !received ? "max-md:hidden" : ""}`}>{n === payable ? tt("Exact", "ঠিক ঠিক") : taka(n)}</button>)}
+                    {/* a tap on the note the customer handed over makes the sale; the change shows after. Typing another amount still needs Enter */}
+                    {quick.map((n) => <button key={n} type="button" disabled={quickBlocked} onClick={() => quickCash(n)} className={`txt-compact-small-plus h-9 rounded-full bg-ui-bg-subtle px-3.5 tabular-nums text-ui-fg-base hover:bg-ui-bg-subtle-hover ${tap} ${n === payable && !received ? "max-md:hidden" : ""}`}>{n === payable ? tt("Exact", "ঠিক ঠিক") : <>{taka(n)} <span className="text-ui-fg-subtle">· {tt("change", "ফেরত")} {taka(n - payable)}</span></>}</button>)}
                   </div>
                   {!!received && (
                     <div className={`flex items-center justify-between rounded-xl px-4 py-3 tabular-nums ${change < 0 ? (rest ? "bg-ui-bg-subtle" : "bg-ui-tag-red-bg") : "bg-[#BDEB3B] text-[#10201A]"}`}>
@@ -103,25 +105,12 @@ export function PaymentStep({ also, blocked, cash, change, customer, discount, d
               ) : (
                 <Text size="small" className="rounded-xl border border-ui-tag-blue-border bg-ui-tag-blue-bg px-4 py-3"><T en="Check the card payment of" bn="নিশ্চিত করার আগে দেখুন কার্ড থেকে" /> <span className="txt-compact-small-plus tabular-nums">{taka(payable)}</span> <T en="has gone through before you confirm." bn="কাটা হয়েছে কি না।" /></Text>
               )}
-              <div className="space-y-1">
-                <Label htmlFor="c-phone" size="small">{onCredit ? <T en="Customer's mobile number (needed for credit)" bn="ক্রেতার মোবাইল নম্বর (বাকির জন্য লাগবে)" /> : <T en="Customer's mobile number (optional)" bn="ক্রেতার মোবাইল নম্বর (চাইলে)" />}</Label>
-                <Input id="c-phone" inputMode="numeric" autoComplete="off" maxLength={11} placeholder="01XXXXXXXXX" className="tabular-nums"
-                  value={phone} onChange={(e) => setPhone(digitsOnly(e.target.value))} />
-                <Text size="xsmall" className={`tabular-nums ${phone && !phoneOk ? "text-ui-fg-error" : "text-ui-fg-muted"}`}>
-                  {!phone ? tt("The number is the customer's ID. Leave it empty for a walk-in sale.", "নম্বরটাই ক্রেতার আইডি। নম্বর না দিলে খালি রাখুন।")
-                    : !phoneOk ? tt("A mobile number has 11 digits and starts with 01.", "মোবাইল নম্বর 11 সংখ্যার, শুরু হয় 01 দিয়ে।")
-                    : customer.isLoading ? tt("Looking up this number", "নম্বরটি খোঁজা হচ্ছে")
-                    : customer.data?.orders ? tt(`Returning customer${customer.data.name ? `: ${customer.data.name}` : ""} · ${customer.data.orders} earlier order${customer.data.orders === 1 ? "" : "s"}`, `পুরনো ক্রেতা${customer.data.name ? `: ${customer.data.name}` : ""} · আগে ${customer.data.orders}টি অর্ডার`)
-                    : customer.data?.name ? tt(`Has an account: ${customer.data.name} · first order`, `অ্যাকাউন্ট আছে: ${customer.data.name} · প্রথম অর্ডার`)
-                    : tt("New customer. This sale will be saved under this number.", "নতুন ক্রেতা। এই বিক্রি এই নম্বরে সেভ হবে।")}
-                </Text>
-                {phoneOk && !!customer.data?.due && <Text size="xsmall" className="txt-compact-xsmall-plus tabular-nums text-ui-tag-orange-text"><T en="Already owes" bn="আগের বাকি" /> {taka(customer.data.due)}</Text>}
-                {phoneOk && !!customer.data?.loyalty?.points && !promo && <Text size="xsmall" className="txt-compact-xsmall-plus tabular-nums text-ui-fg-subtle"><T en="Loyalty points" bn="লয়ালটি পয়েন্ট" /> {customer.data.loyalty.points}{customer.data.loyalty.value ? ` ≈ ৳${customer.data.loyalty.value}` : ""}{!customer.data.loyalty.value ? tt(` (a voucher starts at ${customer.data.loyalty.min_redeem} points)`, ` (${customer.data.loyalty.min_redeem} পয়েন্টে ভাউচার)`) : ""}</Text>}
-              </div>
+              <CustomerFields phone={phone} setPhone={setPhone} name={name} setName={setName} phoneOk={phoneOk} customer={customer} onCredit={onCredit} promoUsed={!!promo} />
               <div className="flex gap-2">
                 <button type="button" disabled={sell.isPending} onClick={leavePayment} className={`txt-compact-medium-plus h-14 rounded-xl bg-ui-bg-subtle px-5 text-ui-fg-base hover:bg-ui-bg-subtle-hover ${tap}`}><T en="Back" bn="পেছনে" /> <Key>Esc</Key></button>
-                <button type="button" disabled={blocked} onClick={() => sell.mutate()}
-                  className={`flex h-14 flex-1 items-center justify-center gap-2 rounded-xl bg-[#00873F] text-[17px] font-semibold text-white hover:bg-[#006E33] disabled:bg-ui-bg-disabled disabled:text-ui-fg-disabled ${tap}`}>
+                {/* in the colour of the way chosen: pink confirms a bKash sale, blue a card, orange credit */}
+                <button type="button" disabled={blocked} onClick={() => sell.mutate(undefined)} style={blocked ? undefined : solid(PAY[payment])}
+                  className={`flex h-14 flex-1 items-center justify-center gap-2 rounded-xl text-[17px] font-semibold hover:brightness-95 disabled:bg-ui-bg-disabled disabled:text-ui-fg-disabled ${tap}`}>
                   {sell.isPending ? tt("Saving the sale", "বিক্রি সেভ হচ্ছে") : <><T en="Confirm payment" bn="নিশ্চিত" /> <Key>Enter</Key></>}
                 </button>
               </div>

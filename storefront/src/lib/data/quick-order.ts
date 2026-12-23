@@ -4,7 +4,7 @@ import { sdk } from "@lib/config"
 import { getT } from "@lib/i18n/server"
 import { divisionOf, isInsideDhaka, normalizeBdPhone } from "@lib/util/bd-districts"
 import { publicPath } from "@lib/util/country-path"
-import { savedAttribution } from "./checkout"
+import { savedAttribution, savedTracking } from "./checkout"
 import { getAuthHeaders, setOrderAccess } from "./cookies"
 import { getRegion } from "./regions"
 
@@ -58,7 +58,7 @@ export async function placeQuickOrder(input: QuickOrderInput): Promise<QuickOrde
         shipping_address: address,
         billing_address: address,
         items: [{ variant_id: input.variantId, quantity: qty }],
-        metadata: { kc_phone: phone, kc_source: "web", kc_attr: await savedAttribution() },
+        metadata: { kc_phone: phone, kc_source: "web", kc_attr: await savedAttribution(), kc_track: await savedTracking() },
       },
       { fields: "id" },
       headers

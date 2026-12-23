@@ -34,6 +34,7 @@ import {
   createProductsWorkflow,
 } from "@medusajs/medusa/core-flows"
 import { KEENCARES_CATEGORIES } from "./setup-store"
+import { stripTags } from "../lib/shopify-csv"
 
 type ShopifyVariant = {
   id: number
@@ -107,16 +108,17 @@ async function loadSource(logger: any): Promise<Source> {
 }
 
 function htmlToText(html: string) {
-  return (html || "")
+  // tags first (until none are left), then entities, &amp; last
+  const text = stripTags((html || "")
     .replace(/<\s*(br|\/p|\/li|\/h\d|\/div)\s*\/?>/gi, "\n")
-    .replace(/<li[^>]*>/gi, "• ")
-    .replace(/<[^>]+>/g, "")
+    .replace(/<li[^>]*>/gi, "• "))
+  return text
     .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&rsquo;/g, "'")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&")
     .replace(/[ \t]+/g, " ")
     .replace(/\n\s*\n\s*\n+/g, "\n\n")
     .trim()

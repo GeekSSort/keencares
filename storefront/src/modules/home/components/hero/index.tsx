@@ -1,4 +1,5 @@
 import { Bundle } from "@lib/data/bundles"
+import { cardData } from "@lib/tracking/item"
 import { getDisplay } from "@lib/data/kc"
 import { getRatingSummaries } from "@lib/data/pdp"
 import { getProductPrice } from "@lib/util/get-product-price"
@@ -49,6 +50,7 @@ function pickDeal(products: HttpTypes.StoreProduct[]): DealTileData | null {
       id: p.id,
       handle: p.handle,
       title: p.title,
+      track: cardData(p),
       brand: p.collection?.title || null,
       thumbnail: p.thumbnail,
       price: price.calculated_price,

@@ -153,7 +153,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
     key: p.id,
     cats: (p.categories ?? []).map((c) => c.handle).filter((h): h is string => !!h),
     // past the first screen the card is drawn later by `allCards` (below), so the page does not carry ten cards nobody has asked for yet
-    node: n < ALL_FIRST ? <ProductPreview product={p} hoverAdd /> : null,
+    node: n < ALL_FIRST ? <ProductPreview product={p} /> : null,
   }))
   const allChips = topCategories.filter((c) => allItems.some((i) => i.cats.includes(c.handle))).map((c) => ({ handle: c.handle, name: c.name }))
 
@@ -199,7 +199,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       .filter((p): p is HttpTypes.StoreProduct => !!p)
       .map((p) => (
         <li key={p.id} className={TAB_ITEM}>
-          <ProductPreview product={p} hoverAdd />
+          <ProductPreview product={p} />
         </li>
       ))
   }
@@ -212,7 +212,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
     const byId = new Map(response.products.map((p) => [p.id, p]))
     return wanted.flatMap((id) => {
       const p = byId.get(id)
-      return p ? [{ id, node: <ProductPreview product={p} hoverAdd /> }] : []
+      return p ? [{ id, node: <ProductPreview product={p} /> }] : []
     })
   }
 
@@ -258,7 +258,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
               <ul className={TAB_LIST}>
                 {shelves[0].products.map((p, pi) => (
                   <li key={p.id} className={TAB_ITEM}>
-                    <ProductPreview product={p} eager={pi < 5} hoverAdd />
+                    <ProductPreview product={p} eager={pi < 5} />
                   </li>
                 ))}
               </ul>
@@ -274,7 +274,6 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
         <AllProducts
           title={t("All products", "সব পণ্য")}
           allLabel={t("All", "সব")}
-          moreLabel={t("Show more", "আরও দেখুন")}
           seeAllLabel={t("See all products", "সব পণ্য দেখুন")}
           groupLabel={t("Categories", "ক্যাটাগরি")}
           chips={allChips}
@@ -288,7 +287,7 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
       {SHELVES.map((handle) => perCategory.find((c) => c.handle === handle))
         .filter((c) => !!c && c.products.length >= MIN_SHELF)
         .map((c) => (
-          <ProductSection key={c!.handle} title={c!.name} subtitle={c!.description || undefined} href={`/categories/${c!.handle}`} products={shelfProducts(c!.products.filter((p) => isShowable(p, true)))} />
+          <ProductSection key={c!.handle} title={c!.name} subtitle={c!.description || undefined} href={`/categories/${c!.handle}`} listId={`home_shelf_${c!.handle}`} products={shelfProducts(c!.products.filter((p) => isShowable(p, true)))} />
         ))}
       {slot("after_shelves")}
       <PromoBanners banners={only("concerns").slice(0, 8)} layout="grid" cols={only("concerns").length <= 6 ? 6 : 4} scroll title={t("Shop by concern", "সমস্যা অনুযায়ী কিনুন")} />

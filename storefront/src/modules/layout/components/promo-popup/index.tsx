@@ -6,6 +6,7 @@ import NativeDialog from "@modules/common/components/native-dialog"
 import { useT } from "@lib/i18n/client"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
+import { Icon } from "@modules/common/icons/kc-icons"
 
 const THEME: Record<PromoPopupData["theme"], { box: string; cta: string }> = {
   green: { box: "bg-blk-green text-white", cta: "bg-blk-lime text-blk-ink" },
@@ -110,7 +111,7 @@ export default function PromoPopup({ popups }: { popups: PromoPopupData[] }) {
       data-testid="promo-popup"
     >
         <button onClick={close} aria-label={tr("Close", "বন্ধ করুন")} className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border-2 border-blk-ink bg-white text-blk-ink transition-transform hover:rotate-90">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+          <Icon name="x" size={16} />
         </button>
         {/* eslint-disable-next-line @next/next/no-img-element -- uploaded in the admin, any host */}
         {open.image && <img src={open.image} alt="" className={`max-h-[32vh] w-full border-b-2 border-blk-ink object-cover ${side ? "small:max-h-none small:w-2/5 small:border-b-0 small:border-r-2" : "small:max-h-[240px]"}`} />}

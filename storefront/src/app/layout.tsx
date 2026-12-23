@@ -1,6 +1,8 @@
 import { allowIndexing, getBaseURL } from "@lib/util/env"
 import { Metadata, Viewport } from "next"
 import Analytics from "@modules/layout/components/analytics"
+import ConsentBanner from "@modules/layout/components/consent-banner"
+import { getTracking } from "@lib/data/kc"
 import { LazyPwa, LazyWebMcp } from "@modules/layout/components/lazy"
 import { THEME_SCRIPT } from "@modules/layout/components/theme/theme-script"
 import { LangProvider } from "@lib/i18n/client"
@@ -46,6 +48,7 @@ export const viewport: Viewport = {
 export default async function RootLayout(props: { children: React.ReactNode }) {
   const lang = await getLang()
   const t = await getT()
+  const tracking = await getTracking()
   return (
     // suppressHydrationWarning: THEME_SCRIPT may add class="dark" before React hydrates
     <html lang={lang} data-mode="light" data-scroll-behavior="smooth" suppressHydrationWarning>
@@ -71,7 +74,8 @@ export default async function RootLayout(props: { children: React.ReactNode }) {
         <LangProvider lang={lang}>
           <main id="main" tabIndex={-1} className="relative outline-none">{props.children}</main>
           <LazyPwa />
-          <Analytics umamiSrc={process.env.UMAMI_SRC} umamiId={process.env.UMAMI_WEBSITE_ID} />
+          <Analytics umamiSrc={process.env.UMAMI_SRC} umamiId={process.env.UMAMI_WEBSITE_ID} config={tracking} />
+          <ConsentBanner show={!!(tracking.gtm || tracking.ga4 || tracking.pixel || tracking.ads || tracking.clarity)} />
           <LazyWebMcp />
         </LangProvider>
       </body>

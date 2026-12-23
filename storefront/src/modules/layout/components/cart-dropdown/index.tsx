@@ -1,5 +1,6 @@
 "use client"
 
+import { trackQtyChange, trackViewCart } from "@lib/tracking/dom"
 import { useFreeDeliveryOver } from "@modules/common/components/free-delivery"
 import { deliveryIsFree, freeDeliveryBase } from "@lib/util/delivery"
 import { useT } from "@lib/i18n/client"
@@ -121,10 +122,15 @@ const CartDropdown = ({ cart }: { cart?: HttpTypes.StoreCart | null }) => {
     chain.current = run
     return run
   }
+  const tracked = (item: HttpTypes.StoreCartLineItem, delta: number) => (ok: boolean) => { if (ok) trackQtyChange(item as any, delta); return ok }
   const drawerOps: DrawerOps = {
-    remove: (item) => change(item, (items) => items.filter((i) => i.id !== item.id), -Number(item.quantity), () => deleteLineItem(item.id, { fresh: true }), t("Couldn't remove", "সরানো যায়নি")),
-    setQty: (item, q) => change(item, (items) => items.map((i) => (i.id === item.id ? { ...i, quantity: q } : i)), q - Number(item.quantity), () => updateLineItem({ lineId: item.id, quantity: q, fresh: true }), t("Couldn't update", "বদলানো যায়নি")),
+    remove: (item) => change(item, (items) => items.filter((i) => i.id !== item.id), -Number(item.quantity), () => deleteLineItem(item.id, { fresh: true }), t("Couldn't remove", "সরানো যায়নি")).then(tracked(item, -Number(item.quantity))),
+    setQty: (item, q) => change(item, (items) => items.map((i) => (i.id === item.id ? { ...i, quantity: q } : i)), q - Number(item.quantity), () => updateLineItem({ lineId: item.id, quantity: q, fresh: true }), t("Couldn't update", "বদলানো যায়নি")).then(tracked(item, q - Number(item.quantity))),
   }
+  // view_cart when the drawer opens (plan 8.5)
+  useEffect(() => {
+    if (open) trackViewCart(liveRef.current?.items as any, freeOver)
+  }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   const onCheckout = pathname.includes("/checkout") || pathname.endsWith("/cart")
 
   useEffect(() => {

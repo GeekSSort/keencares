@@ -25,7 +25,7 @@ ep("POST", "/store/customers", "Sign in and account", "bearer", "Step 2 of creat
 ep("POST", "/auth/customer/emailpass", "Sign in and account", "public", "Sign in with email and password",
    body=[("email", "string", True, ""), ("password", "string", True, "")],
    returns='{ "token": "<JWT>" }',
-   notes="Send the token as `Authorization: Bearer <token>` on every request that needs a signed-in customer. Wrong details give 401 'Invalid email or password'. Keep the token in secure storage (iOS Keychain / Android Keystore).")
+   notes="Send the token as `Authorization: Bearer <token>` on every request that needs a signed-in customer. Wrong details give 401 'Invalid email or password'. Too many wrong tries give 429 'Too many attempts' (limited per address, and per account across addresses); wait a few minutes. Keep the token in secure storage (iOS Keychain / Android Keystore).")
 ep("GET", "/store/customers/me", "Sign in and account", "bearer", "The signed-in customer's profile, addresses and orders",
    params=[("fields", Q, False, "e.g. `*orders` to include orders")], returns='{ "customer": { ... } }', notes="Medusa's standard endpoint. POST to the same path updates the profile; email changes are blocked.")
 ep("POST", "/store/otp/request", "Mobile-number sign-in (off until an SMS provider is set up)", "public", "Text a 6-digit login code",
@@ -141,7 +141,7 @@ OWNER = "Owner only (a cashier login gets 403)."
 G = "Admin app: "
 ep("POST", "/auth/user/emailpass", G + "sign in and roles", "public", "Staff sign in with email and password",
    body=[("email", "string", True, "the staff login's email"), ("password", "string", True, "")], returns='{ "token": "<JWT>" }',
-   notes="Send it as `Authorization: Bearer <token>` on every /admin request. No publishable key is needed for /admin. Keep it in secure storage.")
+   notes="Send it as `Authorization: Bearer <token>` on every /admin request. No publishable key is needed for /admin. Too many wrong tries give 429 'Too many attempts' (limited per address, and per account across addresses). Keep it in secure storage.")
 adm("GET", "/admin/users/me", G + "sign in and roles", "Who is signed in, and their role",
     returns='{ "user": { "id", "email", "first_name", "last_name", "metadata": { "kc_role": "cashier" } } }',
     notes="`metadata.kc_role` is `cashier` for a till-only login; absent means owner. A cashier can only use the till routes, printing, and a few read-only routes; every other /admin route answers 403. Show only the till to a cashier.")

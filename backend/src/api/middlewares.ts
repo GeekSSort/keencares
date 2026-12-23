@@ -7,7 +7,8 @@ import { blockHidden } from "../lib/website"
 import { blockIdentityEdits, requirePassword, unverifiedSignupPhone } from "../lib/customer-guard"
 import { guardCartMetadata } from "../lib/cart-guard"
 import { freshSession } from "../lib/session-guard"
-import { forgiveEmailCase } from "../lib/signin-case"
+import { canonicalizeEmail, forgiveEmailCase } from "../lib/signin-case"
+import { accountLoginLock } from "../lib/login-guard"
 import { lockBundleQuantity, removeWholeBundle } from "../lib/bundle-guards"
 import { BannerBody, BannerUpdateBody } from "./admin/kc/banners/validators"
 import { AdLeadBody, AdPageBody, AdPageUpdateBody } from "./admin/kc/ad-pages/validators"
@@ -22,15 +23,20 @@ import { BarcodeBody, CashClosingBody, CashClosingEditBody, CostBody, CounterPay
 import { PurchaseBody, PurchaseEditBody, PurchasePayBody, SupplierPayBody } from "./admin/kc/purchases/validators"
 import { RulesBody } from "./admin/kc/rules/validators"
 import { DisplayBody } from "./admin/kc/display/validators"
+import { ReceiptBody } from "./admin/kc/receipt/validators"
+import { DeviceAskBody, DeviceChangeBody, DeviceOwnPinBody, DeviceRegisterBody, DeviceTokenBody } from "./admin/kc/devices/validators"
+import { engineForAdminProducts } from "../lib/admin-product-search"
 import { DeliveryBody } from "./admin/kc/delivery/validators"
 import { ProductPageBody } from "./admin/kc/product-page/validators"
 import { ShopDetailsBody } from "./admin/kc/shop-details/validators"
 import { ClientErrorBody } from "./store/kc/client-error/validators"
+import { AdAckBody, AdEventBody } from "./store/kc/ad-events/validators"
+import { TrackingBody } from "./admin/kc/tracking/validators"
 import { reportServerErrors } from "../lib/error-alerts"
 import { CourierBody, CourierTestBody } from "./admin/kc/couriers/validators"
 import { MetaBody } from "./admin/kc/meta/validators"
 import { ContactBody, CrmSettingsBody, LastsBody } from "./admin/kc/crm/validators"
-import { StaffAddBody, StaffRoleBody } from "./admin/kc/staff/validators"
+import { StaffAddBody, StaffPinBody, StaffRoleBody } from "./admin/kc/staff/validators"
 import { CategoryTaxBody, ProductTaxBody, TaxBody } from "./admin/kc/tax/validators"
 import { QuickProductBody, QuickProductEditBody, WebsiteBody } from "./admin/kc/products/validators"
 import { ImportStartBody } from "./admin/kc/import/validators"
@@ -38,6 +44,7 @@ import { WriteOffBody } from "./admin/kc/writeoffs/validators"
 import { SaleBody, SaleUpdateBody } from "./admin/kc/sales/validators"
 import { auditNative } from "../lib/activity"
 import { cashierGuard } from "../lib/roles"
+import { deviceGuard } from "../lib/devices"
 import { publicCache } from "../lib/cache-headers"
 import { ReviewBody, StockAlertBody } from "./store/reviews/validators"
 import { TicketBody, TicketUpdateBody } from "./store/support-tickets/validators"
@@ -56,6 +63,10 @@ export default defineMiddlewares({
     // every route: a 5xx answer is reported to the owner on Telegram (de-duplicated and capped), see lib/error-alerts.ts
     ...["/store*", "/admin*", "/auth*"].map((matcher) => ({ matcher, middlewares: [reportServerErrors] })),
     { matcher: "/store/kc/client-error", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), validateAndTransformBody(ClientErrorBody)] },
+    // browser events relayed to Meta (storefront /api/ev): one shopper makes a few a minute; an order's ack once
+    { matcher: "/store/kc/ad-events", method: "POST", middlewares: [rateLimit(120, 60_000), validateAndTransformBody(AdEventBody)] },
+    { matcher: "/store/kc/ad-events/ack", method: "POST", middlewares: [rateLimit(20, 10 * 60_000), validateAndTransformBody(AdAckBody)] },
+    { matcher: "/admin/kc/tracking", method: "POST", middlewares: [validateAndTransformBody(TrackingBody)] },
     ...["/store/orders/:id", "/store/kc/orders/:id/invoice"].map((matcher) => ({
       matcher,
       method: "GET" as const,
@@ -73,14 +84,26 @@ export default defineMiddlewares({
     // staff roles: a cashier login is refused everything outside the till
     // private files (the admin's exports): a signed-in staff login; the route itself lets only the owner through
     { matcher: "/static/:key", middlewares: [authenticate("user", ["session", "bearer"])] },
-    { matcher: "/admin/*", middlewares: [cashierGuard] },
+    { matcher: "/admin/*", middlewares: [deviceGuard, cashierGuard] },
     // changes made on Medusa's own screens go into the History too
     { matcher: "/admin/*", middlewares: [auditNative] },
+    // the admin's product search goes through the search engine when there is one (misspelt names still find the product)
+    { matcher: "/admin/products", method: "GET", middlewares: [engineForAdminProducts] },
     { matcher: "/admin/kc/staff", method: "POST", middlewares: [validateAndTransformBody(StaffAddBody)] },
     { matcher: "/admin/kc/staff/:id", method: "POST", middlewares: [validateAndTransformBody(StaffRoleBody)] },
+    { matcher: "/admin/kc/staff/:id/pin", method: "POST", middlewares: [validateAndTransformBody(StaffPinBody)] },
     { matcher: "/admin/kc/writeoffs", method: "POST", middlewares: [validateAndTransformBody(WriteOffBody)] },
     { matcher: "/admin/kc/rules", method: "POST", middlewares: [validateAndTransformBody(RulesBody)] },
     { matcher: "/admin/kc/display", method: "POST", middlewares: [validateAndTransformBody(DisplayBody)] },
+    { matcher: "/admin/kc/receipt", method: "POST", middlewares: [validateAndTransformBody(ReceiptBody)] },
+    { matcher: "/admin/kc/devices", method: "POST", middlewares: [validateAndTransformBody(DeviceRegisterBody)] },
+    { matcher: "/admin/kc/devices/:id", method: "POST", middlewares: [validateAndTransformBody(DeviceChangeBody)] },
+    // public: a till computer has no token yet when it asks for one (lib/devices.ts); wrong secrets are limited per address
+    { matcher: "/kc/device/token", method: "POST", middlewares: [failedTryLimit(20, 10 * 60_000), validateAndTransformBody(DeviceTokenBody)] },
+    // the lock screen of a till computer: who has a PIN, and a person setting their own (e-mail and password); also limited per person in lib/staff-pin.ts
+    { matcher: "/kc/device/staff", method: "POST", middlewares: [failedTryLimit(20, 10 * 60_000), validateAndTransformBody(DeviceAskBody)] },
+    { matcher: "/kc/device/pin", method: "POST", middlewares: [failedTryLimit(10, 10 * 60_000), validateAndTransformBody(DeviceOwnPinBody)] },
+    { matcher: "/admin/kc/receipt/preview", method: "POST", middlewares: [validateAndTransformBody(ReceiptBody)] },
     { matcher: "/admin/kc/delivery", method: "POST", middlewares: [validateAndTransformBody(DeliveryBody)] },
     { matcher: "/admin/kc/product-page", method: "POST", middlewares: [validateAndTransformBody(ProductPageBody)] },
     { matcher: "/admin/kc/shop-details", method: "POST", middlewares: [validateAndTransformBody(ShopDetailsBody)] },
@@ -162,14 +185,19 @@ export default defineMiddlewares({
     { matcher: "/admin/kc/counter/expiry", method: "POST", middlewares: [validateAndTransformBody(ExpiryBody)] },
     { matcher: "/admin/kc/counter/barcode", method: "POST", middlewares: [validateAndTransformBody(BarcodeBody)] },
     // sign in and sign up with an email and password: a wrong guess costs the attacker an attempt, per shopper IP
-    // (the storefront forwards it on non-GET calls); 10 in 10 minutes is far above a person fumbling a password
-    { matcher: "/auth/customer/emailpass", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), forgiveEmailCase] },
+    // (the storefront forwards it on non-GET calls); 10 in 10 minutes is far above a person fumbling a password.
+    // accountLoginLock adds a second lock keyed on the e-mail, so guessing spread across many IPs still trips (lib/login-guard.ts)
+    { matcher: "/auth/customer/emailpass", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), forgiveEmailCase, accountLoginLock()] },
     // staff too: the e-mail typed with a capital is the same person (lib/signin-case.ts), and wrong passwords are limited (right ones are not counted)
-    { matcher: "/auth/user/emailpass", method: "POST", middlewares: [failedTryLimit(10, 10 * 60_000), forgiveEmailCase] },
+    { matcher: "/auth/user/emailpass", method: "POST", middlewares: [failedTryLimit(10, 10 * 60_000), forgiveEmailCase, accountLoginLock()] },
     // the 6-character rule was only in the browser; Medusa takes any password (lib/customer-guard.ts)
-    { matcher: "/auth/customer/emailpass/register", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), requirePassword] },
-    // sign-up: the phone typed there is not verified, so it must not become customer.phone (lib/customer-guard.ts)
-    { matcher: "/store/customers", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), unverifiedSignupPhone] },
+    // register: lower-case the e-mail so one address is one account, not one per spelling (lib/signin-case.ts)
+    { matcher: "/auth/customer/emailpass/register", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), canonicalizeEmail, requirePassword] },
+    // staff logins are made by the owner (lib/staff.ts calls the auth module directly, not this route), but the public
+    // /auth/user/emailpass/register endpoint still exists and otherwise had no limit: cap it so it can't be used to churn auth identities
+    { matcher: "/auth/user/emailpass/register", method: "POST", middlewares: [rateLimit(10, 10 * 60_000)] },
+    // sign-up: the phone typed there is not verified, so it must not become customer.phone (lib/customer-guard.ts); same e-mail rule
+    { matcher: "/store/customers", method: "POST", middlewares: [rateLimit(10, 10 * 60_000), canonicalizeEmail, unverifiedSignupPhone] },
     { matcher: "/store/otp/request", method: "POST", middlewares: [rateLimit(8, 10 * 60_000)] },
     { matcher: "/store/otp/verify", method: "POST", middlewares: [rateLimit(20, 10 * 60_000)] },
     { matcher: "/store/phone-auth/*", method: "POST", middlewares: [rateLimit(15, 10 * 60_000)] },

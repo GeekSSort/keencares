@@ -16,17 +16,20 @@ export default async function ProductSection({
   subtitle,
   href,
   products,
+  listId,
 }: {
   title: string
   subtitle?: string
   href?: string
   products: HttpTypes.StoreProduct[]
+  /** the list's id in the analytics (plan 8.6), the same in both languages */
+  listId?: string
 }) {
   if (!products.length) return null
   const t = await getT()
 
   return (
-    <section className="scroll-mt-40">
+    <section className="scroll-mt-40" data-track-list={listId} data-track-list-name={listId}>
       <div className="kc-screen content-wide py-7 small:py-6">
         <Carousel
           label={title}
@@ -44,7 +47,7 @@ export default async function ProductSection({
         >
           {products.map((p) => (
             <li key={p.id} className="flex w-[44%] shrink-0 snap-start xsmall:w-[38%] small:w-[calc((100%-3*1.5rem)/4)] medium:w-[calc((100%-4*1.5rem)/5)]">
-              <ProductPreview product={p} hoverAdd />
+              <ProductPreview product={p} />
             </li>
           ))}
         </Carousel>

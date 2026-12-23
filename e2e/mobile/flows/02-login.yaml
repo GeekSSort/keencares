@@ -2,25 +2,33 @@ appId: com.keencares.shop
 name: Customer email login and session persistence
 ---
 - runFlow: ../helpers/launch.yaml
-- extendedWaitUntil:
-    visible:
-      id: tab-account
-    timeout: 60000
+- runFlow: ../helpers/skip-welcome.yaml
 - tapOn:
     id: tab-account
+- tapOn:
+    id: go-signin
 - tapOn:
     id: login-email
 - inputText: ${LOGIN_EMAIL}
 - tapOn:
     id: login-password
 - inputText: ${LOGIN_PASSWORD}
-- tapOn: "Email"
-- scrollUntilVisible:
-    element:
-      id: login-submit
-    direction: DOWN
+- hideKeyboard
 - tapOn:
     id: login-submit
+# iOS offers to save the password after a sign-in; the sheet covers the app until answered
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Not Now"
+    commands:
+      - tapOn: "Not Now"
+- extendedWaitUntil:
+    visible:
+      id: tab-account
+    timeout: 30000
+- tapOn:
+    id: tab-account
 - extendedWaitUntil:
     visible: ${LOGIN_NAME}
     timeout: 30000

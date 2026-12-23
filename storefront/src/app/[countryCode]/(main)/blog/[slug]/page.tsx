@@ -4,7 +4,7 @@ import { getT } from "@lib/i18n/server"
 import { getBaseURL } from "@lib/util/env"
 import { renderMarkdown } from "@lib/util/markdown"
 import Breadcrumbs from "@modules/common/components/breadcrumbs"
-import PostCard, { PostRow, formatDate, minutesLabel, tagColour } from "@modules/blog/components/post-card"
+import PostCard, { PostRow, formatDate, minutesLabel, tagColour, titleLang } from "@modules/blog/components/post-card"
 import PostProducts from "@modules/blog/components/post-products"
 import ReadingRail from "@modules/blog/components/reading-rail"
 import Share from "@modules/blog/components/share"
@@ -51,6 +51,7 @@ export default async function BlogPostPage(props: Props) {
 
   const { html, headings } = renderMarkdown(post.content ?? "")
   const bn = post.lang === "bn"
+  const titleBn = titleLang(post) === "bn"
   const minutes = minutesLabel(post.reading_minutes, post.lang)
   const contents = tr("In this article", "এই লেখায়")
   const shareUrl = `${getBaseURL()}${publicPath(countryCode, `/blog/${post.slug}`)}`
@@ -95,7 +96,7 @@ export default async function BlogPostPage(props: Props) {
             ))}
           </div>
         )}
-        <h1 className={`${bn ? "kc-shout kc-bn" : "kc-shout"} mx-auto mt-4 max-w-4xl text-balance text-[32px] small:mt-6 small:text-[52px] motion-safe:animate-kc-fade-up`}>
+        <h1 lang={titleLang(post)} className={`${titleBn ? "kc-shout kc-bn !leading-[1.25]" : "kc-shout"} mx-auto mt-4 max-w-4xl text-balance text-[32px] small:mt-6 small:text-[52px] motion-safe:animate-kc-fade-up`}>
           {post.title}
         </h1>
         {post.excerpt && <p className="mx-auto mt-4 max-w-2xl text-pretty text-[17px] leading-relaxed text-blk-ink/75 small:mt-6 small:text-[20px]">{post.excerpt}</p>}
@@ -115,7 +116,7 @@ export default async function BlogPostPage(props: Props) {
 
       {post.cover_image && (
         <div className="content-container mt-6 small:mt-10">
-          <div className="group relative mx-auto aspect-[16/10] max-w-[1100px] overflow-hidden rounded-2xl small:aspect-[1100/560] small:rounded-[32px] small:border-2 small:border-blk-ink">
+          <div className="group relative mx-auto aspect-[16/9] max-w-[1100px] overflow-hidden rounded-2xl small:rounded-[32px] small:border-2 small:border-blk-ink">
             <CoverImage src={post.cover_image} eager sizes="(max-width: 1100px) 100vw, 1100px" className="absolute inset-0" />
           </div>
         </div>

@@ -22,3 +22,17 @@ export async function purchaseBatches(container: MedusaContainer) {
 /** A product's batches that still count: an expiry typed by hand on Inventory replaces every delivery before it. */
 export const batchesSince = (batches: (Batch & { at: string })[] | undefined, typedAt: unknown) =>
   (batches || []).filter((b) => typeof typedAt !== "string" || b.at > typedAt)
+
+/**
+ * The same, kept for a minute: the till looks products up on every scan and needs each one's dates, and reading
+ * every purchase for each scan is wasted work. A new purchase shows in the bag's warnings within a minute.
+ */
+let kept: { at: number; by: Promise<Map<string, (Batch & { at: string })[]>> } | null = null
+export function recentPurchaseBatches(container: MedusaContainer, now = Date.now()) {
+  if (!kept || now - kept.at > 60_000) {
+    const by = purchaseBatches(container)
+    kept = { at: now, by }
+    by.catch(() => { if (kept?.by === by) kept = null })
+  }
+  return kept.by
+}

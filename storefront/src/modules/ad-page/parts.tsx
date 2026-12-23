@@ -3,17 +3,22 @@
 import { countAdVisit } from "@lib/data/ad-pages"
 import type { videoEmbed } from "@lib/util/ad-page"
 import { Icon } from "@modules/common/icons/kc-icons"
-import { track } from "@modules/layout/components/analytics"
+import { CURRENCY, type Item } from "@lib/tracking/events"
+import { track } from "@lib/tracking/track"
 import { useEffect, useState } from "react"
 
 /** Counts the visit once per browser session and tells Facebook / Google the product was viewed. Draws nothing. */
-export function AdTracker({ handle, productId, value }: { handle: string; productId: string; value: number }) {
+export function AdTracker({ handle, item, value }: { handle: string; item: Item | null; value: number }) {
   useEffect(() => {
-    let first = true
-    try { const k = `kc-lp-${handle}`; first = !sessionStorage.getItem(k); sessionStorage.setItem(k, "1") } catch { /* private mode: count it */ }
-    if (first) countAdVisit(handle)
-    track("ViewContent", { value, content_ids: [productId] })
-  }, [handle, productId, value])
+    // a tick later and called off on unmount, so React's development double run sends it once
+    const t = setTimeout(() => {
+      let first = true
+      try { const k = `kc-lp-${handle}`; first = !sessionStorage.getItem(k); sessionStorage.setItem(k, "1") } catch { /* private mode: count it */ }
+      if (first) countAdVisit(handle)
+      if (item) track("view_item", { ecommerce: { currency: CURRENCY, value, items: [{ ...item, item_list_id: "ad_page", item_list_name: `Ad page ${handle}` }] } })
+    }, 0)
+    return () => clearTimeout(t)
+  }, [handle, item?.item_id, value]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }
 

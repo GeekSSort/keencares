@@ -1,0 +1,27 @@
+# A copy of /etc/dokploy/traefik/dynamic/keencares-tunnel-only.yml on the Dokploy server (Traefik reads that folder by itself).
+# keencares.com only answers through the Cloudflare Tunnel (20 Dec 2026).
+# A request for a keencares address that reached the server directly (its own
+# IPv4 address, not the tunnel) gets 403. The tunnel and the deploy checks come
+# from inside the machine (127.0.0.1 -> 172.18.0.1) and are not touched.
+# sortpi.com and every other site on this server are not matched by this rule.
+# Undo: delete this file (Traefik reloads it by itself).
+http:
+  middlewares:
+    kc-direct-deny:
+      ipAllowList:
+        sourceRange:
+          - "192.0.2.1/32"
+  routers:
+    kc-direct-deny:
+      rule: "HostRegexp(`^(.+\\.)?keencares\\.com$`) && !(ClientIP(`127.0.0.0/8`) || ClientIP(`::1/128`) || ClientIP(`10.0.0.0/8`) || ClientIP(`172.16.0.0/12`) || ClientIP(`192.168.0.0/16`)) && !PathPrefix(`/.well-known/acme-challenge/`)"
+      entryPoints: [web]
+      priority: 100000
+      middlewares: [kc-direct-deny]
+      service: noop@internal
+    kc-direct-deny-tls:
+      rule: "HostRegexp(`^(.+\\.)?keencares\\.com$`) && !(ClientIP(`127.0.0.0/8`) || ClientIP(`::1/128`) || ClientIP(`10.0.0.0/8`) || ClientIP(`172.16.0.0/12`) || ClientIP(`192.168.0.0/16`))"
+      entryPoints: [websecure]
+      priority: 100000
+      middlewares: [kc-direct-deny]
+      service: noop@internal
+      tls: {}

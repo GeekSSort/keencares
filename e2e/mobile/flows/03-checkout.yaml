@@ -2,18 +2,25 @@ appId: com.keencares.shop
 name: Guest COD checkout and retained order access
 ---
 - runFlow: ../helpers/launch.yaml
-- extendedWaitUntil:
-    visible:
-      id: tab-index
-    timeout: 60000
+- runFlow: ../helpers/skip-welcome.yaml
 - openLink: keencares://product/${PRODUCT_HANDLE}
+# iOS asks "Open in KeenCares?" before following a link from outside the app
+- runFlow:
+    when:
+      platform: iOS
+      visible: "Open"
+    commands:
+      - tapOn: "Open"
 - extendedWaitUntil:
     visible:
       id: product-add-to-bag
     timeout: 30000
 - tapOn:
     id: product-add-to-bag
-- tapOn: "View bag.*"
+- extendedWaitUntil:
+    visible: "In your bag"
+    timeout: 30000
+- tapOn: "See my bag"
 - tapOn: "Checkout"
 - tapOn:
     id: checkout-name
@@ -21,10 +28,7 @@ name: Guest COD checkout and retained order access
 - tapOn:
     id: checkout-phone
 - inputText: ${ORDER_PHONE}
-- tapOn: "Mobile number"
-- tapOn:
-    id: checkout-district
-- tapOn: "Dhaka City"
+- hideKeyboard
 - scrollUntilVisible:
     element:
       id: checkout-address
@@ -32,24 +36,14 @@ name: Guest COD checkout and retained order access
 - tapOn:
     id: checkout-address
 - inputText: "House 12 Road 5 E2E mobile test order do not ship"
-- tapOn: "Full address"
-- runFlow:
-    when:
-      platform: Android
-      visible:
-        id: android:id/input_method_nav_back
-    commands:
-      - tapOn:
-          id: android:id/input_method_nav_back
-- scrollUntilVisible:
-    element:
-      id: checkout-submit
-    direction: DOWN
+- hideKeyboard
+- tapOn:
+    id: checkout-district
+- tapOn: "Dhaka City"
 - tapOn:
     id: checkout-submit
 - extendedWaitUntil:
-    visible: "Order number"
+    visible: "Order placed!"
     timeout: 45000
-- assertVisible: "Order placed"
 - assertVisible: ".*Thank you, E2E.*"
 - takeScreenshot: guest-order-confirmation

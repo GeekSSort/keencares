@@ -1,9 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as Haptics from 'expo-haptics'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { api, getRegion, setToken } from './api'
+import { ShopError, api, getRegion, setToken, whenSignInExpires } from './api'
 
 const CART = 'kc-cart-id'
+const COPY = 'kc-cart-copy' // the bag as last seen, shown while the shop is asked for it
 const TOKEN = 'kc-token'
 
 type Shop = {
@@ -19,6 +20,8 @@ type Shop = {
   signIn: (token: string) => Promise<void>
   signOut: () => Promise<void>
 }
+/** The bag being made right now, so several quick taps before the first answer all go into one bag. */
+let making: Promise<string> | null = null
 const Ctx = createContext<Shop | null>(null)
 export const useShop = () => useContext(Ctx)!
 
@@ -35,31 +38,46 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     if (!id) return setCart(null)
     try {
       const { cart } = await api(`/store/carts/${id}`)
-      if (cart.completed_at) throw new Error('completed')
-      setCart(cart)
-    } catch {
-      await AsyncStorage.removeItem(CART) // expired or already ordered: start a fresh bag next time
-      setCart(null)
+      if (!cart.completed_at) return setCart(cart)
+    } catch (e) {
+      // only "there is no such bag" ends it. No connection or a busy shop says nothing about the bag: keep it, or opening the app at a bad moment empties it
+      if (!(e instanceof ShopError && e.status === 404)) return
     }
+    await AsyncStorage.removeItem(CART) // expired or already ordered: start a fresh bag next time
+    setCart(null)
+  }, [])
+
+  // the server no longer accepts the saved sign-in: forget it, so the You tab offers Sign in again
+  useEffect(() => {
+    whenSignInExpires(() => { setToken(null); setSignedIn(false); AsyncStorage.removeItem(TOKEN).catch(() => {}) })
+    return () => whenSignInExpires(null)
   }, [])
 
   useEffect(() => {
     ;(async () => {
       const t = await AsyncStorage.getItem(TOKEN)
       if (t) { setToken(t); setSignedIn(true) }
+      const [id, copy] = await Promise.all([AsyncStorage.getItem(CART), AsyncStorage.getItem(COPY)])
+      try { const c = copy && JSON.parse(copy); if (c && c.id === id) setCart(c) } catch {}
       await reload()
       setReady(true)
     })()
   }, [reload])
 
+  useEffect(() => {
+    if (ready) (cart ? AsyncStorage.setItem(COPY, JSON.stringify(cart)) : AsyncStorage.removeItem(COPY)).catch(() => {})
+  }, [cart, ready])
+
   const value = useMemo<Shop>(() => {
-    const ensure = async () => {
-      if (cart) return cart.id as string
+    const ensure = () => (making ??= (async () => {
+      // asked from the phone's memory, not only from this render: "Order again" adds several products in a row
+      const saved = cart?.id ?? await AsyncStorage.getItem(CART)
+      if (saved) return saved as string
       const { id } = await getRegion()
       const { cart: made } = await api('/store/carts', { body: { region_id: id } })
       await AsyncStorage.setItem(CART, made.id)
       return made.id as string
-    }
+    })().finally(() => { making = null }))
     return {
       ready, cart, signedIn, setCart, reload,
       count: (cart?.items || []).reduce((n: number, i: any) => n + Number(i.quantity), 0) + pending,
