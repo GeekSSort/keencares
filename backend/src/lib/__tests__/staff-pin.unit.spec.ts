@@ -1,4 +1,4 @@
-import { PIN_TRIES, hashPin, newPin, pinCleared, pinMatches, pinMissed, pinProblem, pinText, pinWait, shiftTicket, ticketValid } from "../staff-pin"
+import { PIN_TRIES, hashPin, newPin, pinCleared, pinMatches, pinMissed, pinProblem, pinText, pinTryKey, pinWait, shiftTicket, ticketValid } from "../staff-pin"
 
 describe("till PINs", () => {
   it("refuses PINs that are too short, too long, not digits or easy to guess", () => {
@@ -39,8 +39,8 @@ describe("till PINs", () => {
     }
   })
 
-  it("waits after too many wrong tries, per person per computer, and forgets on a right one", () => {
-    const key = "dev_1:user_1"
+  it("waits after too many wrong tries per person, across every computer, and forgets on a right one", () => {
+    const key = pinTryKey("dev_1", "user_1")
     const t0 = 1_000_000
     for (let i = 1; i < PIN_TRIES; i++) {
       expect(pinMissed(key, t0)).toBe(PIN_TRIES - i)
@@ -48,7 +48,11 @@ describe("till PINs", () => {
     }
     expect(pinMissed(key, t0)).toBe(0)
     expect(pinWait(key, t0)).toBeGreaterThan(0)
-    expect(pinWait("dev_2:user_1", t0)).toBe(0)
+    // a second till computer for the SAME person shares the lock: registering more computers buys no fresh guesses
+    expect(pinTryKey("dev_2", "user_1")).toBe(key)
+    expect(pinWait(pinTryKey("dev_2", "user_1"), t0)).toBeGreaterThan(0)
+    // a different person is still counted on their own
+    expect(pinWait(pinTryKey("dev_1", "user_2"), t0)).toBe(0)
     expect(pinWait(key, t0 + 16 * 60_000)).toBe(0)
     pinCleared(key)
     expect(pinWait(key, t0)).toBe(0)

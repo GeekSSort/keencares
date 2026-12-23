@@ -7,7 +7,7 @@ import Sheet from "@modules/mobile/sheet"
 import { useListNav } from "@modules/store/components/list-nav"
 import { useCallback, useState } from "react"
 
-import { SortOptions } from "./sort-products"
+import type { SortOptions } from "@lib/util/sort-products"
 
 export const PHONE_SORT_OPTIONS: { value: SortOptions; label: [string, string]; short: [string, string] }[] = [
   { value: "created_at", label: ["Newest", "নতুন আগে"], short: ["Newest", "নতুন"] },

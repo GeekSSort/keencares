@@ -80,10 +80,17 @@ export function ticketValid(secret: string, deviceId: string, userId: string, ti
   return want.length === got.length && timingSafeEqual(want, got)
 }
 
-// ---- wrong tries, per person per computer (in memory: one server, like the rate limiter) ----
+// ---- wrong tries, per person across every computer (in memory: one server, like the rate limiter) ----
+
+/**
+ * Pure: the counter key for a person's wrong PINs. Keyed by the person, NOT the computer: a cashier may register
+ * as many till computers as they like (POST /admin/kc/devices), and each must not hand out a fresh set of guesses
+ * at someone's PIN. So all wrong tries against one person's PIN share a budget, wherever they are typed.
+ */
+export const pinTryKey = (_deviceId: string, userId: string) => userId
 
 const misses = new Map<string, { n: number; until: number }>()
-/** Pure-ish: the wait left (ms) before this person may try a PIN at this computer again. */
+/** Pure-ish: the wait left (ms) before this person may try a PIN again. */
 export function pinWait(key: string, now = Date.now()): number {
   const m = misses.get(key)
   return m && m.n >= PIN_TRIES && m.until > now ? m.until - now : 0
@@ -135,7 +142,7 @@ export async function personToken(container: MedusaContainer, a: { id: unknown; 
   const [user] = (await container.resolve(Modules.USER).listUsers({ id: a.user_id }, { select: ["id", "email", "first_name", "last_name", "metadata"], take: 1 })) as unknown as UserRow[]
   if (!user) throw new PinRefused("This person can no longer sign in here. Ask the owner.", "no_person")
 
-  const key = `${row.id}:${user.id}`
+  const key = pinTryKey(row.id, user.id)
   let issuedAt = Date.now()
   if (a.ticket !== undefined && a.pin === undefined) {
     if (!ticketValid(secret, row.id, user.id, a.ticket) || typeof user.metadata?.kc_pin !== "string") throw new PinRefused("Type your PIN again.", "expired")
