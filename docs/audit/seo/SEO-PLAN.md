@@ -43,7 +43,7 @@ Audit of keencares.com, 22 Dec 2026. Written so any person or coding agent can p
 
 | Done | What | PR | Where |
 |---|---|---|---|
-| [x] | Homepage has one H1 and a 59-character title | #502 | `storefront/src/app/[countryCode]/(main)/page.tsx`, `modules/home/components/hero/hero-stage.tsx` |
+| [x] | Homepage has one H1 and a 59-character title | #502 | `storefront/src/app/[countryCode]/(main)/page.tsx`, `modules/home/components/hero/hero-stage.tsx`, `mobile-hero.tsx` |
 | [x] | Product titles ("<name> Price in Bangladesh") and descriptions without writers' leftovers | #502 | `storefront/src/lib/util/seo.ts` (+ `seo.check.mts`) |
 | [x] | Old Shopify addresses redirect permanently | #503 | `storefront/next.config.js` `redirects()` |
 | [x] | Sitemap: unsafe brand addresses out, /winter and /brands in | #503 | `storefront/src/app/sitemap.ts`, `lib/util/safe-handle.ts` |
@@ -51,7 +51,7 @@ Audit of keencares.com, 22 Dec 2026. Written so any person or coding agent can p
 | [x] | /brands index page | #503 | `storefront/src/app/[countryCode]/(main)/brands/`, `lib/data/brands.ts` |
 | [x] | Structured data for /winter, brand pages, blog; valid barcodes only | #504 | `lib/util/collection-ld.ts`, `gtin.ts`, `blog-seo.ts` |
 | [x] | Brand pages on the shared catalogue; summary, links, FAQ under categories and brands | #505 | `modules/collections/templates/index.tsx`, `modules/catalog/hub-info.tsx`, `lib/util/hub-faq.ts` |
-| [x] | Product feed: genuine barcodes, identifier flag, cleaned descriptions | #506 | `backend/src/lib/catalog-feed.ts`, `feed-text.ts` |
+| [x] | Product feed: genuine barcodes only, cleaned descriptions | #506 | `backend/src/lib/catalog-feed.ts`, `feed-text.ts` |
 | [x] | Small speed items (lazy dark logo, warm /winter, first photos first) | #506 | `brand-logo.tsx`, `deploy/dokploy-deploy.sh`, `modules/catalog/card.tsx` |
 
 Not measured as improvements: the photo-priority change (a local test showed 3.3 s cold, 1.4 s warm, so the gain is unproven).
@@ -68,7 +68,7 @@ Legend: **CODE** a developer or agent does it (pull request). **ADMIN** an edit 
   - `curl -s https://keencares.com/ | grep -c "<h1"` returns `1`
   - `curl -sI https://keencares.com/blogs/news/<any-old-slug>` returns a 3xx to `/blog/<slug>`, which returns 200
   - `https://keencares.com/sitemap.xml` has no `/collections//` or space in an address, and lists `/winter` and `/brands`
-  - `https://keencares.com/feeds/catalog` loads as CSV with an `identifier_exists` column
+  - `https://keencares.com/feeds/catalog` loads as CSV, and every `gtin` in it is a real barcode or empty
   - a product page's meta description has no "Title ", "Focus Keywords" or "Specifications"
 - [ ] **A2 (OWNER, H)** Search Console: sitemap shows Success; read the Pages (indexing) report; note the indexed count (gate G2). Add and verify Bing Webmaster Tools.
 - [ ] **A3 (CF, M)** After a deploy purge the Cloudflare cache if the deploy does not do it (`CF_ZONE_ID` and `CF_API_TOKEN` in the stack environment).
