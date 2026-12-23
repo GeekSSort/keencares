@@ -14,6 +14,9 @@ export const setToken = (t: string | null) => { token = t }
 let onExpired: (() => void) | null = null
 export const whenSignInExpires = (fn: (() => void) | null) => { onExpired = fn }
 
+/** A call the shop answered with an error; `status` says which, and is missing when there was no answer at all. */
+export class ShopError extends Error { constructor(message: string, readonly status?: number) { super(message) } }
+
 export async function api<T = any>(path: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}): Promise<T> {
   let res: Response
   try {
@@ -28,12 +31,14 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
       body: init.body ? JSON.stringify(init.body) : undefined,
     })
   } catch {
-    throw new Error('No connection. Check your internet and try again.')
+    throw new ShopError('No connection. Check your internet and try again.')
   }
   const json = await res.json().catch(() => ({}))
   // only a refused sign-in that this call actually sent counts (a wrong password on the sign-in form is a 401 too, sent without one)
   if (res.status === 401 && token && !init.headers?.authorization) { onExpired?.(); throw new Error('Your sign-in has ended. Please sign in again.') }
-  if (!res.ok) throw new Error(json.message || `Something went wrong (${res.status})`)
+  // 502 to 504: the server is restarting or has more to do than it can (its answer is then a web page, not a message)
+  if (res.status >= 502 && res.status <= 504) throw new ShopError('The shop is busy right now. Please try again in a minute.', res.status)
+  if (!res.ok) throw new ShopError(json.message || `Something went wrong (${res.status})`, res.status)
   return json as T
 }
 
@@ -65,13 +70,7 @@ export const thumb = (url: string | null | undefined, width: number) => {
 /** Warm the picture cache for pictures that are about to scroll into view. Never throws. */
 export const prefetch = (urls: (string | null | undefined)[]) => { const list = urls.filter((u): u is string => !!u); if (list.length) Image.prefetch(list, 'disk').catch(() => {}) }
 
-/**
- * The order amount from which delivery is free (whole taka; 0 = never), as the owner set it on Shop settings. The website's rule
- * (`deliveryIsFree`, storefront/src/lib/util/delivery.ts): a bag whose items come to that much gets free delivery anywhere.
- */
-let freeOver: Promise<number> | null = null
-export const getFreeDeliveryOver = () =>
-  (freeOver ??= api<{ delivery: { free_over?: number } }>('/store/kc/delivery').then((r) => Number(r.delivery?.free_over) || 0).catch(() => { freeOver = null; return 0 }))
+/** What a bag comes to when free delivery is worked out: after promo codes, the website's rule (`deliveryIsFree`, storefront/src/lib/util/delivery.ts). */
 export const freeDeliveryBase = (cart: any) => (cart?.item_total != null && Number.isFinite(Number(cart.item_total)) ? Number(cart.item_total) : shelfSubtotal(cart))
 
 /** The website's address: where a link that has no screen in the app opens. */
@@ -124,6 +123,8 @@ export const aisleIds = (c?: Category | null) => (c ? [c.id, ...(c.children || [
 /** Whether the owner switched the "% off" sticker on (Shop settings); off when the shop cannot say. */
 export const discountPill = () => getHome().then((h) => !!h.display?.discount_pill, () => false)
 
+/** The web address of the intimate category. */
+export const INTIMATE = 'sexual-wellness'
 /**
  * The ids of the intimate products (the Sexual Wellness category and its subcategories). They stay out of the mixed lists
  * (All, On sale, Popular now) and show only on their own shelf or when searched for, the website's rule (`isShowable`).
@@ -133,7 +134,7 @@ let intimate: Promise<Set<string>> | null = null
 export const intimateIds = () =>
   (intimate ??= getHome()
     .then(async (h) => {
-      const ids = aisleIds(h.categories.find((c) => c.handle === 'sexual-wellness'))
+      const ids = aisleIds(h.categories.find((c) => c.handle === INTIMATE))
       if (!ids.length || !h.region) return new Set<string>()
       const r = await listIn(h.region.id, { category_id: ids, limit: 200 }, 'id')
       return new Set(r.products.map((p) => p.id))
@@ -160,10 +161,13 @@ export type Variant = {
 }
 export type Product = {
   id: string; title: string; handle: string; thumbnail: string | null; description: string | null
+  categories?: { id: string; handle: string }[]; collection?: { title: string } | null
   images?: { id: string; url: string }[]; metadata?: Record<string, any> | null; variants?: Variant[]
 }
 /** Everything a product page and the shelf read. */
 export const FIELDS = 'id,title,handle,thumbnail,description,*images,+metadata,*variants.calculated_price,+variants.inventory_quantity'
+/** The same with the product's categories (for "More like this") and its brand. */
+export const PAGE_FIELDS = `${FIELDS},*categories,*collection`
 /** What a grid of products needs: no description, no extra photos, no metadata. A third of the download. */
 const LIST = 'id,title,handle,thumbnail,*variants.calculated_price,+variants.inventory_quantity'
 
@@ -177,6 +181,25 @@ const listIn = (regionId: string, params: Record<string, string | number | strin
 }
 export async function listProducts(params: Record<string, string | number | string[] | undefined> = {}, fields = LIST) {
   return listIn((await getRegion()).id, params, fields)
+}
+
+/** A product as the shop's fast list gives it (`GET /store/fast-products`, backend/src/lib/fast-catalog.ts). */
+type Fast = { id: string; title: string; handle: string; thumbnail: string | null; intimate: boolean; restricted: boolean; showable: boolean; variants: { id: string; price: number | null; original_price: number | null; in_stock: boolean }[] }
+/** `showable`: a photo, in stock, not prescription-only and not intimate, so it may stand in a mixed row. */
+export type CardProduct = Product & { intimate: boolean; showable: boolean }
+export const CARDS_MAX = 100
+/**
+ * Products for cards, newest first, from the fast list: one query on the server and kept there for a minute, where `/store/products` works
+ * out every price and count again for each caller. Lists of the whole shop use this, so many phones opening the app do not slow the shop down.
+ */
+export async function listCards(offset = 0, limit = CARDS_MAX): Promise<{ products: CardProduct[]; count: number; got: number }> {
+  const r = await api<{ products: Fast[]; count: number }>(`/store/fast-products?region_id=${(await getRegion()).id}&limit=${limit}&offset=${offset}`)
+  const products = r.products.filter((p) => p.variants.some((v) => v.price !== null)).map((p): CardProduct => ({
+    id: p.id, title: p.title, handle: p.handle, thumbnail: p.thumbnail, description: null, intimate: p.intimate, showable: p.showable,
+    metadata: p.restricted ? { kc_restricted: 'true' } : null,
+    variants: p.variants.map((v) => ({ id: v.id, title: '', manage_inventory: !v.in_stock, inventory_quantity: 0, calculated_price: { calculated_amount: v.price ?? 0, original_amount: v.original_price ?? v.price ?? 0 } })),
+  }))
+  return { products, count: r.count, got: r.products.length }
 }
 
 /**
@@ -199,9 +222,9 @@ export const taka = (n?: number | null) => '৳' + Math.round(Number(n) || 0).to
  * no saving and no "On sale" for it.
  */
 export const MAX_BELIEVABLE_OFF = 80
-export const priceOf = (v?: Variant) => {
+export const priceOf = (v?: Variant, /** the old price typed on the product (`kc_mrp`); the product page uses it, as on the website */ mrp = 0) => {
   const now = v?.calculated_price?.calculated_amount ?? 0
-  const original = v?.calculated_price?.original_amount ?? 0
+  const original = Math.max(v?.calculated_price?.original_amount ?? 0, mrp || 0)
   const believable = original > now && now > 0 && ((original - now) / original) * 100 <= MAX_BELIEVABLE_OFF
   return { now, was: believable ? original : now }
 }

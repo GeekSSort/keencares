@@ -2,9 +2,8 @@
 
 import { sdk } from "@lib/config"
 import { rankBySearch } from "@lib/util/search-rank"
-import { sortProducts } from "@lib/util/sort-products"
+import { sortProducts, type SortOptions } from "@lib/util/sort-products"
 import { HttpTypes } from "@medusajs/types"
-import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
 import { getAuthHeaders, getCacheOptions } from "./cookies"
 import { getRegion, retrieveRegion } from "./regions"
 import { engineMatches } from "./search-matches"
