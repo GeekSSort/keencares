@@ -1,4 +1,5 @@
 import { believableWas } from "@lib/util/old-price"
+import { gtinOf } from "@lib/util/gtin"
 import { timed } from "@lib/util/timing"
 import { listCartPaymentMethods } from "@lib/data/payment"
 import { onlinePaymentsLabel } from "@lib/util/payment-label"
@@ -85,10 +86,13 @@ const ProductTemplate = async ({ product, region, countryCode, images }: Product
   const ld = {
     "@context": "https://schema.org",
     "@type": "Product",
-    name: product.title,
+    name: product.title.replace(/\s+/g, " ").trim(), // imported names carried double spaces
     description: desc || undefined,
     image: images.map((i) => i.url).filter(Boolean),
     sku: product.variants?.[0]?.sku || undefined,
+    // a genuine manufacturer barcode only (checked digit by digit), and only for a one-variant product: with several, each barcode
+    // belongs to its own variant. The shop's own labels (prefix 20) are never sent to Google.
+    ...(product.variants?.length === 1 ? { gtin: gtinOf(product.variants[0].barcode, product.variants[0].ean, product.variants[0].upc) } : {}),
     // the brand collection when there is one; no brand at all beats naming the shop as the maker of someone else's product
     brand: product.collection?.title ? { "@type": "Brand", name: product.collection.title } : undefined,
     ...(reviews.summary.count

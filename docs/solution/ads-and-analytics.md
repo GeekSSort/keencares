@@ -25,7 +25,7 @@ Everything is in admin **Shop settings > Ads and analytics tags**. You only past
 | Conversions API token | The same pixel > Settings > Conversions API > Generate access token. |
 | Test code | Events Manager > Test events. **Only while checking**: while it is set, the server's events show under Test events and not in the real numbers. Empty it when you are done. |
 | Send order stages from | Fills in the first time a token is saved. Orders placed before that date get no stage events. |
-| Clarity project id | Microsoft Clarity > Settings > Setup. Checkout boxes are always hidden in its recordings. |
+| Clarity project id | Microsoft Clarity > Settings > Setup. Checkout boxes are always hidden in its recordings, and it never records order, account, tracking or confirm pages. Keep its masking on **Strict**, and do not also add it in Tag Manager (it would load twice). |
 
 After saving, press **Check the connections**. It checks the Meta token (it sends a test event only when a test code is set) and asks Google's debug service whether the GA4 setup is valid.
 

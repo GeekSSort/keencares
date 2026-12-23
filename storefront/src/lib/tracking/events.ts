@@ -168,7 +168,8 @@ export type GoogleAdsEvent = (typeof GOOGLE_ADS_EVENTS)[number]
 /** The page an address is (plan 8.6 registry). Paths are the shop's plain public paths (no country code). */
 export function pageType(path: string, status404 = false): PageType {
   if (status404) return "404"
-  const p = path.replace(/\/+$/, "") || "/"
+  // the part after "?" is not the page: an ad's ?utm_source=… or ?fbclid=… must not turn the home page into "content"
+  const p = path.replace(/[?#].*$/, "").replace(/\/+$/, "") || "/"
   if (p === "/") return "home"
   const seg = p.split("/")[1]
   const map: Record<string, PageType> = {

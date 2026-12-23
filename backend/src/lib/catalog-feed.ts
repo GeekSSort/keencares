@@ -2,6 +2,7 @@ import { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { productFacts } from "./ad-events"
 import { fastList, type FastProduct } from "./fast-catalog"
+import { cleanDescription, validGtin } from "./feed-text"
 import { graphAll } from "./read-all"
 import { storefrontUrl } from "./urls"
 
@@ -30,8 +31,7 @@ export type FeedRow = Record<(typeof FEED_COLUMNS)[number], string>
 const plain = (s?: string | null) =>
   (s || "").replace(/<[^>]+>/g, " ").replace(/[*_#>`]+/g, "").replace(/\s+/g, " ").trim()
 const money = (n: number) => `${n.toFixed(2)} BDT`
-const gtin = (v: { barcode?: string | null; ean?: string | null; upc?: string | null }) =>
-  [v.ean, v.upc, v.barcode].map((x) => (x || "").replace(/\D/g, "")).find((x) => [8, 12, 13, 14].includes(x.length)) || ""
+const gtin = (v: { barcode?: string | null; ean?: string | null; upc?: string | null }) => validGtin(v.ean, v.upc, v.barcode)
 
 export function feedRows(products: FastProduct[], extras: Map<string, Extra>, shopUrl: string): FeedRow[] {
   const rows: FeedRow[] = []
@@ -53,7 +53,7 @@ export function feedRows(products: FastProduct[], extras: Map<string, Extra>, sh
         id: v.id,
         item_group_id: p.id,
         title: `${p.title}${vTitle}`.slice(0, 150),
-        description: (plain(x.description) || p.title).slice(0, 5000),
+        description: (cleanDescription(plain(x.description)) || p.title).slice(0, 5000),
         availability: v.in_stock ? "in stock" : "out of stock",
         condition: "new",
         price: money(sale ? v.original_price! : v.price),
@@ -62,6 +62,8 @@ export function feedRows(products: FastProduct[], extras: Map<string, Extra>, sh
         image_link: photos[0],
         additional_image_link: photos.slice(1, 11).join(","),
         brand: (x.collection?.title || p.collection?.title || "KeenCares").slice(0, 70),
+        // empty when no genuine barcode is typed in. Never add identifier_exists=no for that: Google wants "no" only when the maker gave the
+        // product no barcode at all, and these are branded products whose barcode is just not in the admin yet
         gtin: gtin(vx),
         product_type: [top?.name, sub?.name].filter(Boolean).join(" > "),
         custom_label_0: top?.name || "",

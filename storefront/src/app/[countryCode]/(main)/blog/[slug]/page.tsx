@@ -1,4 +1,5 @@
 import { getBlogPost, listBlogPosts } from "@lib/data/blog"
+import { postDescription, postLanguage, stripBrand } from "@lib/util/blog-seo"
 import { productsForPost } from "@lib/data/blog-products"
 import { getT } from "@lib/i18n/server"
 import { getBaseURL } from "@lib/util/env"
@@ -22,8 +23,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const { slug, countryCode } = await props.params
   const post = await getBlogPost(decodeURIComponent(slug))
   if (!post) return { title: "Post not found" }
-  const title = post.seo_title || post.title
-  const description = post.seo_description || post.excerpt || undefined
+  const title = stripBrand(post.seo_title || post.title) // the title template adds the brand: some posts carried it as well ("... | KeenCares | KeenCares")
+  const description = postDescription(post) // the editor's own, then the excerpt, then the start of the text
   const canonical = `${getBaseURL()}${publicPath(countryCode, `/blog/${post.slug}`)}`
   return {
     title,
@@ -63,8 +64,9 @@ export default async function BlogPostPage(props: Props) {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
-    headline: post.title,
-    description: post.excerpt ?? undefined,
+    headline: stripBrand(post.title),
+    description: postDescription(post),
+    ...(post.tags?.length ? { keywords: post.tags.join(", ") } : {}),
     image: post.cover_image || `${getBaseURL()}/opengraph-image.jpg`,
     datePublished: post.published_at,
     dateModified: post.updated_at || post.published_at,
@@ -72,7 +74,7 @@ export default async function BlogPostPage(props: Props) {
     // a named writer is a Person; the shop's own name is an Organization
     author: !post.author || /keencares/i.test(post.author) ? { "@type": "Organization", name: "KeenCares", url: getBaseURL() } : { "@type": "Person", name: post.author },
     publisher: { "@type": "Organization", name: "KeenCares", url: getBaseURL(), logo: { "@type": "ImageObject", url: `${getBaseURL()}/icon-512.png` } },
-    inLanguage: bn ? "bn-BD" : "en",
+    inLanguage: postLanguage(post), // a Bangla post saved as English still reads as Bangla
   }
 
   return (
