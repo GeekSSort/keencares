@@ -29,5 +29,13 @@ export function plainSnippet(markdown: string | null | undefined, max = 155): st
 export const postDescription = (p: { seo_description?: string | null; excerpt?: string | null; content?: string | null }) =>
   (p.seo_description || p.excerpt || plainSnippet(p.content)).trim() || undefined
 
-/** The language of a post for the markup: the editor's choice, or Bangla when the title is written in Bangla script (a Bangla post saved as English). */
-export const postLanguage = (p: { lang?: string | null; title: string }) => (p.lang === "bn" || /[\u0980-\u09FF]/.test(p.title) ? "bn-BD" : "en")
+const count = (s: string, re: RegExp) => (s.match(re) ?? []).length
+
+/**
+ * The language of a post for the markup: the editor's choice, or Bangla when most of its letters are Bangla (a Bangla post saved as English).
+ * One Bangla phrase is not enough: an English article with "(শীতে ত্বকের যত্ন)" in its title is an English page. Link addresses are not counted.
+ */
+export const postLanguage = (p: { lang?: string | null; title: string; content?: string | null }) => {
+  const text = `${p.title} ${p.content ?? ""}`.replace(/\]\([^)]*\)/g, "]").replace(/https?:\/\/\S+/g, " ")
+  return p.lang === "bn" || count(text, /[\u0980-\u09FF]/g) > count(text, /[a-z]/gi) ? "bn-BD" : "en"
+}

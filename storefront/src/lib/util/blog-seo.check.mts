@@ -26,10 +26,13 @@ assert.equal(postDescription({ seo_description: "", excerpt: "ex", content: md }
 assert.ok(postDescription({ seo_description: null, excerpt: null, content: md })!.startsWith("Magnesium helps muscles"))
 assert.equal(postDescription({ content: "# nothing here" }), undefined)
 
-// language: the editor's choice, or Bangla script in the title
+// language: the editor's choice, or mostly Bangla letters
 assert.equal(postLanguage({ lang: "bn", title: "x" }), "bn-BD")
 assert.equal(postLanguage({ lang: "en", title: "\u09ad\u09bf\u099f\u09be\u09ae\u09bf\u09a8 \u09a1\u09bf" }), "bn-BD")
 assert.equal(postLanguage({ lang: "en", title: "Vitamin D3" }), "en")
 assert.equal(postLanguage({ title: "Vitamin D3" }), "en")
+// an English article with a Bangla phrase in its title is English; a Bangla one that names products in English is Bangla
+assert.equal(postLanguage({ lang: "en", title: "Winter Skin Care in Bangladesh: The Complete Routine (শীতে ত্বকের যত্ন)" }), "en")
+assert.equal(postLanguage({ lang: "en", title: "NOW Foods Omega-3 Fish Oil কেন?", content: "ওমেগা-৩ শরীরের জন্য একটি জরুরি ফ্যাটি অ্যাসিড। [দেখুন](https://keencares.com/products/now-foods-omega-3-fish-oil-1000-mg-softgels)" }), "bn-BD")
 
 console.log("blog-seo: all checks passed")
