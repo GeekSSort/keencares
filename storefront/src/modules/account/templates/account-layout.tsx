@@ -7,12 +7,12 @@ import AccountNav from "../components/account-nav"
 const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || ""
 
 const AccountLayout = async ({ customer, children }: { customer: HttpTypes.StoreCustomer | null; children: React.ReactNode }) => {
-  if (!customer) return <div data-testid="account-page" data-private className="bg-blk-paper dark:bg-transparent small:bg-transparent">{children}</div>
+  if (!customer) return <div data-testid="account-page" data-private data-clarity-mask="true" className="bg-blk-paper dark:bg-transparent small:bg-transparent">{children}</div>
   const t = await getT()
   const since = customer.created_at ? new Date(customer.created_at).getFullYear() : null
   return (
     // phones: a grouped iOS screen on paper; each page brings its own large title and the top bar handles Back
-    <div data-testid="account-page" data-private className="min-h-[70dvh] bg-blk-paper pb-10 pt-1 dark:bg-transparent small:min-h-0 small:bg-transparent small:pb-16 small:pt-0">
+    <div data-testid="account-page" data-private data-clarity-mask="true" className="min-h-[70dvh] bg-blk-paper pb-10 pt-1 dark:bg-transparent small:min-h-0 small:bg-transparent small:pb-16 small:pt-0">
       <section className="relative hidden overflow-hidden border-b-2 border-blk-ink bg-blk-green text-white small:block">
         <span className="absolute -right-10 -top-12 h-44 w-44 rounded-full bg-blk-lime" aria-hidden />
         <div className="content-container relative py-8 small:py-12">
