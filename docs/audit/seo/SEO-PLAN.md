@@ -80,7 +80,7 @@ Legend: **CODE** a developer or agent does it (pull request). **ADMIN** an edit 
 - [ ] **D3 (ADMIN, H)** Tidy descriptions: take a database dump, then `APPLY=1 ONCE=descriptions-2026-11 yarn tidy-descriptions` in `backend/` (see `CLAUDE.md`, "Tidying product descriptions"; dry run first). Verify a sample of 20 products afterwards.
 - [ ] **D4 (CODE, M)** Add a read-only report (script or admin page) listing products with no brand, no barcode, a name over 70 characters, a description under 100 characters, or leftover phrases ("Keywords Included", "Focus Keyword"). Output a CSV for the owner. This makes G3 measurable.
 - [ ] **D5 (ADMIN, M)** Enter real manufacturer barcodes (GTIN) where the pack prints one. The feed and product markup send only valid ones.
-- [ ] **D6 (CODE, M)** Drop products with no real title from the sitemap and give each URL a real last-modified date where the data has one (today it holds the import date).
+- [x] **D6 (CODE, M)** Products with no real title are left out of the sitemap (`hasRealName` in `lib/util/seo.ts`). The last-modified date already is the product's own `updated_at`: a product still showing the import date has not been changed since.
 
 ### C. Trust layer (OWNER facts, then ADMIN / CODE)
 
@@ -102,7 +102,7 @@ Legend: **CODE** a developer or agent does it (pull request). **ADMIN** an edit 
 
 - [ ] **P1 (CF, H)** Do not cache error pages at the edge (a rule that skips caching when the error page header is present); consider a longer edge cache time. See `docs/audit/` notes and `deploy/CLOUDFLARE-CACHE.md`.
 - [ ] **P2 (CODE, M)** Make a nonexistent product address return a real 404 for every visitor, only after confirming what Google receives (do not impersonate Googlebot to test; use Search Console URL inspection). Today a normal visitor gets 200 with noindex.
-- [ ] **P3 (CODE, M)** Category page weight: the live HTML was about 1.1 MB and mobile LCP 5.4 s. Measure first on staging or live (production build, mobile preset), then send fewer cards at first load. Re-measure and record the numbers in the pull request.
+- [ ] **P3 (CODE, M)** Category page weight: the live HTML was about 1.1 MB and mobile LCP 5.4 s. Done in code: only the first 24 cards are drawn with the page, the rest start as plain links (local, 154 products: 1,155 KB to 529 KB, 89 to 67 KB compressed). Left: measure LCP on the live site after the deploy, then tick this.
 - [ ] **P4 (CODE, M)** Render-blocking CSS (about 40 KB, 200 to 340 ms in a local test): inline or split critical CSS; check for style flashes at 390 px and 1280 px.
 - [ ] **P5 (CODE, M)** Home page: about 1 s of script work, mostly the framework runtime. Defer non-essential scripts (popups, tracking, install prompt) and re-measure.
 - [ ] **P6 (CODE, L)** Blog covers: confirm what actually loads on the live page, then fix sizes and formats. Images: add width and height, and alt text on gallery pictures.

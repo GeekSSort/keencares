@@ -69,6 +69,20 @@ export const CatalogCard = memo(function CatalogCard({ item, eager, first, mark 
   )
 })
 
+/**
+ * Computers: a product far below the screen, as a plain link with its name and price, exactly as tall as the card that takes its place
+ * when the shopper comes near (a card is 6 KB of HTML, and a category has up to 300). Search engines and a browser without JavaScript
+ * still get a link to every product. 142px = everything in `CatalogCard` under the square photo from 1024px (gaps 10 + 8 + 10, name 42,
+ * price 32, button 40): change them together.
+ */
+export function CatalogStub({ item }: { item: CatalogItem }) {
+  return (
+    <LocalizedClientLink href={`/products/${item.handle}`} className="block h-0 pb-[calc(99.45%+142px)] text-[16px] text-[color:var(--cat-ink)]">
+      {item.title} {item.price}
+    </LocalizedClientLink>
+  )
+}
+
 /** Computers, list view: one product per row. */
 export const CatalogRow = memo(function CatalogRow({ item }: { item: CatalogItem }) {
   return (
