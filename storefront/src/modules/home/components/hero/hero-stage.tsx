@@ -201,8 +201,8 @@ export default function HeroStage({ featured, featuredPicture = null, customSlid
             <div className="grid flex-1 grid-cols-1 items-center gap-6 px-8 pt-8 small:min-h-0 small:grid-cols-[minmax(0,1fr)_520px] small:px-16 small:pt-0">
               {/* the slide is announced when the visitor changes it, never while it changes by itself every few seconds */}
               <div key={slide.key} className="relative z-10 self-center" aria-live={stopped || reduced ? "polite" : "off"}>
-                {/* not an <h1>: the phone title above is the page's one <h1>; this is the same title for wide screens */}
-                <p role="heading" aria-level={1} className={`kc-shout ${/[ঀ-৿]/.test(slide.lines[0]) ? "kc-bn" : ""} text-[56px] small:text-[clamp(56px,7.2vw,104px)]`} style={{ lineHeight: 0.923 }}>
+                {/* a second-level heading: the home page's one <h1> is the line at the top of the page (page.tsx), and this headline changes with every slide */}
+                <p role="heading" aria-level={2} className={`kc-shout ${/[ঀ-৿]/.test(slide.lines[0]) ? "kc-bn" : ""} text-[56px] small:text-[clamp(56px,7.2vw,104px)]`} style={{ lineHeight: 0.923 }}>
                   {slide.lines.map((line, n) => (
                     <span key={n} className="-mt-[0.14em] block overflow-hidden pb-[0.08em] pt-[0.14em]">
                       <span className="block group-data-[moved=true]/hero:motion-safe:animate-kc-line-up" style={{ animationDelay: `${0.06 + n * 0.1}s` }}>{line}</span>
