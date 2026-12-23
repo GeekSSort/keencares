@@ -57,6 +57,17 @@ It lets the shop's search find a product when a word is misspelt. It takes about
 
 The index builds itself within a few minutes of the start (`[search] index rebuilt` in the backend log) and again after a product changes. To switch it off, remove both lines and deploy: the shop goes back to searching the database. Elasticsearch has no address on the internet and no login, so never give it a port or a domain.
 
+## Off-site backup to Cloudflare R2 (every night)
+
+`deploy/r2-backup.sh`, installed on the server as `/usr/local/bin/keencares-r2-backup`, runs at 03:30 Dhaka from `/etc/cron.d/keencares-r2-backup`. It sends the production database (every night) and the uploaded pictures (the `uploads` volume, when they changed or a week has passed) to the private R2 bucket **keencares-backups**. On the 1st of a Dhaka month it also sends a copy under `monthly/`. The bucket deletes old copies itself (its lifecycle rules: `daily/` after 30 days, `monthly/` after 365). A failure messages the owner on Telegram (the bot settings are read from the backend container); the log is `/var/log/keencares-r2-backup.log`.
+
+Set up once, as root on the server:
+1. Cloudflare > R2 > **Manage API tokens** > Create: permission **Object Read & Write**, applied to **keencares-backups** only. Copy the Access Key ID and Secret Access Key.
+2. `bash deploy/r2-backup.sh install` (from a checkout of the repository), then fill in `/etc/keencares/r2.env` (root only): `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`. Never put the key in the repository or in chat.
+3. `keencares-r2-backup check`, then `keencares-r2-backup` once by hand, then `keencares-r2-backup list`.
+
+Restore: `keencares-r2-backup fetch daily/db/keencares-<time>.sql.gz /root/r.sql.gz`, then `bash deploy/restore-dokploy.sh production /root/r.sql.gz --yes` (it saves the current database first). Pictures: fetch the `.tgz` and unpack it into the volume (`docker volume inspect` gives its folder). Tested by `deploy/tests/r2-backup.sh` against a fake bucket.
+
 ## Cloudflare Tunnel (every keencares address, 20 Dec 2026)
 
 Visitors reach the server through a Cloudflare Tunnel (`cloudflared`, a systemd service on the server, `Restart=always`), not through the server's address. The tunnel is named `keencares`; its config is `/etc/cloudflared/config.yml` (copy in `deploy/cloudflared/config.yml`) and its key `/etc/cloudflared/<id>.json` (root only, never in the repository). Every keencares address is a DNS record of type "Tunnel" in Cloudflare: the shop, `www`, `api`, `admin`, `stats`, `docs`, the five staging addresses and `deploy`.
@@ -78,7 +89,7 @@ The branch flow is `dev` → `staging` → `main` (see CLAUDE.md, "Git"). Nothin
 - Dokploy's own **Deploy** button on a stack always works, even if GitHub is down.
 
 What the workflow does on the server (`deploy/dokploy-deploy.sh`, fetched at the commit being deployed by `deploy/deploy-entry.sh`):
-1. **Production only: back up the database** (`/var/backups/keencares/production-<time>-<sha>.sql.gz`, a backup is kept when it is one of the newest 7 or younger than 14 days: `KC_KEEP_BACKUPS`, `KC_KEEP_DAYS`). No backup, no deploy. These dumps sit on the server's own disk, so they are not a disaster backup: schedule Dokploy's own database backup to S3 / R2 as well (Dokploy > the database > Backups), which is the off-site copy.
+1. **Production only: back up the database** (`/var/backups/keencares/production-<time>-<sha>.sql.gz`, a backup is kept when it is one of the newest 7 or younger than 14 days: `KC_KEEP_BACKUPS`, `KC_KEEP_DAYS`). No backup, no deploy. These dumps sit on the server's own disk, so they are not a disaster backup: the off-site copy is the nightly R2 backup ("Off-site backup to Cloudflare R2" above).
 2. The first time, remember the healthy running images as the **last good** ones.
 3. Ask Dokploy to rebuild from the branch (the stack's own Autodeploy trigger), and wait for its verdict (up to 30 minutes, queued behind other builds if needed).
 4. **Check the shop:** API health, admin login, the shop, a product page and a category page.
