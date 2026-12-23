@@ -4,6 +4,7 @@ import { faqId, metaEvent, pageType, purchaseEventId, ga4Params, type Item } fro
 import { isSensitive, lineItem, productItem } from "./item.ts"
 import { purchasePayload } from "./order.ts"
 import { parseConsent, consentValue } from "./consent.ts"
+import { gtmPushes } from "./gtm.ts"
 
 // ---- matching: what Meta / Google hash
 assert.equal(adPhone("01712345678"), "8801712345678")
@@ -32,6 +33,10 @@ assert.equal(metaEvent("purchase", { ecommerce: { currency: "BDT", value: 1, ite
 assert.ok(!("user_data" in ga4Params("add_payment_info", { payment_type: "cod", ecommerce: { currency: "BDT", value: 1, items: [item] }, user_data: { ph: "8801712345678" } })))
 assert.equal(purchaseEventId(1042), "purchase.KC1042")
 assert.equal(pageType("/products/x"), "product")
+assert.equal(pageType("/?utm_source=facebook&fbclid=X"), "home")
+assert.equal(pageType("/cart?step=1"), "cart")
+assert.equal(pageType("/store?q=vitamin"), "search")
+assert.equal(pageType("/store/?sortBy=price"), "category")
 assert.equal(faqId("Is it original?", 0), "is_it_original")
 assert.equal(faqId("এটা কি আসল?", 2), "q3")
 
@@ -75,3 +80,14 @@ console.log("variant names: ok")
 // a search names products, not packs: Meta must read its ids as the feed's item_group_id
 assert.equal(metaEvent("search", { search_term: "vitamin", results_count: 1, search_location: "header", content_ids: ["prod_1"] } as any)!.data.content_type, "product_group")
 console.log("search ids: ok")
+// Tag Manager remembers fields: an event must not carry the ones of the event before it
+const sent = new Set<string>()
+assert.deepEqual(gtmPushes(sent, { event: "share", method: "whatsapp", item_id: "x" }), [{ ecommerce: null }, { event: "share", method: "whatsapp", item_id: "x" }])
+const [reset, tap] = gtmPushes(sent, { event: "contact_click", method: "phone" })
+assert.ok("item_id" in reset && reset.item_id === undefined && reset.ecommerce === null && !("event" in reset))
+assert.deepEqual(tap, { event: "contact_click", method: "phone" })
+// what the page view said about the page stays for the events on that page
+gtmPushes(sent, { event: "virtual_page_view", page_type: "product", language: "bn", login_status: "guest", page_title: "X" })
+const [afterView] = gtmPushes(sent, { event: "search" })
+assert.ok("page_title" in afterView && !("page_type" in afterView) && !("language" in afterView) && !("login_status" in afterView))
+console.log("tag manager fields: ok")
