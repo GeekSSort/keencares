@@ -3,7 +3,7 @@
 import { useT } from "@lib/i18n/client"
 import { useListNav } from "@modules/store/components/list-nav"
 
-import { SortOptions } from "./sort-products"
+import type { SortOptions } from "@lib/util/sort-products"
 
 const SORTS: { value: SortOptions; label: [string, string] }[] = [
   { value: "created_at", label: ["Newest first", "নতুন আগে"] },

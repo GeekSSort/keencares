@@ -4,13 +4,15 @@ import { useT } from "@lib/i18n/client"
 import { activeCount, counts as countAll, matches, NO_FILTER, priceCeiling, sortItems, taka, type CatalogFilter, type CatalogItem, type CatalogSort, type Kind } from "@lib/util/catalog"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Sheet from "@modules/mobile/sheet"
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react"
-import { CatalogCard, CatalogRow } from "./card"
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { CatalogCard, CatalogRow, CatalogStub } from "./card"
 import { SheetBody, Sidebar } from "./filters"
 import { Icon } from "@modules/common/icons/kc-icons"
 
 /** phones add this many products each time "Show more" is tapped; computers show every product (no page numbers anywhere) */
 const PHONE_STEP = 24
+/** computers draw this many cards with the page, and this many more each time the shopper comes near the ones not drawn yet (`CatalogStub`) */
+const DRAW_STEP = 24
 
 const X = ({ size = 14 }: { size?: number }) => (
   <Icon name="x" size={size} />
@@ -74,12 +76,29 @@ export default function Catalog({
   const [sort, setSort] = useState<CatalogSort>(initialSort)
   const [view, setView] = useState<"grid" | "list">("grid")
   const [shown, setShown] = useState(PHONE_STEP)
+  const [drawn, setDrawn] = useState(DRAW_STEP)
+  const grid = useRef<HTMLUListElement>(null)
   const [sheet, setSheet] = useState<"filter" | "sort" | null>(null)
 
   const counts = useMemo(() => countAll(items, kinds), [items, kinds])
   const ceiling = useMemo(() => priceCeiling(items), [items])
   const list = useMemo(() => sortItems(items.filter((i) => matches(i, applied)), sort), [items, applied, sort])
   const draftTotal = useMemo(() => items.filter((i) => matches(i, draft)).length, [items, draft])
+
+  // turn the plain links into cards two screens before they are reached; on a phone they are hidden, so nothing happens there
+  useEffect(() => {
+    const far = grid.current?.querySelectorAll<HTMLElement>("[data-far]")
+    if (!far?.length) return
+    const io = new IntersectionObserver(
+      (entries) => {
+        const last = Math.max(-1, ...entries.filter((e) => e.isIntersecting).map((e) => Number((e.target as HTMLElement).dataset.far)))
+        if (last >= 0) setDrawn((d) => Math.max(d, last + DRAW_STEP))
+      },
+      { rootMargin: "1600px 0px" }
+    )
+    far.forEach((el) => io.observe(el))
+    return () => io.disconnect()
+  }, [drawn, shown, list, view])
 
   const apply = (f: CatalogFilter) => {
     setApplied(f)
@@ -198,17 +217,20 @@ export default function Catalog({
                 {list.length ? list.map((i) => <li key={i.id}><CatalogRow item={i} /></li>) : empty}
               </ul>
               <ul className="grid grid-cols-3 gap-1.5 small:hidden">
-                {list.slice(0, shown).map((i, k) => <li key={i.id}><CatalogCard item={i} eager={k < 6} mark={mark} /></li>)}
+                {list.slice(0, shown).map((i, k) => <li key={i.id}><CatalogCard item={i} eager={k < 6} first={k < 2} mark={mark} /></li>)}
               </ul>
             </>
           ) : (
-            <ul className="grid grid-cols-3 gap-1.5 small:gap-x-[18px] small:gap-y-7 small:pt-4 medium:grid-cols-4">
+            <ul ref={grid} className="grid grid-cols-3 gap-1.5 small:gap-x-[18px] small:gap-y-7 small:pt-4 medium:grid-cols-4">
               {list.length
-                ? list.map((i, k) => (
-                    <li key={i.id} className={k < shown ? "" : "max-small:hidden"}>
-                      <CatalogCard item={i} eager={k < 6} mark={mark} />
-                    </li>
-                  ))
+                ? list.map((i, k) => {
+                    const near = k < Math.max(drawn, shown)
+                    return (
+                      <li key={i.id} className={k < shown ? "" : "max-small:hidden"} data-far={near ? undefined : k}>
+                        {near ? <CatalogCard item={i} eager={k < 6} first={k < 2} mark={mark} /> : <CatalogStub item={i} />}
+                      </li>
+                    )
+                  })
                 : empty}
             </ul>
           )}

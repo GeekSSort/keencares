@@ -15,7 +15,7 @@ import {
   setOrderAccess,
 } from "./cookies"
 import { getRegion } from "./regions"
-import { getLocale } from "@lib/data/locale-actions"
+import { getLocale } from "@lib/util/get-locale-header"
 import { publicPath } from "@lib/util/country-path"
 
 /**

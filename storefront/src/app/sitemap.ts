@@ -1,7 +1,8 @@
 import { MetadataRoute } from "next"
 import { getBaseURL } from "@lib/util/env"
 import { publicPath } from "@lib/util/country-path"
-import { UTILITY_PRODUCT_HANDLES, sitemapSlug } from "@lib/util/seo"
+import { isSafeHandle } from "@lib/util/safe-handle"
+import { UTILITY_PRODUCT_HANDLES, hasRealName, sitemapSlug } from "@lib/util/seo"
 
 /**
  * Built on request and kept in memory for an hour. The first version went through `sdk.client.fetch` (which reads the shopper's locale
@@ -27,10 +28,10 @@ async function get<T>(path: string, query: Record<string, string | number>): Pro
   }
 }
 
-type Product = { handle: string; updated_at?: string }
+type Product = { handle: string; title?: string; updated_at?: string; collection?: { handle: string } | null }
 
 async function allProducts(): Promise<Product[]> {
-  const page = (offset: number) => get<{ products: Product[]; count: number }>("/store/products", { limit: 100, offset, fields: "handle,updated_at" })
+  const page = (offset: number) => get<{ products: Product[]; count: number }>("/store/products", { limit: 100, offset, fields: "handle,title,updated_at,collection.handle" })
   const first = await page(0)
   if (!first) return []
   const rest = await Promise.all(Array.from({ length: Math.max(0, Math.ceil(first.count / 100) - 1) }, (_, i) => page((i + 1) * 100)))
@@ -39,22 +40,29 @@ async function allProducts(): Promise<Product[]> {
 
 async function build(): Promise<{ list: MetadataRoute.Sitemap; complete: boolean }> {
   const base = getBaseURL() + publicPath(cc, "").replace(/^\/$/, "")
-  const [products, cats, blog, brands, offers] = await Promise.all([
+  const [products, cats, blog, brands, offers, winterTag] = await Promise.all([
     allProducts(),
     get<{ product_categories: { handle: string; updated_at?: string }[] }>("/store/product-categories", { limit: 100, fields: "handle,updated_at" }),
     get<{ posts: { slug: string; updated_at?: string; published_at?: string }[] }>("/store/blog-posts", { limit: 200 }),
     get<{ collections: { handle: string }[] }>("/store/collections", { limit: 200, fields: "handle" }),
     get<{ offers: { handle: string }[] }>("/store/kc/offers", {}), // the offer pages that are live now (admin Offer pages)
+    get<{ product_tags: { id: string }[] }>("/store/product-tags", { value: "winter", fields: "id" }), // /winter is a page only while products carry the tag
   ])
-  const info = ["about", "contact", "faq", "delivery", "returns", "terms", "privacy", "blog", "bundles", "store", "categories"]
+  // a brand page is listed when its address is safe to publish and it holds products: an empty one is a thin page, and a handle with a
+  // space or a leading slash ("21st Century", "/Himalaya") answered 404
+  const brandProducts = new Map<string, number>()
+  for (const p of products) if (p.collection?.handle) brandProducts.set(p.collection.handle, (brandProducts.get(p.collection.handle) ?? 0) + 1)
+  const liveBrands = (brands?.collections ?? []).filter((c) => isSafeHandle(c.handle) && (brandProducts.get(c.handle) ?? 0) > 0)
+  const info = ["about", "contact", "faq", "delivery", "returns", "terms", "privacy", "blog", "bundles", "store", "categories", "brands"]
   const list: MetadataRoute.Sitemap = [
     // Google ignores changefreq and priority, so they are not written
     { url: base },
     ...info.map((p) => ({ url: `${base}/${p}` })),
+    ...((winterTag?.product_tags?.length ?? 0) > 0 ? [{ url: `${base}/winter` }] : []),
     ...(cats?.product_categories ?? []).map((c) => ({ url: `${base}/categories/${c.handle}`, lastModified: c.updated_at })),
-    ...(brands?.collections ?? []).map((c) => ({ url: `${base}/collections/${c.handle}` })),
+    ...liveBrands.map((c) => ({ url: `${base}/collections/${c.handle}` })),
     ...(offers?.offers ?? []).map((o) => ({ url: `${base}/offers/${o.handle}` })),
-    ...products.filter((p) => !UTILITY_PRODUCT_HANDLES.includes(p.handle)).map((p) => ({ url: `${base}/products/${p.handle}`, lastModified: p.updated_at })),
+    ...products.filter((p) => !UTILITY_PRODUCT_HANDLES.includes(p.handle) && hasRealName(p.title)).map((p) => ({ url: `${base}/products/${p.handle}`, lastModified: p.updated_at })),
     ...(blog?.posts ?? []).map((p) => ({ url: `${base}/blog/${sitemapSlug(p.slug)}`, lastModified: p.updated_at || p.published_at })),
   ]
   return { list, complete: products.length > 0 && !!cats && !!blog }

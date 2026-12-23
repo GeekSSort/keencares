@@ -45,7 +45,8 @@ const MIN_TAB = 3
 const TAB_SIZE = 10
 
 export const metadata: Metadata = {
-  title: { absolute: "KeenCares | Original Healthcare, Supplements & Beauty in Bangladesh" },
+  // 59 characters: a result shows about 60, and the old 67-character title was cut off in the middle of "Beauty"
+  title: { absolute: "KeenCares | Original Supplements & Healthcare in Bangladesh" },
   description:
     "Buy original imported supplements, healthcare, beauty and baby care products online in Bangladesh. Cash on delivery all over the country.",
   alternates: { canonical: "/" },
@@ -224,6 +225,8 @@ export default async function Home(props: { params: Promise<{ countryCode: strin
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ld) }} />
+      {/* the page's one <h1>: the hero is pictures when the owner uploads posters, and a headline inside a picture is no heading for a search engine */}
+      <h1 className="sr-only">{t("Original healthcare, supplements and beauty in Bangladesh", "বাংলাদেশে অরিজিনাল হেলথকেয়ার, সাপ্লিমেন্ট ও বিউটি পণ্য")}</h1>
       <Hero
         pool={heroPool}
         lead={heroLead}

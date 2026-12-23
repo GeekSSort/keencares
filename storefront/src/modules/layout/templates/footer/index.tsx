@@ -24,6 +24,7 @@ export default async function Footer() {
   const COMPANY = [
     { href: "/about", label: tr("About us", "আমাদের সম্পর্কে") },
     { href: "/bundles", label: tr("Bundles & offers", "কম্বো অফার") },
+    { href: "/brands", label: tr("Brands", "ব্র্যান্ড") },
     { href: "/blog", label: tr("Blog", "ব্লগ") },
     { href: "/privacy", label: tr("Privacy policy", "প্রাইভেসি পলিসি") },
     { href: "/terms", label: tr("Terms & conditions", "শর্তাবলি") },

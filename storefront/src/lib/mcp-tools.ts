@@ -2,7 +2,7 @@ import { listProducts, listProductsWithSort } from "@lib/data/products"
 import { DEFAULT_COUNTRY } from "@lib/util/country-path"
 import { getBaseURL } from "@lib/util/env"
 import { getProductPrice } from "@lib/util/get-product-price"
-import { isSoldOut } from "@modules/products/components/product-preview"
+import { isSoldOut } from "@lib/util/showable"
 import { HttpTypes } from "@medusajs/types"
 
 /** The shop's read-only tools for agents, shared by the MCP server (app/mcp) and the in-page WebMCP tools. */
