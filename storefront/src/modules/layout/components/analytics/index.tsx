@@ -6,6 +6,7 @@ import { startWatchers } from "@lib/tracking/watch"
 import { cleanRecording, statsUrl } from "@lib/util/stats-url"
 import { stat, statsReady } from "@lib/util/stats"
 import { clickStat, recordable } from "@lib/util/stats-event"
+import { followClarity } from "@lib/tracking/clarity"
 import { applyConsent, consent } from "@lib/tracking/consent"
 import { pageType } from "@lib/tracking/events"
 import { isSignedIn, knownUser, setTrackConfig, track, type TrackConfig } from "@lib/tracking/track"
@@ -68,11 +69,7 @@ function startTags(cfg: TrackConfig) {
       load("https://connect.facebook.net/en_US/fbevents.js")
     }
   }
-  if (cfg.clarity && c.analytics && !w.clarity) {
-    const clarity = function (...a: unknown[]) { (clarity.q = clarity.q || []).push(a) } as Fn
-    w.clarity = clarity
-    load(`https://www.clarity.ms/tag/${encodeURIComponent(cfg.clarity)}`)
-  }
+  followClarity(cfg.clarity)
   applyConsent(c)
   setTrackConfig(cfg)
 }
@@ -133,6 +130,7 @@ export default function Analytics({ umamiSrc, umamiId, config }: { umamiSrc?: st
 
   useEffect(() => {
     if (window.self !== window.top) return
+    followClarity(config?.clarity)
     // the new page sets its title a moment after the route changes (later still when its metadata streams):
     // wait until the title is not the last page's, at most 1.5 s
     const before = lastTitle.current
@@ -158,6 +156,6 @@ export default function Analytics({ umamiSrc, umamiId, config }: { umamiSrc?: st
     let stop = () => {}
     const w = setTimeout(() => { stop = startWatchers() }, 300)
     return () => { clearTimeout(t); clearTimeout(w); stop() }
-  }, [pathname])
+  }, [pathname, config?.clarity])
   return null
 }

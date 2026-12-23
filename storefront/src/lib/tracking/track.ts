@@ -1,7 +1,8 @@
 import { stat } from "@lib/util/stats"
 import { statsUrl } from "@lib/util/stats-url"
 import { consent } from "./consent"
-import { CURRENCY, ECOMMERCE, ga4Params, metaEvent, type EventName, type Events, type Item, type UserData } from "./events"
+import { CURRENCY, ga4Params, metaEvent, type EventName, type Events, type Item, type UserData } from "./events"
+import { gtmPushes } from "./gtm"
 
 /**
  * The one way the storefront reports what a shopper did (plan 7.1): components call `track(name, payload)` and never `fbq`, `gtag`,
@@ -34,6 +35,8 @@ type Fn = (...a: unknown[]) => void
 type W = Window & { dataLayer?: unknown[]; gtag?: Fn; fbq?: Fn; clarity?: Fn; kcEvents?: unknown[]; kcTrack?: TrackConfig }
 
 let cfg: TrackConfig | null = null
+/** The fields already given to Tag Manager, emptied before the next event (gtm.ts). */
+const gtmSent = new Set<string>()
 const early: [EventName, unknown, string | undefined][] = []
 
 /** Called once the tags are set up (Analytics component). Events sent before it wait in order. */
@@ -125,9 +128,8 @@ function send<K extends EventName>(name: K, payload: Events[K], eventId?: string
 
   if (cfg?.gtm) {
     w.dataLayer = w.dataLayer || []
-    if (ECOMMERCE.includes(name)) w.dataLayer.push({ ecommerce: null })
-    // user_data is the merged one, so a tag set later in the visit still matches the person
-    w.dataLayer.push({ event: name, event_id: id, event_time: time, ...p, ...(Object.keys(user).length ? { user_data: user } : {}) })
+    // user_data is the merged one, so a tag set later in the visit still matches the person; user_id is GA4's, for a signed-in shopper
+    w.dataLayer.push(...gtmPushes(gtmSent, { event: name, event_id: id, event_time: time, ...p, ...(customerId ? { user_id: customerId } : {}), ...(Object.keys(user).length ? { user_data: user } : {}) }))
   }
 
   const meta = metaEvent(name, p)
