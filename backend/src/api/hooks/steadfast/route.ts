@@ -3,6 +3,7 @@ import { applyCourierStatus, recentOrders } from "../../../lib/courier-sync"
 import { courierConfig } from "../../../lib/courier-settings"
 import { mapSteadfast } from "../../../lib/couriers"
 import { getOrder } from "../../../lib/orders"
+import { safeEqual } from "../../../lib/safe-equal"
 
 /**
  * Steadfast "delivery status" webhook. In the Steadfast portal set the callback URL to
@@ -12,7 +13,7 @@ import { getOrder } from "../../../lib/orders"
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const token = (await courierConfig(req.scope)).steadfast.values.webhook_token
   const auth = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "")
-  if (!token || auth !== token) return res.status(401).json({ status: "error", message: "unauthorized" })
+  if (!token || !safeEqual(auth, token)) return res.status(401).json({ status: "error", message: "unauthorized" })
 
   const b = (req.body || {}) as Record<string, any>
   if (b.notification_type && b.notification_type !== "delivery_status") return res.json({ status: "success" })
