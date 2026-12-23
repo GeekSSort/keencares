@@ -10,6 +10,7 @@ import { batchesSince, purchaseBatches } from "./batches"
 import { pricedVariants } from "./counter-catalogue"
 import { LOW_STOCK, StockStatus, costOf } from "./counter-rules"
 import { pageDetails } from "./page-checklist"
+import { googleGaps, listedTwice, onGoogle, type GoogleGap } from "./google-ready"
 import { withKeyLock } from "./key-lock"
 import { websiteShows } from "./website"
 import { byEngine, engineSearch } from "./search-engine"
@@ -20,11 +21,13 @@ export async function listStock(container: MedusaContainer, opts: { q?: string; 
   const { data } = await graphAll(query, {
     entity: "variant",
     fields: [
-      "id", "title", "sku", "barcode", "manage_inventory", "allow_backorder", "metadata", "product.metadata", "product.description", "product.id", "product.title", "product.thumbnail", "product.status", "product.categories.id", "product.sales_channels.id",
+      "id", "title", "sku", "barcode", "manage_inventory", "allow_backorder", "metadata", "product.metadata", "product.description", "product.id", "product.title", "product.handle", "product.collection.title", "product.thumbnail", "product.status", "product.categories.id", "product.sales_channels.id",
       "inventory_items.inventory.location_levels.stocked_quantity", "inventory_items.inventory.location_levels.reserved_quantity",
     ],
   })
   const shows = await websiteShows(container)
+  // "Not ready for Google": worked out only when that filter is on, for the products the website shows
+  const google = opts.missing === "google" ? googleWork((data as any[]).map((v) => v.product).filter((p) => p?.status === "published" && shows(p) && onGoogle(p))) : null
   const rows = (data as any[]).filter((v) => v.product?.status === "published").map((v) => {
     const levels = ((v.inventory_items || []) as any[]).flatMap((ii) => ii.inventory?.location_levels || [])
     const stocked = levels.reduce((s: number, l: any) => s + Number(l.stocked_quantity || 0), 0)
@@ -45,11 +48,12 @@ export async function listStock(container: MedusaContainer, opts: { q?: string; 
       // how many of the product page's details are filled in (see lib/page-checklist.ts)
       page_done: pageDetails(v.product?.metadata, v.product?.description).done, page_total: pageDetails(v.product?.metadata, v.product?.description).total,
       categories: ((v.product?.categories || []) as any[]).map((c) => c.id as string),
+      google: google?.gaps.get(v.product.id) ?? [],
     }
   }).sort((a, b) => a.title.localeCompare(b.title))
 
   const word = (opts.q || "").trim().toLowerCase()
-  const lacks = { cost: (r: (typeof rows)[number]) => r.cost === null, barcode: (r: (typeof rows)[number]) => !r.barcode, expiry: (r: (typeof rows)[number]) => !r.expiry, page: (r: (typeof rows)[number]) => r.page_done < r.page_total }[opts.missing || ""]
+  const lacks = { cost: (r: (typeof rows)[number]) => r.cost === null, barcode: (r: (typeof rows)[number]) => !r.barcode, expiry: (r: (typeof rows)[number]) => !r.expiry, page: (r: (typeof rows)[number]) => r.page_done < r.page_total, google: (r: (typeof rows)[number]) => r.google.length > 0 }[opts.missing || ""]
   // Elasticsearch (when the shop runs it) also finds a misspelt name; its best matches come first, the plain matches stay
   const hits = word ? await engineSearch(word, 200) : null
   const engine = new Set(hits || [])
@@ -71,7 +75,16 @@ export async function listStock(container: MedusaContainer, opts: { q?: string; 
       batches: r.stocked === null ? [] : batchesLeft(r.stocked, batchesSince(batches.get(r.variant_id), expiry_at), r.expiry),
     })),
     count: shown.length, counts, offset: skip, limit: take,
+    ...(google ? { google: { ready: google.ready, total: google.gaps.size } } : {}),
   }
+}
+
+/** What each product still lacks for Google (product id -> gaps, empty when it is ready), and how many are ready. */
+function googleWork(list: any[]) {
+  const products = [...new Map(list.map((p) => [p.id as string, p])).values()]
+  const twice = listedTwice(products)
+  const gaps = new Map<string, GoogleGap[]>(products.map((p) => [p.id, googleGaps({ ...p, brand: p.collection?.title }, twice.has(p.id))]))
+  return { gaps, ready: [...gaps.values()].filter((g) => !g.length).length }
 }
 
 /** Saves the buying price of one unit; null clears it. Profit on the dashboard is worked out from this. */
