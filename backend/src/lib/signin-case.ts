@@ -9,6 +9,17 @@ import { Modules } from "@medusajs/framework/utils"
  */
 export const signInSpelling = (typed: string, existsAsTyped: boolean) => (existsAsTyped ? typed : typed.trim().toLowerCase())
 
+/**
+ * Accounts are made in small letters everywhere else, but Medusa's emailpass provider takes the e-mail exactly as sent at
+ * **register**, so `John@x.com` and `john@x.com` would make two separate accounts (and a probe could tell a registered address from a
+ * free one by the case). Lower-case the e-mail as it comes in, so one address is one account. Sign-in is handled by `forgiveEmailCase`.
+ */
+export function canonicalizeEmail(req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) {
+  const body = req.body as { email?: unknown } | undefined
+  if (body && typeof body.email === "string") body.email = body.email.trim().toLowerCase()
+  next()
+}
+
 export async function forgiveEmailCase(req: MedusaRequest, _res: MedusaResponse, next: MedusaNextFunction) {
   const body = req.body as { email?: unknown } | undefined
   const typed = typeof body?.email === "string" ? body.email : ""

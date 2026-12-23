@@ -1,6 +1,6 @@
 import { Metadata } from "next"
 
-import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
+import type { SortOptions } from "@lib/util/sort-products"
 import StoreTemplate from "@modules/store/templates"
 import { publicPath } from "@lib/util/country-path"
 

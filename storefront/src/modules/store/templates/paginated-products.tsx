@@ -7,7 +7,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import Suggestions from "@modules/common/components/suggestions"
 import { pillClass } from "@modules/common/components/pill"
 import ProductPreview from "@modules/products/components/product-preview"
-import { SortOptions } from "@modules/store/components/refinement-list/sort-products"
+import type { SortOptions } from "@lib/util/sort-products"
 
 /** products drawn at once, and added each time the shopper reaches the bottom */
 const PRODUCT_LIMIT = 12

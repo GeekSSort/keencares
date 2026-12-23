@@ -253,7 +253,13 @@ function CustomersTable({ rows, onOpen }: { rows: Customer[]; onOpen: (phone: st
   const all = picked.length === rows.length
   const toggle = (phone: string, on: boolean) => setSel((p) => { const n = new Set(p); on ? n.add(phone) : n.delete(phone); return n })
   const csv = () => {
-    const q = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`
+    // Quote every cell, and defuse formula injection: a name someone typed as `=...`/`@...` would run when staff open the file in
+    // Excel, so prefix it with a quote — but leave a real number alone (a figure must stay a number, not become text).
+    const q = (v: string | number) => {
+      let s = String(v)
+      if (/^[=+\-@\t\r]/.test(s) && !Number.isFinite(Number(s.trim()))) s = "'" + s
+      return `"${s.replace(/"/g, '""')}"`
+    }
     const body = [["Name", "Phone", "Orders", "Pieces", "Spent", "Last bought", "Last contact", "Follow-up"], ...picked.map((c) => [c.name, c.phone, c.orders, c.pieces, c.spent, c.last_at.slice(0, 10), c.last_contact ? `${c.last_contact.how} ${c.last_contact.at.slice(0, 10)}` : "", c.follow_up?.due_on || ""])].map((r) => r.map(q).join(",")).join("\n")
     const a = document.createElement("a")
     a.href = URL.createObjectURL(new Blob([body], { type: "text/csv" })); a.download = "customers.csv"; a.click(); URL.revokeObjectURL(a.href)
