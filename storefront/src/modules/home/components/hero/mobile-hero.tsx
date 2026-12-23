@@ -40,16 +40,16 @@ function Banner({ tint, dark = false, label, children, visual, ownPicture = fals
   )
 }
 
-function Head({ lines, first }: { lines: string[]; first?: boolean }) {
-  const T = first ? "h1" : "h2"
+/** A slide's headline: a second-level heading, the home page's one <h1> is the line at the top of the page (page.tsx). */
+function Head({ lines }: { lines: string[] }) {
   return (
-    <T className={`kc-shout ${/[ঀ-৿]/.test(lines[0]) ? "kc-bn" : ""} text-[32px]`}>
+    <h2 className={`kc-shout ${/[ঀ-৿]/.test(lines[0]) ? "kc-bn" : ""} text-[32px]`}>
       {lines.map((line, n) => (
         <span key={n} className="-mt-[0.14em] block overflow-hidden pb-[0.08em] pt-[0.14em]">
           <span className="block motion-safe:animate-kc-line-up" style={{ animationDelay: `${0.05 + n * 0.1}s` }}>{line}</span>
         </span>
       ))}
-    </T>
+    </h2>
   )
 }
 
@@ -116,7 +116,7 @@ export default function MobileHero({
     key: "brand",
     node: (
       <Banner tint={BRAND_TINT} label="KeenCares" ownPicture={!!featuredPicture} visual={featuredPicture ? <Picture picture={featuredPicture} lead /> : <Photos items={featured} lead />}>
-        <Head first lines={t(["Right product,", "right care"], ["সঠিক পণ্য,", "সঠিক যত্ন"])} />
+        <Head lines={t(["Right product,", "right care"], ["সঠিক পণ্য,", "সঠিক যত্ন"])} />
         <p className="text-[14px] font-medium leading-snug text-blk-ink">{t("100% original. Cash on delivery.", "100% অরিজিনাল। ক্যাশ অন ডেলিভারি।")}</p>
         <CtaButton size="sm" href="#best-sellers">{t("Best sellers", "বেস্ট সেলার")}</CtaButton>
       </Banner>
